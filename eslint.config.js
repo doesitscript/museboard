@@ -53,7 +53,7 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ["frontend/src/**/*.test.tsx"],
+    files: ["frontend/src/**/*.test.{ts,tsx}"],
     extends: [vitest.configs.recommended],
   },
   {

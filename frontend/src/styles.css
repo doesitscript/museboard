@@ -1,0 +1,233 @@
+:root {
+  color: #142e2b;
+  background: #edf4f2;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  line-height: 1.5;
+  font-synthesis: none;
+  --border: #cedfda;
+  --muted: #4b625e;
+  --teal: #16695e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  display: grid;
+  gap: 1rem;
+  max-width: 68rem;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+pre {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(1.875rem, 5vw, 2.625rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+.page-header,
+.section-title,
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.page-header,
+.section-title {
+  justify-content: space-between;
+}
+
+.page-header {
+  padding-block: 0.5rem;
+}
+
+.page-header p,
+.muted,
+.section-title > span {
+  color: var(--muted);
+}
+
+.status {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 2rem;
+  background: #f9fcfb;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.status[data-state="Connected"] {
+  color: #0a5548;
+  background: #d8efe7;
+  border-color: #9fcabb;
+}
+
+.panel {
+  min-width: 0;
+  padding: clamp(0.85rem, 2.7vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: #fff;
+}
+
+.panel > * + *,
+.run-history > * + * {
+  margin-top: 0.85rem;
+}
+
+.controls .row {
+  align-items: end;
+}
+
+label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+button,
+select {
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #8faca5;
+  border-radius: 0.4rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:not(:disabled):hover {
+  border-color: var(--teal);
+  background: #eff7f4;
+}
+
+button:disabled,
+select:disabled {
+  background: #f1f4f3;
+  color: #647674;
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.blocker,
+.error {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.blocker {
+  background: #fff5df;
+  color: #643f0e;
+}
+
+.error {
+  background: #fcecea;
+  color: #842b23;
+}
+
+.blocker ul {
+  padding-inline-start: 1.25rem;
+}
+
+.channel {
+  display: grid;
+  gap: 0.25rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+
+.channel svg {
+  display: block;
+  width: 100%;
+  height: clamp(3.5rem, 10vw, 7rem);
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: linear-gradient(
+      transparent calc(50% - 1px),
+      #d8e8e3 50%,
+      transparent calc(50% + 1px)
+    )
+    #f6faf9;
+  color: var(--teal);
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 24rem;
+  border-collapse: collapse;
+  text-align: start;
+  font-size: 0.9rem;
+}
+
+th,
+td {
+  padding: 0.55rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+  text-align: inherit;
+}
+
+.run-history ul {
+  display: grid;
+  gap: 0.65rem;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.run-history li {
+  overflow-wrap: anywhere;
+}
+
+pre {
+  max-height: 14rem;
+  overflow: auto;
+  padding: 0.7rem;
+  border-radius: 0.4rem;
+  background: #f1f7f5;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

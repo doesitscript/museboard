@@ -1,0 +1,58 @@
+import { expect, test } from "@playwright/test";
+
+test("discovers and reconnects to the test headband through the event stream", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "MuseBoard" })).toBeVisible();
+  const sdk = page.getByLabel("SDK release");
+  await expect(sdk.getByRole("option")).toHaveCount(5);
+  await expect(
+    page.getByText("Fixture host does not support this release."),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Scan" })).toBeDisabled();
+
+  await sdk.selectOption("macos-8.0.9");
+  const scan = page.getByRole("button", { name: "Scan" });
+  const connect = page.getByRole("button", { name: "Connect", exact: true });
+  const disconnect = page.getByRole("button", { name: "Disconnect" });
+  await scan.click();
+  await expect(page.getByLabel("Headband")).toHaveValue("fixture-muse");
+  await connect.click();
+  await expect(page.getByTestId("connection-state")).toHaveText("Connected");
+  await expect(page.getByTestId("eeg-sample-count")).toHaveText("1");
+  await expect(page.getByText("TP9: 23.50")).toBeVisible();
+  await expect(page.getByText("SDK timestamp: 7 µs · 8.0.9")).toBeVisible();
+
+  await disconnect.click();
+  await expect(page.getByTestId("connection-state")).toHaveText("Disconnected");
+  await expect(scan).toBeEnabled();
+  await scan.click();
+  await connect.click();
+  await expect(page.getByTestId("connection-state")).toHaveText("Connected");
+  await expect(page.getByTestId("eeg-sample-count")).toHaveText("1");
+  await disconnect.click();
+  await expect(connect).toBeEnabled();
+  await expect(
+    page
+      .getByRole("region", { name: "Recent runs" })
+      .getByText("Session · SDK 8.0.9 · Passed"),
+  ).toHaveCount(2);
+});
+
+test("shows failed native build status immediately and after reloading", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("SDK release").selectOption("macos-8.0.9");
+  await page.getByRole("button", { name: "Build selected" }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Fixture sample build failed.",
+  );
+  const history = page.getByRole("region", { name: "Recent runs" });
+  const example = history.getByText("Build · SDK 8.0.9 · Failed");
+  await expect(example).toBeVisible();
+  await expect(history.getByText(/sample-build\.log$/)).toBeVisible();
+  await page.reload();
+  await expect(example).toBeVisible();
+});

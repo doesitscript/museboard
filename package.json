@@ -6,14 +6,19 @@
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
+    "dev": "concurrently --kill-others-on-fail \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "uv run uvicorn backend.main:app --host 127.0.0.1 --port 8000 --ws websockets-sansio --reload --reload-dir backend",
+    "dev:frontend": "vite frontend --host 127.0.0.1",
+    "build": "vite build frontend",
     "check": "npm run check:python && npm run check:frontend",
     "check:python": "uv run ruff format --check && uv run ruff check && pyright",
-    "check:frontend": "prettier --check frontend/vite.config.ts frontend/env.d.ts eslint.config.js && eslint frontend eslint.config.js && tsc",
+    "check:frontend": "prettier --check \"frontend/**/*.{ts,tsx,html,css}\" \"e2e/**/*.ts\" playwright.config.ts tsconfig.json eslint.config.js && eslint frontend e2e playwright.config.ts eslint.config.js && tsc",
     "check:all": "npm run check && npm run test:python && npm run test:frontend",
-    "format": "uv run ruff format && prettier --write frontend/vite.config.ts frontend/env.d.ts eslint.config.js",
+    "format": "uv run ruff format && prettier --write \"frontend/**/*.{ts,tsx,html,css}\" \"e2e/**/*.ts\" playwright.config.ts tsconfig.json eslint.config.js",
     "test:python": "uv run pytest -q",
     "test:frontend": "vitest run --root frontend --coverage",
     "e2e": "playwright test e2e",
+    "verify:macos": "npm run check:all && npm run e2e && uv run python -m backend.labs.acceptance",
     "hooks:install": "lefthook install",
     "browsers:install": "playwright install chromium"
   },
