@@ -98,3 +98,12 @@ build succeeded. Existing backend session-service tests and the specific
 `test_disconnect_closes_recording_without_inventing_a_range_end` test were rerun
 for the server cleanup boundary. Physical device timeout/reconnect validation
 remains separate; no headband connection or new recording was started here.
+
+## Follow-up: forgiving bookmarking
+
+The user challenged disabling point markers during a transient EEG gap. The
+[bookmark continuity design](BOOKMARK-CONTINUITY-DESIGN.md) records the proposed
+correction and the current API timestamp-boundary limitation. The five-second
+warning is not a shutdown countdown, and automatic status recovery in a still-live
+session is not automatic reconnect after a session has ended. Until the design
+is implemented, the control gating documented above remains the actual behavior.
