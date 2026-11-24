@@ -1,9 +1,16 @@
 # macOS requirements and recommended validation setup
 
-**Recorded:** 2026-11-23. **Status:** requirements researched; no SDK build or
-hardware run has been performed. Companion: [main implementation plan](PLAN.md).
+**Updated:** 2026-11-24. After reboot, Bleak connected to MS-03 and muse-lsl
+received 166 EEG samples and disconnected. LibMuse 8.0.5 connects but fails
+in StartStreaming; native SDK acceptance remains incomplete. See [live method
+comparison and runnable diagnostic](THIRD-PARTY-DIAGNOSTICS.md). The original
+2026-11-23 prerequisite probes below are historical. Companion: [plan](PLAN.md).
 
 ## What “beyond this machine's current setup” means
+
+Default OpenMuse/Bleak acquisition runs independently of these original-SDK
+requirements. It is integrated with the application and has received real EEG
+through the production API on this Mac. [Runtime choice and limitations](bluetooth/recommendation.md).
 
 Two separate issues prevent validating the complete Mac example matrix here:
 
@@ -118,3 +125,121 @@ upgrade macOS, connect hardware or begin implementation.
 - [Apple's Xcode support matrix](https://developer.apple.com/support/xcode/),
   checked 2026-11-23 for the candidate host ranges and Swift language modes.
 - [Apple command-line build/test guidance](https://developer.apple.com/library/archive/technotes/tn2339/_index.html).
+
+## Diagnosed prerequisite banner on this controller
+
+Fresh read-only probes on 2026-11-23 confirmed macOS 12.7.6, selected
+`/Library/Developer/CommandLineTools`, no Xcode app in `/Applications` or
+`~/Applications`, no local Xcode installer in `~/Downloads`, and no Spotlight
+match for `com.apple.dt.Xcode`. Command Line Tools are installed; the missing
+package is full Xcode. Changing `PATH` to the existing CLT folder cannot supply
+Xcode's project builder and native test tooling.
+
+The official Xcode 14.2 installer probe returned HTTP 302 to
+`https://developer.apple.com/unauthorized/`, followed by HTTP 200 HTML at that
+unauthorized page. This is not a successful installer download. Apple requires
+your Apple Account sign-in for older downloads; paid Developer Program
+membership is not required. No account credentials were read or requested.
+
+### Continue installation once the installer is available
+
+1. Sign in to [Apple's older downloads](https://developer.apple.com/download/all/?q=Xcode%2014.2)
+   and obtain **Xcode 14.2**, the compatible Monterey candidate in Apple's table.
+   Supply its local `.xip` path to the implementing agent. Do not use the current
+   App Store version without checking its macOS requirement.
+2. Recheck disk space before extraction: the controller had approximately
+   23.8 GiB free at diagnosis. Confirm space for both extraction and the final
+   app; a downloaded archive is not an installed toolchain. No files were
+   deleted to make space and no installer has been run.
+3. Validate/expand the Apple-signed archive, install the app through the owning
+   host-management workflow and complete Apple's required first-run setup.
+   Keep this bootstrap distinct from the project's npm/uv dependencies.
+4. Prefer selecting Xcode only for the development shell, once it really exists:
+
+   ```bash
+   export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
+   xcode-select -p
+   xcodebuild -version
+   xcrun --sdk macosx --show-sdk-version
+   uv run python -m backend.labs preflight macos-8.0.5
+   ```
+
+   Adjust that path to the actual installed app name. Apple's installed
+   `xcode-select(1)` manual documents that `DEVELOPER_DIR` overrides the selected
+   directory for the current environment. Restart `npm run dev` from that shell
+   so the backend inherits it. An `.env` file is not automatically loaded.
+5. Discover/build the actual prepared sample with the selected Xcode and record
+   compiler output. Xcode 14.2 does not remove 8.0.9's macOS 13.5 floor.
+6. Validate the [native Swift adapter](../native/macos/README.md) against the
+   headband. The helper now exists and links each selected SDK independently.
+   Installing Xcode alone does not prove discovery or real EEG acquisition.
+
+The device controls now use acquisition readiness separately from original
+sample build readiness. Compatible Command Line Tools can compile the helper;
+original sample projects and XCTest/XCUITest require full Xcode. An environment
+variable can select installed tools, but cannot supply missing software.
+
+## Xcode 14.2 installation resumed — 2026-11-24
+
+MS-03 is Muse S Athena. The vendor's [8.0.0 release note](<from-drive/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/release-note.md>)
+explicitly adds support for that model. Therefore 7.1.1/7.2.2 live acquisition
+is blocked for this headband; their sample builds remain required, and their
+live tests need a supported older device. This does not remove either release
+from the acceptance matrix. SDK 8.0.5 is the current MS-03 acquisition target.
+
+The fresh SDK scan found zero devices after the user powered the headband on.
+A separate 20-second CoreBluetooth scan also found zero BLE advertisers with
+authorization allowed and the controller powered on. No firmware or EEG has
+been observed. This narrows the investigation but does not establish a radio
+hardware fault or prove headband incompatibility with this Mac.
+
+Local model probe: `MacBookPro11,4`, controller `BCM_20703A1`. Apple lists
+[Bluetooth 4.2 for the Mid-2015 15-inch MacBook Pro](https://support.apple.com/en-us/111955).
+Muse lists [BLE 5.3 for Athena](https://choosemuse.com/products/muse-s-athena).
+That version difference is an investigation lead, not proof of incompatibility:
+the required advertising/connection features and actual SDK behavior still need
+confirmation. Do not recommend buying a generic USB dongle without verifying
+macOS/CoreBluetooth support. The vendor's MuseLab guide explicitly says the old
+BLED112 dongle does not support Athena.
+
+The vendor's current [app/headband compatibility article](https://choosemuse.my.site.com/s/article/Muse-App-and-Headband-Compatibility)
+states Bluetooth LE 4.0 as the minimum and recommends BLE5 for mobile devices.
+That does not certify this Mac SDK path, but it means the Bluetooth version
+difference alone is insufficient to explain the empty scan or justify new hardware.
+
+For phone isolation, **turn Bluetooth off in the phone's Settings app**.
+[Apple documents](https://support.apple.com/en-us/108785) that Airplane Mode
+leaves Bluetooth on by default. Do not treat Airplane Mode alone as proof that
+the phone cannot reconnect. With the phone isolated, keep Muse powered on and
+run a fresh scan; the real adapter must discover the device before connecting.
+
+After the user disconnected the headband elsewhere, a new SDK scan and a second
+20-second generic BLE scan again reported zero devices. The controller remained
+powered on and authorized. No connection or sensor data was fabricated.
+
+The user supplied the correct full installer, `Xcode_14.2.xip`, and authorized
+installation. Its Apple signature and pinned SHA-256 were checked. The retained
+archive is `/Users/joshc/HomelabSMB/hvh-01-public/apps/xcode/14.2/Xcode_14.2.xip`.
+Re-download from [Apple's Xcode 14.2 downloads](https://developer.apple.com/download/all/?q=Xcode%2014.2).
+Managed target: `/Applications/Xcode_14.2.app`; owner: dotfile-vnext
+`roles/xcode_toolchain`. Native extraction requires 26,054,155,437 free bytes,
+including reserve. The source duplicate is removed only after retained-byte
+verification. A server-local checksum avoids the observed stalled Monterey SMB
+read. Installation, first launch, selection and sample tests still need their
+own runtime evidence; the download is not evidence of successful installation.
+
+After verified duplicate removal, the live extraction gate observed
+23,173,246,976 free bytes, below the 26,054,155,437-byte requirement. Extraction
+did not start. Another 4 GiB was requested to cover the 2.7 GiB shortfall and
+normal free-space fluctuation. Resume the owner playbook when space is available.
+
+The user subsequently freed more space. The watcher observed 27,532,546,048
+free bytes and automatically resumed the managed playbook. A fresh probe showed
+28,686,381,056 free bytes, and its extraction space assertion passed. Installation
+and first-launch verification are in progress; do not mark Xcode installed yet.
+
+Sources checked: current app preflight/native adapter code, local toolchain and
+application/installer searches, installed `xcode-select(1)` manual,
+[Apple Xcode requirements](https://developer.apple.com/xcode/system-requirements),
+[Apple download access](https://developer.apple.com/xcode/resources/), and
+[Apple command-line tools FAQ](https://developer.apple.com/library/archive/technotes/tn2339/_index.html).

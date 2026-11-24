@@ -19,7 +19,7 @@ The lab workflow and root frontend/backend tooling are now implemented under
 material from its learning-lab, nonstandard setup; cleanup decisions above remain
 in force. Do not reintroduce those source-project assumptions.
 
-- [ ] Implement the real per-SDK Swift helper and native behavior/UI tests.
+- [ ] Finish original-sample native/UI tests and live acceptance of the per-SDK Swift helper.
 - [ ] Obtain full Xcode on a compatible test Mac; retain the 8.0.9 macOS 13.5 floor.
 - [ ] Record MS-03 firmware and prove all five SDK device workflows.
 - [ ] Complete native acceptance evidence; fixtures do not satisfy it.

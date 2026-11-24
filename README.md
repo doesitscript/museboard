@@ -29,7 +29,14 @@ See [setup and commands](docs/LABS.md), [implementation evidence](docs/PLAN-VERI
 `uv sync --locked`, `npm ci` and `npm run dev`; open http://127.0.0.1:5173.
 Set `MUSEBOARD_SDK_ROOT` as described in the setup guide to prepare samples.
 The local UI/API and portable tests run on macOS 12.7.6. Real MS-03 acquisition
-requires the pending native helper and suitable full Xcode/OS validation.
+defaults to pinned OpenMuse/Bleak; original SDK acceptance remains incomplete.
+Original sample builds/native tests need full Xcode; 8.0.9 needs macOS 13.5+.
+
+[Recommended acquisition path and annotated file tree](docs/bluetooth/recommendation.md) ·
+[Optional scenarios and remaining validation](docs/testing/scenarios/README.md).
+
+[Bluetooth work and method comparison](docs/bluetooth/README.md) records the
+working OpenMuse/muse-lsl live diagnostics and remaining SDK investigations.
 
 ## Lab software share
 

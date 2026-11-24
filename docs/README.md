@@ -3,6 +3,13 @@
 [Running the lab app](LABS.md) · [Current verification](PLAN-VERIFICATION.md) ·
 [Native remaining work](../native/macos/README.md).
 
+[Bluetooth connection work](bluetooth/README.md): plain-language method results,
+OpenMuse/muse-lsl commands, potential blockers and the role of Xcode.
+
+[Recommended transport and file tree](bluetooth/recommendation.md) ·
+[Scenario registry and remaining validations](testing/scenarios/README.md) ·
+[Electrode contact guidance](bluetooth/electrode-contact.md).
+
 [PDFs converted to Markdown with extracted media](PDF-MARKDOWN.md).
 
 Original download source: <https://drive.google.com/drive/folders/1ID35qK7zCvRXmQTFsbDgmPkVGhnPeCxa>

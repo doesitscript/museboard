@@ -6,13 +6,15 @@ device, connect, display bounded EEG, disconnect and inspect persisted results.
 The approved design is [PLAN](PLAN.md); execution is [PLAN-VERIFICATION](PLAN-VERIFICATION.md).
 
 macOS is the initial target: user-confirmed macOS 12.7.6, Intel x86_64, MS-03.
-Firmware is unknown. All five native Mac releases remain required; 8.0.9 needs
+OpenMuse reported firmware 3.1.29 during a live diagnostic. All five native Mac releases remain required; 8.0.9 needs
 a suitable newer Mac. Linux has a separate [port boundary](LINUX-PORT.md).
 
 The local FastAPI/React application and SQLite metadata are implemented.
-The real Swift SDK helper and original-sample native/UI tests remain explicitly
-unimplemented. Nearby FIXME comments identify dependencies; fixture EEG is only
+OpenMuse/Bleak is the default live transport. The real Swift SDK helper is
+selectable for vendor SDK investigations; original-sample native/UI tests and live
+headband acceptance remain incomplete. Nearby FIXME comments identify dependencies; fixture EEG is only
 used in isolated tests. Full acceptance requires every native/hardware obligation
-to pass. Raw EEG is displayed in memory, not saved in SQLite. Authentication,
+to pass. [Scenarios](testing/scenarios/README.md) track sustained operation, timing and
+contact-quality validation separately. Raw EEG is displayed in memory, not saved in SQLite. Authentication,
 remote deployment, biosignal recording and other product features are outside
 this approved lab scope.

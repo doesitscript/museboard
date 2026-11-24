@@ -10,11 +10,20 @@ mirrored on the public share; original PDFs are kept only on that share.
 
 [Running labs](docs/LABS.md) · [Verification](docs/PLAN-VERIFICATION.md) · [Native remaining work](native/macos/README.md) · [Linux port](docs/LINUX-PORT.md)
 
+[Bluetooth work: method results, potential blockers and next checks](docs/bluetooth/README.md) ·
+[OpenMuse live test](docs/bluetooth/methods/openmuse.md) ·
+[Xcode's role](docs/bluetooth/xcode.md)
+
+[Recommended transport and annotated implementation tree](docs/bluetooth/recommendation.md) ·
+[Operational scenario registry](docs/testing/scenarios/README.md) ·
+[Electrode contact guidance](docs/bluetooth/electrode-contact.md)
+
 ## Start here
 
 | Resource | Location |
 | --- | --- |
 | Project introduction and staging scope | [README](README.md) |
+| Native examples table: purpose, buttons, status values and missing row details | [Native examples explained](docs/NATIVE-EXAMPLES.md) |
 | SDK overview | [Readable overview](docs/overview/muse-sdk-overview.md) |
 | Five getting-started and support topics; offline API entry points by platform/version | [Documentation index](docs/README.md) |
 | PDF manuals converted to Markdown, with extracted figures | [Markdown manual index](docs/PDF-MARKDOWN.md) |
@@ -75,3 +84,12 @@ The original snapshot downloaded 46 of 47 listed files. The owner-disabled
 [Muse SDK release-notes item](https://drive.google.com/uc?id=1plVibL6z-0FJo2Dh8ftmSb2un36CqbCI)
 was unavailable; see the project README and download manifest. SDK archive
 release notes and the separately downloadable release-note files were staged.
+## Xcode build toolchain installer
+
+Full Xcode 14.2 is retained at
+`/Users/joshc/HomelabSMB/hvh-01-public/apps/xcode/14.2/Xcode_14.2.xip`
+(`\\HOM-LAB-HVH-01\public\apps\xcode\14.2`).
+[Apple re-download](https://developer.apple.com/download/all/?q=Xcode%2014.2).
+SHA-256: `686b9d53ca49e50d563bc0104b1e8b4f7ccfe80064a6d689965fb819bf8efe72`.
+Installation owner: dotfile-vnext `roles/xcode_toolchain`; consuming project:
+MuseBoard. See [Mac requirements](docs/MACOS-REQUIREMENTS.md) for current status.

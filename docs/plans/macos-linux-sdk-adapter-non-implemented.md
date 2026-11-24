@@ -5,7 +5,13 @@ netbox_scope: false
 ---
 # macOS SDK adapter and Linux extension plan — non-implemented
 
-**Recorded:** 2026-11-23. **No adapter code or Linux implementation exists.**
+**Recorded:** 2026-11-23; current-state clarification 2026-11-24.
+The Mac Swift adapter and approved OpenMuse/Bleak acquisition worker now exist.
+Linux live acquisition and the remaining validations are not implemented/verified.
+This filename retains the user-requested suffix for that remaining work; the
+original planning text below is not evidence that the delivered Mac adapter is absent.
+See [current architecture](../bluetooth/recommendation.md) and
+[remaining scenario validations](../testing/scenarios/README.md).
 This is the requested separate planning document. It uses a single Markdown file
 with the requested `-non-implemented.md` suffix.
 
@@ -217,9 +223,12 @@ No NetBox slice is applicable because no infrastructure objects are introduced.
 
 ## Approval boundary
 
-This document is **non-implemented and awaiting review**. Its creation does not
-approve either track. Do not start coding, install toolchains or connect hardware
-until the user approves the applicable work and selects its native execution inputs.
+The filename retains the required **non-implemented** suffix for the Linux
+extension. The user subsequently approved the Mac implementation in
+[PLAN](../PLAN.md), supplied Xcode 14.2 and authorized live MS-03 validation.
+The Mac worker is present; original-sample UI and hardware acceptance remain
+incomplete. Linux research/implementation remains unimplemented. This document
+alone does not authorize an OS upgrade or additional hardware installation.
 
 ## Diagram Inventory
 

@@ -2,7 +2,55 @@
 
 Status: **portable application delivered; full native plan incomplete**.
 User approved `docs/PLAN.md` on 2026-11-23. Branch: `feat/macos-lab-implementation`.
-Confirmed target: Intel x86_64, macOS 12.7.6, MS-03; firmware unknown.
+Confirmed target: Intel x86_64, macOS 12.7.6, MS-03; OpenMuse reported firmware 3.1.29.
+
+## OpenMuse investigation and Bluetooth documentation
+
+User authorized a live attempt with OpenMuse. Checked out
+`DominiqueMakowski/OpenMuse` at `a9be252188321e269537eabf609bc207be293f8c`
+and installed package 0.1.8 in an isolated diagnostic environment. Its source
+discovery, connection/initialization and decoder were exercised on MS-03:
+one Muse found, GATT connected, 29 notifications, 150 decoded EEG samples,
+then halt/unsubscribe/disconnect. No raw signal values were saved. The eight-
+channel preset includes auxiliary inputs; no electrode-contact or timestamp-
+accuracy claim is made. Four upstream encoding tests also passed.
+Evidence: `.artifacts/labs/live-openmuse.json` and
+`.artifacts/labs/openmuse-protocol-tests.log`.
+
+Method reports, the plain-language status table, potential blockers, next checks,
+source resources and Xcode explanation now live in [docs/bluetooth](bluetooth/README.md).
+Historical root doc filenames are link-preserving pointers. OpenMuse success
+does not count as passing the LibMuse release matrix or production integration.
+
+## Post-reboot physical results — 2026-11-24
+
+Independent Bleak saw 26 BLE advertisers, found one Muse, connected to its GATT
+interface, confirmed the Athena data characteristic and disconnected. The
+Athena-specific muse-lsl driver then streamed real EEG; the final repeated check
+received 166 samples, halted acquisition and disconnected. No raw EEG values
+were retained. This is a working independent transport, not a LibMuse SDK pass.
+Evidence: `.artifacts/labs/live-muselsl-reboot.json` and the repeatable command in
+[third-party diagnostics](THIRD-PARTY-DIAGNOSTICS.md).
+
+Native LibMuse 8.0.5 reaches connected but reports an internal StartStreaming
+exception and BadStateError before EEG. Model-aware preset and timing trials,
+and an acknowledged developer halt command, did not resolve it; those native
+trial changes were removed. muse-js physically selected Muse but failed on a
+legacy characteristic absent on Athena. Its result is in
+`.artifacts/labs/thirdparty-js.json`; native API failure metadata is in
+`.artifacts/labs/live-api-reboot.json`. All original SDK acceptance rows remain.
+
+Fresh `npm run check:all` returned exit 0: 105 Python tests, 19 frontend tests,
+and unchanged coverage gates. A frontend fixture race was fixed by awaiting
+subscription readiness before emitting the mock EEG event. Evidence:
+`.artifacts/check-after-reboot.log`. The native 8.0.5 fixture runner also returned
+exit 0 for 11 checks in `.artifacts/labs/native-helper/post-reboot-linked.log`.
+
+The reboot interrupted Xcode extraction. The managed role now stages and hashes
+a local installer before expansion, using standard fetch over the inventory
+server connection on this controller. Preview/lint passed; live apply resumed.
+Logs: `/tmp/xcode-local-cache-{lint,preview,apply}.log`. Installation and native
+sample tests remain pending; no full-plan completion is claimed.
 
 ## Obligation accounting
 
@@ -10,7 +58,7 @@ Confirmed target: Intel x86_64, macOS 12.7.6, MS-03; firmware unknown.
 | --- | --- | --- |
 | T01 | Catalog and matching-version preparation | Portable tests pass. All five actual share archives prepared twice; every extracted file inventory verified. |
 | T02 | Host/Xcode/framework preflight | Blocker detection passes tests and live host probe. All five frameworks contain x86_64/arm64. Full Xcode absent; 8.0.9 app needs 13.5. Native readiness blocked. |
-| T03–T07 | Discovery, connection, EEG, cleanup, logging | Protocol/lifecycle/API/UI fixture tests pass, including cancellation, disconnect failure and cleanup regressions. Real Swift/device path unimplemented. |
+| T03–T07 | Discovery, connection, EEG, cleanup, logging | Real Swift worker and Python process ownership are present, with core and vendor-object fixture tests. Live headband acceptance remains pending. |
 | T08 | All five original native sample UI flows | Blocked/unimplemented; no actual Xcode build, native test, launch or BLE session performed. |
 | T09 | Local app orchestration | Normal local app smoke shows all five SDKs and actual prerequisites. Isolated browser suite exercises HTTP/WebSocket/SQLite workflow. Live native end-to-end path pending. |
 | T10 | SQLite results | Portable persistence tests pass; stores metadata without EEG values. Terminal records protected from stale running writes. |
@@ -20,6 +68,33 @@ Confirmed target: Intel x86_64, macOS 12.7.6, MS-03; firmware unknown.
 | Q03 | Full native/hardware acceptance matrix | Not passed. Fifty-five required obligations retained across all five cases. Missing native tests are not_run; no fake passing rows. |
 
 ## Preparation evidence
+
+## 2026-11-24 continuation evidence
+
+`npm run check:all` returned exit 0: 105 Python tests and 19 frontend tests.
+Python and frontend quality/type checks passed with their existing coverage
+gates. `npm run build` and `npm run e2e` returned exit 0; two browser tests
+passed against the isolated scripted hardware server. Current command logs:
+`/tmp/museboard-native-full-check.log`, `/tmp/museboard-native-production-build.log`
+and `/tmp/museboard-native-e2e.log`. These are portable application evidence,
+not physical acquisition evidence.
+
+The MS-03 compatibility regression first failed for both 7.x cases (`ready`
+instead of `blocked`), then all four version cases passed after adding the
+vendor-release-note guard. The actual API now reports the two 7.x cases blocked
+for MS-03, 8.0.0/8.0.5 ready for acquisition, and 8.0.9 blocked by macOS 13.5.
+Red/green logs: `/tmp/museboard-athena-readiness-{red,green}.log`.
+
+The actual API scan completed HTTP 200 with zero devices on the prior attempt.
+No MS-03 EEG session is claimed. The fresh scan again returned zero devices.
+The Xcode archive's server-local SHA-256 matched its pin. The Mac's SMB EOF
+read stalled, so host automation now uses the standard server-local verification
+module. Archive retention and verified Downloads duplicate removal completed.
+Extraction stopped before mutation: 23,173,246,976 free bytes were below the
+26,054,155,437-byte requirement. Xcode first launch, original sample builds and
+XCTest remain pending space. Live log: `/tmp/xcode-full-apply.log`.
+
+### Earlier SDK preparation evidence
 
 `MUSEBOARD_SDK_ROOT` was set to the existing public `downloads/` directory.
 The real `prepare(case, roots)` function succeeded for all five cases on two
@@ -113,3 +188,85 @@ HTTP 200 after that restart. Log: `.artifacts/labs/dev-reload-smoke.log`.
 Development dependencies were already configured; Uvicorn automatic reload is
 now enabled alongside Vite hot reload. Explicit setup/run commands live in
 [PROCESS](PROCESS.md). Native/hardware obligations above remain incomplete.
+
+## OpenMuse integration and operational scenarios — 2026-11-24
+
+Default acquisition is pinned OpenMuse 0.1.8
+(`a9be252188321e269537eabf609bc207be293f8c`) over Bleak 3.1.0. Readiness and
+worker startup verify installed version and Git source identity. LibMuse remains
+explicitly selectable; independent OpenMuse acquisition does not pass any
+original vendor SDK acceptance row. The UI identifies transport, contact-unknown
+status, known reliability gap and sample-relative time before/during acquisition.
+
+| Command / obligation | Fresh result |
+| --- | --- |
+| `npm run check:all` | Exit 0: format/lint/types, 151 Python tests passed, four explicit pending-validation placeholders skipped, 21 frontend tests passed; 80% coverage gates retained |
+| `npm run build` | Exit 0; production Vite bundle emitted |
+| `npm run e2e` | Exit 0; two scripted browser/API tests, including reconnect and transport-attributed persisted results |
+| N10 synthetic / 600 seconds | Exit 0; 52,711 four-channel events observed/persisted; real HTTP/WS and temporary SQLite |
+| N10 live MS-03 / 60 seconds | Exit 0; 15,252 four-channel events; successful cleanup |
+| N10 live MS-03 / requested 600 seconds | **Exit 1**; early Bluetooth connection loss after 129,546 backend samples; underlying cause unconfirmed |
+| N10 live MS-03 / requested 120 seconds after reconnect | **Exit 1**; Bluetooth connection lost after 16,748 observed samples; cause unconfirmed |
+| Actual dashboard reconnect | Exit 0; EEG displayed, sample-relative clock and contact-unknown labels verified, clean disconnect |
+| `uv run python -m backend.labs.acceptance` | **Exit 1**; `passed: false`, `native_tests_executed: false`, 55 original SDK obligations still unproved/nonpassing |
+
+Quality/build/browser/strict-native output is retained in
+`.artifacts/labs/implementation-evidence/openmuse/`. Exact coverage percentages
+are in `quality.log`. N10 metadata-only receipts and outcomes are listed in
+[the scenario guide](testing/scenarios/N10-long-running.md).
+
+Tests first exposed packet/lifecycle errors, invalid pre-start controls,
+clock/source attribution and a finished-WebSocket reader race before fixes.
+The installed Starlette 1.8 uses distinct `WebSocketDisconnected` and
+`WebSocketDisconnect` exceptions; Context7 `/kludex/starlette` and installed
+source confirmed the closed-state race. Its regression test failed before the
+specific closed-state fix. No gate or coverage threshold was lowered.
+
+Known remaining validation: [scenario registry](testing/scenarios/README.md),
+including the observed sustained Bluetooth failure, hours/overnight operation,
+measured CPU/RAM, packet loss/reference-clock accuracy, Linux/BlueZ, sleep/wake
+and radio recovery. Contact quality is unknown until
+[N14](bluetooth/electrode-contact.md) has labeled physical trials. Eight preset
+channels or finite EEG are not fit scores. The dashboard reports known gaps early.
+
+The Xcode installer continues copying to its owned local cache under the
+Ansible apply; installation and original sample XCTest/XCUITest remain pending.
+Full native/project acceptance is **not passed**. No commits/pushes in this slice.
+
+[Recommended order and annotated file tree](bluetooth/recommendation.md).
+Undo: select `MUSEBOARD_TRANSPORT=libmuse` and restart for the retained vendor
+worker; restore the focused Git changes to remove this adapter. Preserve vendor
+resources and private data. Documentation/source publication is a reversible
+artifact copy to the existing public share; original PDFs remain share-only.
+
+The four discoverable pending contracts are in `backend/tests/labs/test_openmuse_pending.py`;
+[VALIDATION-TODO](bluetooth/VALIDATION-TODO.md) identifies affected tools,
+pseudocode, prerequisites and implementation/verification work. Pytest `-rs`
+prints skip reasons. These skips are open obligations, not validation passes.
+
+## Beta stability checkpoint — 2026-11-24
+
+Requested tag: `v0.1.0-beta-stability`, using the existing 0.1.0 application
+base version. This is a development checkpoint, not certification of sustained
+Bluetooth reliability or completion of original SDK acceptance.
+
+Fresh closeout: `npm run check:all` exited 0 (151 Python tests passed, four
+explicit TODO skips, 87.00% Python coverage; 21 frontend tests passed).
+`npm run build` and `npm run e2e` exited 0 (two browser tests). SDK-linked
+synthetic fixtures passed for 7.1.1/11.3, 7.2.2/12.3, 8.0.0/12.3 and 8.0.5/12.3
+via `native/macos/Tests/LinkedFixtures/run.sh`; these do not use a live headband.
+
+`swift test --package-path native/macos --scratch-path .work/native-core-beta`
+returned `error: XCTest not available`. Full Xcode remains an unmet native-test
+prerequisite; its verified installer is now cached locally and Apple's extractor
+is running. The 8.0.9 original app still needs a newer OS. No failed/blocked
+native or hardware obligation is relabeled passed.
+
+The first quality attempt found missing Node executable links (`pyright: command
+not found`). `npm ci --include=dev --bin-links=true` restored the locked install;
+subsequent checks above passed. Its audit still reports 20 existing dependency
+vulnerabilities; no forced dependency updates were applied.
+
+Logs: `.artifacts/labs/beta-closeout/`. The Native examples table's purpose,
+current buttons/statuses and proposed expandable details are explained in
+[NATIVE-EXAMPLES.md](NATIVE-EXAMPLES.md); the new row interaction is not implemented.

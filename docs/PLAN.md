@@ -4,7 +4,8 @@
 
 Execution evidence and remaining dependencies: [PLAN-VERIFICATION](PLAN-VERIFICATION.md).
 User authorized explicit native dependency FIXME comments while implementation
-continues on macOS 12.7.6/MS-03. Native helper and native/UI tests remain pending;
+continues on macOS 12.7.6/MS-03. The native helper and core/linked tests are present;
+original-sample native/UI and live headband acceptance remain pending;
 portable checks do not satisfy the all-tests-pass end condition.
 **Date:** 2026-11-23. **Target:** `/Users/joshc/develop/museboard`.
 
@@ -17,8 +18,9 @@ portable checks do not satisfy the all-tests-pass end condition.
 for the macOS lab examples' behavior, and make every required test pass.
 
 **Architecture:** A small React interface talks to a local FastAPI backend.
-A Swift helper owns the real LibMuse connection and communicates over a narrow,
-versioned JSON protocol. The backend also prepares/builds the original native
+A selectable worker owns acquisition: pinned OpenMuse/Bleak for the default
+MS-03 path, or a Swift helper for explicit LibMuse investigation. Both use the
+versioned JSON process protocol. The backend also prepares/builds the original native
 Mac examples and stores local run/session summaries in SQLite.
 
 **Technology:** Existing Python 3.12/uv/FastAPI, React/Vite/strict TypeScript and
@@ -27,6 +29,47 @@ current quality gates, pytest/Vitest/Playwright and native XCTest/XCUITest.
 Choose the actual Xcode/macOS combination using the prerequisite gate below.
 
 ## User decisions and scope
+
+### Operational scenarios and contact validation — authorized 2026-11-24
+
+Add discoverable, explicitly skipped TODO test contracts for contact, timing,
+loss and keepalive, linked to a concise validation TODO with affected areas and
+pseudocode. Skips do not satisfy acceptance. After pauses/empty scans, ask for
+the MS-03 to be powered on when hardware validation needs it.
+
+Create a dedicated scenario registry and runnable optional N10 soak against real
+local services with synthetic or explicitly enabled live hardware. Document the
+precise fixtures/infrastructure and assertions still missing, including contact
+quality, timing/loss, sleep/wake, Linux and radio recovery. Keep an annotated
+file tree with those gaps. The user confirmed idle auto-off and suggested
+meditation mode as a possible keepalive; research its developer equivalent
+before adding commands. Active streaming and idle behavior need separate trials.
+Do not mark unimplemented scenarios or the native SDK matrix passed.
+
+### OpenMuse acquisition integration — authorized 2026-11-24
+
+The user requested a ranked recommendation and implementation of the most
+functional connection path. Implement OpenMuse at pinned commit
+`a9be252188321e269537eabf609bc207be293f8c` over Bleak as the default MS-03
+acquisition transport. Keep LibMuse explicitly selectable for SDK research and
+retain every original sample/acceptance row. A third-party session must record
+its actual transport and must not masquerade as a vendor SDK pass.
+
+Tests first: valid/invalid packet mapping, four primary EEG channels, bounded
+output, handshake/cleanup failures, cancellation, source identity, default
+transport selection, persisted transport provenance, UI labeling and a live
+connect/EEG/disconnect/reconnect check. Use a process boundary with the existing
+hardware lease and cleanup supervisor. Add pinned application dependencies;
+production must not depend on ignored diagnostic environments.
+
+Show known gaps early: timestamp accuracy and signal/contact quality are not
+validated; optical/auxiliary acquisition is outside the initial four-channel
+display. Document sample-relative timestamps rather than implying wall-clock
+precision. Maintain portable Python boundaries for later Linux validation.
+
+Recommendation order: OpenMuse/Bleak, muse-lsl/Bleak as independent comparison,
+LibMuse for original SDK verification, muse-js for future Athena protocol work.
+This is a best-fit assessment, not proof that OpenMuse is newer or more mature.
 
 - The user requested a written plan before implementation and will review it.
 - Tests come before implementation; the end condition is **all required tests pass**.
@@ -129,6 +172,11 @@ These are explicit prerequisites, not implicit exclusions. Resolve the hardware
 and target selections before approving the affected live/native execution; the
 reviewed matrix must remain visible throughout implementation. Missing hardware
 never changes the definition of done.
+
+2026-11-24 hardware evidence: the supplied vendor 8.0.0 release note says it
+adds Muse S Athena (MS-03) support. Keep all five rows, but the two 7.x live
+rows require a supported older headband. Their native compile/test work remains
+in scope. Xcode 14.2 installation is separately authorized and pending space.
 
 ## Apply / Verify / Undo / Change class
 
@@ -356,9 +404,10 @@ channels and numeric values. Swift owns SDK callbacks/run loop.
 A test passes only when the callback path is observable at the app boundary.
 A successful compile or a no-op vendor template does not satisfy this task.
 
-Task 3 partial delivery: Python decoder and native build command orchestration
-are implemented/tested. Swift helper, native tests and real sample UI runs remain
-unimplemented. See [native instructions](../native/macos/README.md).
+Task 3 partial delivery: Python decoder, native build orchestration and the Swift
+helper are present, including synthetic core and actual vendor-object fixture
+tests. The four earlier SDKs link on Monterey. Original sample UI runs and live
+EEG acceptance remain incomplete. See [native instructions](../native/macos/README.md).
 
 ### Task 4 — Backend session lifecycle and local result database
 
@@ -565,7 +614,9 @@ against the selected installed Xcode/device during task 1.
 The user approved implementation on 2026-11-23. Begin with the tests in task 1.
 Native execution still requires the recorded compatible Mac/full Xcode and
 headband inputs. No automatic operating-system upgrades, toolchain installation,
-commits or pushes are authorized. Track actual evidence in
+commits or pushes are authorized by this plan alone. The user separately
+authorized installation of the supplied Xcode 14.2 archive; no OS upgrade is
+authorized. Track actual evidence in
 [PLAN-VERIFICATION.md](PLAN-VERIFICATION.md).
 
 ## Diagram Inventory

@@ -1,8 +1,9 @@
 # Linux port boundary
 
 The catalog, protocol decoder, SQLite store, service lifecycle, HTTP/WebSocket
-API and React UI are portable. Linux intentionally receives an explicit native
-macOS-operation blocker today. The packaged Apple static framework is not a
+API and React UI are portable. Original Mac samples and explicit LibMuse acquisition still receive a native
+macOS-operation blocker on Linux. The accepted OpenMuse/Bleak alternative now
+uses a POSIX worker boundary on both OSes; Linux live operation is not yet validated. The packaged Apple static framework is not a
 Linux SDK, and no Linux device compatibility claim is made.
 
 Remaining design/implementation is in
@@ -23,5 +24,7 @@ alternative, exact MS-03 firmware/protocol support, Bluetooth permissions and
 BlueZ behavior. Then write device/cleanup/concurrency tests before implementing
 it. Another option is a Mac acquisition worker consumed by a Linux application,
 which needs an explicitly designed authenticated transport/deployment boundary.
-Neither route has been selected or implemented. Do not expose the current
+The independent OpenMuse route is now implemented behind the adapter contract,
+with live validation performed on macOS only. Linux still needs BlueZ/permission
+and hardware checks, including N10, listed in the [scenario registry](testing/scenarios/README.md). Do not expose the current
 loopback-only API to the network as a substitute for that design.

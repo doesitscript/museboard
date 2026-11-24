@@ -15,6 +15,47 @@ npm run dev
 `npm ci --include=dev` installs the frontend/server development tools. Both
 sets are already defined in the manifests and lockfiles.
 
+## What the installation output means
+
+`npm ci --include=dev` installs the locked Node packages, including development
+packages. It does not start development servers or run this project's checks,
+tests or build. There is no root install hook for those operations. The `added`
+and `audited` summary followed by your shell prompt is expected.
+
+| Command | Purpose |
+| --- | --- |
+| `uv sync --locked --group dev` | Install Python runtime and development dependencies |
+| `npm ci --include=dev` | Install Node runtime and development dependencies |
+| `npm run check:all` | Format/lint/type checks plus Python and frontend unit tests |
+| `npm run build` | Compile the production frontend bundle |
+| `npm run e2e` | Run isolated browser/API tests; requires installed Chromium |
+| `npm run dev` | Start frontend and backend with automatic reload |
+
+After installation, run these explicitly when you want verification:
+
+```bash
+npm run check:all && npm run build && npm run e2e
+```
+
+The audit summary reports known dependency vulnerabilities; it did not prevent
+this install or suppress any project test output. Keep audits enabled for normal
+use and teaching. For a single install with quieter output, use:
+
+```bash
+npm ci --include=dev --no-audit --no-fund
+```
+
+These flags affect that command only. You can still run `npm audit` separately.
+A standalone audit returns nonzero when it finds vulnerabilities; that differs
+from the successful install summary. No dependency upgrades or forced audit fixes
+are needed just to proceed with the development workflow. Dependency remediation
+is a separate change requiring review and verification.
+
+Sources: [npm ci](https://docs.npmjs.com/cli/v11/commands/npm-ci/),
+[npm audit](https://docs.npmjs.com/cli/v11/commands/npm-audit/).
+
+## Continue into development
+
 After initial setup, start a new development session with:
 
 ```bash
@@ -28,7 +69,7 @@ npm run dev
 Vite hot-reloads frontend edits; Uvicorn watches `backend/` and restarts the API
 when its Python files change. Stop both with Ctrl+C. The API can restart an
 in-progress session during editing, so finish/disconnect before changing backend
-code when real native hardware is eventually enabled.
+code when using real hardware.
 
 Open http://127.0.0.1:5173; FastAPI binds 127.0.0.1:8000. The Vite proxy forwards
 API/WebSocket requests. Export configuration in the launching shell; there is
@@ -58,3 +99,60 @@ Automated portable tests use disposable databases and explicit adapters. The
 normal application never substitutes simulated hardware for a missing native
 helper. Do not weaken checks, silently skip native rows, or count fixtures as
 hardware evidence. Document blocked dependencies with nearby FIXME instructions.
+
+## Individual test names and results on every run
+
+Project test runners default to individual test output, including successful
+tests. No extra verbosity flag is needed:
+
+| Command | Output |
+| --- | --- |
+| `npm run test:python` or `uv run pytest` | pytest verbose output: each test identifier and `PASSED`/`FAILED` result |
+| `npm run test:frontend` | Vitest verbose reporter: each readable test description and result |
+| `npm run e2e` | Playwright list reporter: each browser test description and result |
+| `npm run check:all` | Quality checks, followed by individual Python and frontend test results |
+
+The defaults live in `pyproject.toml` (`-v`), `frontend/vite.config.ts`
+(`reporters: ["verbose"]`) and `playwright.config.ts` (`reporter: "list"`).
+These apply to direct runner use as well as npm scripts. Prefer these defaults
+for teaching and everyday development; do not use `-q` or a summary-only reporter
+when individual results are wanted. Coverage tables and aggregate totals still
+appear after the individual results.
+
+Run all portable verification with:
+
+```bash
+npm run check:all && npm run build && npm run e2e
+```
+
+`npm ci` still installs dependencies only. `npm run dev` starts the servers;
+it does not implicitly run tests. The full native gate remains separate in
+`npm run verify:macos` and still reports missing native/hardware obligations.
+
+Reporter references: [pytest verbosity](https://docs.pytest.org/en/stable/how-to/output.html),
+[Vitest verbose reporter](https://vitest.dev/guide/reporters),
+[Playwright list reporter](https://playwright.dev/docs/test-reporters#list-reporter).
+
+## Acquisition choice and longer scenarios
+
+OpenMuse/Bleak is the default MS-03 acquisition path. `uv sync --locked --group dev`
+installs it from the pinned Git revision; diagnostic checkouts are not required.
+Only original sample preparation/build and explicit `MUSEBOARD_TRANSPORT=libmuse`
+need SDK archives. Restart the backend after changing transport. See
+[recommendation and annotated tree](bluetooth/recommendation.md).
+
+Optional [N10 scenarios](testing/scenarios/N10-long-running.md) exercise a real
+local service with synthetic or live hardware input. Run `--seconds 10` for a
+smoke test or `--seconds 600` for ten minutes after the first EEG event. Hardware
+requires `--allow-hardware`; synthetic mode refuses the hardware server before
+scanning. These are not implicit install/dev hooks. The [registry](testing/scenarios/README.md)
+records additional fixtures and precise validations still needing work.
+
+## Pending validation contracts
+
+`backend/tests/labs/test_openmuse_pending.py` contains four explicitly skipped
+TODO tests for contact quality, reference timing, packet loss/order and
+power-off/keepalive behavior. Default verbose pytest output shows their names
+and `SKIPPED`; `-rs` also prints the reasons. Skips are not passes and do not
+satisfy hardware/native acceptance. [Validation TODO](bluetooth/VALIDATION-TODO.md)
+lists affected areas, pseudocode and the work needed before enabling each test.

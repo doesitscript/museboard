@@ -8,6 +8,10 @@ Read [SPEC](docs/SPEC.md), [TECH_STACK](docs/TECH_STACK.md),
 before product work. Use [UPCOMING_FIXES](UPCOMING_FIXES.md) for open foundation
 work and [RESOURCE-INDEX](RESOURCE-INDEX.md) to locate SDK resources.
 
+For connection work, start at [Bluetooth investigations](docs/bluetooth/README.md).
+Report discovery, connection and decoded EEG as separate outcomes; distinguish
+observed failures from potential causes and name the next troubleshooting check.
+
 ## Current scope
 
 The lab implementation in docs/PLAN.md is approved. Further product features require an approved design.
@@ -25,6 +29,16 @@ Do not infer a database schema, features or headband compatibility from vendor e
   authorization that includes that work.
 - Commit and push only when asked. Inspect Git state and preserve unrelated changes.
 - Explain changes clearly for a learner. Use useful comments for unfamiliar logic.
+- Troubleshoot acquisition through developer SDK/BLE APIs. Consumer-app guidance
+  can establish physical prerequisites, but is not the SDK connection procedure.
+  Keep exploratory third-party clients in an isolated diagnostics environment.
+  The approved pinned OpenMuse/Bleak acquisition runtime is owned by the root
+  manifests; it must not depend on exploratory checkouts. Keep contact quality
+  unknown until independently validated. Record discovered operational cases in
+  `docs/testing/scenarios/` and distinguish synthetic from hardware evidence.
+  Read `docs/bluetooth/VALIDATION-TODO.md` for pending contact/timing/keepalive
+  contracts. After a pause/empty scan, the MS-03 may need the user to power it on;
+  do not interpret an unavailable device as a proved software incompatibility.
 - Run the applicable checks and report their actual results and any limitations.
 
 ## Foundation ownership
