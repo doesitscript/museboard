@@ -60,3 +60,35 @@ exports and UI using synthetic gap scenarios, then separately authorized hardwar
 validation. Undo: disable the new UI path while retaining readable saved markers;
 plan any schema rollback before migration. Change class: reversible application
 behavior with persistence compatibility requirements.
+
+## Restore / Reconnect control — additional user direction
+
+Proposed dashboard button: Restore / Reconnect. Reuse `currentSession()` and the
+existing App event subscription before creating any new acquisition session.
+The backend owns sessions; the headband does not independently start application
+sessions. App startup already attempts this reattachment, but an explicit control
+would let the user retry it without reloading.
+
+1. Disable duplicate recovery attempts while one is pending. Query the backend's
+   current session; if active, reattach its event stream without starting a second
+   BLE owner. Restore recording metadata/status separately through capture APIs.
+2. If the backend is unreachable, show that failure; do not interpret it as an
+   absent session or begin another connection attempt.
+3. If no active backend session remains, offer a new connection to the known
+   headband. If rediscovery is necessary, retain the selected identity and ask for
+   selection when ambiguous. Respect the existing hardware lease and cleanup
+   boundary; never kill an unknown worker to make room.
+4. After new connection, confirm fresh EEG independently. A powered-off device
+   cannot be revived by software. Preserve labels and old recordings, but do not
+   silently concatenate data or claim an interrupted capture resumed.
+5. Continuous automatic reconnect is a separate optional policy, default off,
+   with bounded backoff/cancel, identity verification and a visible interruption
+   history. Explicit Disconnect must cancel retries. Reconnecting does not itself
+   authorize starting or resuming signal recording.
+
+Tests to add before implementation: active-session reattach with no `start()`;
+no-active-session recovery; unreachable API without duplicate start; concurrent
+clicks; powered-off/not-found device; ambiguous discoveries; hardware lease still
+owned/cleanup incomplete; fresh versus stale EEG after recovery; preserved labels
+and separately finalized capture history. Use synthetic adapters first and mark
+physical reconnect checks separately.
