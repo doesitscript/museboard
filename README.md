@@ -22,6 +22,15 @@ two MuseDirect/MuseLab demo videos; guides and release notes.
 - [Example projects](lab/README.md): 2,697 files and package notes from all SDK archives.
 - [Download manifest](docs/download-manifest.json): per-file original URLs, sizes and SHA-256 hashes.
 
+## Run the lab application
+
+See [setup and commands](docs/LABS.md), [implementation evidence](docs/PLAN-VERIFICATION.md) and
+[remaining native adapter work](native/macos/README.md). Start with `nvm use`,
+`uv sync --locked`, `npm ci` and `npm run dev`; open http://127.0.0.1:5173.
+Set `MUSEBOARD_SDK_ROOT` as described in the setup guide to prepare samples.
+The local UI/API and portable tests run on macOS 12.7.6. Real MS-03 acquisition
+requires the pending native helper and suitable full Xcode/OS validation.
+
 ## Lab software share
 
 The original downloads are organized under

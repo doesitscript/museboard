@@ -1,21 +1,18 @@
 # MuseBoard scope
 
-MuseBoard will be a program for working with a Muse headband, with our own
-frontend and a database-backed backend. macOS is the initial platform of interest.
-The Muse SDK, documentation and vendor examples have been staged.
+MuseBoard runs local SDK example checks and a small headband workflow: select an
+SDK, inspect prerequisites, prepare/build its original Mac sample, discover a
+device, connect, display bounded EEG, disconnect and inspect persisted results.
+The approved design is [PLAN](PLAN.md); execution is [PLAN-VERIFICATION](PLAN-VERIFICATION.md).
 
-## Authorized now
+macOS is the initial target: user-confirmed macOS 12.7.6, Intel x86_64, MS-03.
+Firmware is unknown. All five native Mac releases remain required; 8.0.9 needs
+a suitable newer Mac. Linux has a separate [port boundary](LINUX-PORT.md).
 
-Establish standards, agent instructions, dependencies, quality tooling and empty
-frontend/backend areas. Keep only standards and dependencies relevant to MuseBoard.
-
-## Before product implementation
-
-Agree on the headband model, target Mac/macOS/CPU architecture, SDK compatibility,
-first user workflow, data collected, retention/privacy controls, database schema
-and whether the database is local or in the lab. Confirm the native SDK bridge.
-
-## Future work requiring a design
-
-Bluetooth acquisition, recording sessions, charts, device controls, APIs,
-database migrations, authentication and deployment.
+The local FastAPI/React application and SQLite metadata are implemented.
+The real Swift SDK helper and original-sample native/UI tests remain explicitly
+unimplemented. Nearby FIXME comments identify dependencies; fixture EEG is only
+used in isolated tests. Full acceptance requires every native/hardware obligation
+to pass. Raw EEG is displayed in memory, not saved in SQLite. Authentication,
+remote deployment, biosignal recording and other product features are outside
+this approved lab scope.

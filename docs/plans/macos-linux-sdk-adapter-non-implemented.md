@@ -149,7 +149,7 @@ Mac phase under the label of portability.
 | Input | Current state |
 | --- | --- |
 | Full Mac build/test target and Xcode version | Candidates documented; final selection and successful native probe outstanding |
-| Headband model and firmware | Awaiting user-provided device details and per-version compatibility |
+| Headband model and firmware | MS-03 confirmed; firmware unknown and per-version live compatibility unverified |
 | Linux distribution, CPU, Bluetooth adapter/stack | Not selected; required when Linux research starts |
 | Linux acquisition/library approach | Pending the evidence matrix above and user review |
 

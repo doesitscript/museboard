@@ -1,46 +1,60 @@
 # Development process
 
-## Install the foundation
+## Install and run
 
 ```bash
+cd /Users/joshc/develop/museboard
 nvm use
-uv sync --locked
-npm ci
-npm run check
+uv sync --locked --group dev
+npm ci --include=dev
+export MUSEBOARD_SDK_ROOT="/Users/joshc/HomelabSMB/hvh-01-public/apps/muse-sdk/downloads"
+npm run dev
 ```
 
-`npm ci` has no prepare hook that downloads browsers or changes Git hooks.
-`npm run hooks:install` installs Lefthook explicitly for this checkout.
-Run `npm run browsers:install` only when approved browser tests are ready.
+`uv sync --locked --group dev` installs the Python development tools;
+`npm ci --include=dev` installs the frontend/server development tools. Both
+sets are already defined in the manifests and lockfiles.
 
-## Plan before product code
+After initial setup, start a new development session with:
 
-Read AGENTS.md and its required docs. Write a reviewable design with module
-boundaries, native SDK integration, data handling and testable acceptance criteria.
-Stop for approval before implementing product features. `docs/PLAN.md` currently
-records the foundation boundary; it is not permission to build the app.
+```bash
+cd /Users/joshc/develop/museboard
+nvm use
+export MUSEBOARD_SDK_ROOT="/Users/joshc/HomelabSMB/hvh-01-public/apps/muse-sdk/downloads"
+npm run dev
+```
 
-## Build approved work
+`npm run dev` is the development command; a separate `--dev` flag is not used.
+Vite hot-reloads frontend edits; Uvicorn watches `backend/` and restarts the API
+when its Python files change. Stop both with Ctrl+C. The API can restart an
+in-progress session during editing, so finish/disconnect before changing backend
+code when real native hardware is eventually enabled.
 
-Implement one coherent phase, run its checks, review the diff against the code
-standards, fix findings and update STATUS. Use an independent reviewer when
-available and appropriate; a reviewer failure is not a passing review. Commit
-and push only on explicit request. Preserve unrelated user changes.
+Open http://127.0.0.1:5173; FastAPI binds 127.0.0.1:8000. The Vite proxy forwards
+API/WebSocket requests. Export configuration in the launching shell; there is
+no automatic .env loader. See [LABS](LABS.md) for overrides and individual commands.
 
-## Checks
+`npm ci` does not install Git hooks or download browsers. `npm run hooks:install`
+is explicit. If Chromium is absent, install it with `npm run browsers:install`.
 
-- `npm run check`: Ruff formatting/lint, Pyright, TypeScript formatting/lint/types.
-  These cover the current scaffold/config only.
-- `npm run test:python`: pytest with the inherited 80% coverage requirement.
-- `npm run test:frontend`: Vitest with the inherited 80% statement target.
-- `npm run check:all`: checks plus both unit-test suites.
-- `npm run e2e`: reserved browser suite; add approved app servers/config first.
+## Approved implementation and checks
 
-No tests or app exist yet. Test commands intentionally report missing tests
-rather than pretending an empty suite passes. Before a product handoff, run the
-applicable suites and real behavior checks; record skips and limitations.
-Never weaken checks or use `git commit --no-verify` to hide a failure.
+[PLAN](PLAN.md) was approved for implementation; [verification](PLAN-VERIFICATION.md)
+separates portable tests from real SDK evidence. Future product features need a
+reviewed design. Write meaningful failing behavior tests before implementation,
+keep vendor examples pristine and preserve unrelated changes. Commit/push only
+when asked.
 
-Automated tests must not call real models or hardware. Keep test databases
-separate and disposable. Keep implementation commands portable across Windows
-and macOS; use Python/Node scripts instead of shell-specific package scripts.
+- `npm run check`: Ruff formatting/lint, Pyright, frontend formatting/lint/types.
+- `npm run test:python`: pytest with the 80% first-party coverage gate.
+- `npm run test:frontend`: Vitest with the 80% coverage gates.
+- `npm run check:all`: checks plus both unit suites.
+- `npm run build`: production frontend bundle.
+- `npm run e2e`: isolated browser/FastAPI/database suite using scripted hardware.
+- `npm run verify:macos`: first-party checks, browser suite, then strict native
+  acceptance. Currently exits nonzero because required native tests cannot run.
+
+Automated portable tests use disposable databases and explicit adapters. The
+normal application never substitutes simulated hardware for a missing native
+helper. Do not weaken checks, silently skip native rows, or count fixtures as
+hardware evidence. Document blocked dependencies with nearby FIXME instructions.

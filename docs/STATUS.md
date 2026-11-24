@@ -1,15 +1,16 @@
 # Project status
 
-Current stage: foundation scaffold; application implementation pending.
+2026-11-23: portable lab application implemented; full native acceptance incomplete.
 
-- Muse SDK references, vendor examples and public-share catalogs are staged.
-- Active standards, project guidance and quality tooling are in place.
-- Imported course/insurance documentation, source-fork routing skills and the
-  unused course Python dependency group have been removed.
-- `frontend/`, `backend/` and `e2e/` reserve application areas. No frontend
-  screen, API service, database or native SDK bridge exists.
-- Further package/layout review is tracked in [UPCOMING_FIXES](../UPCOMING_FIXES.md).
+The frontend, local API/CLI, SQLite results, strict five-release catalog,
+preflight, verified SDK preparation and original-sample build orchestration are
+present. All five actual Mac archives were prepared twice successfully with
+unchanged archive checksums. Original SDK source and share-only PDFs are preserved.
 
-No application start command is supplied. Hardware, SDK loading, database,
-model inference and deployment have not been tested.
-[Cleanup decisions](FOUNDATION-CLEANUP.md) · [Resource index](../RESOURCE-INDEX.md).
+The real Swift SDK adapter, native XCTest/XCUITest overlays and actual MS-03 EEG
+validation remain unimplemented. The current macOS 12.7.6 controller selects
+CommandLineTools rather than full Xcode; the 8.0.9 sample requires macOS 13.5.
+No native sample build, launch or Bluetooth session is claimed.
+
+[Setup and commands](LABS.md) · [Execution evidence](PLAN-VERIFICATION.md) ·
+[Native remaining work](../native/macos/README.md) · [Linux](LINUX-PORT.md).

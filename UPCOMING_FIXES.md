@@ -12,12 +12,18 @@ The `pre-baseline` and `alpha` tags mark the scaffold before import cleanup.
 
 Details and verification: [foundation cleanup](docs/FOUNDATION-CLEANUP.md).
 
-## Still to review before application implementation
+## Approved lab implementation and remaining work
 
-- [ ] Review the remaining frontend packages and root package/config layout;
-  choose the appropriate structure for MuseBoard's frontend/backend tooling.
-- [ ] Verify the final agreed development setup and document the accepted baseline.
-- [ ] Agree on the first application workflow and native Muse/macOS integration.
+The lab workflow and root frontend/backend tooling are now implemented under
+[PLAN](docs/PLAN.md). The original import brought in too much UnderCover-specific
+material from its learning-lab, nonstandard setup; cleanup decisions above remain
+in force. Do not reintroduce those source-project assumptions.
 
-The documentation cleanup does not approve a full architecture or authorize
-application features. Preserve the existing SDK documentation and examples.
+- [ ] Implement the real per-SDK Swift helper and native behavior/UI tests.
+- [ ] Obtain full Xcode on a compatible test Mac; retain the 8.0.9 macOS 13.5 floor.
+- [ ] Record MS-03 firmware and prove all five SDK device workflows.
+- [ ] Complete native acceptance evidence; fixtures do not satisfy it.
+- [ ] Research/implement the separately planned Linux acquisition adapter.
+
+[Concrete native instructions](native/macos/README.md) ·
+[Current evidence](docs/PLAN-VERIFICATION.md).

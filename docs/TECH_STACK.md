@@ -1,23 +1,23 @@
 # Technology foundation
 
-This is a development scaffold, not a running app.
+| Area | Implementation |
+| --- | --- |
+| Backend | Python 3.12, uv, FastAPI/Uvicorn; typed lab service and CLI |
+| Transport | Local HTTP and versioned WebSocket events; bounded decoder |
+| Persistence | SQLite through the standard library, metadata only |
+| Frontend | React, Vite, strict TypeScript; bounded live EEG chart and lab results |
+| Python quality | Ruff, Pyright, pytest with 80% coverage gate |
+| Frontend quality | ESLint, Prettier, tsc, Vitest/Testing Library with 80% gate |
+| Browser checks | Playwright 1.61.0, isolated FastAPI/SQLite/scripted hardware |
+| Hardware | Matching static LibMuse framework per release; Swift helper pending |
 
-| Area | Foundation | State |
-| --- | --- | --- |
-| Backend | Python 3.12, uv, FastAPI, Uvicorn, HTTPX, python-dotenv | Dependencies configured; no service/API implemented |
-| Persistence | SQLite through Python's standard library | Candidate initial baseline; no database/schema created |
-| Frontend | React, Vite, strict TypeScript | Tooling configured in `frontend/`; no screen or entry point |
-| Python quality | Ruff, Pyright, pytest, pytest-cov | Lint/type tools usable; tests wait for behavior |
-| Frontend quality | ESLint, Prettier, tsc, Vitest, Testing Library, coverage-v8 | Configured; no UI tests yet |
-| Browser checks | Playwright 1.61.0 | Runner installed; no browsers downloaded or app tests yet |
-| Git checks | Lefthook | Config provided; hook installation is explicit after Git initialization |
-| Hardware | Vendor LibMuse macOS package | Stored on public share; native integration not implemented |
+Use Node 24.21.0 (`.nvmrc`) and Python 3.12.12 (`.python-version`). Root manifests
+and lockfiles own dependencies. Uvicorn uses websockets-sansio; websockets is an
+explicit runtime dependency. HTTPX2 is test tooling for the installed Starlette
+TestClient, avoiding its deprecated legacy HTTPX fallback.
 
-Use Node 24.21.0 from `.nvmrc` and Python 3.12.12 from `.python-version`, matching
-the inspected source. Root package manifests/locks manage the whole repo.
-See [dependency choices](DEPENDENCIES.md). New packages require a concrete
-MuseBoard use; source-course dependency inventories are not retained.
-
-A browser frontend will need a Mac-side native SDK bridge; FastAPI alone does
-not load the Objective-C framework. Bridge language/IPC and exact macOS support
-remain design decisions. No Python Muse wrapper has been selected.
+A static Objective-C framework cannot be loaded directly by FastAPI. The intended
+native boundary is a per-SDK Swift worker, with callbacks/run loop on the native
+side and validated JSON lines on the Python side. Production native creation
+currently raises an explicit unavailable error. See [native work](../native/macos/README.md)
+and [Linux changes](LINUX-PORT.md). No Python Muse wrapper was selected.

@@ -26,7 +26,7 @@ requires a compatible Mac/toolchain. No OS or Xcode change has been made.
 | Xcode | Full Xcode not found at the standard application path; CLT selected | Select an actual full Xcode compatible with that host, with its macOS SDK and command-line test tools. Record the version and developer directory. |
 | CPU | Packaged frameworks inspected earlier contain x86_64 and arm64 static-library slices | Either matching Intel or Apple silicon is a candidate. No new Mac purchase or specific model is required by this evidence. Test the architecture actually used. |
 | SDK inputs | Five native Mac packages, 7.1.1 through 8.0.9 | Restore matching framework/headers and example paths from each exact archive; do not mix releases. |
-| Headband | Actual model/firmware not supplied | Identify the available device and establish compatibility for every required SDK row before claiming a live pass. |
+| Headband | MS-03 confirmed; firmware unknown | Identify the available device and establish compatibility for every required SDK row before claiming a live pass. |
 | Bluetooth and test UI | Live samples need physical BLE and an interactive Mac desktop | Use a local interactive test session, grant required Bluetooth/developer/UI automation permissions, and avoid another app holding the device connection. |
 | Signing and first-run setup | Not yet checked on a selected full Xcode installation | Complete Xcode's required first-run setup and inspect local signing needs; do not assume a paid mobile developer account is required for a local Mac example. |
 | Existing web tooling | Python 3.12.12 and Node 24.21.0 are the project pins | Retain locked dependencies and normal project checks; native toolchains are additional requirements. |

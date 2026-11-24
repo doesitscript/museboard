@@ -1,6 +1,11 @@
 # MuseBoard macOS lab implementation plan
 
-**Status: draft for user review — implementation is not authorized.**
+**Status: portable implementation delivered; full native acceptance incomplete. User approved implementation on 2026-11-23.**
+
+Execution evidence and remaining dependencies: [PLAN-VERIFICATION](PLAN-VERIFICATION.md).
+User authorized explicit native dependency FIXME comments while implementation
+continues on macOS 12.7.6/MS-03. Native helper and native/UI tests remain pending;
+portable checks do not satisfy the all-tests-pass end condition.
 **Date:** 2026-11-23. **Target:** `/Users/joshc/develop/museboard`.
 
 > For the implementing agent: work task by task, test first. Write the behavior
@@ -116,9 +121,9 @@ implementation is a future extension.
 | Decision | State / effect |
 | --- | --- |
 | macOS first, Linux later | Integrated: macOS acceptance now; portable interfaces plus Linux change map below. |
-| Headband model and firmware available for testing | Awaiting user details; map each SDK release to an actually supported device. Missing headband prevents the live acceptance gate. |
-| Mac/macOS/Xcode target for 8.0.9 | Awaiting a compatible target selection or explicit release-scope revision. Current controller facts are recorded above. |
-| Product shape | Proposed for review: one small Mac EEG/control screen plus an example/results view; vendor apps remain runnable independently. |
+| Headband model and firmware available for testing | User supplied MS-03; firmware and real per-version compatibility remain unverified. User authorized continuing with adjacent FIXME instructions for live dependencies. |
+| Mac/macOS/Xcode target for 8.0.9 | User confirmed macOS 12.7.6. Keep 8.0.9 native execution blocked on its 13.5 app floor; continue portable implementation with FIXME instructions. No OS/toolchain upgrade authorized. |
+| Product shape | Approved with this plan: one small Mac EEG/control screen plus an example/results view; vendor apps remain runnable independently. |
 
 These are explicit prerequisites, not implicit exclusions. Resolve the hardware
 and target selections before approving the affected live/native execution; the
@@ -265,12 +270,12 @@ No task is complete merely because its mocks pass.
 `preflight(case: LabCase) -> PreflightResult`; each result carries `ready` or
 `blocked`, reasons and observed host/toolchain facts.
 
-- [ ] First write tests that require all five IDs, source-to-framework agreement,
+- [x] First write tests that require all five IDs, source-to-framework agreement,
   isolated work paths, missing framework/Xcode rejection and 8.0.9 rejection on
   macOS 12.7.6. A PATH stub is insufficient evidence of Xcode availability.
-- [ ] Run `uv run pytest backend/tests/labs/test_catalog.py backend/tests/labs/test_preflight.py --no-cov -q`.
+- [x] Run `uv run pytest backend/tests/labs/test_catalog.py backend/tests/labs/test_preflight.py --no-cov -q`.
   Red means catalog/compatibility assertions fail; preserve that output.
-- [ ] Implement the minimal catalog and preflight, then rerun the same tests.
+- [x] Implement the minimal catalog and preflight, then rerun the same tests.
 - [ ] Read actual `xcodebuild -list -project ...` output on the selected full-Xcode
   target before fixing scheme/destination strings. Record actual SDK minimums,
   framework slices, signing/permission needs and headband compatibility by version.
@@ -294,15 +299,15 @@ def test_catalog_keeps_every_native_mac_release(repo_root):
 **Interface:** `prepare(case: LabCase, roots: LabRoots) -> PreparedLab` returns
 verified project/framework paths and input hashes, never alters the source copy.
 
-- [ ] Write tests first for a matching fixture archive; missing/mismatched SDK;
+- [x] Write tests first for a matching fixture archive; missing/mismatched SDK;
   unsafe archive paths; version isolation; repeat preparation; source unchanged.
-- [ ] Run `uv run pytest backend/tests/labs/test_prepare.py --no-cov -q`; capture
+- [x] Run `uv run pytest backend/tests/labs/test_prepare.py --no-cov -q`; capture
   failures before extraction/restoration logic exists.
-- [ ] Implement verified preparation using existing manifests and safe extraction;
+- [x] Implement verified preparation using existing manifests and safe extraction;
   binaries come from the public share or a configured local SDK root.
-- [ ] Rerun tests and prepare each real Mac case. Check headers, static framework,
+- [x] Rerun tests and prepare each real Mac case. Check headers, static framework,
   bridging header and vendor-relative paths before calling a build.
-- [ ] Record any required overlay patch by version/hash. Preserve pristine originals.
+- [x] Record any required overlay patch by version/hash. Preserve pristine originals.
 
 Example assertion:
 
@@ -315,9 +320,12 @@ def test_preparing_a_case_does_not_modify_vendor_source(case, roots):
     assert first.input_hash == second.input_hash
 ```
 
-`source_digest` is a test helper owned by `backend/tests/labs/helpers.py`, not
-borrowed from another test module. `PreparedLab.input_hash` covers source,
-selected binary and any declared patches.
+The preparation tests own their fixture/source assertions. `PreparedLab.input_hash`
+is the SHA-256 of the exact original archive, covering its source and binary.
+`.inputs.json` additionally checks every extracted file. No overlay patches exist;
+future patches must have a separate recorded hash before native acceptance.
+
+Task 2 evidence: all five real archives prepared twice; no overlays applied.
 
 ### Task 3 — Native SDK bridge and original sample acceptance
 
@@ -348,6 +356,10 @@ channels and numeric values. Swift owns SDK callbacks/run loop.
 A test passes only when the callback path is observable at the app boundary.
 A successful compile or a no-op vendor template does not satisfy this task.
 
+Task 3 partial delivery: Python decoder and native build command orchestration
+are implemented/tested. Swift helper, native tests and real sample UI runs remain
+unimplemented. See [native instructions](../native/macos/README.md).
+
 ### Task 4 — Backend session lifecycle and local result database
 
 **Create:** `backend/labs/service.py`, `store.py`, `api.py`, `__main__.py`,
@@ -359,14 +371,14 @@ Expose catalog/preflight/prepare/build/results and session operations through
 stable FastAPI operation IDs. Live events use one WebSocket endpoint. The CLI
 calls the same service; it does not reimplement API business rules.
 
-- [ ] First write tests with a scripted adapter: connect then EEG then disconnect;
+- [x] First write tests with a scripted adapter: connect then EEG then disconnect;
   connection refusal; malformed event; worker death; timeout; cancellation;
   second simultaneous hardware session; result survives store reopen.
-- [ ] Run `uv run pytest backend/tests/labs/test_service.py backend/tests/labs/test_store.py backend/tests/labs/test_api.py --no-cov -q` and capture red.
-- [ ] Implement one active session, bounded event handling and SQLite metadata.
+- [x] Run `uv run pytest backend/tests/labs/test_service.py backend/tests/labs/test_store.py backend/tests/labs/test_api.py --no-cov -q` and capture red.
+- [x] Implement one active session, bounded event handling and SQLite metadata.
   Launch local child processes with argument lists; bind the web app to loopback.
 - [ ] Rerun focused tests, then native integration with the real Swift helper.
-- [ ] Add CLI commands `list`, `preflight`, `prepare`, `build`, `verify` and verify
+- [x] Add CLI commands `list`, `preflight`, `prepare`, `build`, `verify` and verify
   a failed/blocked native case produces a nonzero acceptance result.
 
 Example acceptance assertion using a deterministic adapter fixture:
@@ -387,14 +399,14 @@ This fixture verifies lifecycle code only. Real headband tests remain separate.
 `frontend/index.html`, `frontend/src/main.tsx` and `e2e/labs.spec.ts`.
 **Modify:** frontend build configuration and an isolated Playwright server setup.
 
-- [ ] Write React tests first for five-case selection, prerequisite blockers,
+- [x] Write React tests first for five-case selection, prerequisite blockers,
   device discovery/selection, connection controls, ordered EEG display, bounded
   buffer, log/error display and disconnect/reconnect state.
-- [ ] Write Playwright flows first for catalog → preflight → session → displayed
+- [x] Write Playwright flows first for catalog → preflight → session → displayed
   EEG → disconnect and failed native build → visible non-passing result.
   Use a separate test backend/database with scripted hardware for repeatability.
-- [ ] Run `npm run test:frontend` and `npm run e2e`; record meaningful red assertions.
-- [ ] Implement only these screens, one transport in `api.ts`, readable styles
+- [x] Run `npm run test:frontend` and `npm run e2e`; record meaningful red assertions.
+- [x] Implement only these screens, one transport in `api.ts`, readable styles
   and responsive controls. Do not add account/navigation/dashboard features
   without a lab requirement.
 - [ ] Rerun component/browser tests; then validate the same UI against the actual
@@ -409,13 +421,16 @@ await page.getByRole("button", { name: "Disconnect" }).click();
 await expect(page.getByTestId("connection-state")).toHaveText("Disconnected");
 ```
 
+Task 5 partial delivery: component and real browser/API/WebSocket fixture suites
+pass; actual native helper/headband UI validation remains pending.
+
 ### Task 6 — Full Mac verification, documentation and Linux handoff
 
 **Modify:** root package scripts/manifests as needed, first-party check globs,
 SPEC/TECH_STACK/STATUS/UPCOMING_FIXES and resource/setup links.
 **Create:** `docs/LABS.md`, `docs/LINUX-PORT.md` and per-run verification artifacts.
 
-- [ ] First test the verification aggregator: a single failed, blocked, missing,
+- [x] First test the verification aggregator: a single failed, blocked, missing,
   skipped or cancelled required obligation makes the aggregate fail. Unknown
   or absent version rows must not disappear from the result count.
 - [ ] Implement `npm run verify:macos`: first-party lint/types/unit/coverage,
@@ -425,11 +440,15 @@ SPEC/TECH_STACK/STATUS/UPCOMING_FIXES and resource/setup links.
   approved test environment(s). Use fresh logs for the final handoff.
 - [ ] Verify a second prepare/build cycle preserves source hashes and still runs
   each case correctly. It must not overwrite archives or another SDK's outputs.
-- [ ] Document exact runnable commands and selected toolchain/device versions,
+- [x] Document exact runnable commands and selected toolchain/device versions,
   Linux change locations, failure recovery and how to reproduce each test.
-- [ ] Mirror lightweight documentation to the public share, preserving share-only
+- [x] Mirror lightweight documentation to the public share, preserving share-only
   PDFs/binaries. Keep generated/private run artifacts out of Git.
-- [ ] Update the plan criteria only from actual evidence. Commit/push only if asked.
+- [x] Update the plan criteria only from actual evidence. Commit/push only if asked.
+
+Task 6 partial delivery: `verify:macos` runs portable checks and browser tests,
+then writes a strict full-matrix failure for missing native obligations. The
+remaining native runners must be connected before this checklist item is complete.
 
 Focused `--no-cov` commands above are for red/green iteration, not final acceptance.
 The full Python/frontend suites retain their coverage gates. Expand the current
@@ -543,10 +562,11 @@ against the selected installed Xcode/device during task 1.
 
 ## Approval stop
 
-**Stop here for the user's review of this Markdown plan.** This turn may only
-write/mirror/check this plan. Do not create application files, tests, schemas,
-SDK work copies, toolchain installs, commits or tags. After approval, begin with
-the tests in task 1 and resolve the explicitly recorded native execution inputs.
+The user approved implementation on 2026-11-23. Begin with the tests in task 1.
+Native execution still requires the recorded compatible Mac/full Xcode and
+headband inputs. No automatic operating-system upgrades, toolchain installation,
+commits or pushes are authorized. Track actual evidence in
+[PLAN-VERIFICATION.md](PLAN-VERIFICATION.md).
 
 ## Diagram Inventory
 

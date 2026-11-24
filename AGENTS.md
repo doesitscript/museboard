@@ -10,12 +10,12 @@ work and [RESOURCE-INDEX](RESOURCE-INDEX.md) to locate SDK resources.
 
 ## Current scope
 
-This is a foundation scaffold. Product features require an approved design.
+The lab implementation in docs/PLAN.md is approved. Further product features require an approved design.
 Do not infer a database schema, features or headband compatibility from vendor examples.
 
 ## Project boundaries
 
-- `frontend/`: future React interface. `backend/`: future service and persistence.
+- `frontend/`: React lab interface. `backend/`: local service and persistence.
 - `lab/`: vendor examples; preserve them independently of first-party application code.
 - `docs/from-drive/` and `docs/from-sdk-archives/`: vendor references. Read only
   the version/platform needed for the task.

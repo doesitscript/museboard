@@ -1,5 +1,8 @@
 # Muse SDK documentation for MuseBoard
 
+[Running the lab app](LABS.md) · [Current verification](PLAN-VERIFICATION.md) ·
+[Native remaining work](../native/macos/README.md).
+
 [PDFs converted to Markdown with extracted media](PDF-MARKDOWN.md).
 
 Original download source: <https://drive.google.com/drive/folders/1ID35qK7zCvRXmQTFsbDgmPkVGhnPeCxa>

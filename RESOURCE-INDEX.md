@@ -8,6 +8,8 @@ This index maps the SDK resources staged for MuseBoard. Project location:
 `/Users/joshc/develop/museboard`. Documentation and example source files are
 mirrored on the public share; original PDFs are kept only on that share.
 
+[Running labs](docs/LABS.md) · [Verification](docs/PLAN-VERIFICATION.md) · [Native remaining work](native/macos/README.md) · [Linux port](docs/LINUX-PORT.md)
+
 ## Start here
 
 | Resource | Location |
