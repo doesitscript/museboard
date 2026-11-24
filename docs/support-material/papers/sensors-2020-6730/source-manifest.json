@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "title": "Reducing Response Time in Motor Imagery Using A Headband and Deep Learning †",
+  "authors": [
+    "Francisco M. Garcia-Moreno",
+    "Maria Bermudez-Edo",
+    "José Luis Garrido",
+    "María José Rodríguez-Fórtiz"
+  ],
+  "doi": "10.3390/s20236730",
+  "published": "2020-11-25",
+  "retrieved": "2026-11-24",
+  "canonical_url": "https://www.mdpi.com/1424-8220/20/23/6730",
+  "redownload": {
+    "html": "https://www.mdpi.com/1424-8220/20/23/6730",
+    "xml": "https://www.mdpi.com/1424-8220/20/23/6730/xml",
+    "pdf": "https://www.mdpi.com/1424-8220/20/23/6730/pdf"
+  },
+  "acquisition": "Firecrawl markdown and main-content HTML, HTTP 200; unchanged returned extracts in originals/",
+  "license": {
+    "printed": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "publisher_dc_rights": "https://creativecommons.org/licenses/by/3.0/",
+    "basis": "Printed copyright/license statement; preserve publisher metadata discrepancy."
+  },
+  "direct_download_notes": "Canonical HTML/XML returned HTTP 403; used Firecrawl. No PDF downloaded.",
+  "changes": [
+    "Removed site chrome and duplicate galleries from article.md",
+    "Localized article figures to full-resolution PNG",
+    "Appended accessible full tables; retained inline captions",
+    "Added attribution; source extracts unchanged"
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2126,
+      "sha256": "1b235e3590649cbbf321e6e06395dc6171549a6e445a737f417b95a5384cadeb"
+    },
+    {
+      "path": "article.md",
+      "bytes": 83955,
+      "sha256": "ca110683476b3c60b5a7b961e4f08cf84db778addfa0707a447175421e0ce3df"
+    },
+    {
+      "path": "media/sensors-20-06730-g001.png",
+      "bytes": 341596,
+      "sha256": "a0f6e9ee250565dc5dcaac241134b111760770e3acb0ed86271bde3d4130a9f9"
+    },
+    {
+      "path": "media/sensors-20-06730-g002.png",
+      "bytes": 1299427,
+      "sha256": "811ecbde986ae88056fbad89f0297e21eab5c89a1a097823da06f7f14496a8e9"
+    },
+    {
+      "path": "media/sensors-20-06730-g003.png",
+      "bytes": 239786,
+      "sha256": "f94fed6545f6c8ca447483b9fb3bbf564562c429b7934a2829107417f92038de"
+    },
+    {
+      "path": "media/sensors-20-06730-g004.png",
+      "bytes": 805041,
+      "sha256": "e1007571ebb5bb2d9e139b1c59532d96fdc7d73f6c5341e4f0e0ebb98b159a76"
+    },
+    {
+      "path": "media/sensors-20-06730-g005.png",
+      "bytes": 1047984,
+      "sha256": "63f2c294c3ccf2f33e7fd6e4e64043370c4bf1d1c8cde01955c3a5e17e4145f1"
+    },
+    {
+      "path": "media/sensors-20-06730-g006.png",
+      "bytes": 711899,
+      "sha256": "106b5c05d76648e1acab469c40c6177401d5f2e6a858da14353cf31b17feee11"
+    },
+    {
+      "path": "media/sensors-20-06730-g007.png",
+      "bytes": 1025065,
+      "sha256": "b2771d951b83ad64369e28a4573e86a20111fd6b51b495b9f5559374fae87634"
+    },
+    {
+      "path": "media/sensors-20-06730-g008.png",
+      "bytes": 897575,
+      "sha256": "ae31b03470d1cfeaa885127eba4f9a0613ddb4687109de36248995d8df2cb064"
+    },
+    {
+      "path": "media/sensors-20-06730-g009.png",
+      "bytes": 966516,
+      "sha256": "f9364644eacea6988227fda5d8c50d63d61bf79bb9bf8a2509576c21349a7cca"
+    },
+    {
+      "path": "media/sensors-20-06730-g010.png",
+      "bytes": 476234,
+      "sha256": "44669b5fbf2eb8686e83308e1170e985aec92e4a8435b18f900ba1ff70076e51"
+    },
+    {
+      "path": "media/sensors-20-06730-g011.png",
+      "bytes": 961797,
+      "sha256": "ddb7d407ad6e42cc6c39988775f6e574d35a6777e1323ff8bec4eb35a66806a8"
+    },
+    {
+      "path": "media/sensors-20-06730-g012.png",
+      "bytes": 1079207,
+      "sha256": "01aedaac1d11e771870b01fbef5dc19ffb61304d2030290c2fd2963fc0067403"
+    },
+    {
+      "path": "media/sensors-20-06730-i001.png",
+      "bytes": 392168,
+      "sha256": "d698a66f55dbc750605741aff4737d7714d491eb269cffd592372241a9a78ed0"
+    },
+    {
+      "path": "media-manifest.json",
+      "bytes": 3530,
+      "sha256": "dcc973b10f653ab379f2c289ea81e6e3dd9712c9a5ed2f2dadc2ad5f4dcc286f"
+    },
+    {
+      "path": "originals/article.firecrawl.html",
+      "bytes": 257201,
+      "sha256": "3fa9f0e252b9b48af2602d3050944aa70c2bf793de2b129aca3231e252e193be"
+    },
+    {
+      "path": "originals/article.firecrawl.md",
+      "bytes": 94447,
+      "sha256": "db0aef1a3226b2e3d8c2d28df69aae8ff3bcbc3e7b9ee0b747530083e9e1b7a4"
+    }
+  ]
+}

@@ -28,6 +28,9 @@ mirrored on the public share; original PDFs are kept only on that share.
 
 ## Start here
 
+[Supporting full-text papers and local media](docs/support-material/README.md):
+the 2020 Muse response-time experiment and the 2023 systematic review that cites it.
+
 [Record, label and reopen activity reviews](docs/observations/README.md) ·
 [Activity label definitions](docs/observations/labels/README.md) ·
 [Bedroom BCI article-series study and workflows](docs/studies/bedroom-bci/README.md).

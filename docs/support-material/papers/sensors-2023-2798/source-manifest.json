@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "title": "EEG-Based BCIs on Motor Imagery Paradigm Using Wearable Technologies: A Systematic Review",
+  "authors": [
+    "Aurora Saibene",
+    "Mirko Caglioni",
+    "Silvia Corchs",
+    "Francesca Gasparini"
+  ],
+  "doi": "10.3390/s23052798",
+  "published": "2023-03-03",
+  "retrieved": "2026-11-24",
+  "canonical_url": "https://www.mdpi.com/1424-8220/23/5/2798",
+  "redownload": {
+    "html": "https://www.mdpi.com/1424-8220/23/5/2798",
+    "xml": "https://www.mdpi.com/1424-8220/23/5/2798/xml",
+    "pdf": "https://www.mdpi.com/1424-8220/23/5/2798/pdf"
+  },
+  "acquisition": "Firecrawl markdown and main-content HTML, HTTP 200; unchanged returned extracts in originals/",
+  "license": {
+    "printed": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "publisher_dc_rights": "https://creativecommons.org/licenses/by/3.0/",
+    "basis": "Printed copyright/license statement; preserve publisher metadata discrepancy."
+  },
+  "direct_download_notes": "Firecrawl HTTP 200; direct publisher file downloads not attempted. No PDF downloaded.",
+  "changes": [
+    "Removed site chrome and duplicate galleries from article.md",
+    "Localized article figures to full-resolution PNG",
+    "Appended accessible full tables; retained inline captions",
+    "Added attribution; source extracts unchanged"
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 4255,
+      "sha256": "db3cb5cd152fa7c87f40b90203baa5c57fd92b208a0f75714e4394a4432c966f"
+    },
+    {
+      "path": "article.md",
+      "bytes": 256282,
+      "sha256": "0f6ee7b7481003876620c18ffc21c688ce8a97640c5ac225f96d1c0e4317f09f"
+    },
+    {
+      "path": "media/sensors-23-02798-g001.png",
+      "bytes": 705159,
+      "sha256": "07430c1735cbf3a15c4b8c4a0db5eedcff1b23f19ae377a293ffee641ac91cd5"
+    },
+    {
+      "path": "media/sensors-23-02798-g002.png",
+      "bytes": 36486,
+      "sha256": "3eb44fee52ba1c395fc2dfb37de76590c79a39b1b2cbb19bfe1ba7056183edb3"
+    },
+    {
+      "path": "media/sensors-23-02798-g003.png",
+      "bytes": 317949,
+      "sha256": "6bf7fcd8fda5c454753eb3e408a473eac03ed90eb579dcc74c63ac0e92042ec6"
+    },
+    {
+      "path": "media/sensors-23-02798-g004.png",
+      "bytes": 614427,
+      "sha256": "58a0284a753dd3b61272f442afb0259473c4ebaacc8adc801761bf97415edd61"
+    },
+    {
+      "path": "media/sensors-23-02798-g005.png",
+      "bytes": 111773,
+      "sha256": "b8b2140549ff7fe5e7293257989b6d392631d4744d6f13887595fc9881b5635a"
+    },
+    {
+      "path": "media/sensors-23-02798-g006.png",
+      "bytes": 227175,
+      "sha256": "dc159f72f8072497fc04f22b614a46b8dff3be0f43fd9c33a9a136df11ea8b2c"
+    },
+    {
+      "path": "media/sensors-23-02798-g007.png",
+      "bytes": 393575,
+      "sha256": "23c2b75de8835c8b70130fd5c0ec75b8fa9ed08d31d6f4651e1db1f0f7449a9f"
+    },
+    {
+      "path": "media/sensors-23-02798-g008.png",
+      "bytes": 59691,
+      "sha256": "5a7616752a8c47ca903f599a7e268d503de20bd6b5cc81fd53bbe691da8c9d4a"
+    },
+    {
+      "path": "media-manifest.json",
+      "bytes": 2169,
+      "sha256": "16b59a94b46ff2aa24d43f8e1f3524da297b25f2959f02c06ff697da85c3672f"
+    },
+    {
+      "path": "originals/article.firecrawl.html",
+      "bytes": 560916,
+      "sha256": "5d45ac3d12a93098a746f47601f7d99188f4b871483821f479613f4d4dd53449"
+    },
+    {
+      "path": "originals/article.firecrawl.md",
+      "bytes": 267205,
+      "sha256": "dbf26196463881371c0ab6a68541a97c1bf32aa58b8eaecd3f04252b2ec35e64"
+    }
+  ]
+}

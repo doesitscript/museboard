@@ -18,6 +18,10 @@ inspect quality, compare labeled intervals, and evaluate on genuinely new sessio
 The first project's model is not evidence that MuseBoard can recognize a named
 activity. The author's later corrections are essential reading before imitation.
 
+Related open-access full texts and figures are now in
+[supporting papers](../../support-material/README.md): the 2020 motor-imagery
+experiment and a 2023 systematic review that includes it as reference 131.
+
 ## Reading order and scope
 
 Read the five original articles in order using the originals register, then the
