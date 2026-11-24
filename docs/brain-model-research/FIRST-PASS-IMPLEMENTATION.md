@@ -138,7 +138,8 @@ Reopening a selected recording must recover its existing review after page reloa
   check, retaining only metadata in reports to the conversation. No automated
   recording purports to be the user's actual activity. Otherwise report live
   acceptance explicitly pending; software fixtures do not satisfy it.
-- [ ] Mirror only source/docs, then commit/push authorized project work (closeout in progress).
+- [x] Mirror only source/docs and commit/push the implementation (`33d50ca`);
+  the study/receipt documentation is a separate closeout commit.
 
 ## Definition of done and reversibility
 

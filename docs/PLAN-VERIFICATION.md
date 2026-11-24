@@ -502,3 +502,34 @@ all known validation gaps remain documented. No model, checkpoint, dependency,
 application behavior or participant data changed. Documentation link/whitespace
 checks cover this pass; behavioral/hardware suites were not rerun for docs-only
 organization and examples. Existing native/physical acceptance remains incomplete.
+
+
+## Activity Observation Review and Bedroom BCI study — November 24, 2026
+
+Scope: approved [first-pass plan](brain-model-research/FIRST-PASS-IMPLEMENTATION.md).
+This is software verification of the new capability, not completion of historical
+native acceptance or a claim that the user's named activity has been recorded.
+
+| Obligation | Current evidence / result |
+| --- | --- |
+| Additive labels and compatibility | Primary presets plus up to 12 tags, legacy defaults, paired corrections, preserved histories and tag exports. Six dedicated observation-label tests included in the Python suite. |
+| Analysis and private provenance | Bounded streaming windows, synthetic 10/20 Hz/scaling assertions, flat/short/gap handling, immutable checksum/marker snapshots, symlink/tamper/path and reopen tests. |
+| Dashboard review | Preset selector/checkboxes, invalid-edit feedback, stale-request guards, saved report reopen; failed-stop warning survives background polling outage. Independent final review approved that last correction. |
+| Full portable checks | `npm run check:all`: exit 0, **205 passed, 4 skipped** Python; **65 passed** frontend. Python coverage gate unchanged; frontend statements 92.35%, branches 86.51%, functions 94.69%, lines 94.38%. |
+| Build and browser | `npm run build`: exit 0. `npm run e2e`: exit 0, **6 passed**. Final frontend formatting/lint/types repeated after browser-test edits. |
+| Browser-test corrections | Select the neutral preset explicitly via its combobox role; wait for opening-marker acknowledgement before testing reload. Reload during an unresolved save is a separate pending interruption case, not certified by that test. |
+| Technical hardware evidence | Earlier private check `.artifacts/observations/live-check.json`: 3,048 real EEG frames, four channels, generated/reopened review. No activity/causality/contact/timing accuracy claim. This historical hardware result was not rerun during the article study. |
+| User's named activity | Later read-only database/API inspection found no matching primary label or tag. One earlier technical capture was present. Checkbox selection is draft state; a successful explicit marker request is required. |
+| Study | Five original articles, two later articles and pinned source reviewed; original links/metadata retained without redistributing full articles/images. Separate mistakes/naming guides and workflow diagrams. No classifier copied or executed. |
+| Concurrent clients | HTTP marker endpoint already exists; concurrent-load latency, retry idempotency and edit conflicts remain proposed tests in the new draft plan. No database-lock error was observed in the availability incident. |
+
+Private verification logs: `.artifacts/observations/final-check-all.log`,
+`final-frontend-check.log`, `final-frontend-tests.log`, `final-build.log`,
+`final-e2e.log`. The four skipped physical contracts and original native SDK
+acceptance remain open. No real recordings, SQLite files or raw values enter
+Git/public mirrors. Source/docs mirror and Git closeout are reported separately.
+
+Source/docs mirror verified 77 files by bytes/SHA-256 at
+`F:\shares\public\apps\muse-sdk`. Implementation commit: `33d50ca`, pushed
+to `origin/feat/macos-lab-implementation`. Study/receipt and final plan accounting
+are grouped separately; private biosignals and SQLite are excluded.

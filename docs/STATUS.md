@@ -70,3 +70,26 @@ lease; it does not switch the dashboard transport. Live reconnect remains deferr
 [Krigolson review](KRIGOLSON-REVIEW.md) recommends retaining Athena acquisition
 and adopting event/condition methodology selectively; LSL interchange and outcome
 analysis remain proposals.
+
+Activity Observation Review passed its portable software checks against the approved
+[first-pass plan](brain-model-research/FIRST-PASS-IMPLEMENTATION.md): configurable
+presets, multiple labels/history, bounded private waveform/PSD/alpha review and
+saved report reopening. The live technical check received 3,048 samples from
+four channels and created/reopened a report without printing values. This was
+technical validation, not a claim that the user's named activity occurred or
+that contact/timing/units are validated. [Operator guide](observations/README.md).
+
+The Bedroom BCI study now covers the original five-part series, its workflow,
+source-code caveats and the author's later corrections: [study](studies/bedroom-bci/README.md).
+No historical classifier or new acquisition dependency was imported. A later
+read-only check found no saved `invisible_light_manipulation` marker in this
+checkout and no reachable development API; the user's recent dashboard click
+therefore remains unconfirmed. Selecting a checkbox alone does not save a marker.
+
+Final current portable results: 205 Python tests passed (four physical-validation
+contracts skipped), 65 frontend tests passed and six browser scenarios passed;
+quality checks and production build passed. The development servers were restarted
+on ports 8000/5173 after the unavailable-API probe. This was service availability,
+not an observed SQLite write lock. User activity capture and contact/timing/native
+acceptance remain separate open validations. Concurrent access enhancements are
+[planned](plans/2026-11-24--observation-workflow/PLAN.md), not silently guaranteed.

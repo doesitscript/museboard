@@ -15,6 +15,7 @@ fit together, what replay could enable, the local MNE-LSL clone and power limits
 
 | Resource | Status / why we use it |
 | --- | --- |
+| [Tim de Boer: Building a bedroom BCI](https://medium.com/building-a-bedroom-bci), [study](studies/bedroom-bci/README.md) | Checked all five original articles, two later corrections/context articles and pinned source. Useful labeled experiment workflow; original live classifier performed poorly. No code/model imported. |
 | [Muse developer portal](https://choosemuse.com/pages/developers), [original SDK Drive](https://drive.google.com/drive/folders/1ID35qK7zCvRXmQTFsbDgmPkVGhnPeCxa), [downloaded overview](overview/muse-sdk-overview.md) | Checked: vendor API, examples, release/model support. Local files remain the version-specific reference. |
 | [Muse support: Bluetooth](https://choosemuse.my.site.com/s/article/Bluetooth-Troubleshooting), [battery](https://choosemuse.my.site.com/s/article/Muse-Battery-Troubleshooting), [Customer Care](https://choosemuse.com/contactsupport/) | Checked: charging and single-client physical restrictions. Consumer app steps are not our developer handshake. |
 | [r/museheadband](https://www.reddit.com/r/museheadband/) | Searched: community development/optical-data discussions exist; this pass found no verified Athena keepalive solution. Anecdotes are leads, not established compatibility. |

@@ -10,3 +10,7 @@ The original report is now organized under
 
 This file remains a compatibility pointer for existing links/shared copies.
 No model or new analysis capability was installed by this reorganization.
+
+Subsequent approved work: [first-pass implementation](brain-model-research/FIRST-PASS-IMPLEMENTATION.md)
+and [record/label/review guide](observations/README.md). Community methodology:
+[Bedroom BCI study](studies/bedroom-bci/README.md).

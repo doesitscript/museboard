@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-11-24",
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Why, What and How to Start Your Own Brain Computer Interface Project",
+      "url": "https://medium.com/building-a-bedroom-bci/why-what-and-how-to-start-your-own-brain-computer-interface-project-5473557f051d",
+      "displayed_date": "2021-08-27",
+      "metadata_published_time": "2022-08-05T14:03:41.622Z",
+      "author": "Tim de Boer",
+      "status": "reviewed",
+      "http_status": 200,
+      "retrieval": "Firecrawl",
+      "full_copy_stored": false
+    },
+    {
+      "id": "S2",
+      "title": "Collecting Brain Signal Data Using The Muse 2 EEG Headset",
+      "url": "https://medium.com/building-a-bedroom-bci/collecting-brain-signal-data-using-the-muse-2-eeg-headset-a2d45ae00455",
+      "displayed_date": "2021-08-30",
+      "metadata_published_time": "2022-08-05T14:04:08.297Z",
+      "author": "Tim de Boer",
+      "status": "reviewed",
+      "http_status": 200,
+      "retrieval": "Firecrawl",
+      "full_copy_stored": false
+    },
+    {
+      "id": "S3",
+      "title": "Pre-Processing of Muse 2 EEG Data",
+      "url": "https://medium.com/building-a-bedroom-bci/pre-processing-of-muse-2-eeg-data-27666baeb631",
+      "displayed_date": "2021-09-03",
+      "metadata_published_time": "2022-08-05T14:04:21.056Z",
+      "author": "Tim de Boer",
+      "status": "reviewed",
+      "http_status": 200,
+      "retrieval": "Firecrawl",
+      "full_copy_stored": false
+    },
+    {
+      "id": "S4",
+      "title": "Experimenting with Machine Learning for EEG data",
+      "url": "https://medium.com/building-a-bedroom-bci/experimenting-with-machine-learning-for-eeg-data-ed4059a1e320",
+      "displayed_date": "2021-09-06",
+      "metadata_published_time": "2022-08-05T14:04:33.881Z",
+      "author": "Tim de Boer",
+      "status": "reviewed",
+      "http_status": 200,
+      "retrieval": "Firecrawl",
+      "full_copy_stored": false
+    },
+    {
+      "id": "S5",
+      "title": "Real-Time Motor Imagery Predictions with a Bedroom BCI System",
+      "url": "https://medium.com/building-a-bedroom-bci/real-time-motor-imagery-predictions-with-a-bedroom-bci-system-8db20fb7c36a",
+      "displayed_date": "2021-09-10",
+      "metadata_published_time": "2022-08-05T14:04:42.971Z",
+      "author": "Tim de Boer",
+      "status": "reviewed",
+      "http_status": 200,
+      "retrieval": "Firecrawl",
+      "full_copy_stored": false
+    },
+    {
+      "id": "S6",
+      "title": "The Building Blocks Of A Brain Computer Interface",
+      "url": "https://medium.com/the-ultimate-bedroom-bci-guide/the-6-essential-steps-to-build-your-bedroom-bci-bef7081d9c81",
+      "displayed_date": "2022-07-26",
+      "author": "Tim de Boer",
+      "status": "reviewed",
+      "http_status": 200,
+      "retrieval": "Firecrawl",
+      "full_copy_stored": false
+    },
+    {
+      "id": "S7",
+      "title": "Reflecting On My First Brain-Computer Interface: 4 Mistakes I Made",
+      "url": "https://medium.com/the-ultimate-bedroom-bci-guide/building-my-first-bedroom-bci-4-mistakes-i-made-74e420d3c5ae",
+      "displayed_date": "2022-12-12",
+      "author": "Tim de Boer",
+      "status": "reviewed",
+      "http_status": 200,
+      "retrieval": "Firecrawl",
+      "full_copy_stored": false
+    },
+    {
+      "id": "R1",
+      "url": "https://github.com/Timm877/BCI_Project",
+      "revision": "41b04ebb26aaa7a2c89fad85df34123e545c2653",
+      "status": "selected_code_reviewed_not_executed",
+      "license_file_found": false,
+      "files": [
+        "3_features.py",
+        "4_MLmodels.py",
+        "5_realtime_predictions.py"
+      ],
+      "models_loaded": false,
+      "participant_data_loaded": false
+    }
+  ],
+  "context7": {
+    "series_match": false,
+    "repository_match": false,
+    "queried_library": "/alexandrebarachant/muse-lsl"
+  },
+  "originals_policy": "Canonical links and metadata only; no full article text or images redistributed."
+}

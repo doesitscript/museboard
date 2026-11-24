@@ -5,6 +5,12 @@ read-only upstream source/issues. These are research recommendations; no new
 processing product feature or dependency was introduced by this document.
 Community discovery/status: [COMMUNITY](COMMUNITY.md).
 
+[Bedroom BCI series study](studies/bedroom-bci/README.md) records stages, decisions,
+results, later corrections, original source links and workflow maps. It distinguishes
+raw Athena recordings from the older project's processed Muse 2 band features.
+The approved [first-pass review](observations/README.md) now implements waveform/
+PSD/relative-alpha summaries; broader comparisons and classifiers remain proposals.
+
 [Resource roles, status and practical possibilities](RESOURCE-ROLES.md) records
 the MNE-LSL sibling clone, sample-to-analysis boundaries and replay prerequisites.
 

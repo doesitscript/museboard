@@ -28,6 +28,10 @@ mirrored on the public share; original PDFs are kept only on that share.
 
 ## Start here
 
+[Record, label and reopen activity reviews](docs/observations/README.md) ·
+[Activity label definitions](docs/observations/labels/README.md) ·
+[Bedroom BCI article-series study and workflows](docs/studies/bedroom-bci/README.md).
+
 [Brain MRI/fMRI model research](docs/brain-model-research/README.md): candidate identity,
 EEG compatibility, code/license findings and reversible experiment proposals.
 
@@ -116,3 +120,6 @@ MuseBoard. See [Mac requirements](docs/MACOS-REQUIREMENTS.md) for current status
 [Recording, marker editing and indexed snippet exports](docs/ACTIVITY-CAPTURE.md) · [Durable local metadata](data/README.md)
 
 [Krigolson methodology comparison and activity-dataset direction](docs/KRIGOLSON-REVIEW.md) · [Individual capability/experiment runs](lab/experiments/README.md)
+
+[Concurrent annotation and missing-capability draft plan](docs/plans/2026-11-24--observation-workflow/README.md)
+includes architecture/sequence diagrams and tests needed before concurrent-client guarantees.

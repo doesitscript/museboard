@@ -91,3 +91,6 @@ manifest are ignored.
 
 [Capability proposals](proposal.markdown) · [Community research](docs/COMMUNITY.md) · [Optional reconnect experiment](lab/experiments/openmuse-reconnect/README.md)
 [Recording and markers](docs/ACTIVITY-CAPTURE.md) — collect labeled snippets, correct timestamps and export data for offline analysis.
+
+[Activity recording, presets and saved signal review](docs/observations/README.md) ·
+[Bedroom BCI study and workflow maps](docs/studies/bedroom-bci/README.md).
