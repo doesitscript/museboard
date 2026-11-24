@@ -5,6 +5,7 @@ The original report is now organized under
 
 - [Rejected for direct Muse use: BrainIAC and BrainLM](brain-model-research/REJECTED-FOR-DIRECT-USE.md).
 - [LaBraM: promising candidate, getting started and project bridge](brain-model-research/LABRAM-CANDIDATE.md).
+- [EEGNet/CNN follow-up: channel/rate contracts and optional training experiment](brain-model-research/EEGNET-CNN-REVIEW.md).
 - [Labeled activity summaries, daily use and initial targets](brain-model-research/ACTIVITY-SUMMARIES.md).
 - [Exact sources, revisions and research method](brain-model-research/SOURCES.md).
 

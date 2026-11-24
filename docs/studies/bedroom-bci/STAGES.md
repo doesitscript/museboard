@@ -84,3 +84,10 @@ original alpha oscillation. The repository contains serialized models; none were
 loaded or executed. No license file appeared in its pinned tree, so source was
 inspected as a reference and not copied into our application.
 [Pinned code](https://github.com/Timm877/BCI_Project/tree/41b04ebb26aaa7a2c89fad85df34123e545c2653).
+
+## Later CNN follow-up — separate from the original five stages
+
+Research note: the author's [2022 CNN article](https://medium.com/data-science/convolutional-neural-networks-for-eeg-brain-computer-interfaces-9ee9f3dd2b81)
+is now reviewed in [the EEGNet follow-up](../../brain-model-research/EEGNET-CNN-REVIEW.md).
+It adds architecture/input-contract and transfer-learning questions; it does not
+retroactively replace the original random-forest experiment or its results.

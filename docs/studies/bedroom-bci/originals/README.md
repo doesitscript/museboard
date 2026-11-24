@@ -23,3 +23,8 @@ series despite the displayed 2021 dates. The register preserves displayed dates;
 the differing timestamps are retained in `sources.json` rather than silently
 rewriting the chronology. R1 had no license file in the pinned tree; code was
 inspected, not vendored or executed. No serialized model or participant data was loaded.
+
+Later CNN follow-up: [source register](cnn-eegnet-sources.json) retains the
+September 2022 article URL, retrieval status, embedded-code limitation and pinned
+primary EEGNet source identity. [Our review](../../../brain-model-research/EEGNET-CNN-REVIEW.md).
+Full Medium article text and images are not redistributed.

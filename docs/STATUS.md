@@ -100,3 +100,8 @@ Original samples and analysis are unchanged. The [design-review table](dashboard
 records available versus proposed tools/workflow stages and a 30-minute agenda.
 Current frontend scope: 72 tests and six browser scenarios passed, plus frontend
 quality/build checks. No contact/timing or native acceptance claim is added.
+
+The [later CNN/EEGNet article review](brain-model-research/EEGNET-CNN-REVIEW.md)
+now cross-references the original study and tool table. Primary ARL code is pinned
+and inspected; channel/time/rate and session-calibration requirements remain
+research gates. No pretrained detector, weights or training runtime was installed.

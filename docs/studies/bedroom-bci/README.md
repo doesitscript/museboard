@@ -10,6 +10,7 @@ activity-recording work; no upstream classifier or acquisition code was installe
 | Recording, offline analysis and live-feedback workflows | [Workflow maps](WORKFLOWS.md) |
 | Mistakes and corrections, including our own wording | [Mistakes and corrections](MISTAKES-AND-CORRECTIONS.md) |
 | Vocabulary and consistent identifiers | [Terminology and naming](TERMINOLOGY-AND-NAMING.md) |
+| The author's later CNN work and what could transfer | [EEGNet/CNN follow-up](../../brain-model-research/EEGNET-CNN-REVIEW.md) |
 | Where the ideas fit our code and what to validate next | [MuseBoard application](MUSEBOARD-APPLICATION.md) |
 | Original publication links, dates and retrieval details | [Originals register](originals/README.md), [machine-readable sources](originals/sources.json) |
 

@@ -40,6 +40,9 @@ the 2020 Muse response-time experiment and the 2023 systematic review that cites
 [Brain MRI/fMRI model research](docs/brain-model-research/README.md): candidate identity,
 EEG compatibility, code/license findings and reversible experiment proposals.
 
+[EEGNet/CNN follow-up](docs/brain-model-research/EEGNET-CNN-REVIEW.md): later article,
+pinned primary source, input/rate contracts and optional offline experiment boundaries.
+
 [Capability/source map](docs/CAPABILITY-MAP.md): related implementation files,
 upstream origins, individual runs/tests and safe replacement boundaries.
 

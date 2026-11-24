@@ -57,6 +57,7 @@ direction, not that the tool has been integrated into our product.
 | P3 candidate | scikit-learn LDA baseline | Linear discriminant analysis is a relatively simple trained classifier to compare against chance and other baselines. | **Optional modeling:** only after repeatable labeled examples and validation, test whether features distinguish chosen conditions on new sessions. |
 | P3 candidate | scikit-learn Pipeline + grouped validation | Pipelines and group-aware splits help keep fitted transformations and related sessions out of held-out evaluation data. | **Evaluate modeling:** fit on training data only and split by session/day, preventing overlapping windows from making results look better than they are. |
 | Later research | CNN/LSTM classifier | The 2020 paper's neural approach combines convolutional and recurrent layers for its specific motor-imagery experiment. | **Optional modeling after baselines:** consider only if our data/task justify it; the paper's result is not a pretrained capability we have imported. |
+| Later research | EEGNet / optional Braindecode | EEGNet is a compact temporal/spatial CNN architecture with explicitly configured channel/time dimensions. | **Optional offline modeling after baselines:** [review](../brain-model-research/EEGNET-CNN-REVIEW.md) records rate/shape/transfer gates; no model or weights installed. |
 
 The review covers families of methods; the named package choices above are our
 implementation candidates, not endorsements or prescriptions attributed to its

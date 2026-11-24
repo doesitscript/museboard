@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-11-24",
+  "article": {
+    "title": "Convolutional Neural Networks for EEG Brain-Computer Interfaces",
+    "author": "Tim de Boer",
+    "displayed_date": "2022-09-13",
+    "url": "https://medium.com/data-science/convolutional-neural-networks-for-eeg-brain-computer-interfaces-9ee9f3dd2b81",
+    "metadata_published_time": "2022-09-13T14:39:30.386Z",
+    "http_status": 200,
+    "retrieval": "Firecrawl",
+    "status": "reviewed",
+    "full_copy_stored": false,
+    "images_copied": false,
+    "code_embed_status": "Two embedded code blocks rendered as Medium placeholders; primary source inspected instead"
+  },
+  "context7": {
+    "exact_arl_repository_match": false,
+    "matched_alternative": "/braindecode/braindecode",
+    "status": "documentation/source excerpts reviewed; not installed or version-selected"
+  },
+  "primary_implementation": {
+    "repository": "https://github.com/vlawhern/arl-eegmodels",
+    "revision": "4a512e503198db2010848813ead9afbf8cd54c97",
+    "code_url": "https://github.com/vlawhern/arl-eegmodels/blob/4a512e503198db2010848813ead9afbf8cd54c97/EEGModels.py",
+    "sha256": "604c7399a2a0e6c90cd8b4cbbc0f78550a3fb5c64b23f311d9c7db44dac94b02",
+    "license": {
+      "key": "other",
+      "name": "Other",
+      "spdx_id": "NOASSERTION",
+      "url": null,
+      "node_id": "MDc6TGljZW5zZTA="
+    },
+    "default_branch": "master",
+    "header_license_notes": "CC0 for specified US Government portions, Apache 2.0 for other portions; inspect LICENSE.TXT before code reuse.",
+    "status": "source_inspected_not_executed_or_vendored"
+  }
+}

@@ -59,7 +59,7 @@ reviewed here**; evaluate source/code and device assumptions before adoption:
 - [EEG outlier methods](https://medium.com/the-ultimate-bedroom-bci-guide/an-overview-of-outlier-detection-algorithms-in-eeg-data-with-code-examples-48545c252e01).
 - [Motor-imagery features](https://medium.com/the-ultimate-bedroom-bci-guide/feature-engineering-for-motor-imagery-bcis-with-code-examples-b296992b0936).
 - [EEG classifiers](https://medium.com/the-ultimate-bedroom-bci-guide/effective-machine-learning-for-eeg-bcis-fe322e584627).
-- [CNN/transfer-learning example](https://medium.com/@timdb877/convolutional-neural-networks-for-brain-computer-interfaces-with-code-examples-9ee9f3dd2b81).
+- [CNN/transfer-learning follow-up](../../brain-model-research/EEGNET-CNN-REVIEW.md): subsequently reviewed, including a pinned primary EEGNet implementation. Architecture/shape/rate contracts and isolated evaluation are documented; no model integrated.
 
 Context7's Muse-LSL documentation confirms a separate pattern for recording EEG
 with an LSL marker stream and explicit device selection. That is a reference for

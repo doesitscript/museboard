@@ -16,6 +16,10 @@ in [originals](originals/README.md). No upstream classifier was copied or loaded
 These four points come from the [2022 retrospective](https://medium.com/the-ultimate-bedroom-bci-guide/building-my-first-bedroom-bci-4-mistakes-i-made-74e420d3c5ae).
 They do not imply the same failure was demonstrated in MuseBoard.
 
+Later research note: [the EEGNet follow-up](../../brain-model-research/EEGNET-CNN-REVIEW.md)
+now checks architecture/input/rate contracts and records why learned features do
+not remove experimental choices or guarantee transfer across sessions/devices.
+
 Two original-series findings also matter: removing the rest condition inflated the
 initial result, and live predictions were biased despite a working end-to-end
 pipeline. See [stages 4–5](STAGES.md). An offline metric is not proof of reliable

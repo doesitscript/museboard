@@ -44,3 +44,13 @@ contract, preprocessing and marker snapshot, dataset/session split, measured
 resources, baseline comparison and failures for every executed experiment. Retain
 unknowns and rejected results. Raw participant data stays private; no biosignals
 belong in public mirrors or Git. [Current index](README.md).
+
+## Later EEGNet/CNN intake — November 24, 2026
+
+The [EEGNet review](EEGNET-CNN-REVIEW.md) adds Tim de Boer's later article and
+primary ARL source at `4a512e503198db2010848813ead9afbf8cd54c97`. Context7 had
+no exact ARL match; Braindecode source excerpts were checked as an alternative.
+Firecrawl retrieved the article, but embedded code appeared as placeholders.
+The [machine-readable source record](../studies/bedroom-bci/originals/cnn-eegnet-sources.json)
+includes URLs, hashes, license caveats and acquisition limits. No model executed,
+no weights installed and no production dependencies changed.
