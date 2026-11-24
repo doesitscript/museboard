@@ -32,8 +32,9 @@ No original sample build or launch is claimed. The user reboot interrupted
 Xcode 14.2 installation. Its verified installer is now cached locally and
 Apple's extraction completed. The apply then stopped at signature verification:
 `invalid resource directory (directory or signature have been modified)`.
-The bundle's `_CodeSignature/CodeResources` is absent; first-launch/selection
-remain blocked. See [priority and readiness actions](VALIDATION-GATES.md).
+The missing original resource manifest and resolver were recovered from the
+verified installer and restored; full deep verification still fails and scoped
+lookup reaches the license gate. First-launch/selection remain pending. See [priority and readiness actions](VALIDATION-GATES.md).
 The installer is verified on the public share and the Downloads duplicate has
 been removed. Phone Bluetooth must be
 off explicitly; Airplane Mode alone does not prove isolation.
@@ -44,3 +45,11 @@ off explicitly; Airplane Mode alone does not prove isolation.
 Product direction now treats historical SDK preparation/builds as developer
 tooling. The five-row table is not a product capability matrix; no expandable
 rows or build-system expansion is planned. [Decision and showcase write-up](PRODUCT-DIRECTION.md).
+
+Research update: [community register](COMMUNITY.md), [connection/power findings](bluetooth/sustained-connection-research.md)
+and [processing examples](EXTERNAL-RESOURCES.md) now separate checked sources,
+unmerged proposals and unverified candidates. Latest N10 failed before acquisition
+because discovery did not yield exactly one candidate; that is not an observed
+in-stream dropout. [Upstream integration review](testing/UPSTREAM-INTEGRATION-REVIEW.md)
+records adapted tests, and recent-run UI explanations distinguish decoded samples,
+operation duration and capture success from signal-quality validation.

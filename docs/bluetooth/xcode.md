@@ -20,14 +20,23 @@ software share into `/Applications/.xcode-toolchain-14.2/`, checksum-verified,
 expanded with Apple's `xip`, version-checked and published as
 `/Applications/Xcode_14.2.app`. The installer remains retained on the share.
 
-**Current blocker (November 24):** the managed apply stopped at
+**Current state (November 24):** the original managed apply stopped at
 `codesign --verify --deep --strict` with
 `invalid resource directory (directory or signature have been modified)`.
-The expected `Contents/_CodeSignature/CodeResources` file is absent. Why it is
-missing is not yet established; do not bypass the signature gate or run
-privileged first-launch setup against this unverified bundle. Developer
-selection still points to Command Line Tools, and `swift test` reported
-`error: XCTest not available`.
+The missing root `CodeResources` and `Developer/usr/lib/libxcrun.dylib` were
+recovered byte-for-byte from our checksum-verified installer and restored.
+The resource plist passes lint. Full deep verification still returns
+`/Applications/Xcode_14.2.app: No such file or directory`, even though the app
+and executable exist; the remaining missing-resource cause is not identified.
+Do not bypass that integrity gate or re-sign the app to conceal the failure.
+
+Individual compiler/test components previously verified, and scoped
+`DEVELOPER_DIR=/Applications/Xcode_14.2.app/Contents/Developer xcrun --find swift`
+now reaches exit 69: Xcode license agreements have not been accepted. Global
+selection remains Command Line Tools. This is partial recovery, not proof that
+the entire developer environment is unusable or ready. The read-only
+`uv run python -m backend.validation.xcode_readiness` report separates these
+checks; [repairable gaps](../REPAIRABLE-GAPS.md) and its test file track the work.
 
 **USE AS SOON AS READY:** once signature verification and first-launch/selection
 pass, immediately run the existing Swift XCTest suite and build the SDK 8.0.5

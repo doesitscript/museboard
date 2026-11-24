@@ -1,19 +1,33 @@
-# Community and official support
+# Community resources and research register
 
-## Muse headband community
+Reviewed November 24, 2026 for Mac 12.7.6 + MS-03 (Athena). Start with
+[connection/power findings](bluetooth/sustained-connection-research.md) and
+[external processing resources](EXTERNAL-RESOURCES.md). Checked means inspected,
+not endorsed or hardware-validated; planned means not yet reviewed. No messages
+have been posted and no maintainers have been contacted.
 
-- [r/museheadband](https://www.reddit.com/r/museheadband/) — community discussions about Muse headbands,
-  SDK projects, development questions and user experiences.
+| Resource | Status / why we use it |
+| --- | --- |
+| [Muse developer portal](https://choosemuse.com/pages/developers), [original SDK Drive](https://drive.google.com/drive/folders/1ID35qK7zCvRXmQTFsbDgmPkVGhnPeCxa), [downloaded overview](overview/muse-sdk-overview.md) | Checked: vendor API, examples, release/model support. Local files remain the version-specific reference. |
+| [Muse support: Bluetooth](https://choosemuse.my.site.com/s/article/Bluetooth-Troubleshooting), [battery](https://choosemuse.my.site.com/s/article/Muse-Battery-Troubleshooting), [Customer Care](https://choosemuse.com/contactsupport/) | Checked: charging and single-client physical restrictions. Consumer app steps are not our developer handshake. |
+| [r/museheadband](https://www.reddit.com/r/museheadband/) | Searched: community development/optical-data discussions exist; this pass found no verified Athena keepalive solution. Anecdotes are leads, not established compatibility. |
+| [OpenMuse issues](https://github.com/DominiqueMakowski/OpenMuse/issues) and [pull requests](https://github.com/DominiqueMakowski/OpenMuse/pulls) | Checked via GitHub API after Firecrawl issue search returned no results. Important leads: [auto reconnect #25](https://github.com/DominiqueMakowski/OpenMuse/pull/25) is closed **unmerged**; [EEG/HRV proposal #26](https://github.com/DominiqueMakowski/OpenMuse/issues/26) and [missing battery #28](https://github.com/DominiqueMakowski/OpenMuse/issues/28) are open. Not delivered features in our pinned version. |
+| [muse-lsl issues](https://github.com/alexandrebarachant/muse-lsl/issues), [source](https://github.com/alexandrebarachant/muse-lsl) | Source and Context7 checked: separate legacy/Athena drivers; do not transfer the legacy keepalive blindly. Specific outstanding issue-thread review remains planned. |
+| [muse-js issues](https://github.com/urish/muse-js/issues) | Source/tests checked previously; Athena extension discussions remain planned. Existing legacy characteristic mismatch is a potential adapter gap. |
+| [MuseLSL2](https://github.com/DominiqueMakowski/MuseLSL2) | Checked README: explicitly directs Athena users to OpenMuse. Its tentative timeout fix is not an independent Athena solution. |
+| [Krigolson Lab methodology](https://www.krigolsonlab.com/working-with-muse.html) | Checked: research recording, event-marker and analysis examples; listed older models do not establish Athena support. Useful provenance rather than a reason to switch drivers. |
+| [MNE-LSL examples](https://mne.tools/mne-lsl/stable/), [MNE forum](https://mne.discourse.group/) | Context7 and rolling-bandpower example checked; forum searches for relevant cases remain planned. Strong candidate for processing/replay after acquisition. |
+| [LSL project](https://github.com/sccn/labstreaminglayer), [LabRecorder](https://github.com/labstreaminglayer/App-LabRecorder) | Linked by OpenMuse and Krigolson; installation/build compatibility and issue review remain planned. They transport/record streams; they do not keep the physical Muse powered. |
+| [BrainFlow supported boards](https://brainflow.readthedocs.io/en/stable/SupportedBoards.html#muses-athena), [issues](https://github.com/brainflow-dev/brainflow/issues) | Athena board docs checked: explicitly lists Mac/Linux. Candidate independent acquisition + processing; package version, macOS 12 binary compatibility and device trial still pending. |
+| [SerialBridge](https://github.com/IrtizaNasar/SerialBridge) | Search lead only; provenance, maintenance, license and actual Athena implementation **unreviewed**. Not recommended over tested clients. |
 
-This is a community site. The link is recorded here; the subreddit is not an
-offline forum archive.
+## Lookup tools and limits
 
-## Vendor documentation and support
+Context7 checked muse-lsl, Bleak 3.1.0 and MNE-LSL. No matching official
+LibMuse/OpenMuse entry was established; direct pinned source fills that gap.
+Firecrawl checked vendor support, repositories and lab methodology. Its GitHub
+research endpoint returned HTTP 410; normal search plus read-only GitHub API was
+used instead. Empty search results are not evidence that a capability is absent.
 
-- [Original Muse SDK overview](https://docs.google.com/document/d/1DwpsFm6zaIyHdU-I_5otbDYTuOe4LgDlNj4HM27iGHA/edit).
-- [Original SDK downloads](https://drive.google.com/drive/folders/1ID35qK7zCvRXmQTFsbDgmPkVGhnPeCxa).
-- [Downloaded overview and five topic sections](overview/muse-sdk-overview.md).
-- [Muse Customer Care](https://choosemuse.com/contactsupport/).
-- [Downloaded Customer Care page](support/customer-care.md).
-
-Recorded for MuseBoard on 2026-11-21.
+Downloaded resources remain indexed in [RESOURCE-INDEX](../RESOURCE-INDEX.md);
+[Bluetooth sources](bluetooth/resources.md) retain exact investigated revisions.

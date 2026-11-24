@@ -32,3 +32,8 @@ metric/fixture/adapter, run portable checks, then run the named physical or
 reference validation. Remove its skip only with those assertions present; retain
 the trial results and update this TODO and the registry. Skips never satisfy
 the full native SDK acceptance gate.
+
+Research update: [sustained connection findings](sustained-connection-research.md)
+explains the mobile-relay meditation passage, unsupported charging capture,
+legacy-only keepalive and the unmerged reconnect proposal. N17 remains open;
+none of these sources establishes a verified Athena power-on command.

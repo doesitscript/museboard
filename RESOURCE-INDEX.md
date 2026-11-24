@@ -22,6 +22,10 @@ mirrored on the public share; original PDFs are kept only on that share.
 [Validation priorities / blockers](docs/VALIDATION-GATES.md) ·
 [Runnable deferrals](brief_deferral.MD)
 
+[Community research register](docs/COMMUNITY.md) · [External processing resources](docs/EXTERNAL-RESOURCES.md) ·
+[Sustained connection research](docs/bluetooth/sustained-connection-research.md) ·
+[Upstream integration test review](docs/testing/UPSTREAM-INTEGRATION-REVIEW.md) · [Repairable gaps](docs/REPAIRABLE-GAPS.md)
+
 ## Start here
 
 | Resource | Location |

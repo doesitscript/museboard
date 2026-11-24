@@ -292,3 +292,33 @@ replacement `v0.1.0-beta` preserves the original checkpoint commit; the old tag
 is removed after the replacement is published and verified. Existing commits
 and alpha/pre-baseline tags are preserved. These edits change documentation
 and release naming, not acquisition behavior or the current dashboard layout.
+
+## Upstream integration and research verification — November 24, 2026
+
+Current-turn `npm run check:all` exited 0: 163 Python tests passed, four explicit
+pending-validation skips; 24 frontend tests passed. Ruff, Pyright, Prettier,
+ESLint and TypeScript checks passed. Logs: `/tmp/muse-final-research-check.log`.
+New tests cover synthetic Athena wire decoding/commands, concurrent starts,
+failure/recovery and persisted history, readable run results, and partial-toolchain
+readiness. No real EEG is used in these fixtures.
+
+The latest hardware N10 did not enter acquisition: it required exactly one
+Muse discovery candidate and did not receive that selection. Artifact:
+`.artifacts/scenarios/N10-community-research.json`. It is failed, not a soak pass.
+The [research report](bluetooth/sustained-connection-research.md) distinguishes
+this from earlier in-stream disconnects and records the unanswered power question.
+
+Xcode update supersedes the missing-file state above: original CodeResources
+and resolver were restored from the verified installer. Manifest lint passed;
+unbounded deep verification returned `No such file or directory` while the app
+exists. A fresh bounded inventory timed out that full-bundle check after 30s;
+all four individually checked components verified, scoped lookup returned 69
+(unaccepted license), selection stayed CLT. Neither a timeout nor usable signed
+components establishes full IDE readiness. Report:
+`.artifacts/xcode-readiness-research.json`; [remaining repair work](REPAIRABLE-GAPS.md).
+
+Production build and `npm run e2e` also exited 0: four real-browser integration
+tests passed against simulated acquisition, including persisted disconnect
+reason/retry and independent socket observers. Logs:
+`/tmp/muse-research-build.log`, `/tmp/muse-research-e2e.log`. These prove the
+application paths under test, not live Bluetooth reliability.

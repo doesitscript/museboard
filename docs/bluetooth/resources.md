@@ -50,3 +50,9 @@ only in ignored diagnostic selection files when required for the next connection
 Borrowing a working connection pattern remains distinct from validated
 application integration. Track dependencies, event schema, stop/disconnect,
 timeouts and timing tests when promoting an implementation.
+
+## Updated research register
+
+[Community sources checked/planned](../COMMUNITY.md), [sustained connection](sustained-connection-research.md)
+and [processing examples](../EXTERNAL-RESOURCES.md) distinguish documentation
+claims from actual hardware outcomes and unmerged proposals.

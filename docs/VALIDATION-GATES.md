@@ -10,19 +10,18 @@ can wait for a suitable window is listed separately in [brief_deferral.MD](../br
 | **Before any good-contact indicator or interpretation of EEG** | N14: per-electrode/reference contact quality and stale/missing quality data | Contact quality stays unknown; receiving samples is insufficient evidence of useful electrode contact. | Select a supported metric and implement labeled fit/lift/reference/motion trials. See [validation TODO](bluetooth/VALIDATION-TODO.md). |
 | **Before recordings/exports or analyses that depend on accurate timing/units** | N13: reference clock, counter semantics, physical loss/reorder/duplicates, channel scaling | Current sample-relative time cannot establish clock accuracy or reveal missing physical samples. | Reference fixtures/clock and agreed tolerances; implement the missing checks, then verify on hardware. |
 | **Before extended or multi-client product use** | N11: resource growth, slow subscribers and worker termination under service load | Bounded pipe unit tests exist; long-lived service resource behavior is not yet established. | Add service-level resource instrumentation/fault fixtures; run the existing synthetic soak and the additional stress assertions. |
-| **As soon as full Xcode is verified usable** | Swift XCTest and one current MS-03-capable vendor sample, initially SDK 8.0.5 | Native XCTest and original sample build/debugging are unavailable now. This does not block OpenMuse UI/API development. | **Active blocker:** extracted Xcode fails signature verification; its resource manifest is missing. Resolve through the owning Xcode role, finish first launch/selection, then immediately run the existing commands below. |
+| **As soon as full Xcode is verified usable** | Swift XCTest and one current MS-03-capable vendor sample, initially SDK 8.0.5 | Native XCTest and original sample build/debugging are unavailable now. This does not block OpenMuse UI/API development. | **Active blocker:** two missing original resources were restored, but full deep signature verification still fails; scoped lookup reaches the license gate. Resolve through the owning Xcode role, finish first launch/selection, then immediately run the existing commands below. |
 | **Before sleep/wake recovery is advertised** | N15: sleep/wake, Bluetooth toggle, permission changes and competing clients | Recovery under those OS/device transitions is unverified. | Dedicated Mac/headband window; retain failure/cleanup and explicit recovery evidence. |
 | **Before Linux support is claimed** | N16: actual BlueZ permissions, scan/EEG/stop/reconnect and soak | Linux hardware support is unverified; portable code alone is insufficient. | A configured Linux Bluetooth host and MS-03; product Mac development can continue. |
 | **Only if a product dependency requires that release** | Historical SDK matrix and 8.0.9 original app acceptance | Developer compatibility evidence remains incomplete; it is not five separate product capabilities. The 8.0.9 app cannot run on this Mac's 12.7.6. | Suitable newer Mac/toolchain for 8.0.9. Do not make old-version comparison a product milestone without a concrete compatibility requirement. |
 
 ## Current hard blockers
 
-- **Xcode:** copying and native XIP extraction completed. The managed apply stopped
-  before privileged first-launch work at `codesign --verify --deep --strict`:
-  `invalid resource directory (directory or signature have been modified)`.
-  `/Applications/Xcode_14.2.app/Contents/_CodeSignature/CodeResources` is absent;
-  that is an observed missing file, not a proved explanation of how it happened.
-  Do not bypass signature verification or call the toolchain ready.
+- **Xcode:** copying/extraction completed. The originally missing manifest and
+  resolver were recovered from the verified installer and restored. Deep
+  verification now reports `/Applications/Xcode_14.2.app: No such file or directory`
+  while the directory/executable exist. Remaining integrity diagnosis and
+  license/first-launch/selection are pending; do not bypass the role's gate.
 - **Native 8.0.9 sample:** requires macOS 13.5; current host is 12.7.6.
 - **Live validation:** requires the user to power the MS-03 on again when it has
   timed out. Contact/timing checks additionally need implementation/reference
