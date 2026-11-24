@@ -1,0 +1,64 @@
+export interface Capture {
+  schema_version: 1;
+  mode?: "continuous" | "range";
+  id: string;
+  run_id: string;
+  sdk_version: string;
+  transport: string | null;
+  transport_version: string | null;
+  source_hash: string;
+  started_at: string;
+  ended_at: string | null;
+  status: "recording" | "stopped" | "failed" | "interrupted";
+  elapsed_seconds: number;
+  sample_count: number;
+  message: string | null;
+}
+export type MarkerKind = "point" | "range_start" | "range_end";
+export interface MarkerRevision {
+  label: string;
+  at_seconds: number;
+  changed_at: string;
+}
+export interface Marker {
+  id: string;
+  capture_id: string;
+  kind: MarkerKind;
+  label: string;
+  at_seconds: number;
+  original_at_seconds: number;
+  clicked_at: string | null;
+  received_at: string;
+  range_id: string | null;
+  revision: number;
+  history: MarkerRevision[];
+}
+export interface MarkerInput {
+  kind: MarkerKind;
+  label: string;
+  clicked_at: string;
+  at_seconds?: number;
+}
+export interface MarkerUpdate {
+  label: string;
+  at_seconds: number;
+}
+export interface CaptureApi {
+  list: () => Promise<Capture[]>;
+  get: (id: string) => Promise<Capture>;
+  start: (runId: string, mode?: "continuous" | "range") => Promise<Capture>;
+  stop: (id: string) => Promise<Capture>;
+  markers: (id: string) => Promise<Marker[]>;
+  addMarker: (id: string, body: MarkerInput) => Promise<Marker>;
+  editMarker: (
+    id: string,
+    markerId: string,
+    body: MarkerUpdate,
+  ) => Promise<Marker>;
+  exports: (id: string) => {
+    samples: string;
+    markers: string;
+    manifest: string;
+  };
+  rangeExport?: (id: string, rangeId: string) => string;
+}

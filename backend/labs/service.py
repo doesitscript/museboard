@@ -8,10 +8,13 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import RLock
-from typing import Protocol
+from typing import Literal, Protocol
 from uuid import uuid4
 
+from backend.capture.manager import CaptureManager
+from backend.capture.models import Capture, CaptureError
 from backend.labs.catalog import load_catalog
+from backend.labs.database import default_database
 from backend.labs.diagnostics import acquisition_error_message
 from backend.labs.models import LabCase, LabRoots
 from backend.labs.platforms.base import PreflightResult
@@ -130,9 +133,13 @@ class LabService:
         event_timeout: float = 15,
         event_limit: int = 256,
         preparation_timeout: float = 120,
+        recording_root: Path | None = None,
     ) -> None:
         self.cases = {case.id: case for case in cases}
         self.store = store
+        self.captures = CaptureManager(
+            store.path, recording_root or store.path.parent / "recordings"
+        )
         self.adapter_factory = adapter_factory or native_adapter
         self.event_timeout = event_timeout
         self.event_limit = event_limit
@@ -154,11 +161,22 @@ class LabService:
         adapter_factory: AdapterFactory | None = None,
     ) -> "LabService":
         root = root if root is not None else PROJECT_ROOT
+        custom_database = database is not None
         if database is None:
-            database = Path(
-                os.environ.get("MUSEBOARD_DB") or root / ".work/museboard.sqlite"
+            database = Path(os.environ.get("MUSEBOARD_DB") or default_database(root))
+        recording_root = (
+            database.parent / "recordings"
+            if custom_database
+            else Path(
+                os.environ.get("MUSEBOARD_RECORDINGS_ROOT") or root / "recordings"
             )
-        service = cls(load_catalog(root), RunStore(database), adapter_factory)
+        )
+        service = cls(
+            load_catalog(root),
+            RunStore(database),
+            adapter_factory,
+            recording_root=recording_root,
+        )
         service.root = root
         if adapter_factory is None:
             service.adapter_factory = lambda case: native_adapter(case, root=root)
@@ -261,6 +279,33 @@ class LabService:
         session.task = asyncio.create_task(self._work(session))
         self._latest = session
         return run
+
+    async def start_capture(
+        self, run_id: str, *, mode: Literal["continuous", "range"] = "continuous"
+    ) -> Capture:
+        session = self._session(run_id)
+        if (
+            not session
+            or session.finishing
+            or session.run.ended_at
+            or not session.connected
+        ):
+            raise CaptureError("A live connected session is required before recording.")
+        capture = await asyncio.to_thread(self.captures.start, session.run, mode=mode)
+        if session.finishing or session.run.ended_at:
+            await asyncio.to_thread(
+                self.captures.stop,
+                capture.id,
+                reason="Connection ended during recording setup.",
+            )
+            raise CaptureError("Connection ended during recording setup.")
+        return capture
+
+    def current_session(self) -> Run | None:
+        session = self._latest
+        if session is None or session.finishing or session.run.ended_at:
+            return None
+        return self.get_run(session.run.id)
 
     def get_run(self, run_id: str) -> Run:
         session = self._session(run_id)
@@ -467,6 +512,12 @@ class LabService:
             await self._close_transport(session, stream)
         except (NativeUnavailable, ProtocolError) as error:
             status, message = "failed", str(error)
+        if self.captures.has_run(session.run.id):
+            await asyncio.to_thread(
+                self.captures.stop_run,
+                session.run.id,
+                message or "Connection ended; recording segment closed.",
+            )
         session.run = self._completed_run(
             session.run, status, message, packet_count=session.packets
         )
@@ -533,8 +584,7 @@ class LabService:
                 "Native event stream did not close. Inspect the worker before retrying."
             ) from error
 
-    @staticmethod
-    def _observe(session: _Session, event: NativeEvent) -> bool:
+    def _observe(self, session: _Session, event: NativeEvent) -> bool:
         if (
             event.sdk_version != session.run.sdk_version
             or event.sequence <= session.last_sequence
@@ -552,6 +602,9 @@ class LabService:
                     "EEG arrived before the connection was established."
                 )
             session.packets += 1
+            # TODO N18 (live): validate stored frames/marker alignment with MS-03.
+            # Current capture acceptance uses synthetic fixtures, not live evidence.
+            self.captures.offer(session.run.id, event)
         session.retained.append(event)
         session.notify()
         if event.type == "error":

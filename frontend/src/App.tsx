@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Device, LabApi, LabCaseView, NativeEvent, Run } from "./api";
 import DevicePanel from "./DevicePanel";
+import CapturePanel from "./CapturePanel";
 import EegPanel, { DISPLAY_SAMPLE_LIMIT } from "./EegPanel";
 import LabResults from "./LabResults";
 
@@ -26,8 +27,12 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
 
   useEffect(() => {
     let alive = true;
-    void Promise.all([client.catalog(), client.runs()])
-      .then(([items, history]) => {
+    void Promise.all([
+      client.catalog(),
+      client.runs(),
+      client.currentSession?.() ?? Promise.resolve(null),
+    ])
+      .then(([items, history, current]) => {
         if (!alive) return;
         setCases(items);
         setSelected(
@@ -36,6 +41,12 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
             "",
         );
         setRuns(history);
+        if (current) {
+          lastSequence.current = -1;
+          setRun(current);
+          setStreamOwner(current);
+          setState("Restoring view");
+        }
       })
       .catch((reason: unknown) => {
         if (alive) setError(message(reason));
@@ -59,6 +70,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
         }
         lastSequence.current = event.sequence;
         if (event.type === "eeg") {
+          setState("Connected");
           setSamples((previous) => [
             ...previous.slice(1 - DISPLAY_SAMPLE_LIMIT),
             event,
@@ -178,6 +190,13 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
         onDisconnect={disconnect}
       />
       <EegPanel samples={samples} count={count} />
+      {client.capture && (
+        <CapturePanel
+          client={client.capture}
+          runId={run?.id ?? null}
+          connected={state === "Connected"}
+        />
+      )}
       <LabResults cases={cases} runs={runs} selected={selected} />
       <section className="panel" aria-label="SDK logs">
         <h2>SDK logs</h2>

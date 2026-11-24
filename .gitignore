@@ -28,3 +28,9 @@ share-only-pdf-sync.json
 # Local SDK working copies and lab run evidence
 /.work/
 /.artifacts/
+
+# Durable application state, including SQLite journals; documentation only in Git.
+/data/*
+!/data/README.md
+*.sqlite-*
+*.sqlite3-*

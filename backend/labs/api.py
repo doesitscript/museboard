@@ -12,6 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.requests import HTTPConnection
 from starlette.websockets import WebSocketDisconnected, WebSocketState
 
+from backend.capture.api import router as capture_router
+from backend.capture.models import CaptureError
 from backend.labs.platforms.base import PreflightResult
 from backend.labs.prepare import PreparationError, PreparedLab
 from backend.labs.protocol import Device
@@ -52,10 +54,17 @@ def create_app(
 
     app = FastAPI(title="MuseBoard Labs", lifespan=lifespan)
 
-    for error in (LabNotFound, NativeUnavailable, PreparationError, SessionBusy):
+    for error in (
+        LabNotFound,
+        NativeUnavailable,
+        PreparationError,
+        SessionBusy,
+        CaptureError,
+    ):
         app.add_exception_handler(error, client_error)
 
     app.include_router(router)
+    app.include_router(capture_router)
     return app
 
 
@@ -111,6 +120,12 @@ async def scan_devices(case_id: str, service: Service) -> list[Device]:
 async def start_session(body: SessionRequest, service: Service) -> Run:
     """Start the single local hardware session."""
     return service.start_session(body.case_id, body.device_id)
+
+
+@router.get("/api/sessions/current", operation_id="current_session")
+def current_session(service: Service) -> Run | None:
+    """Reattach a browser to the existing owner without opening another connection."""
+    return service.current_session()
 
 
 @router.post("/api/sessions/{run_id}/stop", operation_id="stop_session")

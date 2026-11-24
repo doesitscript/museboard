@@ -1,4 +1,6 @@
 import * as decode from "./api-decode";
+import * as captureDecode from "./capture-decode";
+import type { CaptureApi } from "./capture-types";
 
 const API_ROOT = "/api";
 const SESSIONS = "/sessions";
@@ -59,6 +61,8 @@ export type NativeEvent =
       devices: Device[];
     };
 export interface LabApi {
+  capture?: CaptureApi;
+  currentSession?: () => Promise<Run | null>;
   catalog(): Promise<LabCaseView[]>;
   scan(caseId: string): Promise<Device[]>;
   start(caseId: string, deviceId: string): Promise<Run>;
@@ -109,7 +113,47 @@ export function createHTTPApi(
   }
   const casePath = (id: string) => `/labs/${encodeURIComponent(id)}`;
   const sessionPath = (id: string) => `${SESSIONS}/${encodeURIComponent(id)}`;
+  const capturePath = (id: string) => `/captures/${encodeURIComponent(id)}`;
   return {
+    currentSession: async () => {
+      const current = await request(`${SESSIONS}/current`);
+      return current === null ? null : decode.run(current);
+    },
+    capture: {
+      list: async () =>
+        decode.array(await request("/captures"), captureDecode.capture),
+      get: async (id) => captureDecode.capture(await request(capturePath(id))),
+      start: async (runId, mode = "continuous") =>
+        captureDecode.capture(
+          await request("/captures", "POST", { run_id: runId, mode }),
+        ),
+      stop: async (id) =>
+        captureDecode.capture(await request(`${capturePath(id)}/stop`, "POST")),
+      markers: async (id) =>
+        decode.array(
+          await request(`${capturePath(id)}/markers`),
+          captureDecode.marker,
+        ),
+      addMarker: async (id, body) =>
+        captureDecode.marker(
+          await request(`${capturePath(id)}/markers`, "POST", body),
+        ),
+      editMarker: async (id, markerId, body) =>
+        captureDecode.marker(
+          await request(
+            `${capturePath(id)}/markers/${encodeURIComponent(markerId)}`,
+            "PATCH",
+            body,
+          ),
+        ),
+      exports: (id) => ({
+        samples: `${API_ROOT}${capturePath(id)}/samples.csv`,
+        markers: `${API_ROOT}${capturePath(id)}/markers.csv`,
+        manifest: `${API_ROOT}${capturePath(id)}/manifest`,
+      }),
+      rangeExport: (id, rangeId) =>
+        `${API_ROOT}${capturePath(id)}/ranges/${encodeURIComponent(rangeId)}.csv`,
+    },
     catalog: async () => decode.array(await request("/labs"), decode.lab),
     scan: async (id) =>
       decode.array(

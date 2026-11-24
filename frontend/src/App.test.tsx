@@ -12,6 +12,7 @@ import type { LabApi, NativeEvent, Run } from "./api";
 
 afterEach(cleanup);
 
+// TODO N18: repeat live dashboard reattachment/recording with MS-03; keep this fixture synthetic.
 function fixture(blocked = false) {
   let receive: ((event: NativeEvent) => void) | undefined;
   let close: (() => void) | undefined;
@@ -75,13 +76,16 @@ async function scan() {
   await screen.findByRole("option", { name: "Muse MS-03" });
 }
 
-async function connect() {
+async function connect(subscribed: () => boolean) {
   fireEvent.click(screen.getByRole("button", { name: "Connect" }));
   await waitFor(() => {
     expect(
       screen.getByRole<HTMLButtonElement>("button", { name: "Disconnect" })
         .disabled,
     ).toBe(false);
+  });
+  await waitFor(() => {
+    expect(subscribed()).toBe(true);
   });
 }
 
@@ -209,7 +213,7 @@ it("renders the last 160 EEG points in arrival order", async () => {
   const f = fixture();
   render(<App client={f.client} />);
   await scan();
-  await connect();
+  await connect(f.subscribed);
   act(() => {
     for (let sequence = 1; sequence <= 162; sequence += 1) {
       f.event(eeg(sequence));
@@ -241,7 +245,7 @@ it("selects a headband, cleans up the closed stream and can reconnect", async ()
   fireEvent.change(screen.getByLabelText("Headband"), {
     target: { value: "other" },
   });
-  await connect();
+  await connect(f.subscribed);
   expect(start).toHaveBeenCalledWith("macos-8.0.5", "other");
   act(() => {
     f.event(eeg(9));
@@ -256,7 +260,7 @@ it("selects a headband, cleans up the closed stream and can reconnect", async ()
     "Disconnected",
   );
   await scan();
-  await connect();
+  await connect(f.subscribed);
   expect(screen.getByTestId("eeg-sample-count").textContent).toBe("0");
   act(() => {
     f.event(eeg(1));
@@ -299,6 +303,9 @@ it("displays SDK logs and rejects reordered events", async () => {
       screen.getByRole<HTMLButtonElement>("button", { name: "Disconnect" })
         .disabled,
     ).toBe(false);
+  });
+  await waitFor(() => {
+    expect(f.subscribed()).toBe(true);
   });
   act(() => {
     f.event({
@@ -357,4 +364,23 @@ it("allows acquisition with a compiler even when full-Xcode sample builds are bl
     false,
   );
   expect(screen.queryByText("Full Xcode is missing")).toBeNull();
+});
+
+it("restores an existing live session after reload without opening another connection", async () => {
+  const f = fixture();
+  f.client.currentSession = () => Promise.resolve(f.run);
+  const start = vi.fn<LabApi["start"]>().mockResolvedValue(f.run);
+  f.client.start = start;
+  render(<App client={f.client} />);
+  await waitFor(() => {
+    expect(f.subscribed()).toBe(true);
+  });
+  act(() => {
+    f.event(eeg(1));
+  });
+  expect(screen.getByTestId("connection-state")).toHaveProperty(
+    "textContent",
+    "Connected",
+  );
+  expect(start).not.toHaveBeenCalled();
 });

@@ -15,6 +15,8 @@ DISCONNECTED = (
 EEG = '{"type":"eeg","timestamp_us":7,"channels":["TP9"],"values":[23.5]}'
 
 
+# TODO N18 (live): validate the companion recording workflow on MS-03.
+# This adapter remains synthetic for repeatable automated tests.
 class ScriptedAdapter:
     def __init__(
         self,

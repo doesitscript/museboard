@@ -15,6 +15,10 @@ test("discovers and reconnects to the test headband through the event stream", a
   await expect(page.getByRole("button", { name: "Scan" })).toBeDisabled();
 
   await sdk.selectOption("macos-8.0.9");
+  const passedSessions = page
+    .getByRole("region", { name: "Recent runs" })
+    .getByText("Session · scripted · sample SDK 8.0.9 · Passed");
+  const previousPassCount = await passedSessions.count();
   const scan = page.getByRole("button", { name: "Scan" });
   const connect = page.getByRole("button", { name: "Connect", exact: true });
   const disconnect = page.getByRole("button", { name: "Disconnect" });
@@ -39,7 +43,7 @@ test("discovers and reconnects to the test headband through the event stream", a
     page
       .getByRole("region", { name: "Recent runs" })
       .getByText("Session · scripted · sample SDK 8.0.9 · Passed"),
-  ).toHaveCount(2);
+  ).toHaveCount(previousPassCount + 2);
 });
 
 test("explains a failed capture, then retains its history after recovery and reload", async ({

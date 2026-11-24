@@ -1,7 +1,8 @@
 """SQLite persistence for local run summaries."""
 
+import os
 import sqlite3
-from contextlib import closing
+from contextlib import closing, suppress
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
@@ -39,6 +40,9 @@ class RunStore:
     def __init__(self, path: Path) -> None:
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
+        with suppress(FileExistsError):
+            descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            os.close(descriptor)
         with closing(sqlite3.connect(self.path)) as connection, connection:
             connection.execute(
                 """CREATE TABLE IF NOT EXISTS runs (
