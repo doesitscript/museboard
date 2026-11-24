@@ -41,3 +41,7 @@ Downloaded resources remain indexed in [RESOURCE-INDEX](../RESOURCE-INDEX.md);
 [Detailed Krigolson/source review](KRIGOLSON-REVIEW.md) now follows linked repositories,
 records the deprecated MATLAB tools and Mac-link 404, identifies the available
 UVic follow-up, and separates reusable methodology from unverified Athena support.
+
+[Visual fitting research](bluetooth/contact-display-research.md) reviews pinned
+OpenMuse/muse-lsl display code, a Muse 2 GUI lead and downloaded vendor quality
+callbacks. It distinguishes reusable guidance from unvalidated contact claims.

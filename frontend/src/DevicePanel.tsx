@@ -21,7 +21,7 @@ export default function DevicePanel(props: Readonly<Props>) {
       <div className="section-title">
         <h2>Device controls</h2>
         <label>
-          Sample SDK release
+          Vendor SDK comparison target
           <select
             value={props.selected}
             disabled={props.active || props.busy}
@@ -37,6 +37,10 @@ export default function DevicePanel(props: Readonly<Props>) {
           </select>
         </label>
       </div>
+      <p className="muted">
+        With OpenMuse, this selects vendor example checks, not the connection
+        library. In LibMuse mode it also selects the vendor library version.
+      </p>
       <AcquisitionSummary acquisition={selected?.acquisition} />
       {selected?.acquisition.status === "blocked" && (
         <div className="blocker">

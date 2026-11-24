@@ -8,6 +8,8 @@ import LabResults from "./LabResults";
 type Sample = Extract<NativeEvent, { type: "eeg" }>;
 const MAX_LOGS = 200;
 
+// First-party readiness refresh reuses catalog checks; no BLE or session reset.
+// Run/meaning: docs/NATIVE-EXAMPLES.md. Acquisition and selection are preserved.
 export default function App({ client }: Readonly<{ client: LabApi }>) {
   const [cases, setCases] = useState<LabCaseView[]>([]);
   const [selected, setSelected] = useState("");
@@ -146,6 +148,12 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
     });
   }
 
+  function refreshChecks() {
+    void action(async () => {
+      setCases(await client.catalog());
+    });
+  }
+
   return (
     <main>
       <header className="page-header">
@@ -197,17 +205,32 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
           connected={state === "Connected"}
         />
       )}
-      <LabResults cases={cases} runs={runs} selected={selected} />
-      <section className="panel" aria-label="SDK logs">
-        <h2>SDK logs</h2>
-        {streamOwner && (
-          <p className="muted">
-            SDK {streamOwner.sdk_version} · Run {streamOwner.id}
-          </p>
-        )}
-        <pre>{logs.length ? logs.join("\n") : "No SDK messages yet."}</pre>
-      </section>
+      <LabResults
+        cases={cases}
+        runs={runs}
+        selected={selected}
+        refreshing={busy}
+        onRefresh={refreshChecks}
+      />
+      <SdkLogs owner={streamOwner} logs={logs} />
     </main>
+  );
+}
+
+function SdkLogs({
+  owner,
+  logs,
+}: Readonly<{ owner: Run | null; logs: string[] }>) {
+  return (
+    <section className="panel" aria-label="SDK logs">
+      <h2>SDK logs</h2>
+      {owner && (
+        <p className="muted">
+          SDK {owner.sdk_version} · Run {owner.id}
+        </p>
+      )}
+      <pre>{logs.length ? logs.join("\n") : "No SDK messages yet."}</pre>
+    </section>
   );
 }
 

@@ -10,7 +10,9 @@ test("captures a range, tags and corrects a point, and reopens exact exports", a
   request,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Sample SDK release").selectOption("macos-8.0.9");
+  await page
+    .getByLabel("Vendor SDK comparison target")
+    .selectOption("macos-8.0.9");
   await page.getByRole("button", { name: "Scan", exact: true }).click();
   await page.getByLabel("Headband").selectOption("fixture-capture");
   const started = page.waitForResponse(

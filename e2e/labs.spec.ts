@@ -7,17 +7,19 @@ test("discovers and reconnects to the test headband through the event stream", a
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "MuseBoard" })).toBeVisible();
-  const sdk = page.getByLabel("Sample SDK release");
+  const sdk = page.getByLabel("Vendor SDK comparison target");
   await expect(sdk.getByRole("option")).toHaveCount(5);
   await expect(
-    page.getByText("Fixture host does not support this release."),
+    page
+      .getByLabel("Device controls")
+      .getByText("Fixture host does not support this release."),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Scan" })).toBeDisabled();
 
   await sdk.selectOption("macos-8.0.9");
   const passedSessions = page
     .getByRole("region", { name: "Recent runs" })
-    .getByText("Session · scripted · sample SDK 8.0.9 · Passed");
+    .getByText("Session · scripted · vendor target 8.0.9 · Passed");
   const previousPassCount = await passedSessions.count();
   const scan = page.getByRole("button", { name: "Scan" });
   const connect = page.getByRole("button", { name: "Connect", exact: true });
@@ -42,7 +44,7 @@ test("discovers and reconnects to the test headband through the event stream", a
   await expect(
     page
       .getByRole("region", { name: "Recent runs" })
-      .getByText("Session · scripted · sample SDK 8.0.9 · Passed"),
+      .getByText("Session · scripted · vendor target 8.0.9 · Passed"),
   ).toHaveCount(previousPassCount + 2);
 });
 
@@ -50,7 +52,9 @@ test("explains a failed capture, then retains its history after recovery and rel
   page,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Sample SDK release").selectOption("macos-8.0.9");
+  await page
+    .getByLabel("Vendor SDK comparison target")
+    .selectOption("macos-8.0.9");
   await page.getByRole("button", { name: "Scan", exact: true }).click();
   await page
     .getByRole("option", { name: "Fixture Muse dropout scenario" })
@@ -74,7 +78,9 @@ test("explains a failed capture, then retains its history after recovery and rel
   await page.reload();
   await expect(reason).toBeVisible();
   await expect(
-    history.getByText("Session · scripted · sample SDK 8.0.9 · Passed").last(),
+    history
+      .getByText("Session · scripted · vendor target 8.0.9 · Passed")
+      .last(),
   ).toBeVisible();
 });
 
@@ -115,7 +121,9 @@ test("reports one runtime row and retains developer build history without build 
   request,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Sample SDK release").selectOption("macos-8.0.9");
+  await page
+    .getByLabel("Vendor SDK comparison target")
+    .selectOption("macos-8.0.9");
   await expect(
     page.getByRole("table", { name: "Configured runtime" }).getByRole("row"),
   ).toHaveCount(2);

@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -101,6 +102,63 @@ function eeg(sequence: number): NativeEvent {
 }
 
 describe("Mac lab workflow", () => {
+  it("identifies a real vendor-library selection and clears device choices when its target changes", async () => {
+    const f = fixture();
+    const catalog = f.client.catalog.bind(f.client);
+    f.client.catalog = async () =>
+      (await catalog()).map((item) => ({
+        ...item,
+        acquisition: {
+          ...item.acquisition,
+          transport: "libmuse",
+          transport_version: item.sdk_version,
+        },
+      }));
+    const start = vi.spyOn(f.client, "start");
+    render(<App client={f.client} />);
+    await scan();
+    expect(screen.getByText("Acquisition: vendor LibMuse SDK")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Vendor SDK comparison target"), {
+      target: { value: "macos-8.0.9" },
+    });
+    expect(screen.getByRole("cell", { name: "8.0.9" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Muse MS-03" })).toBeNull();
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Connect" })
+        .disabled,
+    ).toBe(true);
+    expect(start).not.toHaveBeenCalled();
+  });
+  it("refreshes software checks without scanning or interrupting an active session", async () => {
+    const f = fixture();
+    const catalog = vi.spyOn(f.client, "catalog");
+    const scanCall = vi.spyOn(f.client, "scan");
+    const stopCall = vi.spyOn(f.client, "stop");
+    render(<App client={f.client} />);
+    await scan();
+    await connect(f.subscribed);
+    const refreshed = (await f.client.catalog()).map((item) => ({
+      ...item,
+      preflight: {
+        status: "blocked" as const,
+        reasons: ["Vendor example needs a different toolchain"],
+      },
+    }));
+    catalog.mockResolvedValue(refreshed);
+    const before = catalog.mock.calls.length;
+    fireEvent.click(
+      screen.getByRole("button", { name: "Refresh readiness checks" }),
+    );
+    await screen.findByText("Vendor example needs a different toolchain");
+    expect(catalog.mock.calls).toHaveLength(before + 1);
+    expect(scanCall).toHaveBeenCalledTimes(1);
+    expect(stopCall).not.toHaveBeenCalled();
+    expect(f.unsubscribe).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Disconnect" })
+        .disabled,
+    ).toBe(false);
+  });
   it("identifies OpenMuse acquisition separately from the sample SDK and reports gaps early", async () => {
     const { client } = fixture();
     const cases = await client.catalog();
@@ -126,7 +184,7 @@ describe("Mac lab workflow", () => {
         "Contact quality and clock synchronization are not validated.",
       ),
     ).toBeTruthy();
-    expect(screen.getByLabelText("Sample SDK release")).toBeTruthy();
+    expect(screen.getByLabelText("Vendor SDK comparison target")).toBeTruthy();
   });
   it("retains all five cases and displays actual prerequisites", async () => {
     const { client } = fixture(true);
@@ -363,7 +421,17 @@ it("allows acquisition with a compiler even when full-Xcode sample builds are bl
     "disabled",
     false,
   );
-  expect(screen.queryByText("Full Xcode is missing")).toBeNull();
+  // Build blockers are now explained separately; acquisition must remain usable.
+  expect(
+    within(screen.getByLabelText("Device controls")).queryByText(
+      "Full Xcode is missing",
+    ),
+  ).toBeNull();
+  expect(
+    within(screen.getByLabelText("Vendor example build blockers")).getByText(
+      "Full Xcode is missing",
+    ),
+  ).toBeTruthy();
 });
 
 it("restores an existing live session after reload without opening another connection", async () => {

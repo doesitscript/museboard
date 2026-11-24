@@ -37,3 +37,8 @@ Research update: [sustained connection findings](sustained-connection-research.m
 explains the mobile-relay meditation passage, unsupported charging capture,
 legacy-only keepalive and the unmerged reconnect proposal. N17 remains open;
 none of these sources establishes a verified Athena power-on command.
+
+N14 research follow-up: [visual fitting candidates](contact-display-research.md)
+reviews existing OpenMuse/muse-lsl noise colors and the vendor quality callback.
+A placement/health display remains proposed; low variation or a green upstream
+color must not replace the physical contact and stale-data checks above.

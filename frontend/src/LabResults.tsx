@@ -14,10 +14,14 @@ export default function LabResults({
   cases,
   runs,
   selected,
+  onRefresh,
+  refreshing = false,
 }: Readonly<{
   cases: LabCaseView[];
   runs: Run[];
   selected: string;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }>) {
   const current = cases.find((item) => item.id === selected);
   const build = runs.find(
@@ -27,19 +31,24 @@ export default function LabResults({
     <section className="panel" aria-label="Lab results">
       <h2>Runtime version</h2>
       <p className="muted">
-        Configured acquisition runtime; readiness does not prove a live
-        connection. Vendor sample SDK {current?.sdk_version ?? "unavailable"} is
-        developer context.
+        Connection software receives and decodes headband data for live EEG,
+        activity markers and saved recordings. These checks run when this page
+        opens; refreshing them does not scan or connect Bluetooth.
       </p>
+      {onRefresh && (
+        <button disabled={refreshing} onClick={onRefresh}>
+          Refresh readiness checks
+        </button>
+      )}
       <div className="table-container">
         <table aria-label="Configured runtime">
           <thead>
             <tr>
               <th scope="col">Runtime</th>
               <th scope="col">Version</th>
-              <th scope="col">Acquisition readiness</th>
-              <th scope="col">Sample build preflight</th>
-              <th scope="col">Last sample build</th>
+              <th scope="col">Connection software check</th>
+              <th scope="col">Vendor example build check</th>
+              <th scope="col">Last vendor example build</th>
             </tr>
           </thead>
           <tbody>
@@ -50,7 +59,7 @@ export default function LabResults({
               <td>{current?.acquisition.transport_version ?? "Unverified"}</td>
               <td>
                 {current?.acquisition.status === "ready"
-                  ? "Ready"
+                  ? "Available"
                   : "Unavailable"}
               </td>
               <td>
@@ -61,6 +70,12 @@ export default function LabResults({
           </tbody>
         </table>
       </div>
+      {/* First-party readiness explanation; implementation and commands: docs/NATIVE-EXAMPLES.md. */}
+      <p className="muted">
+        Available means software prerequisites were found, not that a headband
+        is connected. Use Scan, then Connect to test live acquisition.
+      </p>
+      <VendorBuildSummary current={current} />
       <section className="run-history" aria-labelledby="recent-runs">
         <h3 id="recent-runs">Recent runs</h3>
         <RunLegend />
@@ -73,7 +88,7 @@ export default function LabResults({
                 <strong>
                   {run.kind === "build"
                     ? "Build · SDK"
-                    : `Session · ${transportName(run)} · sample SDK`}{" "}
+                    : `Session · ${transportName(run)} · vendor target`}{" "}
                   {run.sdk_version} · {statuses[run.status]}
                 </strong>
                 {run.kind === "session" &&
@@ -87,6 +102,32 @@ export default function LabResults({
         )}
       </section>
     </section>
+  );
+}
+
+function VendorBuildSummary({
+  current,
+}: Readonly<{ current: LabCaseView | undefined }>) {
+  return (
+    <>
+      <p className="muted">
+        Vendor example SDK {current?.sdk_version ?? "unavailable"}: the build
+        check inspects macOS, Xcode and example inputs without compiling them. A
+        blocked example build does not block OpenMuse recording. Developers run
+        the separate sample build from the terminal when comparing vendor
+        behavior; Not run means no saved build attempt for this selection.
+      </p>
+      {current && current.preflight.reasons.length > 0 && (
+        <aside aria-label="Vendor example build blockers" className="muted">
+          <strong>Vendor example build blockers</strong>
+          <ul>
+            {current.preflight.reasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        </aside>
+      )}
+    </>
   );
 }
 

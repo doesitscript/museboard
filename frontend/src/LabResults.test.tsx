@@ -56,7 +56,7 @@ it("reports only the configured runtime and selected context without build contr
       id: `macos-${version}`,
       sdk_version: version,
       minimum_macos: "12.3",
-      preflight: { status: "blocked" as const, reasons: [] },
+      preflight: { status: "blocked" as const, reasons: ["Select full Xcode"] },
       acquisition: {
         status: "ready" as const,
         reasons: [],
@@ -69,6 +69,14 @@ it("reports only the configured runtime and selected context without build contr
   expect(screen.getAllByRole("row")).toHaveLength(2);
   expect(screen.getByRole("cell", { name: "0.1.8" })).toBeTruthy();
   expect(screen.getByRole("rowheader", { name: "openmuse" })).toBeTruthy();
+  expect(
+    screen.getByRole("columnheader", { name: "Connection software check" }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("columnheader", { name: "Vendor example build check" }),
+  ).toBeTruthy();
+  expect(screen.getByText("Select full Xcode")).toBeTruthy();
+  expect(screen.getByText(/does not block OpenMuse recording/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Build selected" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Prepare selected" })).toBeNull();
   expect(screen.queryByRole("heading", { name: "Native examples" })).toBeNull();

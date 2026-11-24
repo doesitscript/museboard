@@ -413,3 +413,34 @@ four existing skips; 32 frontend passed**), `npm run build`, `npm run e2e`
 and `check_retry.py` (**five synthetic control-flow cases passed**).
 Logs: `.artifacts/experiment-validation/`. The original native acceptance and
 physical recovery obligations remain incomplete. Synthetic tests did not open BLE.
+
+## Readiness explanations and visual-fitting research — November 24, 2026
+
+Apply: clarify the single runtime row, expose a read-only refresh of existing
+catalog checks, show vendor-build blockers separately, and explain actual
+transport/version versus vendor comparison context. Change class: reversible
+project UI/documentation. Undo: revert the readiness UI change; acquisition,
+recording files and vendor originals are unaffected.
+
+- First failing tests required the refresh control and clearer check headings.
+  New tests then exercised refresh during an active synthetic session: one extra
+  catalog call, no extra scan, no stop/unsubscribe. A vendor-selection test checks
+  that changing library context clears device selection without auto-connecting.
+- Existing acquisition assertions still require Scan to be usable when only the
+  sample build is blocked. Build blocker text is now scoped to its own region;
+  browser assertions distinguish that region from actual acquisition blockers.
+- Fresh read-only `backend.labs list` (disposable metadata DB) reported OpenMuse
+  0.1.8 ready and sample 8.0.5 blocked because Command Line Tools are selected.
+  No hardware scan or sample build ran.
+- Python quality/unit checks: **181 passed, four existing pending-validation
+  skips**. Final frontend format/lint/types and **34 component tests passed**;
+  production build and **five browser tests passed**, all exit 0 at their final
+  verification stage. Full native/hardware acceptance remains incomplete.
+- `bluetooth/contact-display-research.md` records exact reviewed community source
+  revisions and the vendor quality callback. No contact metric/placement UI was
+  implemented or claimed validated. N13/N14 physical/reference tests remain open;
+  the user-deferred hardware condition remains in force.
+
+Logs/red assertions/catalog evidence: `.artifacts/readiness-validation/`.
+[Check meanings and individual commands](NATIVE-EXAMPLES.md) and
+[visual-fitting research](bluetooth/contact-display-research.md).

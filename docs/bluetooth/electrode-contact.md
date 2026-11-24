@@ -4,6 +4,10 @@
 EEG and decoding eight preset channels do not validate skin contact. MuseBoard
 does not currently produce a validated per-electrode contact score.
 
+[Community visual-fitting review](contact-display-research.md) identifies existing
+OpenMuse/muse-lsl indicators, what we can adapt, and why their noise colors alone
+are not contact measurements. A placement/quality view is proposed, not enabled.
+
 ## Recommended physical preparation for Athena
 
 1. Charge beforehand, then use the headband unplugged. Remove hair between skin

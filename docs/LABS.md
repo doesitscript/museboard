@@ -4,7 +4,7 @@ The five required Mac cases are `macos-7.1.1`, `macos-7.2.2`, `macos-8.0.0`,
 `macos-8.0.5` and `macos-8.0.9`. Their archive hashes, paths and required tests
 are pinned in [config/labs.json](../config/labs.json).
 
-[What the Native examples table does, and which row interactions are still missing](NATIVE-EXAMPLES.md).
+[What the runtime checks mean, when to refresh them, and how vendor SDK comparisons help](NATIVE-EXAMPLES.md).
 
 ## Start locally
 
@@ -25,7 +25,7 @@ of Xcode. Original-sample Build remains blocked when toolchain/OS is insufficien
 | `MUSEBOARD_TRANSPORT` | `openmuse`; explicit alternative `libmuse`. Restart after changing. No automatic fallback. |
 | `MUSEBOARD_SDK_ROOT` | Required for preparation; root matching `archive_path` in catalog, normally the share's `downloads/` |
 | `MUSEBOARD_WORK_ROOT` | `.work/labs`; isolated versioned working copies |
-| `MUSEBOARD_DB` | `.work/museboard.sqlite`; local run metadata |
+| `MUSEBOARD_DB` | `data/museboard.sqlite`; durable run/capture/marker metadata; old `.work/` database is copied non-destructively when needed |
 | Native/build artifacts | `.artifacts/labs/`; separate logs per run |
 
 Set these as shell environment variables. `.env.example` is a reference, not an

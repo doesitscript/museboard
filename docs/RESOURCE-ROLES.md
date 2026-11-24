@@ -4,6 +4,10 @@ Reviewed November 24, 2026. This is a map of what each resource contributes,
 not a list of newly enabled product features. “Candidate” means useful work to
 evaluate, not a verified integration. [Community/source register](COMMUNITY.md).
 
+[Readiness checks and vendor SDK value](NATIVE-EXAMPLES.md) explains when and
+where checks run. [Visual fitting candidates](bluetooth/contact-display-research.md)
+records community implementations and their contact-validation limits.
+
 | Resource | Status in MuseBoard | Why we use it / what it could let you do | Missing work |
 | --- | --- | --- | --- |
 | [OpenMuse + Bleak](https://github.com/DominiqueMakowski/OpenMuse) | Pinned default acquisition; short live streaming previously demonstrated | Turn MS-03 Bluetooth packets into labeled EEG samples for our dashboard and recordings. | Sustained recovery, contact quality and reference timing remain open validations. |

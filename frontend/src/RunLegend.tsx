@@ -14,9 +14,12 @@ export default function RunLegend() {
         Cancelled means it was stopped early.
       </p>
       <p>
-        Transport identifies the acquisition library. Sample SDK is a developer
-        reference. Unrecorded or unavailable means the value was not saved, not
-        zero.
+        Transport is the software that received and decoded this run's headband
+        data. Its saved name/version helps compare recording failures or changes
+        between libraries. The vendor target selects an official SDK example for
+        comparison; OpenMuse uses its own decoder independently. In LibMuse
+        mode, that selection also chooses the actual vendor library version.
+        Unrecorded or unavailable means the value was not saved, not zero.
       </p>
     </aside>
   );
