@@ -17,11 +17,16 @@ EEG = '{"type":"eeg","timestamp_us":7,"channels":["TP9"],"values":[23.5]}'
 
 class ScriptedAdapter:
     def __init__(
-        self, *messages: str, idle: bool = False, after_idle: str | None = None
+        self,
+        *messages: str,
+        idle: bool = False,
+        after_idle: str | None = None,
+        transport: str = "libmuse",
     ) -> None:
         self.messages = messages
         self.idle = idle
         self.after_idle = after_idle
+        self.transport = transport
         self.open_connections = 0
         self.stops = 0
         self.waiting = asyncio.Event()
@@ -35,10 +40,13 @@ class ScriptedAdapter:
 
     async def events(self, device_id: str) -> AsyncGenerator[NativeEvent, None]:
         self.open_connections += 1
-        decoder = EventDecoder(SDK)
+        decoder = EventDecoder(SDK, self.transport)
 
         def event(index: int, message: str) -> NativeEvent:
-            envelope = f'{{"schema_version":1,"sdk_version":"{SDK}","sequence":{index},'
+            envelope = (
+                f'{{"schema_version":1,"sdk_version":"{SDK}",'
+                f'"transport":"{self.transport}","sequence":{index},'
+            )
             return decoder.decode(envelope + message.removeprefix("{"))
 
         for index, message in enumerate(self.messages):

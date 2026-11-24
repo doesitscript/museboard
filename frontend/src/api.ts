@@ -31,6 +31,8 @@ export interface Run {
   artifact_path: string | null;
   transport?: string | null;
   transport_version?: string | null;
+  started_at?: string;
+  ended_at?: string | null;
 }
 export type NativeEvent =
   | { type: "connection"; state: string; sequence: number; sdk_version: string }

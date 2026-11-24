@@ -12,6 +12,7 @@ from typing import Protocol
 from uuid import uuid4
 
 from backend.labs.catalog import load_catalog
+from backend.labs.diagnostics import acquisition_error_message
 from backend.labs.models import LabCase, LabRoots
 from backend.labs.platforms.base import PreflightResult
 from backend.labs.platforms.build import build_sample
@@ -554,7 +555,7 @@ class LabService:
         session.retained.append(event)
         session.notify()
         if event.type == "error":
-            raise ProtocolError("The native helper reported an error.")
+            raise ProtocolError(acquisition_error_message(event))
         if event.type == "connection" and event.state == "disconnected":
             if not session.packets:
                 raise ProtocolError("The device disconnected before EEG arrived.")

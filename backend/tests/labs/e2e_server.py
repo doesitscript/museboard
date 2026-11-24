@@ -14,21 +14,44 @@ from backend.labs.models import LabCase, LabRoots
 from backend.labs.platforms.base import HostInfo, PreflightResult
 from backend.labs.platforms.build import BuildResult
 from backend.labs.prepare import PreparedLab
+from backend.labs.protocol import Device
 from backend.labs.runtime import NativeReadiness
 from backend.labs.service import PROJECT_ROOT, NativeUnavailable
 from backend.tests.labs.session_fixtures import (
     CASE_ID,
     CONNECTED,
+    DEVICE_ID,
     DISCONNECTED,
     EEG,
     ScriptedAdapter,
 )
 
 
+class BrowserFixtureAdapter(ScriptedAdapter):
+    async def scan(self) -> list[Device]:
+        return [
+            Device(id=DEVICE_ID, name="Fixture Muse"),
+            Device(id="fixture-drop", name="Fixture Muse dropout scenario"),
+        ]
+
+    async def events(self, device_id):
+        if device_id == "fixture-drop":
+            self.messages = (
+                CONNECTED.replace(DEVICE_ID, device_id),
+                EEG,
+                '{"type":"error","message":"OpenMuse Bluetooth connection was lost."}',
+            )
+            self.transport = "openmuse"
+            self.idle = False
+            self.after_idle = None
+        async for event in super().events(device_id):
+            yield event
+
+
 def scripted_adapter(case: LabCase) -> ScriptedAdapter:
     if case.id != CASE_ID:
         raise NativeUnavailable("Scripted hardware is unavailable for this release.")
-    return ScriptedAdapter(CONNECTED, EEG, idle=True, after_idle=DISCONNECTED)
+    return BrowserFixtureAdapter(CONNECTED, EEG, idle=True, after_idle=DISCONNECTED)
 
 
 def fixture_preflight(

@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import * as decode from "../frontend/src/api-decode";
+import { observeSession } from "./session-observers";
 
 test("discovers and reconnects to the test headband through the event stream", async ({
   page,
@@ -38,6 +40,70 @@ test("discovers and reconnects to the test headband through the event stream", a
       .getByRole("region", { name: "Recent runs" })
       .getByText("Session · scripted · sample SDK 8.0.9 · Passed"),
   ).toHaveCount(2);
+});
+
+test("explains a failed capture, then retains its history after recovery and reload", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Sample SDK release").selectOption("macos-8.0.9");
+  await page.getByRole("button", { name: "Scan", exact: true }).click();
+  await page
+    .getByRole("option", { name: "Fixture Muse dropout scenario" })
+    .waitFor({ state: "attached" });
+  await page.getByLabel("Headband").selectOption("fixture-drop");
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  const history = page.getByRole("region", { name: "Recent runs" });
+  const reason = history.getByText(
+    "Bluetooth connection lost. The cause is not confirmed.",
+  );
+  await expect(reason).toBeVisible();
+  await expect(page.getByLabel("Run results explained")).toContainText(
+    "not radio packets",
+  );
+  await expect(history.getByText(/Duration: .* s/).last()).toBeVisible();
+  await page.getByLabel("Headband").selectOption("fixture-muse");
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(page.getByTestId("eeg-sample-count")).toHaveText("1");
+  await page.getByRole("button", { name: "Disconnect", exact: true }).click();
+  await expect(page.getByTestId("connection-state")).toHaveText("Disconnected");
+  await page.reload();
+  await expect(reason).toBeVisible();
+  await expect(
+    history.getByText("Session · scripted · sample SDK 8.0.9 · Passed").last(),
+  ).toBeVisible();
+});
+
+test("one live socket viewer leaving does not stop another viewer's capture", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  const response = await request.post("/api/sessions", {
+    data: { case_id: "macos-8.0.9", device_id: "fixture-muse" },
+  });
+  expect(response.status()).toBe(201);
+  const run = decode.run(await response.json());
+  const url = new URL(`/api/sessions/${run.id}/events`, page.url());
+  url.protocol = "ws:";
+  const first = new WebSocket(url);
+  const second = new WebSocket(url);
+  const firstView = observeSession(first);
+  const secondView = observeSession(second);
+  try {
+    await Promise.all([firstView.receivedEeg, secondView.receivedEeg]);
+    first.close();
+    await firstView.closed;
+    const active = await request.get(`/api/runs/${run.id}`);
+    expect(decode.run(await active.json()).status).toBe("running");
+    const result = await request.post(`/api/sessions/${run.id}/stop`);
+    expect(decode.run(await result.json()).status).toBe("passed");
+    await secondView.closed;
+  } finally {
+    first.close();
+    second.close();
+    await request.post(`/api/sessions/${run.id}/stop`);
+  }
 });
 
 test("shows failed native build status immediately and after reloading", async ({

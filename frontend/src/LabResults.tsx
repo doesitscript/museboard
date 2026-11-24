@@ -1,4 +1,5 @@
 import type { LabCaseView, Run } from "./api";
+import RunLegend from "./RunLegend";
 
 const statuses: Record<Run["status"], string> = {
   queued: "Queued",
@@ -68,6 +69,7 @@ export default function LabResults({
       </div>
       <section className="run-history" aria-labelledby="recent-runs">
         <h3 id="recent-runs">Recent runs</h3>
+        <RunLegend />
         {runs.length === 0 ? (
           <p className="muted">No recorded runs yet.</p>
         ) : (
@@ -77,11 +79,12 @@ export default function LabResults({
                 <strong>
                   {run.kind === "build"
                     ? "Build · SDK"
-                    : `Session · ${run.transport ?? "unrecorded transport"} · sample SDK`}{" "}
+                    : `Session · ${transportName(run)} · sample SDK`}{" "}
                   {run.sdk_version} · {statuses[run.status]}
                 </strong>
                 {run.kind === "session" &&
-                  ` · ${String(run.packet_count)} EEG packets`}
+                  ` · ${String(run.packet_count)} EEG samples`}
+                {run.kind === "session" && <p>{durationLabel(run)}</p>}
                 {run.message && <p>{run.message}</p>}
                 {run.artifact_path && <code>{run.artifact_path}</code>}
               </li>
@@ -91,4 +94,18 @@ export default function LabResults({
       </section>
     </section>
   );
+}
+
+function transportName(run: Run): string {
+  const name = run.transport ?? "unrecorded transport";
+  return run.transport_version ? `${name} ${run.transport_version}` : name;
+}
+
+function durationLabel(run: Run): string {
+  if (!run.started_at || !run.ended_at) return "Duration unavailable";
+  const seconds =
+    (Date.parse(run.ended_at) - Date.parse(run.started_at)) / 1000;
+  return Number.isFinite(seconds) && seconds >= 0
+    ? `Duration: ${seconds.toFixed(1)} s (including connect and cleanup)`
+    : "Duration unavailable";
 }

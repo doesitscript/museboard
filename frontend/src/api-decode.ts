@@ -107,9 +107,31 @@ export function run(value: unknown): Run {
     packet_count: value.packet_count,
     message: value.message,
     artifact_path: value.artifact_path,
+    ...runTiming(value),
     ...(transport === undefined ? {} : { transport }),
     ...(transport_version === undefined ? {} : { transport_version }),
   };
+}
+function runTiming(
+  value: Record<string, unknown>,
+): Pick<Run, "started_at" | "ended_at"> {
+  const started_at = optionalDate(value.started_at);
+  const ended_at = optionalDate(value.ended_at);
+  if (started_at === null) return invalid();
+  return {
+    ...(started_at === undefined ? {} : { started_at }),
+    ...(ended_at === undefined ? {} : { ended_at }),
+  };
+}
+function optionalDate(value: unknown): string | null | undefined {
+  if (value === undefined || value === null) return value;
+  if (
+    typeof value === "string" &&
+    value.includes("T") &&
+    Number.isFinite(Date.parse(value))
+  )
+    return value;
+  return invalid();
 }
 function runStatus(status: unknown): Run["status"] {
   switch (status) {
