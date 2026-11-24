@@ -1,5 +1,7 @@
 # MuseBoard resource index
 
+[Mac requirements](docs/MACOS-REQUIREMENTS.md) · [Adapter/Linux work plan](docs/plans/macos-linux-sdk-adapter-non-implemented.md)
+
 [Development foundation](docs/FOUNDATION-IMPORT.md) · [Project standards](docs/CODE_STANDARDS.md) · [Setup](docs/PROCESS.md)
 
 This index maps the SDK resources staged for MuseBoard. Project location:
