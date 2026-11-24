@@ -1,5 +1,9 @@
 # Community resources and research register
 
+[MRI/fMRI and EEG model research](BRAIN-MODEL-RESEARCH.md): official BrainIAC,
+BrainLM and LaBraM source/code/license review; remembered-project identification
+remains provisional. Context7 had no matching BrainIAC/BrainLM entry.
+
 Reviewed November 24, 2026 for Mac 12.7.6 + MS-03 (Athena). Start with
 [connection/power findings](bluetooth/sustained-connection-research.md) and
 [external processing resources](EXTERNAL-RESOURCES.md). Checked means inspected,

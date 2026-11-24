@@ -475,3 +475,15 @@ entry-point AST is unchanged. Existing behavioral/hardware suites were not rerun
 for this comment/research-only change; native and physical acceptance remain open.
 Source/maintenance snapshots remain ignored under
 `.work/diagnostics/krigolson-replacements/`.
+
+## MRI/fMRI model discovery and EEG applicability — November 24, 2026
+
+Context7-first identification and exact-name attempts returned no matching
+BrainIAC/BrainLM entry; primary papers/model card and pinned GitHub source were
+used as fallback. `BRAIN-MODEL-RESEARCH.md` retains two plausible identities,
+explicit uncertainty, code input contracts, license observations and an EEG-specific
+LaBraM lead. This is a research deliverable, not an adopted model or new feature.
+Only selected source/documentation text was downloaded into ignored diagnostics;
+no checkpoints, participant data, inference, training or hardware operations ran.
+Documentation links/whitespace are checked for this docs-only pass; application
+behavioral suites were not rerun. All existing native/physical gaps remain open.

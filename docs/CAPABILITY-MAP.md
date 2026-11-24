@@ -6,6 +6,10 @@ recognizable. This is an implementation map, not another runtime/config layer.
 
 ## Origins at a glance
 
+[Brain-model investigation](BRAIN-MODEL-RESEARCH.md) is research-only provenance:
+BrainIAC/BrainLM/LaBraM source was inspected, but no checkpoint or application
+implementation was imported. There is no runtime component to activate/remove.
+
 | Capability / source | How it is used here | Where its provenance belongs |
 | --- | --- | --- |
 | Athena acquisition / [OpenMuse](https://github.com/DominiqueMakowski/OpenMuse) | Runtime dependency: calls the upstream command encoder/parser. Our process, lifecycle and protocol wrappers are first-party; handshake/characteristic behavior was adapted from upstream. | OpenMuse 0.1.8, `a9be252188321e269537eabf609bc207be293f8c`; authoritative install pin in `pyproject.toml`/`uv.lock`; `openmuse_worker.py` and related module headers. Bleak 3.1.0 provides BLE APIs. |

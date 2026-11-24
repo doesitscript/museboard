@@ -28,6 +28,9 @@ mirrored on the public share; original PDFs are kept only on that share.
 
 ## Start here
 
+[Brain MRI/fMRI model research](docs/BRAIN-MODEL-RESEARCH.md): candidate identity,
+EEG compatibility, code/license findings and reversible experiment proposals.
+
 [Capability/source map](docs/CAPABILITY-MAP.md): related implementation files,
 upstream origins, individual runs/tests and safe replacement boundaries.
 
