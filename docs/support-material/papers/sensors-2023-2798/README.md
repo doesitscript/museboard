@@ -19,7 +19,7 @@ experimental paradigms and available datasets. Its own **Table S1** is a separat
 supplement containing notes on the reviewed papers—not supplementary data belonging
 to the 2020 experiment.
 [Supplement landing page](https://www.mdpi.com/article/10.3390/s23052798/s1).
-The separate supplement has not been imported; the main article's six tables are included.
+[Table S1 is now imported as reference material](supplementary/README.md), with the original PDF on the public share and a readable conversion in the project. No additional research analysis was performed for this import.
 
 ## What is useful for MuseBoard
 
@@ -54,7 +54,9 @@ review, not findings about your activities.
 
 Printed license: **CC BY 4.0**, © 2023 the authors, licensee MDPI. As on the first
 paper, `dc.rights` metadata points to 3.0; that discrepancy is preserved. No trained
-model, processing dependency, PDF or participant dataset was installed/downloaded.
+model, processing dependency or participant dataset was installed. The original
+article PDF was not downloaded; the user-provided supplement is archived separately
+on the public share.
 
 [First paper](../sensors-2020-6730/README.md) ·
 [Related workflow plan](../../../plans/2026-11-24--observation-workflow/PLAN.md) ·

@@ -1,6 +1,6 @@
 # PDFs converted to Markdown with media
 
-Every downloaded PDF has a `-from-pdf.md` conversion in its matching documentation directory. Original PDFs live only on the public share; see [PDF locations and re-download URLs](PDF-ORIGINALS.md).
+Every SDK PDF in the original batch has a `-from-pdf.md` conversion in its matching documentation directory. Original PDFs live only on the public share; see [PDF locations and re-download URLs](PDF-ORIGINALS.md).
 Extracted screenshots, images and vector diagrams are referenced inline using
 relative links to `media/<document-name>/` beside that Markdown file.
 The PDFs remain available for checking the original layout.
@@ -28,3 +28,10 @@ a complete extracted-text block on that page preserves the source content.
 Converted 14 PDFs (2185 pages), with 163 extracted media files.
 
 [Conversion manifest](pdf-markdown-manifest.json) records source hashes, page coverage, media paths and output hashes.
+
+## Additional reference supplement
+
+[Sensors 2023 Table S1](support-material/papers/sensors-2023-2798/supplementary/README.md):
+14 pages, reference-only import, readable Markdown and original-layout previews.
+Its [manifest](support-material/papers/sensors-2023-2798/supplementary/conversion-manifest.json)
+is separate from the historical SDK batch totals above.

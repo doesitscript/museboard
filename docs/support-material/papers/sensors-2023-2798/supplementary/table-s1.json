@@ -1,0 +1,1305 @@
+{
+  "schema_version": 1,
+  "source_pdf_sha256": "d29d8ff7be22823b76c99b464453291b0672f264b03f0cf9b8f98584dcdde94f",
+  "record_count": 84,
+  "columns": [
+    {
+      "key": "reference",
+      "label": "Reference"
+    },
+    {
+      "key": "application",
+      "label": "Application"
+    },
+    {
+      "key": "eeg_technology",
+      "label": "EEG technology"
+    },
+    {
+      "key": "other_technology",
+      "label": "Other technology"
+    },
+    {
+      "key": "preprocessing",
+      "label": "Preprocessing"
+    },
+    {
+      "key": "feature_engineering",
+      "label": "Feature engineering"
+    },
+    {
+      "key": "classification_or_analysis",
+      "label": "Classification / other analysis"
+    },
+    {
+      "key": "feedback",
+      "label": "Feedback"
+    },
+    {
+      "key": "dataset",
+      "label": "Dataset"
+    }
+  ],
+  "records": [
+    {
+      "id": "s1-001",
+      "pdf_page": 1,
+      "source_cells": {
+        "reference": "Abdalsalam, E., Yusoff, M. Z.,\nMalik, A., Kamel, N. S., &\nMahmoud, D. (2018). Modulation\nof sensorimotor rhythms for\nbrain-computer interface using\nmotor imagery with online\nfeedback. Signal, Image and\nVideo Processing, 12(3), 557-\n564.",
+        "application": "Impact of Motor Imagery (MI) and\nassociated feedback on sensorimotor\nrhythms assessment for Brain\nComputer Interface (BCI) control.",
+        "eeg_technology": "Enobio 8: medically certified 8\ndry/wet electrodes wearable\ndevice with flexible positioning of\nthe electrodes, according to the\n10/20 international system.\nEmployed electrodes: F3, F4, T7,\nC3, Cz, C4, T8, and Pz.\nSampling rate: 500Hz.",
+        "other_technology": "BCI2000 system for online\nprocessing.",
+        "preprocessing": "Online: Laplacian filtering through\nBCI2000.",
+        "feature_engineering": "Online: alpha and beta power\nestimation through bandpass\nfiltering for Event Related\nDesynchronization/Synchronizatio\nn (ERD/ERS) computation.",
+        "classification_or_analysis": "Offline analysis (on calibration data):\nvisual inspection of EEG spectra and\ncoefficient of determination\ncomputation.\nClassification performed but strategy\nnot specified.",
+        "feedback": "Cursor movement on screen.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-002",
+      "pdf_page": 1,
+      "source_cells": {
+        "reference": "Abdulwahab, S. S., Khleaf, H. K.,\n& Jassim, M. H. (2021, August).\nEEG Motor-Imagery BCI System\nBased on Maximum Overlap\nDiscrete Wavelet Transform\n(MODWT) and cubic SVM. In\nJournal of Physics: Conference\nSeries (Vol. 1973, No. 1, p.\n012056). IOP Publishing.",
+        "application": "Testing of different (Support Vector\nMachine) SVM kernels after feature\nextraction based on maximum overlap\nwavelet transform.",
+        "eeg_technology": "Emotiv EPOC+: 10/20\ninternational system, 14\nelectrodes (AF3, AF4, F7, F3, F4,\nF8, FC5, FC6, T7, T8, P7, P8, O1,\nO2) plus 2 reference electrodes.",
+        "other_technology": "NA",
+        "preprocessing": "Chebyshev Type II lowpass filter\n(40 Hz cutoff).",
+        "feature_engineering": "Maximum overlap discrete\nwavelet transform to extract\nfeature concerning all the EEG\nrhythms.",
+        "classification_or_analysis": "Different SVM kernel testing led to\nbetter performances derived from the\napplication of cubic SVM.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-003",
+      "pdf_page": 1,
+      "source_cells": {
+        "reference": "Alanis-Espinosa, M., & Gutiérrez,\nD. (2020). On the assessment of\nfunctional connectivity in an\nimmersive brain-computer\ninterface during motor imagery.\nFrontiers in Psychology, 11,\n1301.",
+        "application": "BCI system for the interaction with a\nrobot through different immersion\nexperiences. Users control the\nmovement of a NAO humanoid robot\nas if the movement of the robot was\nhis/her own.",
+        "eeg_technology": "Electrode cap: 32-channel EEG\nsystem (Mobita TMSi).",
+        "other_technology": "Virtual reality headset.",
+        "preprocessing": "Bandpass filtered with a zero-\nphase fourth-order Butterworth\n(1 - 100 Hz) filter and notch\nfiltering (60 Hz) to remove artifact\ncaused by electrical power lines.\nThe blinking artifacts were\nremoved using Indepentent\nComponent Analysis (ICA).",
+        "feature_engineering": "The coefficient of determination\n(r2 value) provides a measure of\nhow strongly the means of two\ndistributions differ in relation to\nvariance. r2 is calculated for each\ncouple of electrodes considering\ntheir PSD.\nThe channels and frequencies\nwith higher r2 values are selected\nas features to train the classifier.\nPartial directed coherence is used\nto measure the coupling or\nconnectivity between different\nchannels in the frequency\ndomain.",
+        "classification_or_analysis": "Actions: open/ close left or right hand,\nleft and right hands, move up and\ndown both feet.\nBinary classifiers: each of the tested\nclasses compared against the resting\nstate.\nGraph theory metrics to understand\nthe differences in functional brain\nconnectivity.\nLinear Discriminant Analysis (LDA)\nclassifier is used to discriminate\nbetween the control command\n(detection of\nfeatures that characterize the MI\ntask) or the rest state.",
+        "feedback": "Feedback from the robot.",
+        "dataset": "Available upon request"
+      }
+    },
+    {
+      "id": "s1-004",
+      "pdf_page": 1,
+      "source_cells": {
+        "reference": "Angrisani, L., Arpaia, P.,\nDonnarumma, F., Esposito, A.,\nFrosolone, M., Improta, G., ... &\nParvis, M. (2020, May).\nInstrumentation for Motor\nImagery-based Brain Computer\nInterfaces relying on dry\nelectrodes: a functional analysis.\nIn 2020 IEEE International\nInstrumentation and\nMeasurement Technology\nConference (I2MTC) (pp. 1-6).\nIEEE.",
+        "application": "Presentation of new instrumentation\nand functional analysis of a wireless\nwearable helmet with 8 dry electrodes.",
+        "eeg_technology": "Helmet (ab medica Helmate): 8\nchannels (Fp1, Fp2, Fz, Cz, C3,\nC4, O1, O2 ) and 10 dry\nelectrodes.",
+        "other_technology": "Helmet communicates via\nBluetooth with a PC.",
+        "preprocessing": "Bandpass (1 - 45 Hz)\nand notch (50 Hz) filtered.",
+        "feature_engineering": "Common Spatial Pattern (CSP).",
+        "classification_or_analysis": "Five exercises have been executed:\nsqueeze a soft ball,\ndorsiflexion of the ankle, flex-\nextension of the forearm, finger\nmobilization by clenching a\nclothespin, and flex-extension of\nthe leg. Therefore, five binary\nclassifications comparing each\nexercise with respect to left and right\nimagined movement are performed.\nClassification performed by using\nRandom Forest (RF) and SVM with\nGaussian kernel.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-005",
+      "pdf_page": 1,
+      "source_cells": {
+        "reference": "Apicella, A., Arpaia, P.,\nFrosolone, M., & Moccaldi, N.\n(2021). High-wearable EEG-\nbased distraction detection in\nmotor rehabilitation. Scientific\nReports, 11(1), 1-9.",
+        "application": "EEG-based distraction detection:\nduring a rehabilitation motor task,\nEEG trend is influenced by the state of\nthe patient attention or distraction to\nthe task itself.",
+        "eeg_technology": "AB-Medica Helmate 8, dry\nelectrodes, 8 channels.",
+        "other_technology": "Use dedicated software (Helm8\nSoftware Manager).",
+        "preprocessing": "Acquisition software allows to use\nseveral filters (e.g., notch and\nIIR). Artifact removal (ICA).",
+        "feature_engineering": "Relative and absolute PSD.\nFeatures (frequency domain): 7\ntraditional EEG bands, nine 8 Hz\nbands, 12 4 Hz bands.\nFeatures (time domain): CSP\npreceded or not by different types\nof Filter-Banks.",
+        "classification_or_analysis": "Classifiers: kNN (k-Nearest\nNeighbor), SVM, ANN (Artificial\nNeural Network), LDA, NB (Naive\nBayes).\nBest accuracy achieved with k-NN\n(92.8 ± 1.6%).",
+        "feedback": "None",
+        "dataset": "Available upon request"
+      }
+    },
+    {
+      "id": "s1-006",
+      "pdf_page": 1,
+      "source_cells": {
+        "reference": "Arfaras, G., Athanasiou, A.,\nPandria, N., Kavazidi, K. R.,\nKartsidis, P., Astaras, A., &\nBamidis, P. D. (2017, June).\nVisual versus kinesthetic motor\nimagery for BCI control of robotic\narms (Mercury 2.0). In 2017\nIEEE 30th International\nSymposium on Computer-Based\nMedical Systems (CBMS) (pp.\n440-445). IEEE.",
+        "application": "Control of house developed robotic\narms (8 degrees of freedom).\nCompare two different modalities of\nMI: visual observation (VMI) and\nkinesthetic\nrehearsal (KMI) of movements.",
+        "eeg_technology": "Emotiv Epoc.",
+        "other_technology": "Emotiv Cognitiv suite to train the\nBCI (for each subject).",
+        "preprocessing": "Not specified (through Emotiv\nCognitiv Suite).",
+        "feature_engineering": "Not specified (through Emotiv\nCognitiv Suite).",
+        "classification_or_analysis": "Not specified (through Emotiv\nCognitiv Suite).",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-007",
+      "pdf_page": 2,
+      "source_cells": {
+        "reference": "Athanasiou, A., Arfaras, G.,\nXygonakis, I., Kartsidis, P.,\nPandria, N., Kavazidi, K. R., ... &\nBamidis, P. D. (2017, June).\nCommercial BCI Control and\nfunctional brain networks in\nspinal cord injury: a proof-of-\nconcept. In 2017 IEEE 30th\nInternational Symposium on\nComputer-Based Medical\nSystems (CBMS) (pp. 262-267).\nIEEE.",
+        "application": "Control of a robotic arm for movement\nrestoration and rehabilitation of spinal\ncord Injury patients.",
+        "eeg_technology": "Use of both wired and wireless\nEEG:\n- Nihon-Kohden (Japan) 128-\nchannel EEG with a Brain\nProducts active electrodes cap\nusing the 10/5 international\nelectrode system.\n- Emotiv Epoc + with 14 channels.",
+        "other_technology": "NA",
+        "preprocessing": "Signal pre-processing through\nMATLAB:\n- band-pass (Finite Impulse-\nResponse) FIR filter (0.5 - 30 Hz)\n- EEGLAB toolbox to perform\nINFOMAX ICA.",
+        "feature_engineering": "Not specified.",
+        "classification_or_analysis": "Classification of rest, left/right hand\nconditions and functional connectivity\nanalyses.",
+        "feedback": "Robotic arm movement.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-008",
+      "pdf_page": 2,
+      "source_cells": {
+        "reference": "Barria, P., Pino, A., Tovar, N.,\nGomez-Vargas, D., Baleta, K.,\nDíaz, C. A., ... & Cifuentes, C. A.\n(2021). BCI-Based Control for\nAnkle Exoskeleton T-FLEX:\nComparison of Visual and Haptic\nStimuli with Stroke Survivors.\nSensors, 21(19), 6431.",
+        "application": "Control of ankle exoskeleton through\nbrain computer interfacing.",
+        "eeg_technology": "Enobio 20, 500 Hz frequency rate,\nand high dynamic resolution (24\nbits, 0.05 uV).\nEmployed electrodes: C1, C2,\nFCz, and CPz. Cz used as the\nreference electrode.\nNIC 2.0 Software for motor cortex\nrecording.\nOpenVibe to process EEG data in\nreal-time.",
+        "other_technology": "T-FLEX ankle exoskeleton.\nA stimulation was given to help\nperforming the motor imagery\ntask.",
+        "preprocessing": "Laplacian spatial filter and a 4th-\norder Butterworth bandpass filter\n(pass band ripple of 0.5 dB) with\ncutoff between 16 and 24 Hz.",
+        "feature_engineering": "Consider threshold on beta power\nrebound.\nPSD to estimate the variation of\nenergy present in the Event\nRelated Potential (ERP).",
+        "classification_or_analysis": "Analysis on the success rate in using\nthe BCI, based on the beta power\nrebound threshold.\nQuebec User Evaluation of\nSatisfaction with Assistive\nTechnology test to evaluate patients'\nsatisfaction.",
+        "feedback": "T-FLEX movement.",
+        "dataset": "See: https://www.clinicaltrials.\ngov/ct2/show/NCT04995367"
+      }
+    },
+    {
+      "id": "s1-009",
+      "pdf_page": 2,
+      "source_cells": {
+        "reference": "Bista, S., & BikramAdhikari, N.\n(2018, October). Performance\nAnalysis of Tri-channel Active\nElectrode EEG Device Designed\nfor Classification of Motor\nImagery Brainwaves for Brain\nComputerInterface. In 2018\nInternational Conference on\nAdvances in Computing,\nCommunication Control and\nNetworking (ICACCCN) (pp.\n662-667). IEEE.",
+        "application": "Design a simple, low cost, 3-channel\nactive electrode EEG data acquisition\ndevice.",
+        "eeg_technology": "Self-made EEG device: C3, Cz,\nand C4 electrodes.",
+        "other_technology": "The data acquisition tool consists\nof an Arduino-Uno hardware and\nMATLAB Software communicating\nvia USB connection.",
+        "preprocessing": "Notch filter (50Hz) followed by\nICA to remove ocular and\nmuscular artifacts.",
+        "feature_engineering": "Wavelet decomposition.",
+        "classification_or_analysis": "LDA for binary classification: right/left\nhand.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-010",
+      "pdf_page": 2,
+      "source_cells": {
+        "reference": "Cardoso, V. F., Delisle-\nRodriguez, D., Romero-Laiseca,\nM. A., Loterio, F. A., Gurve, D.,\nFloriano, A., ... & Freire Bastos-\nFilho, T. (2021). Effect of a\nBrain–Computer Interface Based\non Pedaling Motor Imagery on\nCortical Excitability and\nConnectivity. Sensors, 21(6),\n2020.",
+        "application": "Cycling based BCI.",
+        "eeg_technology": "Open BCI Cyton board, 8 EEG\nchannels (FC1, FC2, C3, C4, Cz,\nCP1, CP2, and Pz), 250 Hz\nsampling rate.",
+        "other_technology": "BCI also composed of a notebook,\na Raspberry Pi board, and a\nmotorized pedal.",
+        "preprocessing": "Notch filter (60 Hz).",
+        "feature_engineering": "Analysis of ERD patterns into the\ntime–frequency representation,\nrelative power into the frequency\ndomain, and EEG connectivity.",
+        "classification_or_analysis": "Not specified.",
+        "feedback": "Passive pedaling feedback.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-011",
+      "pdf_page": 2,
+      "source_cells": {
+        "reference": "Carrino, F., Dumoulin, J.,\nMugellini, E., Abou Khaled, O., &\nIngold, R. (2012, January). A\nself-paced BCI system to control\nan electric wheelchair:\nEvaluation of a commercial, low-\ncost EEG device. In 2012\nISSNIP biosignals and\nbiorobotics conference:\nbiosignals and robotics for better\nand safer living (BRC) (pp. 1-6).\nIEEE.",
+        "application": "GERBIL (self-paced BCI) application\nfor wearable EEG signal processing.\nBased on OpenViBE.",
+        "eeg_technology": "Emotiv Epoc chosen after\nconsidering other two devices\nOCZ NIA and Neurosky MindSet.\nExperiment: MindMedia NeXuS\n32b. Channels: C3;C4;FC3;FC4;\nC5;C1;C2;C6;CP3;CP4.",
+        "other_technology": "Bluetooth for communication.\nVirtual Reality Peripheral Network\n(based on TCP/IP protocol) to\nguarantee the communication with\nthe GERBIL application.",
+        "preprocessing": "Laplacian surface filtering\n(through OpenViBE). Provide two\nsignals corresponding to the\nsensorimotor cortex related to\nleft/right hand movement.\nTemporal filter to extract the\nbandwidth (8 - 24 Hz).\nTemporal epoching.",
+        "feature_engineering": "Feature extracted through\nOpenViBE.",
+        "classification_or_analysis": "LDA (k-fold cross validation) for\nclassification of left/right hand\nmovement.\nGERBIL provides the command to\nthe wheelchair by checking the\nclassification ouput continuously.",
+        "feedback": "Command a smart wheelchair.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-012",
+      "pdf_page": 2,
+      "source_cells": {
+        "reference": "Cha, K., Lee, J., Kim, H., Kim,\nC., & Lee, S. (2019, February).\nSteady-State Somatosensory\nEvoked Potential based Brain-\nComputer Interface for Sit-to-\nStand Movement Intention. In\n2019 7th International Winter\nConference on Brain-Computer\nInterface (BCI) (pp. 1-3). IEEE.",
+        "application": "Simultaneous hybrid BCI by\ncombining MI with vibrotactile\nstimulation.",
+        "eeg_technology": "g.Nautilus: 32-channel wireless\nEEG system.",
+        "other_technology": "Custom made vibrotactile motors.",
+        "preprocessing": "Band-pass filtered (0.5 - 100 Hz).\nNotch filtered (60 Hz).",
+        "feature_engineering": "Feature extraction with Filter Bank\nCSP and feature selection with\nMIBIF.",
+        "classification_or_analysis": "SVM to detect sit to stand movement\nintention.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-013",
+      "pdf_page": 3,
+      "source_cells": {
+        "reference": "Daeglau, M., Wallhoff, F.,\nDebener, S., Condro, I. S.,\nKranczioch, C., & Zich, C.\n(2020). Challenge accepted?\nIndividual performance gains for\nmotor imagery practice with\nhumanoid robotic EEG\nneurofeedback. Sensors, 20(6),\n1620.",
+        "application": "Neurofeedback through foot MI\npractice (preceded by real\nmovements) with humanoid robot.\nThe paradigm consisted in a race\nbetween a brain commanded robot\nand a computer commanded one,\nafter a training phase divided in 2\nblocks, to investigate social effects on\nneurofeedback.",
+        "eeg_technology": "SMARTING: 24 electrodes, with\nFCz as ground and Afz as\nreference electrodes.\nSampling rate: 500 Hz.",
+        "other_technology": "NAO humanoid robot.\nData acquisition through\nOpenVibe.",
+        "preprocessing": "Online analysis\n- High pass (8 Hz) and low pass\n(30 Hz) FIR filtering (EEGLAB).\n- Signal epoching.\nOffline analysis:\n- High pass (1 Hz) and low pass\n(40 Hz) FIR filtering (EEGLAB).\n- Signal epoching plus epoch\nrejection when presenting\nartifacts. Use of ICA to discard\nspecific epochs.\n- After artifact rejection, the signal\nwas low pass (30 Hz) and high\npass (8 Hz) FIR filtered.\nImprobable channels were\nidentified through an EEGLAB\nextension function. Signal were\nfurther segmented and outliers\nremoved.",
+        "feature_engineering": "Online feature: ERD.\nOffline features: NA.\nOnline analysis: Selection of a\nsingle channel with a stronger\nrelative ERD depending on the\ndata of 2 executed experiment\nblocks.\nOffline analysis: choose a region\nof interest comprising channels\nCz, CP1, CPz, and CP2.",
+        "classification_or_analysis": "Online analysis: LDA classification\nplus relative ERD.\nOffline analysis: statistical analysis.",
+        "feedback": "Robot movement.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-014",
+      "pdf_page": 3,
+      "source_cells": {
+        "reference": "Dehzangi, O., Zou, Y., & Jafari,\nR. (2013, November).\nSimultaneous classification of\nmotor imagery and SSVEP EEG\nsignals. In 2013 6th International\nIEEE/EMBS Conference on\nNeural Engineering (NER) (pp.\n1303-1306). IEEE.",
+        "application": "Simultaneous classification of MI and\nsteady-state visual evoked\npotentials (SSVEP) tasks.",
+        "eeg_technology": "Data acquisition system, designed\nand developed by the authors: set\nof active dry-contact electrodes, 8\nchannels (C3, C4, FC3, FC4, P07,\nP08, Oz, and POz).",
+        "other_technology": "The system also consists of alow-\nnoise recording electronics\nincluding Texas Instruments\nADS1299 and\nBluetooth low energy\ncommunication module.",
+        "preprocessing": "Filtered (0.5 - 30 Hz).",
+        "feature_engineering": "C3, C4, FC3, FC4 electrodes\nused for MI and the rest for\nSSVEP task.\nExtracted features: band power,\nfractal dimension and wavelet\npacket tree.",
+        "classification_or_analysis": "SVM classifier to distinguish the\nimaginary right and left hand\nmovements.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-015",
+      "pdf_page": 3,
+      "source_cells": {
+        "reference": "Djamal, E. C., Abdullah, M. Y., &\nRenaldi, F. (2017). Brain\ncomputer interface game\ncontrolling using fast fourier\ntransform and learning vector\nquantization. Journal of\nTelecommunication, Electronic\nand Computer Engineering\n(JTEC), 9(2-5), 71-74.",
+        "application": "BCI for game controlling.",
+        "eeg_technology": "Neurosky with Fp1 channel.",
+        "other_technology": "NA",
+        "preprocessing": "Use Fast Fourier Transform (FFT)\nto move in the frequency domain.",
+        "feature_engineering": "Not specified.",
+        "classification_or_analysis": "Learning vector quantization to\npredict upward or downward\nmovement for character control.",
+        "feedback": "Movement of the game character.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-016",
+      "pdf_page": 3,
+      "source_cells": {
+        "reference": "Du Bois, N., Bigirimana, A. D.,\nKorik, A., Kéthina, L. G.,\nRutembesa, E., Mutabaruka, J.,\n... & Coyle, D. H. (2021).\nNeurofeedback with low-cost,\nwearable\nelectroencephalography (EEG)\nreduces symptoms in chronic\nPost-Traumatic Stress Disorder.\nJournal of affective disorders,\n295, 1319-1334.",
+        "application": "Effect of NeuroFeedback training on\npatients with syntoms of post-\ntraumatic stress disorder.",
+        "eeg_technology": "High resolution EEG for one\nparticipant: Nautilus Pro and\nNautilus Ladybird, 32 channels.\nFlexEEG 8-channel passive\nelectrode EEG headset\n(NeuroCONCISE, 2021) for rest of\nparticipants.",
+        "other_technology": "Use NeuroroSensi games\nplatform.",
+        "preprocessing": "Frequency bands filtering: 8-12Hz\n(alpha), 12-18Hz (low beta), 18-\n28Hz (high beta), and 28-40Hz\n(low gamma).\nHigh-pass and low-pass FIR filter\nmodules (band-pass attenuation\n0dB, band-stop attenuation 60\ndB).",
+        "feature_engineering": "CSP and mutual information.",
+        "classification_or_analysis": "LDA classifier for binary classification\nof left or right hand MI.",
+        "feedback": "Feedback was presented visually\nvia a videogame.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-017",
+      "pdf_page": 3,
+      "source_cells": {
+        "reference": "Freer, D., & Yang, G. Z. (2020).\nMIndGrasp: A New Training and\nTesting Framework for Motor\nImagery Based 3-Dimensional\nAssistive Robotic Control. arXiv\npreprint arXiv:2003.00369.",
+        "application": "Assistive robotic control. Train a BCI\nin a simulated environment that\nresembles real-world assistive\nscenarios.",
+        "eeg_technology": "g.Nautilus: 32-channel.",
+        "other_technology": "Robotic arm",
+        "preprocessing": "Not specified",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Classifier: Riemannian MDM.\n4 classes: left, right, both hands, both\nfeet.",
+        "feedback": "Grasping objects.",
+        "dataset": "SIMULATED EEG"
+      }
+    },
+    {
+      "id": "s1-018",
+      "pdf_page": 3,
+      "source_cells": {
+        "reference": "Freer, D., Deligianni, F., & Yang,\nG. Z. (2019, May). Adaptive\nRiemannian BCI for enhanced\nmotor imagery training protocols.\nIn 2019 IEEE 16th International\nConference on Wearable and\nImplantable Body Sensor\nNetworks (BSN) (pp. 1-4). IEEE.",
+        "application": "Improve real-time feedback through\nadaptive Riemannian BCI.",
+        "eeg_technology": "g.Nautilus: 32-channel wet.",
+        "other_technology": "NA",
+        "preprocessing": "Not specified",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Adaptive Riemannian classifier to\ndetect 4 different MI conditions\n(left/right hand, both hands/feet).",
+        "feedback": "None",
+        "dataset": "BCI competition IV dataset 2a\nand own dataset (not available)."
+      }
+    },
+    {
+      "id": "s1-019",
+      "pdf_page": 3,
+      "source_cells": {
+        "reference": "Gant, K., Guerra, S.,\nZimmerman, L., Parks, B. A.,\nPrins, N. W., & Prasad, A.\n(2018). EEG-controlled\nfunctional electrical stimulation\nfor hand opening and closing in\nchronic complete cervical spinal\ncord injury. Biomedical physics &\nengineering express, 4(6),\n065005.",
+        "application": "BCI-FES system for spinal cord injury\npatients restoration. The authors\npropose an open and closed loop BCI-\nFES configuration.",
+        "eeg_technology": "20-channel (used Cz, C1, C2, C3,\nC4) wireless EEG system (B-Alert\nX24, Advanced Brain Monitoring,\nCarlsbad, CA). Reference\nelectrodes placed on mastoids.",
+        "other_technology": "Bluetooth for communication.\nFunctional Electrical Stimulation\n(FES) devices.",
+        "preprocessing": "4th order bandpass filter (5 - 35\nHz).",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Online decoding with SVM classifier.\nWilcoxon rank sum test to determine\nwhether there were significant\ndifferences in accuracies between\nspinal cord injured subjects and\ncontrol ones.",
+        "feedback": "FES and hand opening/closing if\nintention correctly classified.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-020",
+      "pdf_page": 4,
+      "source_cells": {
+        "reference": "Garcia-Moreno, F. M.,\nBermudez-Edo, M., Garrido, J.\nL., & Rodríguez-Fórtiz, M. J.\n(2020). Reducing response time\nin motor imagery using a\nheadband and deep learning.\nSensors, 20(23), 6730.",
+        "application": "Investigate the smallest response time\nthat obtains a competitive accuracy on\nthe detection of MI using deep\nlearning.",
+        "eeg_technology": "Muse headband version 2 by\nInteraXon considering 4 channels:\nAF7, AF8 TP9, TP10.",
+        "other_technology": "Mind Monitor application to record\nthe brain signals in real-time.",
+        "preprocessing": "Notch filter (50Hz) and noise\nremoval using Exploratory Data\nAnalysis (EDA).",
+        "feature_engineering": "Concatenation of alpha, beta,\ngamma, theta and delta waves +\ndeep features extracted from 1D-\nCNN (Convolutional Neural\nNetwork) layer.",
+        "classification_or_analysis": "Deep learning architecture based on\n1D-CNN and Long Short Term\nMemory (LSTM) layers. Classification\nleft/right hand.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-021",
+      "pdf_page": 4,
+      "source_cells": {
+        "reference": "Garcia-Moreno, F. M.,\nBermudez-Edo, M., Rodríguez-\nFórtiz, M. J., & Garrido, J. L.\n(2020, July). A CNN-LSTM deep\nLearning classifier for motor\nimagery EEG detection using a\nlow-invasive and low-Cost BCI\nheadband. In 2020 16th\nInternational Conference on\nIntelligent Environments (IE) (pp.\n84-91). IEEE.",
+        "application": "Detect EEG-MI (left and right hand) as\na first assessment prior to assessment\nof user's (especially elderly's)\nindependence in using low-cost and\nnon-invasive devices.",
+        "eeg_technology": "Muse headband 2: 10/20\ninternational system, 4 goldplated\ncup bipolar electrodes (TP9, AF7,\nAF8, TP10). The Fpz electrode is\nused only as a reference.\nMind Monitor mobile application\nfor real-time signal recording.\nSampling rate: 250Hz.",
+        "other_technology": "Bluetooth pairing between Muse\nheadband and mobile phone.",
+        "preprocessing": "Mind Monitor direct rhythm (delta,\ntheta, alpha, beta, gamma)\nextraction through Power Spectral\nDensity (PSD).\nDifferent window sizes tested with\n50% overlap.",
+        "feature_engineering": "Using directly a CNN layer in the\nproposed DL model for feature\nextraction.",
+        "classification_or_analysis": "3 users for model evaluation (90% of\neach user data for training and 10%\nfor validation) and 1 for testing.\nDL model (Python and Keras library):\n- 1 Input layer 3D (sample, timesteps,\nfeatures).\n- 1 CNN layer (32 filters of size 1) to\nextract relevant features from the\nbrain waves corresponding to the 5\nrhythms.\n- 1 LSTM layer (32 neurons, 0.2\ndropout, 0.001 regularizer) to classify\nthe time series.\nPerform parameter tuning and model\nevaluation with accuracy and MSE.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-022",
+      "pdf_page": 4,
+      "source_cells": {
+        "reference": "Gaxiola-Tirado, J. A., Iáñez, E.,\nOrtíz, M., Gutiérrez, D., & Azorín,\nJ. M. (2019, July). Effects of an\nexoskeleton-assisted gait motor\nimagery training in functional\nbrain connectivity. In 2019 41st\nAnnual International Conference\nof the IEEE Engineering in\nMedicine and Biology Society\n(EMBC) (pp. 429-432). IEEE.",
+        "application": "Robotic exoskeleton for gait\nrehabilitation.",
+        "eeg_technology": "StarStim R32 system\n(Neuroelectrics). EEG signals\nfrom 30 channels placed on the\nscalp\naccording to the extended 10/20\nsystem (P7, P4, CZ, PZ, P3,\nP8, O1, O2, C2, C4, F4, FP2, FZ,\nC3, F3, FP1, C1, OZ, PO4,\nFC6, FC2, AF4, CP6, CP2, CP1,\nCP5, FC1, FC5, AF3, PO3)\nat a sampling frequency of 500\nHz.",
+        "other_technology": "Communication between\nexoskeleton and the computer\nthrough a bluetooth port using\nMATLAB.",
+        "preprocessing": "Band-pass filter (0.5 - 50 Hz),\nnotch filter (50 Hz) and Laplacian\nfilter.\nICA analysis with EEGLAB\ntoolbox to detect visually the\npresence of blinking artifacts.",
+        "feature_engineering": "Partial directed coherence\nanalysis.",
+        "classification_or_analysis": "Analysis of the change of functional\nconnectivity.",
+        "feedback": "Exoskeleton movement.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-023",
+      "pdf_page": 4,
+      "source_cells": {
+        "reference": "Guan, S., Li, J., Wang, F., Yuan,\nZ., Kang, X., & Lu, B. (2021).\nDiscriminating three motor\nimagery states of the same joint\nfor brain-computer interface.\nPeerJ, 9, e12027.",
+        "application": "Proposal of a new BCI framework\nincluding feature extraction and\nclassification for motor imagery.",
+        "eeg_technology": "Emotiv Epoc + with 14 channels\n(AF3, F7, F3, FC5, T7, P7, O1,\nO2, P8, T8, FC6, F4, F8, and\nAF4) and 2 reference electrodes\n(CMS, DRL).",
+        "other_technology": "NA",
+        "preprocessing": "5th order Butterworth filter (8 - 30\nHz); automatic artifact removal\ntoolbox to remove ocular and\nmuscular artifacts; Common\nAverage Reference (CAR) to\nreduce background noise;\nendpoint effect deletion through\nmirror extending technology.",
+        "feature_engineering": "Based on local mean\ndecomposition (LMD), cloud\nmodel, and CSP, a feature\nextraction method called LMD-\nCSP is proposed to extract\ndistinguishable features.",
+        "classification_or_analysis": "Multi-objective grey wolf optimization\ntwin support vector machine to\nclassify shoulder abduction,\nextension, and flexion MI.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-024",
+      "pdf_page": 4,
+      "source_cells": {
+        "reference": "Guan, S., Zhao, K., & Yang, S.\n(2019). Motor imagery EEG\nclassification based on decision\ntree framework and Riemannian\ngeometry. Computational\nintelligence and neuroscience,\n2019.",
+        "application": "Methodological for multi-class MI\nproblem classification (shoulder\nflexion, extension,\nand abduction).",
+        "eeg_technology": "Emotiv EPOC+: 10/20\ninternational system, 14\nelectrodes (AF3, AF4, F7, F3, F4,\nF8, FC5, FC6, T7, T8, P7, P8, O1,\nO2) plus 2 reference electrodes.\nSampling rate: 128Hz.",
+        "other_technology": "NA",
+        "preprocessing": "Not specified",
+        "feature_engineering": "Feature extraction obtained by\ncombination of semisupervised\njoint mutual information with\ngeneral discriminate analysis\n(SJGDA) to reduce the dimension\nof vectors in the Riemannian\ntangent plane.",
+        "classification_or_analysis": "1. Subject-specific decision tree\nframework with filter geodesic\nminimum distance to Riemannian\nmean for multi-class problem.\n2. SJGDA and subject-specific\ndecision tree kNN for multi-class\nproblem after tangent space\nmapping.\nTested on 3 dataset: BCI Competition\nIV dataset 2a, BCI Competition III\ndataset IIIa, own dataset.",
+        "feedback": "None",
+        "dataset": "The BCI Competition datasets are\navailable online, while the\nauthors' dataset is available upon\nrequest."
+      }
+    },
+    {
+      "id": "s1-025",
+      "pdf_page": 4,
+      "source_cells": {
+        "reference": "Hirsch, G., Dirodi, M., Xu, R.,\nReitner, P., & Guger, C. (2020,\nJuly). Online classification of\nmotor imagery using EEG and\nfNIRS: a hybrid approach with\nreal time human-computer\ninteraction. In International\nConference on Human-\nComputer Interaction (pp. 231-\n238). Springer, Cham.",
+        "application": "Real- time hybrid BCI for MI,\ncombining EEG and fNIRS.",
+        "eeg_technology": "Wireless g.Nautilus fNIRS (g.tec)\nwith 16 channels of EEG,\ncombined with 8 channels of\nfNIRS.",
+        "other_technology": "NA",
+        "preprocessing": "Band pass filtered with a 6th-\norder Butterworth filter (8 - 30 Hz)\nto limit the bandwidth to the\nalpha/mu and beta band. 2nd-\norder notch filter (50 Hz) to\nremove power line interference.",
+        "feature_engineering": "CSP",
+        "classification_or_analysis": "LDA detect right/left grasp.",
+        "feedback": "Direct positive feedback is\nprovided for the subjects to\nfacilitate the imagination of the\nmovements.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-026",
+      "pdf_page": 5,
+      "source_cells": {
+        "reference": "Jameel, H. F., Mohammed, S. L.,\n& Gharghan, S. K. (2019,\nOctober).\nElectroencephalograph-based\nwheelchair controlling system for\nthe people with motor disability\nusing advanced brainwear. In\n2019 12th International\nConference on Developments in\neSystems Engineering (DeSE)\n(pp. 843-848). IEEE.",
+        "application": "EEG wheelchair control system for\ndisabled people.",
+        "eeg_technology": "Emotiv Insight (using electrodes\nAF3, AF4, T7, T8, Pz).",
+        "other_technology": "DC motor driver, microcontroller,\nDC motor, microwave sensor,\narduino for electric wheelchair.",
+        "preprocessing": "not clearly specified",
+        "feature_engineering": "not clearly specified",
+        "classification_or_analysis": "not clearly specified",
+        "feedback": "Wheelchair movement.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-027",
+      "pdf_page": 5,
+      "source_cells": {
+        "reference": "Jawanjalkar, A. R., & Padole, D.\nV. (2017, March). Development\nof soft computing technique for\nclassification of EEG signal. In\n2017 International Conference\non Innovations in Information,\nEmbedded and Communication\nSystems (ICIIECS) (pp. 1-6).\nIEEE.",
+        "application": "Soft computing techniques for EEG\ndata classification.",
+        "eeg_technology": "The acquisition device consists of\na pre-amplifier unit, a\nmicrocontroller unit,\nand a Bluetooth transmit unit.\nThe EEG device uses dry\nelectrodes.",
+        "other_technology": "NA",
+        "preprocessing": "Noise removal (not specified).",
+        "feature_engineering": "Sub-band CSP.",
+        "classification_or_analysis": "LDA and fuzzy integral with Particle\nSwarm Optimization (PSO).",
+        "feedback": "None",
+        "dataset": "The authors report the following\nlink, which is not available:http:\n//www.bsp.brain.riken.\njp/~qibin/homepage/Datasets.html"
+      }
+    },
+    {
+      "id": "s1-028",
+      "pdf_page": 5,
+      "source_cells": {
+        "reference": "Jiang, Y., Hau, N. T., & Chung,\nW. Y. (2017). Semiasynchronous\nBCI using wearable two-channel\nEEG. IEEE Transactions on\nCognitive and Developmental\nSystems, 10(3), 681-686.",
+        "application": "Propose a semiasynchronous MI-\nbased BCI applying discrete and\ncontinuous feedback.",
+        "eeg_technology": "Proposed wearable wireless EEG\nsystem: headset (2 channels C3\nand C4) + PC based\nsignal processing module. EEG\nheadset is comprised of a sensory\ndetection module and a sensory\nprocessing module.",
+        "other_technology": "The digitized data is wirelessly\ntransmitted to the PC via a\nBluetooth low-energy\nmodule.",
+        "preprocessing": "Not specified",
+        "feature_engineering": "To extract features, the ERD/ERS\nin alpha band (8 - 12 Hz) was\nmeasured.",
+        "classification_or_analysis": "SVM to detect left/right hand MI.",
+        "feedback": "Discrete feedback for training and\ncontinuous feedback for testing.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-029",
+      "pdf_page": 5,
+      "source_cells": {
+        "reference": "Karakullukcu, N., & Yilmaz, B.\n(2022). Detection of Movement\nIntention in EEG-Based Brain-\nComputer Interfaces Using\nFourier-Based\nSynchrosqueezing Transform.\nInternational Journal of Neural\nSystems, 32(01), 2150059.",
+        "application": "Identify and characterize movement\nintention (resting and MI) using\nmultichannel EEG signals and Fourier-\nbased synchrosqueezing transform, to\nassist people affected by motor\nimpairments.",
+        "eeg_technology": "Active dry g.Sahara cap (Cz, FP2,\nF3, Fz, F4, T7, C3, FP1, C4, T8,\nP3, Pz, P4, PO7, PO8 and Oz)\nand g.Nautilus amplifier.\nReference electrodes were placed\nbehind the ear lobes.\nSampling rate: 500 Hz.",
+        "other_technology": "NA",
+        "preprocessing": "In hardware bandpass (2 - 30 Hz)\nand notch (50 Hz) filtering.\nThe authors perform manual pre-\nprocessing of the signal through\nMATLAB.\nFP1 and FP2 channels removed\ndue to highly corrupted signal by\nmuscle movement.\nThe authors selected manually\nthe trials with less noise.",
+        "feature_engineering": "In order to determine the best\nfeatures, 12 methods were used:\nstatistical features (e.g.,\nskewness, log energy entropy,\nShannon entropy, kurtosis and\nenergy), time-domain methods\n(autoregressive modeling),\nfrequency-domain approaches\n(PSD using the Welch method\nwith a Hamming window (50%\noverlap), mu (8–12.5 Hz) and beta\n(13–30 Hz) powers, and their ratio\n(mu power/beta power)), time-\nfrequency domain feature\n(discrete wavelet transform with\nDaubechies 4 wavelet function\nand the Fourier-based\nsynchrosqueezing transform).",
+        "classification_or_analysis": "The classification methods\ninvestigated were the k-nearest\nneighbors, LDA, fine tree, Naive\nBayes (Gaussian kernel) and SVM\n(Gaussian/quadratic kernel).\nSPSS was used to analyze the data\nand the results statistically.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-030",
+      "pdf_page": 5,
+      "source_cells": {
+        "reference": "Ketola, E., Lloyd, C., Shuhart, D.,\nSchmidt, J., Morenz, R.,\nKhondker, A., & Imtiaz, M. (2022,\nJanuary). Lessons Learned from\nthe Initial Development of a Brain\nControlled Assistive Device. In\n2022 IEEE 12th Annual\nComputing and Communication\nWorkshop and Conference\n(CCWC) (pp. 0580-0585). IEEE.",
+        "application": "MI to control a mounted robotic arm\nwith the aim of enable disabled people\nto perform basic lifting and moving\ntasks.",
+        "eeg_technology": "Emotiv EPOC X headset\n(reference electrodes on P3 and\nP4).",
+        "other_technology": "Six-axis DOFBOT robotic arm\n(commercially available for\nreplicability), BLE 5.0 adapter, and\na Raspberry Pi development\nboard.\nA modular design was preferred to\nallow further development.",
+        "preprocessing": "In-built bandpass (0.2 - 45 Hz)\nand notch filtering.",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Not specified",
+        "feedback": "Robotic arm movement.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-031",
+      "pdf_page": 5,
+      "source_cells": {
+        "reference": "Kevric, J., & Subasi, A. (2015).\nThe impact of Mspca signal de-\nnoising in real-time wireless\nbrain computer interface system.\nSoutheast Europe Journal of Soft\nComputing, 4(1).",
+        "application": "Analyses with and without de-noising.",
+        "eeg_technology": "Mindwave Mobile Headset (one\nchannel).",
+        "other_technology": "NA",
+        "preprocessing": "Multiscale Principal Component\nAnalysis (PCA) denoising.",
+        "feature_engineering": "EEG signal is decomposed into\n16 sub-band signals using 4-level\nWavelet Packet Decomposition\n(WPD) and six statistical features\nwere extracted from each sub-\nband, generating 96 features in\ntotal.",
+        "classification_or_analysis": "Offline analysis with Matlab: SVM,\nMulti Layer Perceptron (MLP),\ndecision tree, random forest, kNN,\nrotation forest.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-032",
+      "pdf_page": 6,
+      "source_cells": {
+        "reference": "Khan, J., Bhatti, M. H., Khan, U.\nG., & Iqbal, R. (2019). Multiclass\nEEG motor-imagery\nclassification with sub-band\ncommon spatial patterns.\nEURASIP Journal on Wireless\nCommunications and\nNetworking, 2019(1), 1-9.",
+        "application": "Methodological for multi-class MI\nproblem classification, i.e., MI task of\nneutral, left and right hand imagination\nof movement.",
+        "eeg_technology": "Emotiv EPOC+ for dry electrode\ntechnology testing: 10/20\ninternational system, 14\nelectrodes (AF3, AF4, F7, F3, F4,\nF8, FC5, FC6, T7, T8, P7, P8, O1,\nO2) plus 2 reference electrodes.\nWet electrode device: non\nspecified 8-channel (Fz, C3, Cz,\nC4, P7, P3, Pz, P8) EEG device.\nSampling rate Emotiv EPOC+:\n128Hz.\nSampling rate wet device: 256Hz.",
+        "other_technology": "NA",
+        "preprocessing": "Filter bank decomposition of EEG\nsignal into sub-band.",
+        "feature_engineering": "Feature extraction through CSP\nand LDA, plus application of\nsequential backward floating\nselection (based on classifier best\naccuracy).",
+        "classification_or_analysis": "SVM, KNN, and Naïve Bayesian\nParzen Window.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-033",
+      "pdf_page": 6,
+      "source_cells": {
+        "reference": "Khan, M. J., Hong, K. S.,\nNaseer, N., & Bhutta, M. R.\n(2015, July). Motor imagery\nperformance evaluation using\nhybrid EEG-NIRS for BCI. In\n2015 54th Annual Conference of\nthe Society of Instrument and\nControl Engineers of Japan\n(SICE) (pp. 1150-1155). IEEE.",
+        "application": "Rehabilitation robot in an arm\nmovement paradigm. Use combined\nEEG-NIRS for better\nsignal classification.",
+        "eeg_technology": "g-MOBIlab + biosignal\nacquisition device. Six EEG\nelectrodes (Ag/AgCl) were placed\non the F3, F4, C3, C4, P3, and P4\nbrain location with reference to\nCz.",
+        "other_technology": "Record simultaneously EEG and\nnear-infrared spectroscopy data.",
+        "preprocessing": "The alpha and beta bands were\nacquired by band-pass filtering\nthe data between 8 - 12 Hz and\n12 - 28 Hz.",
+        "feature_engineering": "PSD.",
+        "classification_or_analysis": "LDA classification.",
+        "feedback": "Visual feedback.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-034",
+      "pdf_page": 6,
+      "source_cells": {
+        "reference": "Kim, H. H., & Jeong, J. (2019).\nDecoding\nelectroencephalographic signals\nfor direction in brain-computer\ninterface using echo state\nnetwork and Gaussian readouts.\nComputers in biology and\nmedicine, 110, 254-264.",
+        "application": "EEG decoder for user intention about\n8 movement directions.",
+        "eeg_technology": "Emotiv Epoc + with 14 channels.",
+        "other_technology": "NA",
+        "preprocessing": "ICA-based algorithm ADJUST to\nremove artifacts; band-pass (1 -\n64 Hz) and (55 - 65 Hz) notch\nfilter; autoregressive spectral\nanalysis.",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Echo state network with genetic\nalgorithm for parameter optimization\nand Gaussian readouts to create\ndirection preferences.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-035",
+      "pdf_page": 6,
+      "source_cells": {
+        "reference": "Kong, W., Fu, S., Deng, B.,\nZeng, H., Zhang, J., & Guo, S.\n(2019). Embedded BCI\nRehabilitation System for Stroke.\nJournal of Beijing Institute of\nTechnology, 28(1), 35-41.",
+        "application": "Stroke rehabilitation.",
+        "eeg_technology": "Emotiv.",
+        "other_technology": "EEG is transmitted to a Raspberry\nPi processing unit through\nBluetooth.",
+        "preprocessing": "Not specified",
+        "feature_engineering": "FFT",
+        "classification_or_analysis": "Not specified",
+        "feedback": "Visual feedback.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-036",
+      "pdf_page": 6,
+      "source_cells": {
+        "reference": "LaFleur, K., Cassady, K., Doud,\nA., Shades, K., Rogin, E., & He,\nB. (2013). Quadcopter control in\nthree-dimensional space using a\nnoninvasive motor imagery-\nbased brain–computer interface.\nJournal of neural engineering, 10\n(4), 046003.",
+        "application": "Telepresence robotics: controling a\nflying robot in the three-dimensional\nphysical space.",
+        "eeg_technology": "64-channel EEG Neuroscan\nSynamps 2.",
+        "other_technology": "EEG is sent regularly\nvia wifi to the quadcopter robot to\nupdate its movement, while the\nquadcopter simultaneously\nacquires video and sends it back\nto the computer workstation.",
+        "preprocessing": "EEG signals were sampled at\n1000 Hz and filtered from DC 200\nHz before they were imported into\nBCI2000 with no spatial filtering.",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Electrode selection: C3 and C4\n(BCI2000 offline analysis software).\nQuantify the performance of the\nsystem using a transfer rate metric\nfor asynchronous real-world BCI.",
+        "feedback": "Visual feedback was provided via\na forward facing camera on the\nhull of the drone.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-037",
+      "pdf_page": 6,
+      "source_cells": {
+        "reference": "Li, Z., Yuan, Y., Luo, L., Su, W.,\nZhao, K., Xu, C., ... & Pi, M.\n(2019). Hybrid brain/muscle\nsignals powered wearable\nwalking exoskeleton enhancing\nmotor ability in climbing stairs\nactivity. IEEE Transactions on\nMedical Robotics and Bionics, 1\n(4), 218-227.",
+        "application": "Lower limb exoskeleton hybrid control\nachieved through an EEG and surface\nEMG (electromiography) based BCI to\nassist users in climbing stairs.",
+        "eeg_technology": "NeuroScan-NuAmps 40 channels\ndigital EEG recording device, of\nwhich are used electrodes C3 and\nC4. Cz is chosen as the reference.\nSampling rate: 500Hz.",
+        "other_technology": "Delsys 2 channels EMG recording\ndevice, and a powered\nexoskeleton robot using Elmo\ndriver.",
+        "preprocessing": "Denoising: notch (50 Hz) and\nband-pass (5 - 30 Hz) filters.\nSliding window of 200 ms.",
+        "feature_engineering": "FFT to analyze time-frequency\nfeatures.\nCSP to extract EEG signal\nvariance.",
+        "classification_or_analysis": "During the training phase, the EEG\nrecognition accuracy is computed.\nBack propagation NN (input layer, 2\nhidden layers, and output layer -\nsoftmax) to recognize the imagery\ntasks. Mean square error is used to\ndefine the loss function.\nNB: the EMG signals have been used\nonly to adjust the exoskeleton gait.",
+        "feedback": "Exoskeleton movement.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-038",
+      "pdf_page": 7,
+      "source_cells": {
+        "reference": "Liao, L. D., Wu, S. L., Liou, C.\nH., Lu, S. W., Chen, S. A., Chen,\nS. F., ... & Lin, C. T. (2014). A\nnovel 16-channel wireless\nsystem for\nelectroencephalography\nmeasurements with dry spring-\nloaded sensors. IEEE\nTransactions on Instrumentation\nand Measurement, 63(6), 1545-\n1555.",
+        "application": "Wireless and wearable multichannel\nEEG measurement system.",
+        "eeg_technology": "Custom EEG wearable device\nwith adaptive cap based on the\n10/20 international system.\nThe 16 electrodes (gold-coated)\nare composed by spring-loaded\nsensors with 8 probes that are\nable to provide a contact with the\nskin even having a great hair\nvolume. A rubber pad is added for\ncomfort.",
+        "other_technology": "Acquisition module: pre-amplifier\nunit, front-end ADC,\nmicrocontroller unit, wireless unit.\nAdaptable cap with elastic\nmaterial.",
+        "preprocessing": "Not specified",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Verify signal quality: detect\nintroduced distortion between wet\nand proposed dry technology.\nA user weared at the same time wet\nand dry electrodes. The correlation\nbetween the sensors was accessed.\nA high correlation was detected\nbetween the wet and dry electrodes.\nPositioning the electrodes in the sites\nFpz, AFz, F8, F4, Fz, F3, F7, T7, T8,\nC4, Cz, C3, P4, Pz, P3, and Oz, a\nsubject performed some\nmeasurements with eyes closed, eye\nblink, and teeth clenching.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-039",
+      "pdf_page": 7,
+      "source_cells": {
+        "reference": "Lin, B. S., Pan, J. S., Chu, T. Y.,\n& Lin, B. S. (2016). Development\nof a wearable motor-imagery-\nbased brain–computer interface.\nJournal of medical systems, 40\n(3), 1-8.",
+        "application": "Development of a wearable MI-based\nBCI with novel active comb-based\nelectrodes.",
+        "eeg_technology": "4 active comb-shaped dry\nelectrodes (C3, C4, Fz) located on\na cap according to the 10/20\nsystem.",
+        "other_technology": "NA",
+        "preprocessing": "Common average reference to\nenhance the EEG signal.",
+        "feature_engineering": "Power difference in mu rhytm on\nC3 and C4. Mahalanobis\ndistances between the left/right MI\nmodels derived from the EEG\npower difference.",
+        "classification_or_analysis": "Radial basis function neural network\nfor event classification.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-040",
+      "pdf_page": 7,
+      "source_cells": {
+        "reference": "Lin, C. L., Chu, T. Y., Wu, P. J.,\nWang, C. A., & Lin, B. S. (2014,\nAugust). Design of wearable\nbrain computer interface based\non motor imagery. In 2014 Tenth\nInternational Conference on\nIntelligent Information Hiding and\nMultimedia Signal Processing\n(pp. 33-36). IEEE.",
+        "application": "A wearable motor-imagery-based BCI\nsystem with the least number of EEG\nchannels was developed. In this\nsystem, the\nwearable mechanical design and the\nwireless EEG acquisition module were\ndesigned for measuring real time EEG\nin daily life.",
+        "eeg_technology": "Custom wireless EEG acquisition\nmodule, and 3 novel dry EEG\nsensors (C3, C4, and Fz\naccording to the 10/20\ninternational system) to maintain\ngood skin-electrode contact.",
+        "other_technology": "Bluetooth for communication.",
+        "preprocessing": "Modified common average\nreference to enhance EEG\ncomponents.",
+        "feature_engineering": "Normal EEG power in mu rhythm.",
+        "classification_or_analysis": "Multivariate distribution to\ndiscriminate motor imagery\nconditions (detect left hand MI).",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-041",
+      "pdf_page": 7,
+      "source_cells": {
+        "reference": "Lisi, G., Hamaya, M., Noda, T., &\nMorimoto, J. (2016, May). Dry-\nwireless EEG and asynchronous\nadaptive feature extraction\ntowards a plug-and-play co-\nadaptive brain robot interface. In\n2016 IEEE International\nConference on Robotics and\nAutomation (ICRA) (pp. 959-\n966). IEEE.",
+        "application": "Novel asynchronous adaptive BCI\nbased on a dry-wireless headset, to\ntrigger the movement of a lower limb\nexoskeleton robot by foot motor\nimagery.",
+        "eeg_technology": "Quick-20 (used F7, Fp1, Fp2, F8,\nF3, Fz, F4, C3, Cz, P8, P7, Pz,\nP4, T3, P3, O1, O2, C4, T4) dry-\nwireless headset (Cognionics, Inc)\nplus reference and ground\nelectrodes.",
+        "other_technology": "Bluetooth for communication.\nXoR lower limb exoskeleton robot.",
+        "preprocessing": "Bandpass filtering (7 - 30 Hz).",
+        "feature_engineering": "CSP for feaure extraction plus\nfeature adaptation and\nvisualization.",
+        "classification_or_analysis": "Logistic regression classifier.",
+        "feedback": "Exoskeleton control.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-042",
+      "pdf_page": 7,
+      "source_cells": {
+        "reference": "Lisi, G., Rivela, D., Takai, A., &\nMorimoto, J. (2018). Markov\nswitching model for quick\ndetection of event related\ndesynchronization in EEG.\nFrontiers in neuroscience, 12,\n24.",
+        "application": "Propose a model for quick detection of\nERD desynchronization in EEG.\nPossible applications in\nneurorehabilitation.",
+        "eeg_technology": "Quick-20 drywireless headset\n(Cognionics, Inc), 19 channels\n(F7, Fp1, Fp2, F8, F3, Fz, F4, C3,\nCz, P8, P7, Pz, P4, T3, P3, O1,\nO2, C4, T4).\nSampling rate: 500 Hz.",
+        "other_technology": "NA",
+        "preprocessing": "Filter (8 - 49 Hz), downsample at\n100 Hz.",
+        "feature_engineering": "CSP.",
+        "classification_or_analysis": "Markov Switching Model to detect\nERD elicited by MI.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-043",
+      "pdf_page": 7,
+      "source_cells": {
+        "reference": "Liu, Y., Habibnezhad, M., &\nJebelli, H. (2021). Brain-\ncomputer interface for hands-\nfree teleoperation of construction\nrobots. Automation in\nConstruction, 123, 103523.",
+        "application": "Translate human brain signals into\nrobotic commands in the context of\nconstruction sites.\nOffline training and robotic\nmanipulation (online) phases with\nconditions right, left and stop.",
+        "eeg_technology": "Wearable EEG system Emotiv\nFlex with 32 channels.\nSampling rate: 128 Hz.",
+        "other_technology": "Unmanned ground vehicle robot.\nDesign of a Robotic Operating\nSystem (ROS) environment.\nCommunication between devices\nthrough the TCP/IP\ncommunication protocol.",
+        "preprocessing": "Offline training noise removal:\nbandpass filter (0.5 - 45 Hz) and\ndiscrete wavelet transform\nadaptive filter.\nOnline phase: bandpass filter (0.5\n- 45 Hz).",
+        "feature_engineering": "Offline and online training: filter\nbank common spatial pattern to\nextract ERS and ERD spatial\npatterns.",
+        "classification_or_analysis": "Offiline training: SVM as single\npredictive model. 108 SVM models\nwere developed to classify the 108\ntraining datasets. Afterwards, these\nmodels have been blended through\nan ensemble algorithm to provide a\nfinal classification.\nOnline phase: prediction through\nensemble model.\nThey apply a kNN algorithm to\ncounteract the possible loss of\nwirlessly transmitted data due to\ntypical construction site interferences.\nDevelop a 2 command certainty\nevaluation algorithm to avoid errors\n(based on prior knowledge on the\nEEG input).",
+        "feedback": "Robotic command execution.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-044",
+      "pdf_page": 8,
+      "source_cells": {
+        "reference": "Lo, C. C., Chien, T. Y., Chen, Y.\nC., Tsai, S. H., Fang, W. C., &\nLin, B. S. (2016). A wearable\nchannel selection-based brain-\ncomputer interface for motor\nimagery detection. Sensors, 16\n(2), 213.",
+        "application": "Wearable channel selection-based\n(built in) BCI for MI detection.",
+        "eeg_technology": "Front-end EEG wearable device\nconstituted by 8 retractable comb-\nshaped dry active electrodes to\nrecord the signal from hairy sites.\nThe electrodes are F3, C3, P3,\nO1,\nF4, C4, P4, and O2 (according to\nthe 10/20 international system).\nWireless EEG acquisition module:\nanalog multiplexer, analog CAR\nfilter circuit, functional/reference\nswitcher, EEG amplifier circuit,\nskin-electrode interface\nimpedance test circuit,\nmicroprocessor, wireless\ntransmission module.",
+        "other_technology": "Back-end host system (tablet\nprovided with Windows 8 OS)\ncommunicating with the front-end\nthrough means of Bluetooth.\nBCI monitoring program deployed\nwith Microsoft C#.",
+        "preprocessing": "Biquad tweaked Butterworth type\nfilter to maintain the 8 - 13 Hz\nfrequencies.",
+        "feature_engineering": "Average EEG power of the first 3\ns computed for each training cycle\n(power baseline).\nSelection of the channel providing\nthe majority of information on\nERD due to MI of left/right hand.",
+        "classification_or_analysis": "The ERD drives the MI detection.\nEEG signal quality provided by the\nproposed electrodes are compared\nwith standard wet ones: perform\nstandard alpha rhythm experiment on\nchannel Oz and verify that the\nperformances of the 2 electrode\ntypes are similar; test on a SSVEP\nparadigm, which ensures that the\npeaks of flashing light is correctly\ncaptured; MI experiment with C3\n(correlation between the electrode\nresults).",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-045",
+      "pdf_page": 8,
+      "source_cells": {
+        "reference": "Looned, R., Webb, J., Xiao, Z.\nG., & Menon, C. (2014).\nAssisting drinking with an\naffordable BCI-controlled\nwearable robot and electrical\nstimulation: a preliminary\ninvestigation. Journal of\nneuroengineering and\nrehabilitation, 11(1), 1-13.",
+        "application": "Assess feasibility of assisting patiens\naffected by neurological disorders\n(upper extremities) through portable\nassistive technologies.\nProvide means through which perform\na real-life task (drinking water from\nglass).",
+        "eeg_technology": "Emotiv (128 Hz).\nOpen source software for EEG\nsignal processing (BCI2000).",
+        "other_technology": "Custom robotic arm orthosis.\nEMPI300 functional electrical\nstimulator from DJO Global.\nBlueetooth for communication.",
+        "preprocessing": "Not specified",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Not specified",
+        "feedback": "Cursor movement.\nRobotic arm orthosis movement.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-046",
+      "pdf_page": 8,
+      "source_cells": {
+        "reference": "Mahmood, M., Kwon, S., Kim,\nH., Kim, Y. S., Siriaraya, P.,\nChoi, J., ... & Yeo, W. H. (2021).\nWireless Soft Scalp Electronics\nand Virtual Reality System for\nMotor Imagery‐Based Brain–\nMachine Interfaces. Advanced\nScience, 8(19), 2101129.",
+        "application": "Wireless, real-time control of a virtual\nreality game.",
+        "eeg_technology": "Own made portable, wireless, soft\nscalp electronics with 6 EEG\nchannels: Fz, C5, C3, C4, C6, and\nPOz.",
+        "other_technology": "Composed of: 1) multiple flexible\nmicroneedle electrodes for\nmounting on the hairy scalp, 2)\nlaser-machined stretchable and\nflexible interconnects, 3) a low-\nprofile, flexible circuit. Inclusion of\na virtual reality (VR) component.\nEEG data were recorded using a\ncustom application running on an\nAndroid Tablet (Samsung Galaxy\nTab S4), using Bluetooth Low\nEnergy wireless communication.",
+        "preprocessing": "3rd-order Butterworth bandpass\nfilter (4 - 33 Hz) and segmented\ninto 4 s windows with a 50%\noverlap between consecutive\nwindows.",
+        "feature_engineering": "PSD estimation using the Welch\nmethod.",
+        "classification_or_analysis": "SVM and CNN classifiers (4 class).",
+        "feedback": "Visual feedback.",
+        "dataset": "Available upon request"
+      }
+    },
+    {
+      "id": "s1-047",
+      "pdf_page": 8,
+      "source_cells": {
+        "reference": "Mattia, D., Pichiorri, F.,\nColamarino, E., Masciullo, M.,\nMorone, G., Toppi, J., ... &\nMolinari, M. (2020). The\nPromotoer, a brain-computer\ninterface-assisted intervention to\npromote upper limb functional\nmotor recovery after stroke: a\nstudy protocol for a randomized\ncontrolled trial to test early and\nlong-term efficacy and to identify\ndeterminants of response. BMC\nneurology, 20(1), 1-13.",
+        "application": "Study protocol. Propose a Promotoer\nsystem: EEG-based BCI for post\nstroke rehabilitation.",
+        "eeg_technology": "g.MOBIlab (g.tec medical\nengineering GmbH Austria).",
+        "other_technology": "The Promoter is also equipped\nwith a computer, a screen for the\ntherapist feedback (for the EEG\nactivity and EMG activity\nmonitoring) and screen for the\necological feedback to the\nparticipant.",
+        "preprocessing": "Not specified",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Not specified",
+        "feedback": "Ecological feedback.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-048",
+      "pdf_page": 8,
+      "source_cells": {
+        "reference": "Mitocaru, A., Poboroniuc, M. S.,\nIrimia, D., & Baciu, A. (2021,\nOctober). Comparison Between\nTwo Brain Computer Interface\nSystems Aiming to Control a\nMobile Robot. In 2021\nInternational Conference on\nElectromechanical and Energy\nSystems (SIELMEN) (pp. 1-5).\nIEEE.",
+        "application": "Control of a mobile robotic platform\nusing the Steady State Visually\nEvoked Potential and the Motor\nImagery methods.",
+        "eeg_technology": "They used both wired (g.USBamp\nand 8 g.SAHARA dry active\nelectrodes) and wireless EEG.\nThe wireless device is a 32-\nchannel g.Nautilus.",
+        "other_technology": "Lynxmotion A4wd1 mobile robotic\nplatform.",
+        "preprocessing": "Not specified",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Not specified",
+        "feedback": "Control of a mobile robot.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-049",
+      "pdf_page": 8,
+      "source_cells": {
+        "reference": "Mladenov, T., Kim, K., &\nNooshabadi, S. (2012, June).\nAccurate motor imagery based\ndry electrode brain-computer\ninterface system for consumer\napplications. In 2012 IEEE 16th\nInternational Symposium on\nConsumer Electronics (pp. 1-4).\nIEEE.",
+        "application": "BCI consumer grade application\nbased on 2 dry active electrodes.",
+        "eeg_technology": "Emotiv EPOC chosing only C3\nand C4 electrodes to conduct a MI\nexperiment.\nSampling rate: 128 Hz.",
+        "other_technology": "Bluetooth for communication.",
+        "preprocessing": "Components above 40 Hz filtered\nout.\nCAR plus baseline, zero-mean,\nand unit variance normalization.",
+        "feature_engineering": "FFT and (Infinite Impulse\nResponse) IIR tuned to specific\nrhytms to extract ERD and ERS\ninformation.",
+        "classification_or_analysis": "Not specified",
+        "feedback": "Object move across the screen\ndepending on the provided\ncommand.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-050",
+      "pdf_page": 9,
+      "source_cells": {
+        "reference": "Mwata-Velu, T. Y., Ruiz-Pinales,\nJ., Rostro-Gonzalez, H., Ibarra-\nManzano, M. A., Cruz-Duarte, J.\nM., & Avina-Cervantes, J. G.\n(2021). Motor imagery\nclassification based on a\nrecurrent-convolutional\narchitecture to control a hexapod\nrobot. Mathematics, 9(6), 606.",
+        "application": "Real-time embedded MI-based BCI\nsystem applied to hexapod robot for\ntesting locomotion imagery\ncommands.",
+        "eeg_technology": "Emotiv EPOC+ (using F3, F4,\nFC5, and FC6).",
+        "other_technology": "Altera SoCKit development board\nand a hexapod robot.",
+        "preprocessing": "Low-pass filter (85 Hz cutoff),\nbandpass filter (0.16 - 43 Hz),\nband-stop filter (50 - 60 Hz). Mu\nrhythm considered for further\nanalysis.",
+        "feature_engineering": "CNN-LSTM architecture to\nconduct both feature extraction\nand data classification.",
+        "classification_or_analysis": "CNN-LSTM architecture to conduct\nboth feature extraction and data\nclassification.\nQualitative and quantitative analysis.",
+        "feedback": "Movement of a hexapod robot.",
+        "dataset": "Custom dataset and public\ndataset https://www.nature.\ncom/articles/sdata2018211 for\ncomparison."
+      }
+    },
+    {
+      "id": "s1-051",
+      "pdf_page": 9,
+      "source_cells": {
+        "reference": "Parikh, D., & George, K. (2020,\nNovember). Quadcopter Control\nin Three-Dimensional Space\nUsing SSVEP and Motor\nImagery-Based Brain-Computer\nInterface. In 2020 11th IEEE\nAnnual Information Technology,\nElectronics and Mobile\nCommunication Conference\n(IEMCON) (pp. 0782-0785).\nIEEE.",
+        "application": "Mathematical modeling and numerical\nsimulation of a quadcopter and using\nMI and SSVEP based BCI.",
+        "eeg_technology": "Emotiv EPOC+ (and EmotivPro for\nsignal processing).\nEmployed electrodes: C1, Cz, C2,\nO1, Oz, O2 with Fz as reference\nand ground at AFz.",
+        "other_technology": "DJI Flight Simulator.",
+        "preprocessing": "Low-pass filter (40 Hz cutoff).",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Not specified",
+        "feedback": "Virtual quadcopter controlling.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-052",
+      "pdf_page": 9,
+      "source_cells": {
+        "reference": "Paszkiel, S., & Dobrakowski, P.\n(2020). Brain–computer\ntechnology‐based training\nsystem in the field of motor\nimagery. IET Science,\nMeasurement & Technology, 14\n(10), 1014-1018.",
+        "application": "Training system for MI upper limb\ngeneration.",
+        "eeg_technology": "Emotiv Epoc Flex using electrodes\nC3, FC5, C4, FC8, T7, P3, Oz,\nCpz, P4, T8, FCz, F4, Cz for the\ntraining session and electrodes\nC3, C4, Cz, CP{1,2,5,6}, FC\n{1,2,5,6,z} for the monitoring\nsession.",
+        "other_technology": "MyoWare muscle sensor device.",
+        "preprocessing": "Common average reference and\nLaplacian filtering.",
+        "feature_engineering": "FFT.",
+        "classification_or_analysis": "Not specified",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-053",
+      "pdf_page": 9,
+      "source_cells": {
+        "reference": "Permana, K., Wijaya, S. K., &\nPrajitno, P. (2019, November).\nControlled wheelchair based on\nbrain computer interface using\nNeurosky Mindwave Mobile 2. In\nAIP Conference Proceedings\n(Vol. 2168, No. 1, p. 020022).\nAIP Publishing LLC.",
+        "application": "Wheelchair control through MI-based\nBCI.",
+        "eeg_technology": "NeuroSky Mindwave Mobile 2\nheadset using FP1 electrode only.",
+        "other_technology": "Bluetooth transmission to\nwheelchair micro-controller.",
+        "preprocessing": "Not specified",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Not specified",
+        "feedback": "Wheelchair control.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-054",
+      "pdf_page": 9,
+      "source_cells": {
+        "reference": "Peterson, V., Galván, C.,\nHernández, H., & Spies, R.\n(2020). A feasibility study of a\ncomplete low-cost consumer-\ngrade brain-computer interface\nsystem. Heliyon, 6(3), e03425.",
+        "application": "Applicability and feasibility study on\nOpenBCI devices in real-life out-of-\nlaboratory environments.\nEncourage motor function (affordable\nBCI) rehabilitation at home.",
+        "eeg_technology": "EEG signal recording through\nOpenBCI Cyton + Daisy Module\nand Electrocap System II (Fz, F3,\nF4, F7, F8, Cz, C3, C4, T3, T4,\nPz, P3, P4, T5, T6 wet electrodes,\nreference and ground on earlobes,\n125 Hz sampling rate).\nRecording through OpenViBE free\nsoftware (running on Linux OS).",
+        "other_technology": "EMG monitoring through OpenBCI\nGanglion (4 channels, 200 Hz\nsampling rate) board and\nMyoware sensors.\nRecording through OpenBCI GUI\nfree software (running on\nWindows OS).\nUSB Dongle for wirless\ntransmission.",
+        "preprocessing": "During EEG signal acquisition:\n3rd order Butterworth filter (0.5 -\n45 Hz).\nPost processing: backward-\nforward bandpass 5th order\nButterworth filter (1 - 40 Hz).\nIIR notch filter (50 Hz) and 5th\norder Butterworth high-pass filter\n(10 Hz) to remove noise from\nEMG signal.",
+        "feature_engineering": "Penalized time-frequency band\ncommon spatial pattern\n(PTFBCSP) for MI detection.\nGeneralized sparse discriminant\nanalysis is used for both feature\nselection and classification.",
+        "classification_or_analysis": "Generalized sparse discriminant\nanalysis is used for both feature\nselection and classification.\nThe analysis was conducted both\nonline and offline to evaluate the\nperformance of the system.\nThe motor imagery ability of a single\nsubject has been accessed through\nthe KVIQ-10 questionnaire.",
+        "feedback": "None",
+        "dataset": "See: https://github.\ncom/vpeterson/MI-OpenBCI"
+      }
+    },
+    {
+      "id": "s1-055",
+      "pdf_page": 9,
+      "source_cells": {
+        "reference": "Peterson, V., Wyser, D.,\nLambercy, O., Spies, R., &\nGassert, R. (2019). A penalized\ntime-frequency band feature\nselection and classification\nprocedure for improved motor\nintention decoding in\nmultichannel EEG. Journal of\nneural engineering, 16(1),\n016019.",
+        "application": "Novel approach for motor intention\ndetection enhancement by automatic\nselection of subject-specific spatio-\ntemporal-spectral features.\nScenario: BCI-based functional hand\nmotor rehabilitation.",
+        "eeg_technology": "eego(TM) rt Ant Neuro.",
+        "other_technology": "NA",
+        "preprocessing": "Penalized time-frequency band CSP: raw signal decomposed in T temporal windows, which are split in F\nfrequency bands, spatial features extracted through CSP.\nOptimal feature selection and classification contemporaneally performed through generalized sparse LDA.",
+        "feature_engineering": null,
+        "classification_or_analysis": null,
+        "feedback": "None",
+        "dataset": "Own dataset not available + BCI\ncompetition III dataset IVa and\nBCI competition IV dataset IIb."
+      }
+    },
+    {
+      "id": "s1-056",
+      "pdf_page": 10,
+      "source_cells": {
+        "reference": "Priyatno, S. B., Prakoso, T., &\nRiyadi, M. A. (2022).\nClassification of motor imagery\nbrain wave for bionic hand\nmovement using multilayer\nperceptron. Sinergi, 26(1), 57-64.",
+        "application": "Bionic hand control application.",
+        "eeg_technology": "Muse headband 2: 10/20\ninternational system, 4 goldplated\ncup bipolar electrodes (TP9, AF7,\nAF8, TP10). The Fpz electrode is\nused only as a reference.",
+        "other_technology": "Bluetooth connection with a\nRaspberry Pi.",
+        "preprocessing": "Not specified",
+        "feature_engineering": "Mean absolute power extracted\nthrough FFT application.",
+        "classification_or_analysis": "Multilayer perceptron (ReLU\nactivation function, Adam optimizer)\nto classify 5 conditions: release, key\ngrip, finger point, open precision,\nspoon hold.",
+        "feedback": "Bionic hand movement.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-057",
+      "pdf_page": 10,
+      "source_cells": {
+        "reference": "Quiles, E., Suay, F., Candela,\nG., Chio, N., Jiménez, M., &\nÁlvarez-Kurogi, L. (2020). Low-\ncost robotic guide based on a\nmotor imagery brain–computer\ninterface for arm assisted\nrehabilitation. International\njournal of environmental\nresearch and public health, 17\n(3), 699.",
+        "application": "MI-BCI controlled low-cost robotic\nguide for assisted rehabilitation of arm\nmovements.",
+        "eeg_technology": "Enobio 8: medically certified 8\ndry/wet electrodes wearable\ndevice with flexible positioning of\nthe electrodes. The authors used\nthe F3, F4, C3, Cz, C4, T7, T8,\nand Pz according to the 10/20\ninternational standard. Moreover,\nreference and ground were placed\non the earlobe.\nSampling rate: 500Hz.\nBCI2000 for rehabilitation guide\ncontrol.",
+        "other_technology": "Metallic aluminum and 3D printed\nrehabilitation guide allowing\nrehabilitaiton of different arm\nmovements. Gears are present to\nallow movements and rotations\nplus a motor controlled through a\ndriver or H-bridge (BD6231F-E2).\nThrough a NI-6210 acquisition\ncard, LabVIEW controls the device\nmovent. Battery alimented.\nWristbands adapted to the single\nsubject.\nBluetooth for communication.",
+        "preprocessing": "Bandpass filtering (2 - 100Hz)\nand notch filtering (50 Hz).\nSNR improvement through\nLaplacian filtering on C3, Cz, and\nC4.",
+        "feature_engineering": "Estimation of sensorimotor\nrhythms and power spectrum to\nfinally obtain the maximum\nentropy on C3, Cz, C4.",
+        "classification_or_analysis": "t-test comparison of experiment 1\nand 2 results: tha action-action\nstrategy of experiment 2 seems to\nprovide better performances in terms\nof BCI control.\n95% of the subjects seem to have\nhad a good experience according to a\nquestionnaire, especially the\nwearable EEG device did not provide\ndiscomfort.\nLimitation: the participation of the\nexperimentation was mandatory for\none of the authors' course\ncompletion.",
+        "feedback": "Rehabilitation guide movement.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-058",
+      "pdf_page": 10,
+      "source_cells": {
+        "reference": "Riyadi, M. A., Setiawan, I., &\nAmir, A. (2021, September).\nEEG Multiclass Signal\nClassification Based on\nSubtractive Clustering-ANFIS\nand Wavelet Packet\nDecomposition. In 2021\nInternational Conference on\nElectrical and Information\nTechnology (IEIT) (pp. 81-86).\nIEEE.",
+        "application": "Left/right hand MI with EEG headband\nto promote BCI for disabled people.",
+        "eeg_technology": "Muse headband 2: 10/20\ninternational system, 4 goldplated\ncup bipolar electrodes (TP9, AF7,\nAF8, TP10).",
+        "other_technology": "NA",
+        "preprocessing": "ICA for noise removal and Z-\nscore normalization.",
+        "feature_engineering": "Wavelet Packet Decomposition\n(db4), using signals at alpha and\nbeta rhythms on channels AF7\nand AF8. The authors consider\nstatistical features (e.g., range\nand standard deviation of signal\namplitude, signal spectrum\nstrength values).",
+        "classification_or_analysis": "ANFIS method and the Subtractive\nClustering.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-059",
+      "pdf_page": 10,
+      "source_cells": {
+        "reference": "Rodriguez-Ugarte, M. D. L. S.,\nIáñez, E., Ortiz-Garcia, M., &\nAzorín, J. M. (2018). Effects of\ntDCS on real-time BCI detection\nof pedaling motor imagery.\nSensors, 18(4), 1136.",
+        "application": "Online BCI that distinguishes between\ntwo different cognitive neural states\n(relax and pedaling MI) to strengthen\nthe cortical excitability over M1 and\nthe cerebro-cerebellar pathway by\nmeans of transcranial direct current\nstimulation (tDCS) configuration and\nthus better detect lower limb motor\nimagery in real time.",
+        "eeg_technology": "StarStim R32 (Neuroelectrics).\nDevice connected through a USB\nisolator to the computer. Based on\nthe 10/10 system, the EEG signals\nwere acquired from 30 channels\n(P7, P4, CZ, PZ, P3, P8, O1, O2,\nC2, C4, F4, FP2, FZ, C3, F3, FP1,\nC1, OZ, PO4, FC6, FC2, AF4,\nCP6, CP2, CP1, CP5, FC1, FC5,\nAF3, and PO3) with two reference\nelectrodes (CMS and DRL) at a\nfrequency rate of 500 Hz.",
+        "other_technology": "NA",
+        "preprocessing": "4th-order Butterworth high-pass\nfilter with cut-off frequency 0.05\nHz. Notch filter(50 Hz). 4th-order\nButterworth low-pass used to\neliminate the power line\ninterference at 50 Hz. 4th order\nButterworth low-pass filter with\ncut-off frequency of 45 Hz.\nLaplacian spacial filter.\nOnly Cz, CP1, CP2, C1, C2, C3,\nC4, FC1 and FC2 were\nconsidered.",
+        "feature_engineering": "Nine features (the powers at each\nelectrode optimal frequency).",
+        "classification_or_analysis": "SVM classifier.",
+        "feedback": "Real-time positive feedback about\nperformance using the output\nfrom the BCI.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-060",
+      "pdf_page": 10,
+      "source_cells": {
+        "reference": "Rodríguez-Ugarte, M., Angulo-\nSherman, I. N., Iáñez, E., Ortiz,\nM., & Azorín, J. M. (2017,\nNovember). Preliminary study of\npedaling motor imagery\nclassification based on EEG\nsignals. In 2017 International\nSymposium on Wearable\nRobotics and Rehabilitation\n(WeRob) (pp. 1-2). IEEE.",
+        "application": "Preliminary study: comparison of SVM\nand LDA classifiers on delta, mu and\nbeta frequency bands.",
+        "eeg_technology": "StarStimR32.",
+        "other_technology": "NA",
+        "preprocessing": "Bandpass (0.05 - 30 Hz) filter.\nICA to remove artifacts (e.g.\nblinking).",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "SVM and LDA to detect pedaling vs\nrest.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-061",
+      "pdf_page": 10,
+      "source_cells": {
+        "reference": "Shajil, N., Mohan, S., Srinivasan,\nP., Arivudaiyanambi, J., &\nArasappan Murrugesan, A.\n(2020). Multiclass classification\nof spatially filtered motor imagery\nEEG signals using convolutional\nneural network for BCI based\napplications. Journal of Medical\nand Biological Engineering, 40\n(5), 663-672.",
+        "application": "Multiclass CNN classification for\nspatial filtered EEG-based MI-BCIs.",
+        "eeg_technology": "Enobio 20 wireless system, dry\nunipolar electrodes. The authors\nused the F3, Fz, F4, FC5,\nFC1, FC2, FC6, C3, C1, CZ, C2,\nC4, CP5, CP1, CP2, and CP6\nelectrodes. A reference electrode\nwas placed on the right ear lobe.\nSampling rate: 500Hz.",
+        "other_technology": "Acquisition through OpenViBE.",
+        "preprocessing": "Bandpass filtering (0 - 125 Hz)\nand notch filtering (50 Hz) during\nrecording.\nChannel selection: C3, C1, Cz,\nC2, C4.\nBandpass filtering through\nButterworth 5th-order filtering: (i)\nconsidering 1 - 100 Hz, (ii)\nconsidering 8 - 30 Hz.\nThe spatial resolution was\nincreased through CSP.",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Data representation in a 2D image\nconsidering the spectrogram of the\nfiltered signals.\nData augmentation through image\nflipping.\nA CNN was used for classification of\nbinary conditions (left/right hand\nfisting MI) and of multi-class problem\n(left/right hand fisting,both hands\nfisting or both foot tapping MI).",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-062",
+      "pdf_page": 11,
+      "source_cells": {
+        "reference": "Shajil, N., Sasikala, M., &\nArunnagiri, A. M. (2020,\nOctober). Deep learning\nclassification of two-class motor\nimagery EEG signals using\ntransfer learning. In 2020\nInternational Conference on e-\nHealth and Bioengineering\n(EHB) (pp. 1-4). IEEE.",
+        "application": "Exploit transfer learning for MI based\nBCI considering 3 pre-trained CNN\nmodels.\nThe analysis uses a custom dataset\nand the BCI competition IV dataset 2a.",
+        "eeg_technology": "Wireless EEG system provided\nwith dry electrodes (C3, C4, Cz)\nplus a reference electrode placed\non the right earlobe.",
+        "other_technology": "NA",
+        "preprocessing": "Signal sampling to 500 Hz and\nnotch filtered (50 Hz).\n5th order IIR Butterworth filter (8 -\n30 Hz) application.\nShort time Fourier Transform is\napplied to obtain 2D images\nrepresenting the time and\nfrequency components of the\nsignals. The channel images are\nstacked togheter and then passed\nas inputs to the DL models.",
+        "feature_engineering": "AlexNet, ResNet50, and\nInceptionV3 are used as pre-\ntrained CNN models.",
+        "classification_or_analysis": "The same (feature engineering)\narchitectures are used to classify the\nleft/right hand MI conditions,\nconsidering a transfer learning\nstrategy.",
+        "feedback": "None",
+        "dataset": "Own dataset not available and\nBCI competition IV dataset 2a."
+      }
+    },
+    {
+      "id": "s1-063",
+      "pdf_page": 11,
+      "source_cells": {
+        "reference": "Simon, C., & Ruddy, K. L. (2022,\nFebruary). A wireless, wearable\nBrain-Computer Interface for\nneurorehabilitation at home; A\nfeasibility study. In 2022 10th\nInternational Winter Conference\non Brain-Computer Interface\n(BCI) (pp. 1-6). IEEE.",
+        "application": "Study the feasibility of employing EEG\nwearable technologies in home\nenvironments.",
+        "eeg_technology": "16 channel EEG cap with dry\ncontact electrodes (Cumulus,\nBelfast, UK). Reference\n(disposable) electrodes were\nplaced on the mastoids.",
+        "other_technology": "Bluetooth for communication.\nOpenViBE for Graz-BCI like\nprotocol execution.",
+        "preprocessing": "Butterworth (8 - 30 Hz), 5th order\nbandpass ripple of 1Hz.",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "CSP and LDA for binary condition\nclassification.",
+        "feedback": "Bar going up or down depending\nby the given command.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-064",
+      "pdf_page": 11,
+      "source_cells": {
+        "reference": "Tang, X., Li, W., Li, X., Ma, W., &\nDang, X. (2020). Motor imagery\nEEG recognition based on\nconditional optimization empirical\nmode decomposition and multi-\nscale convolutional neural\nnetwork. Expert Systems with\nApplications, 149, 113285.",
+        "application": "EEG-MI for intelligent wheelchair BCI\nsystem: decode left and right hand\nmotor imagination to provide a left or\nright wheelchair movement.",
+        "eeg_technology": "Emotiv EPOC+.\nEmployed electrodes: F3, F4,\nFC5, FC6, T7, T8 plus 2 reference\nelectrodes.\nSampling rate: 128Hz.",
+        "other_technology": "Intelligent wheelchair.",
+        "preprocessing": "Denoising: abnormal sample\nremoval, baseline correction,\nbandpass filtering (8 - 30 Hz).\nConditional empirical mode\ndecomposition for single\nelectrode signal denoising, based\non the correlation between the\noriginal signal and the obtained\nintrinsic mode functions.",
+        "feature_engineering": "Time-domain feature extraction\nthrough 1D convolution plus\nbetween channel information to\ncapture ERD/ERS.",
+        "classification_or_analysis": "Own dataset: each of the 5 subject\ndata divided in training and test sets\naccording to the 4:1 ratio.\nBCI Competition IV dataset 2b for\nperformance evaluation: the\nproposed method has better results\nin respect to benchmark algorithms.\n1DCNN, 2DCNN and !D multi scale\nCNN (1DMSCNN) for EEG signal\nclassification. The 1DMSCNN\nachieves the best performances.\nAverage signal accuracy and\nstandard error computation plus ROC\nand AUC.",
+        "feedback": "On final online experiment (after\nown dataset and BCI competition\nIV testing): wheelchair\nstraight/left/right movement.",
+        "dataset": "Only the BCI Competition IV\ndataset 2b is available online."
+      }
+    },
+    {
+      "id": "s1-065",
+      "pdf_page": 11,
+      "source_cells": {
+        "reference": "Tariq, M., Trivailo, P. M., &\nSimic, M. (2018). Motor imagery\nbased EEG features visualization\nfor BCI applications. Procedia\ncomputer science, 126, 1936-\n1944.",
+        "application": "Application to BCI robotic foot\nmovement considering the use of\nOpenViBE.",
+        "eeg_technology": "EEG neurofeedback (24-channel)\nBrainMaster Discovery 24E.",
+        "other_technology": "Robotic foot.\nOpenViBE for visualization of data\nin offline mode.",
+        "preprocessing": "Bandpass filtered using 5th-order\nButterworth filter (8 - 11 Hz) for\nmu and (12 - 30 Hz) for beta\nrhythms.",
+        "feature_engineering": "Band power features. ERD and\nERS patterns and spectral\nanalysis based on FFT.",
+        "classification_or_analysis": "No classification: evaluation of\nOpenVibe for offline/online analysis.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-066",
+      "pdf_page": 11,
+      "source_cells": {
+        "reference": "Tiwari, S., Goel, S., & Bhardwaj,\nA. (2020, July). Machine learning\napproach for the classification of\nEEG signals of multiple imagery\ntasks. In 2020 11th International\nConference on Computing,\nCommunication and Networking\nTechnologies (ICCCNT) (pp. 1-\n7). IEEE.",
+        "application": "Classification of multiple imagery\ntasks.",
+        "eeg_technology": "Muse headband 2: 10/20\ninternational system, 4 goldplated\ncup bipolar electrodes (TP9, AF7,\nAF8, TP10). The Fpz electrode is\nused only as a reference.",
+        "other_technology": "NA",
+        "preprocessing": "In-built notch filtering.",
+        "feature_engineering": "FFT and DWT to extract PSD of\ndelta, theta, alpha and beta\nrhythms.",
+        "classification_or_analysis": "Logistic Regression and Quadratic\nDiscriminant Analysis.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-067",
+      "pdf_page": 11,
+      "source_cells": {
+        "reference": "Triana Guzmán, N., Orjuela-\nCañón, Á. D., & Jutinico Alarcon,\nA. L. (2019, October).\nIncremental training of neural\nnetwork for motor tasks\nrecognition based on brain-\ncomputer interface. In\nIberoamerican Congress on\nPattern Recognition (pp. 610-\n619). Springer, Cham.",
+        "application": "Incremental training proposal for BCI\nsystems. Comparison with traditional\ncross-validation techniques.",
+        "eeg_technology": "Nautilus system (g.Tec medical\nengineering GmbH, Schiedlberg,\nAustria) at 250 Hz.",
+        "other_technology": "NA",
+        "preprocessing": "C3, Cz, and C4 selected.\nButterworth bandpass filter (0.5 -\n60 Hz).",
+        "feature_engineering": "Spectral power.",
+        "classification_or_analysis": "MLP classification of left/right hand\nand resting state.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-068",
+      "pdf_page": 12,
+      "source_cells": {
+        "reference": "Venot, T., Corsi, M. C., Saint-\nBauzel, L., & de Vico Fallani, F.\n(2021, November). Towards\nmultimodal BCIs: the impact of\nperipheral control on motor\ncortex activity and sense of\nagency. In 2021 43rd Annual\nInternational Conference of the\nIEEE Engineering in Medicine &\nBiology Society (EMBC) (pp.\n5876-5879). IEEE.",
+        "application": "Analyses of the link between sense of\nagency and motor imagination.",
+        "eeg_technology": "Enobio 8: medically certified 8\ndry/wet electrodes wearable\ndevice with flexible positioning of\nthe electrodes. The authors used\nthe Cz, FC1, C1, CP1, P3, CP5,\nC3, and FC5 electrodes.\nSampling rate: 500Hz.\nConsidering a bandwidth of 0-\n60Hz.",
+        "other_technology": "Tobii Pro X3 eye tracking device\nplus Kinect v1.\nProjector for virtual robot\nvisualization.",
+        "preprocessing": "ICA through EEGLAB toolbox for\nMATLAB.",
+        "feature_engineering": "PSD estimation through Welch's\nmethod, considering the alpha\nand beta rhythms.",
+        "classification_or_analysis": "Permutation student t-test statistical\nanalyses through Brainstorm on the\ndifferent conditions of motor activity,\neye gaze and no activity.\nThe active conditions revealed a\nhigher sense of agency, but there\nwere no significant differences\nbetween these two conditions. The\nauthors observed that gaze control\naffect the motor cortex activity.\nSimilar areas involved with motor\nimagery seemed to be solicited.\nThe authors set the experiment\nconsidering only a right-handed\nconfiguration and suggest it as a\nlimitation of their work.",
+        "feedback": "Virtual robotic arm movement on\nscreen.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-069",
+      "pdf_page": 12,
+      "source_cells": {
+        "reference": "Verma, P., Heilinger, A., Reitner,\nP., Grünwald, J., Guger, C., &\nFranklin, D. (2019, October).\nPerformance investigation of\nbrain-computer interfaces that\ncombine EEG and fNIRS for\nmotor imagery tasks. In 2019\nIEEE International Conference\non Systems, Man and\nCybernetics (SMC) (pp. 259-\n263). IEEE.",
+        "application": "Investigate the performance of BCIs\nby combining EEG and fNIRS\nmodalities.",
+        "eeg_technology": "Hybrid EEG-fNIRS device: g.\nNautilus fNIRS (g.tec) with 15\nEEG gel electrodes.",
+        "other_technology": "NA",
+        "preprocessing": "Bandpass filter (0.5 - 30 Hz) and\nnotch filter (48 - 52 Hz).",
+        "feature_engineering": "EEG and fNIRS processing offline\nwith Matlab and g.BSanalyze (g.\ntec). EEG signals filtered in the\nmu and beta band using a 4th\norder recursive Butterworth\nbandpass filter from 8 - 25 Hz.",
+        "classification_or_analysis": "CSP and PCA for dimensionality\nreduction.\nLDA as meta classifier (different\ncombinations of EEG and fNIRS\nmodalities).",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-070",
+      "pdf_page": 12,
+      "source_cells": {
+        "reference": "Vourvopoulos, A., Jorge, C.,\nAbreu, R., Figueiredo, P.,\nFernandes, J. C., & Bermudez i\nBadia, S. (2019). Efficacy and\nbrain imaging correlates of an\nimmersive motor imagery BCI-\ndriven VR system for upper limb\nmotor rehabilitation: A clinical\ncase report. Frontiers in human\nneuroscience, 13, 244.",
+        "application": "Case study for the assessment of the\nefficacy of EEG-based MI-BCI-VR\nsystem for the rehabilitation of upper\nlimbs after stroke.",
+        "eeg_technology": "NeuRow BCI-VR system EEG\ndata acquisition through Enobio 8,\nmedically certified 8 dry/wet\nelectrodes wearable device with\nflexible positioning of the\nelectrodes. The authors used the\nFC5, FC6, C1, C2, C3, C4, CP5,\nCP6 electrodes.\nSampling rate: 500Hz.",
+        "other_technology": "Blueetooth for communication.\nData streaming through\nReh@Panel for virtual\nenvironment control.\nVisual feedback through Oculus\nRift DK1 HMD.\nVibrotactile feedback through a\ncustom module made of a pair of\ntubes that the participant had to\ntake into his hands, vibrating\nthrough the use of an Arduino\nMega 2560 board and vibrating\nmotors.\nNeuRow: first-person self-paced\n(no cuing) BCI game to increase\necological validity. Based on\nUnity.",
+        "preprocessing": "Online analysis: bandpass\nfiltering (8 - 30 Hz), maximization\nof inter-signal differences through\nCSP.\nOffline analysis: EEGLAB toolbox\nusage for high-pass filtering at 1\nHz, line noise and harmonics\nremoval (50 Hz). Bad channel\nrejection, data re-referenced to\nthe average. Eye blinking and\nmotion artifacts removal through\nICA (ICLabel plug-in).",
+        "feature_engineering": "Offline analysis: PSD estimation\nthrough Welch's method for alpha,\nbeta, theta, and gamma rhythms.\nThe alpha PSD was extracted\nfrom an initial resting-state phase.\nERD/ERS were computed across\nthe mu and beta rhythms on the\nC3 and C4 electrodes.\nThe lateralization index was\naccessed.",
+        "classification_or_analysis": "LDA classifier for the left/right hand\nconditions discrimination.\nIts output was used as input to an\nadaptive performance engine.\nNotice that the patient was also\nsubmitted to fMRI controls.\nResults show improvements and\nrecovery of motor functions.\nLimitation: a single participant and\nthe absence of a control group. There\nis also a great variability in the band\npower, which may be not completely\nrepresentative of the final results.",
+        "feedback": "Visual feedback through VR,\nAuditory feedback in game,\nVibrotactile feedback for hand\nstimulation.",
+        "dataset": "Available upon request"
+      }
+    },
+    {
+      "id": "s1-071",
+      "pdf_page": 12,
+      "source_cells": {
+        "reference": "Vourvopoulos, A., Niforatos, E.,\n& Giannakos, M. (2019,\nSeptember). EEGlass: An EEG-\neyeware prototype for ubiquitous\nbrain-computer interaction. In\nAdjunct proceedings of the 2019\nACM international joint\nconference on pervasive and\nubiquitous computing and\nproceedings of the 2019 ACM\ninternational symposium on\nwearable computers (pp. 647-\n652).",
+        "application": "Preliminary study on an innovative\nEEG device integrated to eyeglasses\nfor ubiquitous Human Machine\nInteraction (HMI), tested on a single\nsubject.",
+        "eeg_technology": "Custom EEG-eyeware (EEGlass):\nplastic frame adaptable to Google\nGlass HMD, embedded EEG\nsystem Cyton Biosensing Board\n(OpenBCI). The electrodes were\nplaced on TP9 and TP10\naccording to the 10/10\ninternational system. Another\nelectrode was placed on the\nglabella and 2 electrodes were\nused as reference and ground\ntouching the opposite sides of the\nnose.\nEnobio 8: medically certified 8\ndry/wet electrodes wearable\ndevice with flexible positioning of\nthe electrodes. The authors used\nFpz, C3, C4, and Pz. Moreover,\nreference and ground were placed\non the right earlobe.",
+        "other_technology": "Bluetooth for communication.\nOpenVibe for simultaneous signal\nacquisition from the standard and\ncustom devices.",
+        "preprocessing": "High pass filtering at 1 Hz\n(baseline drift removal), line noise\nand harmonic removal (50 Hz).",
+        "feature_engineering": "PSD estimation through Welch's\nmethod on delta, theta, alpha, and\nbeta rhythms.\nERD/ERS extraction on the C3\nand C4 electrodes for the\nstandard device, and on the TP9\nand TP10 electrodes for the\ncustom one.",
+        "classification_or_analysis": "Verify if the results obtained through\na \"standard\" device can be\napproximated by the proposed\nsolution.\nt-test comparison of average ERD\ntaken from lateral electrodes of the 2\ndevices (TP9 vs C3, and TP10 vs C4)\nverifies that there is a detection of\nmotor movement in both devices with\ndifferent amplitudes and spatial\nresolution.",
+        "feedback": "None",
+        "dataset": "Not available (preliminary study\non a single subject)"
+      }
+    },
+    {
+      "id": "s1-072",
+      "pdf_page": 13,
+      "source_cells": {
+        "reference": "Wang, H., & Bezerianos, A.\n(2017). Brain‐controlled\nwheelchair controlled by\nsustained and brief motor\nimagery BCIs. Electronics\nLetters, 53(17), 1178-1180.",
+        "application": "Wheelchair precise control through MI\nbased BCI.",
+        "eeg_technology": "3D printed wireless 24 dry sensors\nEEG headset acquisition system\n(Cognionics, Inc., USA).\nReference channels placed on the\nmastoids.\nSampling rate: 250 Hz.",
+        "other_technology": "Robotic wheelchair.",
+        "preprocessing": "Bandpass filtering (0.5 - 30 Hz)\ndirectly from Cognionics\nacquisition SW.\nSpatial filtering through Common\nAverage Reference (CAR) and\nband pass filtering (8 - 12 Hz) to\nextract the mu rhythm.",
+        "feature_engineering": "CSP for future extraction.",
+        "classification_or_analysis": "SVM to classify left/right hand and\nboth hands imagination.",
+        "feedback": "Wheelchair movement.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-073",
+      "pdf_page": 13,
+      "source_cells": {
+        "reference": "Wu, S. L., Liu, Y. T., Chou, K. P.,\nLin, Y. Y., Lu, J., Zhang, G., ... &\nLin, C. T. (2016, July). A motor\nimagery based brain-computer\ninterface system via swarm-\noptimized fuzzy integral and its\napplication. In 2016 IEEE\nInternational Conference on\nFuzzy Systems (FUZZ-IEEE)\n(pp. 2495-2500). IEEE.",
+        "application": "Enahnce BCI performance, usability\nand safety through a novel\nclassification technique.",
+        "eeg_technology": "Custom wireless device with dry\nelectrodes (C3, Cz, C4). The\nreference electrodes were placed\non the earlobes.",
+        "other_technology": "Bluetooth for communication.",
+        "preprocessing": "Filter bank (1 - 30 Hz) to extract\nthe delta, theta, alpha and beta\nrhythms.",
+        "feature_engineering": "Employ sub-band CSP to extract\nfeatures from each of the rhythms.",
+        "classification_or_analysis": "Classification (left/right hand MI) is\nperformed on each of the obtained\nfeature sets through multiple LDA.\nAfterwards, the classifiers are\ncombined through fuzzy integration\n(Sugeno and Chouquet integrals).\nPSO is employed to assign\nconfidence levels to the classifiers\n(ROC curve optimization).",
+        "feedback": "Accuracy reported on screen as a\nbar.\nRobotic arm grasps a glass on the\nleft or right depending on a free\ngiven command.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-074",
+      "pdf_page": 13,
+      "source_cells": {
+        "reference": "Xu, B., Li, W., He, X., Wei, Z.,\nZhang, D., Wu, C., & Song, A.\n(2020). Motor imagery based\ncontinuous teleoperation robot\ncontrol with tactile feedback.\nElectronics, 9(1), 174.",
+        "application": "BCI-based continuous teleoperation\nrobot control system with tactile\nfeedback.",
+        "eeg_technology": "g.MOBIlab (g.tec portable\nacquisition system API for g.\nUSBamp): C3, FC3, CP3, C5, C4,\nFC4, CP4, and C6.\nSampling rate: 256 Hz.",
+        "other_technology": "Wireless portable acquisition.\nEEG signals acquired from the\namplifier using the BCI2000\nsoftware by Bluetooth.\nRobotic arm moved through the\ncontrol signal in real time.",
+        "preprocessing": "CAR filter.",
+        "feature_engineering": "Not specified",
+        "classification_or_analysis": "Autoregressive (AR) model.",
+        "feedback": "Visual and vibrotactile feedback.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-075",
+      "pdf_page": 13,
+      "source_cells": {
+        "reference": "Yang, B., Tang, J., Guan, C., &\nLi, B. (2018, July). Motor imagery\nEEG recognition based on\nFBCSP and PCA. In\nInternational Conference on\nBrain Inspired Cognitive Systems\n(pp. 195-205). Springer, Cham.",
+        "application": "Propose a Filter Bank CSP algorithm,\navoiding the problem of manually\nadjusting the frequency range\nselected caused by individual\ndifferences when using traditional\nCSP algorithm.",
+        "eeg_technology": "g.Nautilus-8 wireless (dry\nelectrodes).",
+        "other_technology": "NA",
+        "preprocessing": "Band-pass filtering (0.05 - 200\nHz).",
+        "feature_engineering": "CSP for feature extraction and\nICA for feature vector\ndimensionality reduction.",
+        "classification_or_analysis": "SVM and KNN. Classification on own\ndataset and on BCI competition iV\ndataset 1, subject c,d,e,g.\nTasks considered: left and right hand\nMI.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-076",
+      "pdf_page": 13,
+      "source_cells": {
+        "reference": "Yang, D., Nguyen, T. H., &\nChung, W. Y. (2020). A\nSynchronized Hybrid Brain-\nComputer Interface System for\nSimultaneous Detection and\nClassification of Fusion EEG\nSignals. Complexity, 2020.",
+        "application": "Synchronized hybrid BCI system for\nsimultaneous detection and\nclassification of fusion EEG signals.",
+        "eeg_technology": "High-density wireless EEG\nheadset (Cognionics Inc.).\nEmployed electrodes: C3 and C4.\nSampling rate: 500Hz.",
+        "other_technology": "NA",
+        "preprocessing": "Bandpass filtering (1 - 50 Hz) on\nthe signal plus to extract mu\nrhythm (8 - 13 Hz) and SSVEP\nsignals (6.6 - 9.6 Hz).\nFastICA to extract the signals.",
+        "feature_engineering": "Features in the time and\nfrequency domain with the\nwavelet transform.",
+        "classification_or_analysis": "CNN to detect multiple mental tasks.",
+        "feedback": "None",
+        "dataset": "Available upon request"
+      }
+    },
+    {
+      "id": "s1-077",
+      "pdf_page": 13,
+      "source_cells": {
+        "reference": "Yusoff, M. Z., Mahmoud, D.,\nMalik, A. S., & Bahloul, M. R.\n(2018). Discrimination of four\nclass simple limb motor imagery\nmovements for brain–computer\ninterface. Biomedical Signal\nProcessing and Control, 44, 181-\n190.",
+        "application": "Simple limb MI for the development of\na MI-based BCI.",
+        "eeg_technology": "Enobio 8: medically certified 8\ndry/wet electrodes wearable\ndevice with flexible positioning of\nthe electrodes, according to the\n10/20 international system.\nEmployed electrodes: C3, Cz, and\nC4.\nSampling rate: 500Hz.",
+        "other_technology": "NA",
+        "preprocessing": "Reduce SNR: bandpass filtering\n(0.5 - 30 Hz) using a 3rd-order\nButterworth filter, and CAR filter.\nReduce data dimensionality:\nselection of C3, Cz, and C4\nchannels plus data segmentation.",
+        "feature_engineering": "Compare energy, entropy, and\nabsolute values of alpha and beta\nrhythms derived from (i) discrete\nwavelet transform application\n(Symlets 5) or (ii) Empirical Mode\nDecomposition (EMD)\ncomputation.",
+        "classification_or_analysis": "Use Feed Forward Back Propagation\nNeural Network to predict 4 motor\nimagery tasks (left/right hand/foot\nMI). The NN had 1 input, 1 hidden\nand 1 output layer. The authors\ntested different neuron sizes and\nactivation functions.\nThe EMD extracted features allowed\nbetter performances of the BCI.\nThe discrimination of left/right foot MI\nwas particularly difficult.\nInter-subject variability was observed.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-078",
+      "pdf_page": 13,
+      "source_cells": {
+        "reference": "Zhang, S., Yuan, S., Huang, L.,\nZheng, X., Wu, Z., Xu, K., & Pan,\nG. (2019). Human mind control\nof rat cyborg’s continuous\nlocomotion with wireless brain-\nto-brain interface. Scientific\nreports, 9(1), 1-12.",
+        "application": "Brain machine interface from the\nhuman brain to a rat implanted with\nmicroelectrodes, which integrated\nEEG-based MI and brain stimulation\nto realize human mind control of the\nrat continuous locomotion.",
+        "eeg_technology": "Emotiv Epoc.",
+        "other_technology": "Recorded wirelessly transmitted to\na host computer through Bluetooth\nand further processed with Emotiv\nSDK.",
+        "preprocessing": "Not specified",
+        "feature_engineering": "Power spectrum and CSP.",
+        "classification_or_analysis": "Not specified",
+        "feedback": "Human mind control of the rat’s\ncontinuous locomotion.",
+        "dataset": "Available upon request"
+      }
+    },
+    {
+      "id": "s1-079",
+      "pdf_page": 13,
+      "source_cells": {
+        "reference": "Zhang, X., Yao, L., Sheng, Q. Z.,\nKanhere, S. S., Gu, T., & Zhang,\nD. (2018, March). Converting\nyour thoughts to texts: Enabling\nbrain typing via deep feature\nlearning of eeg signals. In 2018\nIEEE international conference on\npervasive computing and\ncommunications (PerCom) (pp.\n1-10). IEEE.",
+        "application": "Motor imagery BCI system for typing.\nThe testing considers both a public\navailable from literature and custom\ndataset.",
+        "eeg_technology": "Wired EEG public dataset and\nwireless EEG.\nThe wireless EEG is an Emotiv\nEpoc + with 14 channels.",
+        "other_technology": "TCP for signal transmission.",
+        "preprocessing": "Not specified",
+        "feature_engineering": "A novel hybrid deep neural\nnetwork that combines the\nbenefits of both Convolutional\nNeural Networks (CNNs) and\nRecurrent Neural Networks\n(RNNs).",
+        "classification_or_analysis": "Quantify intent in EEG signals\nthrough Pearson Correlation\nCoefficient.\nExtreme Gradient Boosting classifier\nfor intent recognition.",
+        "feedback": "Typing interface constituted by\nblocks, controlled by motor\nimagery through up, down, left,\nright imagination and eyes closed\nconditions.",
+        "dataset": "Physionet EEG motor\nmovement/imagery database.\nOwn dataset not available."
+      }
+    },
+    {
+      "id": "s1-080",
+      "pdf_page": 14,
+      "source_cells": {
+        "reference": "Zhang, Y., Zhang, X., Sun, H.,\nFan, Z., & Zhong, X. (2019).\nPortable brain-computer\ninterface based on novel\nconvolutional neural network.\nComputers in biology and\nmedicine, 107, 248-256.",
+        "application": "Design of a portable dry-electrode and\nwireless BCI to use in MI paradigms\n(left and right hand MI).",
+        "eeg_technology": "Custom EEG portable headset\nintegrated to headphones, with dry\nelectrodes (copper probe like\ncomb, gold surface), ADC\n(ADS1298, Texas Instruments)\nand wireless microprocessor\n(Nordic nRF51822).\nThe electrodes corresponded to\nC3, C4, O1, and O2. Reference\nand ground were designed to be\non the left and right earlobes,\nrespectively.",
+        "other_technology": "Data trained for classification on\nNvidia GTX1060 GPU with\nCUDA9.\nBluetooth for communication.",
+        "preprocessing": "Software used: MATLAB.\nDenoising: band-pass (0.5 - 100\nHz) IIR filter and notch filter (50\nHz).",
+        "feature_engineering": "Feature extraction through\nwavelet packet decomposition.\nFeature selection: features\ninvolving only alpha and beta\nrhythms.",
+        "classification_or_analysis": "Analyses of alpha waves for\nrecording system validation:\ncomparison between the custom\nsystem and the SynAmps2 system\n(Neuroscan Co., Ltd) revealed similar\nresults.\nCNN (5-layers) for classification:\nAdam optimizer, minimization of the\ncross entropy loss function",
+        "feedback": "Visual feedback on screen in\nrespect to correct imagination (at\na second session after training).",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-081",
+      "pdf_page": 14,
+      "source_cells": {
+        "reference": "Zhou, B., Wu, X., Lv, Z., Zhang,\nL., & Zhang, C. (2015,\nDecember). Independent\ncomponent analysis combined\nwith compressed sensing for\nEEG compression in BCI. In\n2015 10th International\nConference on Information,\nCommunications and Signal\nProcessing (ICICS) (pp. 1-4).\nIEEE.",
+        "application": "Propose EEG compression technique\nto reduce the amount of transmission\ndata.",
+        "eeg_technology": "8 channels: Fp1, Fp2, C3, Cz, C4,\nO3, Oz, O4 sampled at 250 Hz.",
+        "other_technology": "NA",
+        "preprocessing": "Bandpass filtered (8 - 30 Hz),\ncovering mu and beta rhythm\nbands.",
+        "feature_engineering": "Data compression implemented\nby ICA combined with\ncompressed sensing.",
+        "classification_or_analysis": "The proposed EEG compression\nscheme is compared with the\ntraditional compressed sensing\ncompression scheme. The two\nsystem schemes have the similar\nclassification accuracy. The amount\nof transmission data can be reduced\nby 75%.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-082",
+      "pdf_page": 14,
+      "source_cells": {
+        "reference": "Zhuang, J., Geng, K., & Yin, G.\n(2019). Ensemble learning based\nbrain–computer interface system\nfor ground vehicle control. IEEE\nTransactions on Systems, Man,\nand Cybernetics: Systems, 51\n(9), 5392-5404.",
+        "application": "Ground vehicle control.",
+        "eeg_technology": "Emotiv Epoc.",
+        "other_technology": "EEG signals from the testing\nsubject are transmitted to the PC\nvia Bluetooth.",
+        "preprocessing": "Bandpass filter (7 - 40 Hz).\nWavelet and canonical correlation\nanalysis used for artifact removal\nand improving signal-to-noise\nratio.",
+        "feature_engineering": "CSP.",
+        "classification_or_analysis": "4 class MI classification with SVM,\nCNN, ensemble learning.",
+        "feedback": "None",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-083",
+      "pdf_page": 14,
+      "source_cells": {
+        "reference": "Zich, C., De Vos, M., Kranczioch,\nC., & Debener, S. (2015).\nWireless EEG with individualized\nchannel layout enables efficient\nmotor imagery training. Clinical\nNeurophysiology, 126(4), 698-\n710.",
+        "application": "MI neurofeedback can be realized with\na bipolar channel pair. To reduce the\nnumber of channels to two a\nlongitudinal study was performed over\nfour days of MI practice.ٝ On days 2–4\npractice took place in an everyday\nenvironment.",
+        "eeg_technology": "Day 1 training with high-density\nEEG system (94 electrodes), day\n2-4: modified Emotiv (easy cap\nwith 5 electrodes, channels C3,\nC4 and FCz).",
+        "other_technology": "Also record EMG. Day 1: lab\nenvironment, Days 2-4: noisy\noffice room. Data recorded with\nOpenViBE.",
+        "preprocessing": "Bandpass filtered (8 - 30 Hz).",
+        "feature_engineering": "CSP and ICA channel selection\nfor 94-channel EEG recordings\nfrom the first day.",
+        "classification_or_analysis": "Data analysis offline using EEGLAB\nand BCILAB. OpenViBE used to\ncalculate the single-trial classification\nboth online and offline.\nERD analyses is also provided.",
+        "feedback": "Neurofeedback.",
+        "dataset": "Not available"
+      }
+    },
+    {
+      "id": "s1-084",
+      "pdf_page": 14,
+      "source_cells": {
+        "reference": "Zich, C., Schweinitz, C.,\nDebener, S., & Kranczioch, C.\n(2015, October). Multimodal\nevaluation of motor imagery\ntraining supported by mobile\nEEG at home: A case report. In\n2015 IEEE International\nConference on Systems, Man,\nand Cybernetics (pp. 3181-\n3186). IEEE.",
+        "application": "Explore functional and structural\nchanges using a multimodal\nframework after four weeks of MI\nneurofeedback training.",
+        "eeg_technology": "High-density EEG and\nelectromyogram (EMG) data were\nacquired with sintered Ag/AgCl\nelectrodes and BrainAmp\namplifiers. Low-density EEG data\nwere recorded at the\nparticipant’s home from 24\nAg/AgCl electrodes embedded\ninto an elastic cap (Easycap,\nHerrsching, Germany) using a\nmobile EEG amplifier\n(mBrainTrain, Belgrade, Serbia).",
+        "other_technology": "Record also MRI data.",
+        "preprocessing": "Bandpass filter (8 - 30 Hz), ICA\nfor eye blinking removal.",
+        "feature_engineering": "CSP.",
+        "classification_or_analysis": "LDA analysis and classification.",
+        "feedback": "Online neurofeedback.",
+        "dataset": "Not available"
+      }
+    }
+  ]
+}

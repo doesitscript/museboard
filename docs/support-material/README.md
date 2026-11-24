@@ -9,6 +9,9 @@ license; the Medium study remains a source register rather than a full-text arch
 | Garcia-Moreno et al., Sensors 2020, 20(23), 6730 | Primary Muse motor-imagery experiment; response/window-size methods and results. | [Paper and provenance](papers/sensors-2020-6730/README.md) |
 | Saibene et al., Sensors 2023, 23(5), 2798 | Systematic review including the 2020 paper as reference 131; wider methods and validation context. | [Review and project relevance](papers/sensors-2023-2798/README.md) |
 
+[The 2023 review's Table S1 supplement](papers/sensors-2023-2798/supplementary/README.md)
+is included as reference material, without a new research evaluation.
+
 Each folder contains `article.md`, local `media/`, returned source extracts under
 `originals/`, a source/checksum manifest and a media download manifest. Canonical
 links and PDF/XML re-download URLs remain available even if our extraction needs

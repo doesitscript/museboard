@@ -33,8 +33,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 4255,
-      "sha256": "db3cb5cd152fa7c87f40b90203baa5c57fd92b208a0f75714e4394a4432c966f"
+      "bytes": 4488,
+      "sha256": "d99e0bc633a9630bece9e016d73002c73ad4f005b130050c3a8d3bfa680be534"
     },
     {
       "path": "article.md",
@@ -95,6 +95,14 @@
       "path": "originals/article.firecrawl.md",
       "bytes": 267205,
       "sha256": "dbf26196463881371c0ab6a68541a97c1bf32aa58b8eaecd3f04252b2ec35e64"
+    }
+  ],
+  "supplementary": [
+    {
+      "title": "Table S1",
+      "manifest": "supplementary/conversion-manifest.json",
+      "source_pdf_sha256": "d29d8ff7be22823b76c99b464453291b0672f264b03f0cf9b8f98584dcdde94f",
+      "scope": "reference_only"
     }
   ]
 }

@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "imported_on": "2026-11-24",
+  "source": {
+    "filename": "sensors-2225502-supplementary.pdf",
+    "supplied_local_path": "/Users/joshc/Downloads/sensors-2225502-supplementary.pdf",
+    "bytes": 229497,
+    "sha256": "d29d8ff7be22823b76c99b464453291b0672f264b03f0cf9b8f98584dcdde94f",
+    "publisher_article": "https://www.mdpi.com/1424-8220/23/5/2798",
+    "publisher_supplement_landing": "https://www.mdpi.com/article/10.3390/s23052798/s1",
+    "automated_landing_probe": "Web and Firecrawl unable to retrieve landing page; user-supplied PDF used, no direct PDF URL inferred.",
+    "public_share_path": "F:\\shares\\public\\apps\\muse-sdk\\docs\\support-material\\papers\\sensors-2023-2798\\supplementary\\originals\\sensors-2225502-supplementary.pdf",
+    "public_share_uri": "smb://HOM-LAB-HVH-01/public/apps/muse-sdk/docs/support-material/papers/sensors-2023-2798/supplementary/originals/sensors-2225502-supplementary.pdf"
+  },
+  "conversion": {
+    "engine": "PyMuPDF 1.28.2",
+    "method": "find_tables; assert four caption/header rows, preserve next nine source columns; render vector page previews at scale 1.6",
+    "ocr": false,
+    "record_count": 84,
+    "page_count": 14,
+    "embedded_image_count": 0,
+    "preview_count": 14,
+    "application_dependencies_changed": false
+  },
+  "pages": [
+    {
+      "pdf_page": 1,
+      "records": 6,
+      "characters": 6895,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-01.png"
+    },
+    {
+      "pdf_page": 2,
+      "records": 6,
+      "characters": 6044,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-02.png"
+    },
+    {
+      "pdf_page": 3,
+      "records": 7,
+      "characters": 6580,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-03.png"
+    },
+    {
+      "pdf_page": 4,
+      "records": 6,
+      "characters": 6887,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-04.png"
+    },
+    {
+      "pdf_page": 5,
+      "records": 6,
+      "characters": 5805,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-05.png"
+    },
+    {
+      "pdf_page": 6,
+      "records": 6,
+      "characters": 5412,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-06.png"
+    },
+    {
+      "pdf_page": 7,
+      "records": 6,
+      "characters": 6324,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-07.png"
+    },
+    {
+      "pdf_page": 8,
+      "records": 6,
+      "characters": 6253,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-08.png"
+    },
+    {
+      "pdf_page": 9,
+      "records": 6,
+      "characters": 5719,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-09.png"
+    },
+    {
+      "pdf_page": 10,
+      "records": 6,
+      "characters": 7147,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-10.png"
+    },
+    {
+      "pdf_page": 11,
+      "records": 6,
+      "characters": 5919,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-11.png"
+    },
+    {
+      "pdf_page": 12,
+      "records": 4,
+      "characters": 7189,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-12.png"
+    },
+    {
+      "pdf_page": 13,
+      "records": 8,
+      "characters": 7572,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-13.png"
+    },
+    {
+      "pdf_page": 14,
+      "records": 5,
+      "characters": 5170,
+      "embedded_images": 0,
+      "layout_preview": "media/table-s1-page-14.png"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "README.md",
+      "bytes": 1095,
+      "sha256": "656ee8590fd0c8937faa1de6628c579cf5315a6d97a0035420c2a507abf09380"
+    },
+    {
+      "path": "media/table-s1-page-01.png",
+      "bytes": 241144,
+      "sha256": "bae930bdc602cba77cf272be0fb9033d2dcdbd94bc5eb4b680a87220bc484fe1"
+    },
+    {
+      "path": "media/table-s1-page-02.png",
+      "bytes": 224123,
+      "sha256": "7698cbd90f5dd836898ec319e28484c8b1bd68663ba4995853f4123c5fc9e1e3"
+    },
+    {
+      "path": "media/table-s1-page-03.png",
+      "bytes": 243049,
+      "sha256": "5dd78a90a0edfccbf4f4bd4624392c86a7aafba59a4c694a9df621a3c4edd880"
+    },
+    {
+      "path": "media/table-s1-page-04.png",
+      "bytes": 240952,
+      "sha256": "44b4a862251bd4abb508b54c216047fb239192c376bb59de5793fefa5bfe28ed"
+    },
+    {
+      "path": "media/table-s1-page-05.png",
+      "bytes": 210826,
+      "sha256": "e0816e316daf77ab5982c6cfe6ee64ed1269f4a3c96e50012af2ec175f45e2df"
+    },
+    {
+      "path": "media/table-s1-page-06.png",
+      "bytes": 196781,
+      "sha256": "b2c75f903c4c9e33e02c5e022d4d1b0b028b757a378b20ff70910439fd50b4db"
+    },
+    {
+      "path": "media/table-s1-page-07.png",
+      "bytes": 230408,
+      "sha256": "1e3f3a6e3862cad9a93c6b1aff6cf118e1b112e46d3b42602a2533eb282b1c44"
+    },
+    {
+      "path": "media/table-s1-page-08.png",
+      "bytes": 233976,
+      "sha256": "4a9ff1edc99b1211b32892a2e8ab5e8dc71bc900e7363216017cee50ed261611"
+    },
+    {
+      "path": "media/table-s1-page-09.png",
+      "bytes": 205027,
+      "sha256": "82e704749099e975875858e2e1a9415d2665c3464cca8063e088d98407253ec3"
+    },
+    {
+      "path": "media/table-s1-page-10.png",
+      "bytes": 253466,
+      "sha256": "c28fea115095fadd4249b0fde788f7de77bcf76a04fb7279f89afbc52e5885fd"
+    },
+    {
+      "path": "media/table-s1-page-11.png",
+      "bytes": 213893,
+      "sha256": "9d92ed612c4bae725a82e51d007481c26e489569d9bd80a50c1a4f0ea5ed5f58"
+    },
+    {
+      "path": "media/table-s1-page-12.png",
+      "bytes": 251346,
+      "sha256": "4def4cbf2d159d1075697c0607a924b2735c6b4dcd90cbe54e66ec8f85381846"
+    },
+    {
+      "path": "media/table-s1-page-13.png",
+      "bytes": 270594,
+      "sha256": "4c161638e5af7a594a0aa708d9fc7cd0901e04e6c3e88d0799fbf076ce498c79"
+    },
+    {
+      "path": "media/table-s1-page-14.png",
+      "bytes": 189004,
+      "sha256": "d535dee35ab1238d5dd5b08c0581e401c21caf941385822ea2fe1abeb60dc021"
+    },
+    {
+      "path": "table-s1-page-text.txt",
+      "bytes": 89267,
+      "sha256": "5627cd995d534c4d52147588dac091bc03b83a5e0365c36a4adeba5df508e520"
+    },
+    {
+      "path": "table-s1.csv",
+      "bytes": 80883,
+      "sha256": "b11f6f35bb1ca72e2814d4cf9a183f0496f50aac49b38706480bc6d809f9ba2a"
+    },
+    {
+      "path": "table-s1.json",
+      "bytes": 111038,
+      "sha256": "fef460ed7ea64ad42ef406d92f434269cfcc8fa1c56b629e613a22d71b262c73"
+    },
+    {
+      "path": "table-s1.md",
+      "bytes": 109414,
+      "sha256": "ebc4c2795a7cfd3ba194fd6ae1bbc5415c7dc2e94e28fce622cb588cfd5f428e"
+    }
+  ],
+  "scope": "Reference import only; user requested no further research processing."
+}
