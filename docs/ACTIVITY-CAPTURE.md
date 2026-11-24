@@ -108,3 +108,13 @@ Choose Activity preset and additional labels, then explicitly Start range or add
 a Mark point during recording. Selecting a checkbox alone saves no event. Marker
 tags survive paired edits/history and exports. Closed captures can generate
 waveform/PSD/relative-alpha snapshots; [operator guide](observations/README.md).
+
+## Always-visible session status
+
+The top status strip stays visible while scrolling. **Receiving EEG** means this
+browser received a sample within five seconds; **No recent EEG** warns that the
+waveform is no longer fresh. **Recording** additionally requires an active capture
+and recent growth in the API's stored-sample count. **Not recording** means your
+data is not being saved. **Recording needs attention** covers stalled saving,
+stale input or unconfirmed status. Watch this strip after starting a capture.
+[Exact meanings, limitations and verification](dashboard/SESSION-STATUS.md).

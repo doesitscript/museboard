@@ -18,7 +18,9 @@ test("saves and reopens a labeled range with four waveforms and 10/20 Hz synthet
   await expect(
     page.getByRole("option", { name: "Fixture Muse observation review" }),
   ).toBeAttached();
-  await page.getByLabel("Headband").selectOption("fixture-observations");
+  await page
+    .getByRole("combobox", { name: "Headband", exact: true })
+    .selectOption("fixture-observations");
   const started = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/sessions") &&

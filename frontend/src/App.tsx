@@ -5,6 +5,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Device, LabApi, LabCaseView, NativeEvent, Run } from "./api";
 import DevicePanel from "./DevicePanel";
+import SessionStatus from "./SessionStatus";
+import type { RecordingStatus } from "./session-status";
 import CapturePanel from "./CapturePanel";
 import EegPanel, { DISPLAY_SAMPLE_LIMIT } from "./EegPanel";
 import LabResults from "./LabResults";
@@ -30,6 +32,9 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const lastSequence = useRef(-1);
+  const [lastEegAt, setLastEegAt] = useState<number | null>(null);
+  const [recordingStatus, setRecordingStatus] =
+    useState<RecordingStatus | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -76,6 +81,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
         }
         lastSequence.current = event.sequence;
         if (event.type === "eeg") {
+          setLastEegAt(Date.now());
           setState("Connected");
           setSamples((previous) => [
             ...previous.slice(1 - DISPLAY_SAMPLE_LIMIT),
@@ -133,6 +139,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
     void action(async () => {
       const started = await client.start(selected, device);
       lastSequence.current = -1;
+      setLastEegAt(null);
       setSamples([]);
       setCount(0);
       setLogs([]);
@@ -160,20 +167,13 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
 
   return (
     <main>
-      <header className="page-header">
-        <div>
-          <h1>MuseBoard</h1>
-          <p>Live EEG acquisition and session diagnostics</p>
-        </div>
-        <span
-          className="status"
-          data-state={state}
-          data-testid="connection-state"
-          role="status"
-        >
-          {state}
-        </span>
-      </header>
+      <PageHeader state={state} />
+      <SessionStatus
+        active={run !== null}
+        connected={state === "Connected"}
+        lastEegAt={lastEegAt}
+        recording={recordingStatus}
+      />
       {error && (
         <p role="alert" className="error">
           {error}
@@ -207,6 +207,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
           client={client.capture}
           runId={run?.id ?? null}
           connected={state === "Connected"}
+          onRecordingStatus={setRecordingStatus}
         />
       )}
       <LabResults
@@ -218,6 +219,25 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
       />
       <SdkLogs owner={streamOwner} logs={logs} />
     </main>
+  );
+}
+
+function PageHeader({ state }: Readonly<{ state: string }>) {
+  return (
+    <header className="page-header">
+      <div>
+        <h1>MuseBoard</h1>
+        <p>Live EEG acquisition and session diagnostics</p>
+      </div>
+      <span
+        className="status"
+        data-state={state}
+        data-testid="connection-state"
+        role="status"
+      >
+        {state}
+      </span>
+    </header>
   );
 }
 

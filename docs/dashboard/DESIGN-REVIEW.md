@@ -48,7 +48,7 @@ direction, not that the tool has been integrated into our product.
 | Available | Event markers, activity labels and context tags | Point markers and paired ranges associate chosen activity names and additional observations with recording time. | **Annotate:** mark `invisible_light_manipulation` and context such as `incantation_observation`, then recover the same interval later. |
 | Available | SciPy Welch PSD / relative alpha | Welch estimation summarizes frequency power and our relative-alpha fraction over valid recorded windows. | **Review:** inspect spectra and alpha alongside waveforms, saved labels, exclusions and source identity. |
 | P0 proposed | Recording acknowledgement and concurrent-client tests | First-party API/UI work would distinguish draft/pending/saved markers and verify overlapping callers, retry identity and edit conflicts. | **Annotate reliably:** a button or command-line request should return an identifiable saved event or an actionable error. |
-| P0 proposed | Signal-health panel | First-party counters would show sample age, delivered rate, explicit gaps and suspicious flat/clipped data separately from validated electrode contact. | **Before/during recording:** detect unavailable or suspect input early without inventing a “good fit” score. |
+| Partial implementation; further checks proposed | Signal-health panel | First-party counters would show sample age, delivered rate, explicit gaps and suspicious flat/clipped data separately from validated electrode contact. | **Before/during recording:** detect unavailable or suspect input early without inventing a “good fit” score. |
 | P1 proposed | Repeatable observation protocol | A session template would record baseline/activity intervals, instructions and context consistently across runs. | **Collect comparable examples:** preserve rest/comparison conditions and avoid silently treating selected draft labels as observations. |
 | P1 proposed | SciPy-based condition comparison | A first-party analysis module could compare per-channel feature distributions across labeled intervals and sessions. | **Analyze offline:** compare repeated activity and baseline ranges with exclusions and uncertainty visible. |
 | P1 proposed | Timing/contact validation harness | Controlled reference trials would test clock/channel contracts and any chosen contact-quality indicator. | **Validate measurements:** required before precise event-locked or quality-dependent interpretations; it is not solved by making the chart larger. |
@@ -128,3 +128,8 @@ the browser scenario changes preview gain and still records/reopens expected
 10/20 Hz results. Frontend statement coverage is 92.67%, above the existing gate.
 No backend/runtime dependencies changed; physical contact/timing and native
 acceptance were not rerun or certified by this frontend refinement.
+
+The [persistent session-status strip](SESSION-STATUS.md) now supplies fresh/stale
+EEG, sample age and separate recording/progress messages. Delivered-rate, gap and
+contact-quality instrumentation remain separate work; no good-contact score is
+inferred from these indicators.

@@ -4,6 +4,7 @@
  * Origins/run/replacement map: docs/CAPABILITY-MAP.md#activity-capture.
  */
 import { useEffect, useState } from "react";
+import type { RecordingStatus } from "./session-status";
 import { DEFAULT_ACTIVITY, observationTags } from "./observations/activities";
 import type {
   Capture,
@@ -18,6 +19,7 @@ export interface CaptureProps {
   client: CaptureApi;
   runId: string | null;
   connected: boolean;
+  onRecordingStatus?: (status: RecordingStatus) => void;
 }
 
 export function useCaptureController({
@@ -34,6 +36,25 @@ export function useCaptureController({
   const [time, setTime] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [statusReady, setStatusReady] = useState(false);
+  const [progress, setProgress] = useState<{
+    id: string;
+    count: number;
+    at: number | null;
+  } | null>(null);
+  function noteProgress(recording: Capture) {
+    // Stored counters come from capture API polling, independently of browser EEG.
+    const at = Date.now();
+    setProgress((previous) =>
+      previous?.id === recording.id && previous.count === recording.sample_count
+        ? previous
+        : {
+            id: recording.id,
+            count: recording.sample_count,
+            at: previous?.id === recording.id ? at : null,
+          },
+    );
+  }
 
   useEffect(() => {
     let alive = true;
@@ -42,7 +63,12 @@ export function useCaptureController({
       .then((items) => {
         if (alive) {
           setHistory(items);
-          setSelected(items[0]?.id ?? "");
+          setSelected(
+            items.find((item) => item.status === "recording")?.id ??
+              items.at(0)?.id ??
+              "",
+          );
+          if (!items.length) setStatusReady(true);
         }
       })
       .catch((reason: unknown) => {
@@ -61,6 +87,8 @@ export function useCaptureController({
         .then(([recording, items]) => {
           if (alive) {
             setCapture(recording);
+            noteProgress(recording);
+            setStatusReady(true);
             setMarkers(items);
           }
         })
@@ -98,6 +126,8 @@ export function useCaptureController({
       client.list(),
     ]);
     setCapture(recording);
+    noteProgress(recording);
+    setStatusReady(true);
     setMarkers(items);
     setHistory(all);
   }
@@ -106,6 +136,8 @@ export function useCaptureController({
     const recording = await client.start(runId, mode);
     setSelected(recording.id);
     setCapture(recording);
+    noteProgress(recording);
+    setStatusReady(true);
     setMarkers([]);
     setTime("");
     setHistory((items) => [recording, ...items]);
@@ -152,6 +184,7 @@ export function useCaptureController({
   function choose(id: string) {
     setSelected(id);
     setCapture(null);
+    setStatusReady(false);
     setMarkers([]);
     setTime("");
   }
@@ -175,6 +208,8 @@ export function useCaptureController({
     });
   }
   return {
+    statusReady,
+    lastStoredAt: progress?.at ?? null,
     history,
     selected,
     capture,

@@ -3,6 +3,7 @@
  * Related: useCaptureController, CaptureMarkers, MarkerEditor, api.ts and backend/capture.
  * Origins/run/replacement map: docs/CAPABILITY-MAP.md#activity-capture.
  */
+import { useEffect } from "react";
 import CaptureMarkers from "./CaptureMarkers";
 import ActivityLabels from "./observations/ActivityLabels";
 import ObservationReview from "./observations/ObservationReview";
@@ -14,6 +15,17 @@ import {
 export default function CapturePanel(props: Readonly<CaptureProps>) {
   const state = useCaptureController(props);
   const { capture, active, busy, openRange } = state;
+  const onStatus = props.onRecordingStatus;
+  useEffect(() => {
+    onStatus?.({
+      ready: state.statusReady,
+      error: state.error,
+      status: capture?.status ?? null,
+      sampleCount: capture?.sample_count ?? 0,
+      elapsedSeconds: capture?.elapsed_seconds ?? 0,
+      lastStoredAt: state.lastStoredAt,
+    });
+  }, [onStatus, state.statusReady, state.error, state.lastStoredAt, capture]);
   const urls = capture ? props.client.exports(capture.id) : null;
   return (
     <section className="panel" aria-label="Recording and markers">

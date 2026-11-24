@@ -39,10 +39,15 @@ backend/labs/openmuse_packets.py     decoded primary channels and relative sampl
 backend/labs/protocol.py             shared typed event contract
 backend/labs/service.py             session owner, viewers and optional recording hook
 frontend/src/api.ts → App.tsx → EegPanel.tsx   events to bounded visual display
+frontend/src/SessionStatus.tsx       persistent fresh-EEG/recording-progress indicators
+frontend/src/session-status.ts       status contract, five-second warning threshold
 frontend/src/eeg-display.ts          display-only centering/gain, named-channel gaps and clipping counts
 ```
 
 **Use:** `npm run dev`, then Scan/Connect when hardware testing is authorized.
+[Headband/recording status](dashboard/SESSION-STATUS.md) combines App event receipt
+times with existing capture-controller stored-count polling; it adds no backend
+route or recording pipeline. Remove the component and callback to undo it.
 No synthetic fallback is silently substituted in the normal dashboard.
 
 The live preview's center/gain controls change SVG coordinates only. Recording

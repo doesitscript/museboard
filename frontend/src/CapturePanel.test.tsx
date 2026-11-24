@@ -12,6 +12,7 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 import CapturePanel from "./CapturePanel";
 import type { Capture, CaptureApi, Marker } from "./capture-types";
+import type { RecordingStatus } from "./session-status";
 
 afterEach(cleanup);
 const initial: Capture = {
@@ -358,4 +359,52 @@ it("keeps the actionable private recording warning if marker, stop and refresh a
     "textContent",
     expect.stringContaining("recording could not be stopped"),
   );
+});
+
+it("reports recording state and stored-count progress to the persistent status strip", async () => {
+  const api = fixture();
+  const onRecordingStatus = vi.fn<(status: RecordingStatus) => void>();
+  const get = vi.spyOn(api, "get");
+  render(
+    <CapturePanel
+      client={api}
+      runId="run"
+      connected
+      onRecordingStatus={onRecordingStatus}
+    />,
+  );
+  await waitFor(() => {
+    expect(onRecordingStatus).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ready: true, status: null }),
+    );
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Start recording" }));
+  await waitFor(() => {
+    expect(onRecordingStatus).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        status: "recording",
+        sampleCount: 12,
+        lastStoredAt: null,
+      }),
+    );
+  });
+  get.mockResolvedValue({ ...initial, sample_count: 24 });
+  await waitFor(
+    () => {
+      expect(onRecordingStatus).toHaveBeenLastCalledWith(
+        expect.objectContaining({ status: "recording", sampleCount: 24 }),
+      );
+    },
+    { timeout: 2000 },
+  );
+  expect(onRecordingStatus.mock.lastCall?.[0].lastStoredAt).toBeTypeOf(
+    "number",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Stop recording" }));
+  get.mockResolvedValue({ ...initial, status: "stopped", sample_count: 24 });
+  await waitFor(() => {
+    expect(onRecordingStatus).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: "stopped" }),
+    );
+  });
 });

@@ -25,7 +25,9 @@ test("discovers and reconnects to the test headband through the event stream", a
   const connect = page.getByRole("button", { name: "Connect", exact: true });
   const disconnect = page.getByRole("button", { name: "Disconnect" });
   await scan.click();
-  await expect(page.getByLabel("Headband")).toHaveValue("fixture-muse");
+  await expect(
+    page.getByRole("combobox", { name: "Headband", exact: true }),
+  ).toHaveValue("fixture-muse");
   await connect.click();
   await expect(page.getByTestId("connection-state")).toHaveText("Connected");
   await expect(page.getByTestId("eeg-sample-count")).toHaveText("1");
@@ -59,7 +61,9 @@ test("explains a failed capture, then retains its history after recovery and rel
   await page
     .getByRole("option", { name: "Fixture Muse dropout scenario" })
     .waitFor({ state: "attached" });
-  await page.getByLabel("Headband").selectOption("fixture-drop");
+  await page
+    .getByRole("combobox", { name: "Headband", exact: true })
+    .selectOption("fixture-drop");
   await page.getByRole("button", { name: "Connect", exact: true }).click();
   const history = page.getByRole("region", { name: "Recent runs" });
   const reason = history.getByText(
@@ -70,7 +74,9 @@ test("explains a failed capture, then retains its history after recovery and rel
     "not radio packets",
   );
   await expect(history.getByText(/Duration: .* s/).last()).toBeVisible();
-  await page.getByLabel("Headband").selectOption("fixture-muse");
+  await page
+    .getByRole("combobox", { name: "Headband", exact: true })
+    .selectOption("fixture-muse");
   await page.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(page.getByTestId("eeg-sample-count")).toHaveText("1");
   await page.getByRole("button", { name: "Disconnect", exact: true }).click();

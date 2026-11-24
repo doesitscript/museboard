@@ -10,11 +10,23 @@ test("captures a range, tags and corrects a point, and reopens exact exports", a
   request,
 }) => {
   await page.goto("/");
+  const bandStatus = page.getByRole("status", {
+    name: "Headband status",
+    exact: true,
+  });
+  const recordingStatus = page.getByRole("status", {
+    name: "Recording status",
+    exact: true,
+  });
+  await expect(bandStatus).toContainText("Disconnected");
+  await expect(recordingStatus).toContainText("Not recording");
   await page
     .getByLabel("Vendor SDK comparison target")
     .selectOption("macos-8.0.9");
   await page.getByRole("button", { name: "Scan", exact: true }).click();
-  await page.getByLabel("Headband").selectOption("fixture-capture");
+  await page
+    .getByRole("combobox", { name: "Headband", exact: true })
+    .selectOption("fixture-capture");
   const started = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/sessions") &&
@@ -24,6 +36,8 @@ test("captures a range, tags and corrects a point, and reopens exact exports", a
   const run = decode.run(await (await started).json());
   try {
     await expect(page.getByTestId("connection-state")).toHaveText("Connected");
+    await expect(bandStatus).toContainText("Receiving EEG");
+    await expect(recordingStatus).toContainText("Not recording");
     const panel = page.getByRole("region", { name: "Recording and markers" });
     await panel.getByLabel("Marker label", { exact: true }).fill("eyes open");
     const created = page.waitForResponse(
@@ -44,6 +58,7 @@ test("captures a range, tags and corrects a point, and reopens exact exports", a
           ).sample_count,
       )
       .toBeGreaterThan(2);
+    await expect(recordingStatus).toContainText("Recording ·");
     // Wait for the opening marker acknowledgement before deliberately reloading.
     // A reload during an unresolved save is a separate interruption scenario.
     await expect(
@@ -56,6 +71,7 @@ test("captures a range, tags and corrects a point, and reopens exact exports", a
       panel.getByRole("link", { name: "Download range CSV" }),
     ).toBeVisible();
     await expect(page.getByTestId("connection-state")).toHaveText("Connected");
+    await expect(recordingStatus).toContainText("Not recording");
     await panel.getByLabel("Marker label", { exact: true }).fill("blink");
     await panel.getByLabel("Marker time in seconds (optional)").fill("0.005");
     await panel

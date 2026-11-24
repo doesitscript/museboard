@@ -85,12 +85,6 @@ h3 {
   font-weight: 600;
 }
 
-.status[data-state="Connected"] {
-  color: #0a5548;
-  background: #d8efe7;
-  border-color: #9fcabb;
-}
-
 .panel {
   min-width: 0;
   padding: clamp(0.85rem, 2.7vw, 1.5rem);
@@ -230,4 +224,26 @@ pre {
   font-size: 0.875rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* Session visibility: text accompanies color; remains visible while scrolling. */
+.session-status {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 2px 8px #142e2b18;
+}
+.session-status [data-tone="good"] {
+  color: #0a5548;
+}
+.session-status [data-tone="warning"] {
+  color: #842b23;
+}
+.session-status small {
+  display: block;
+  color: var(--muted);
 }
