@@ -103,3 +103,11 @@ remain research/validation tasks.
 [Current practical first pass](FIRST-PASS-IMPLEMENTATION.md) ·
 [Original study stages](../studies/bedroom-bci/STAGES.md) ·
 [Dashboard feature/tool table](../dashboard/DESIGN-REVIEW.md).
+
+## Archived primary source
+
+The requested pinned [EEGModels source and original license](references/arl-eegmodels/README.md)
+are now stored locally and mirrored with a download/checksum manifest. This is a
+reference import only; no TensorFlow dependency, trained weights or runtime
+integration was introduced. [Recording duration versus window length](INPUT-CONTRACT-EXAMPLES.md#ten-minutes-of-recording-four-seconds-at-a-time)
+explains how a ten-minute activity can supply successive short analysis windows.

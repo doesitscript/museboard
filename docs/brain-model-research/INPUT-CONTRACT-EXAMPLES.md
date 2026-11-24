@@ -19,6 +19,47 @@ Physical timing/units and actual packet loss still require our open validations.
 The shape assumes a continuous nominal-grid window; an elapsed-time export is
 not guaranteed to contain exactly that many frames.
 
+## Ten minutes of recording, four seconds at a time
+
+**Session duration and analysis-window duration are different settings.** Your
+example of a ten-minute exercise fits this workflow: record the whole activity
+with its markers, then examine successive short sections of that saved recording.
+Four seconds is an illustrative processing window, not a recording limit or a
+universal optimum for EEGNet. The current observation-review calculation uses
+four-second windows with a two-second step; future models need their own validated
+window/preprocessing contract.
+
+Assuming continuous nominal 256 Hz acquisition across four channels:
+
+| Quantity | Ten-minute example | What it means |
+| --- | --- | --- |
+| Recording | 600 seconds | The complete saved session and marker history. |
+| Samples per channel | 153,600 | Each channel is measured 256 times per second. |
+| Values across four channels | 614,400 | Four measurements at each sample position. |
+| Four-second windows without overlap | 150 | Consecutive sections covering the recording. |
+| Four-second windows with a two-second step | 299 | Overlapping sections: 0–4 s, 2–6 s, 4–8 s, and so on. |
+
+These are ideal-grid counts; gaps, rejected segments and actual clock behavior
+can change usable counts. A sample is one measurement, not an entire brain-wave
+cycle. Four seconds contains many measurements from which we can estimate
+frequency content, but it does not automatically identify an activity or intent.
+
+A useful report could show relative alpha by channel throughout the ten minutes,
+with your activity labels and point markers on the same timeline. Shorter windows
+help locate changes; longer windows can give more stable frequency estimates
+while blurring when a change happened. A whole-session summary complements that
+timeline rather than replacing it. The existing app provides per-range review;
+a combined session-comparison timeline remains proposed work.
+
+Longer recordings are useful, especially with repeated baseline and activity
+periods. However, 299 overlapping windows are **not 299 independent experiments**:
+neighboring windows share measurements. For future model evaluation, separate
+recordings/sessions into training and test groups before creating their windows,
+and fit preprocessing on training data only. Repeated sessions on different days
+help test whether a pattern holds beyond one sitting. Neither recording length
+nor a large sample count alone establishes that a model learned the intended
+activity rather than movement or other artifacts.
+
 ## Example: your activity and its observation tags
 
 ```python
@@ -73,7 +114,8 @@ The inspected EEGNet source describes a 128 Hz starting assumption. A 64-sample
 temporal kernel covers half a second at 128 Hz and a quarter-second at 256 Hz.
 That illustrates why “the code accepts the array” is a weaker check than “this
 array has the meaning the trained model expects.”
-[Pinned primary implementation](https://github.com/vlawhern/arl-eegmodels/blob/4a512e503198db2010848813ead9afbf8cd54c97/EEGModels.py).
+[Pinned primary implementation](https://github.com/vlawhern/arl-eegmodels/blob/4a512e503198db2010848813ead9afbf8cd54c97/EEGModels.py) ·
+[Local original, license and download manifest](references/arl-eegmodels/README.md).
 
 ## A useful first outcome without training anything
 

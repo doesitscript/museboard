@@ -1,0 +1,20 @@
+{
+  "repository": "https://github.com/vlawhern/arl-eegmodels",
+  "revision": "4a512e503198db2010848813ead9afbf8cd54c97",
+  "retrieved_on": "2026-11-24",
+  "purpose": "Unmodified research reference; not imported or executed by MuseBoard",
+  "files": [
+    {
+      "file": "EEGModels.py",
+      "download_url": "https://raw.githubusercontent.com/vlawhern/arl-eegmodels/4a512e503198db2010848813ead9afbf8cd54c97/EEGModels.py",
+      "bytes": 18033,
+      "sha256": "604c7399a2a0e6c90cd8b4cbbc0f78550a3fb5c64b23f311d9c7db44dac94b02"
+    },
+    {
+      "file": "LICENSE.txt",
+      "download_url": "https://raw.githubusercontent.com/vlawhern/arl-eegmodels/4a512e503198db2010848813ead9afbf8cd54c97/LICENSE.txt",
+      "bytes": 18879,
+      "sha256": "bcc4e17066129310ec63191958bc5415f38f64d63455e2be078e670a95018da6"
+    }
+  ]
+}

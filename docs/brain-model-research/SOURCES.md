@@ -54,3 +54,12 @@ Firecrawl retrieved the article, but embedded code appeared as placeholders.
 The [machine-readable source record](../studies/bedroom-bci/originals/cnn-eegnet-sources.json)
 includes URLs, hashes, license caveats and acquisition limits. No model executed,
 no weights installed and no production dependencies changed.
+
+## Primary-source archive — November 24, 2026
+
+[ARL reference snapshot](references/arl-eegmodels/README.md) preserves the requested
+`EEGModels.py` and actual upstream `LICENSE.txt` from the pinned revision above.
+The source header capitalizes the license filename differently; the first request
+for `LICENSE.TXT` returned HTTP 404, then the pinned Git tree supplied the correct
+case. Per-file URLs, bytes and SHA-256 are recorded in the snapshot manifest.
+No reference code was imported or executed.
