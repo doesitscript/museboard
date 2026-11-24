@@ -114,3 +114,13 @@ class CaptureStore:
             connection.execute(
                 "DELETE FROM sample_blocks WHERE capture_id=?", (capture_id,)
             )
+
+    def block_before(self, capture_id: str, start: float) -> int:
+        """Seek near a bookmark, including an active writer's unindexed tail."""
+        with closing(sqlite3.connect(self.database)) as connection:
+            row = connection.execute(
+                "SELECT byte_offset FROM sample_blocks WHERE capture_id=? AND "
+                "start_seconds<=? ORDER BY byte_offset DESC LIMIT 1",
+                (capture_id, start),
+            ).fetchone()
+        return row[0] if row else 0

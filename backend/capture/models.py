@@ -71,7 +71,11 @@ class MarkerUpdate(BaseModel):
     at_seconds: FiniteFloat = Field(ge=0)
 
 
+SignalContext = Literal["unverified", "nearby_saved_eeg", "no_nearby_saved_eeg"]
+
+
 class MarkerRevision(BaseModel):
+    signal_context: SignalContext = "unverified"
     label: str
     tags: ObservationTags = ()
     at_seconds: float
@@ -82,6 +86,7 @@ class Marker(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
     id: str
     capture_id: str
+    signal_context: SignalContext = "unverified"
     kind: Literal["point", "range_start", "range_end"]
     label: str
     tags: ObservationTags = ()

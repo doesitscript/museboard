@@ -19,6 +19,7 @@ from time import monotonic
 from typing import Literal
 from uuid import uuid4
 
+from backend.capture.marker_context import signal_context
 from backend.capture.models import (
     Capture,
     CaptureError,
@@ -255,6 +256,7 @@ class CaptureManager:
             marker = Marker(
                 id=uuid4().hex,
                 capture_id=capture_id,
+                signal_context=signal_context(self.root, self.store, capture_id, at),
                 kind=body.kind,
                 label=opened.label
                 if body.kind == "range_end" and opened
@@ -309,6 +311,14 @@ class CaptureManager:
             ):
                 raise CaptureError("Range end cannot precede its start.")
             changed = revise_marker(marker, body)
+            if body.at_seconds != marker.at_seconds:
+                changed = changed.model_copy(
+                    update={
+                        "signal_context": signal_context(
+                            self.root, self.store, capture_id, body.at_seconds
+                        )
+                    }
+                )
             changes = [changed]
             changes.extend(revise_range_peer(marker, changed, other))
             self.store.save_markers(changes)
@@ -325,6 +335,11 @@ class CaptureManager:
             "clock_validation": "unvalidated",
             "marker_clock": (
                 "Seconds from recording start; compare to sample elapsed_seconds."
+            ),
+            "signal_context_meaning": (
+                "Evidence at marker save/edit time: saved frames "
+                "within +/-1 host second. "
+                "Does not establish continuous coverage, units or electrode contact."
             ),
             "samples_file": "samples.ndjson",
             "index_block_frames": INDEX_BLOCK_SIZE,
@@ -437,6 +452,7 @@ class CaptureManager:
                 "received_at",
                 "tags",
                 "history",
+                "signal_context",
             ]
         )
         for marker in self.markers(capture_id):
@@ -455,6 +471,7 @@ class CaptureManager:
                     json.dumps(
                         [item.model_dump(mode="json") for item in marker.history]
                     ),
+                    marker.signal_context,
                 ]
             )
 
@@ -488,6 +505,7 @@ def revise_marker(marker: Marker, body: MarkerUpdate) -> Marker:
                 *marker.history,
                 MarkerRevision(
                     label=marker.label,
+                    signal_context=marker.signal_context,
                     tags=marker.tags,
                     at_seconds=marker.at_seconds,
                     changed_at=datetime.now(UTC),

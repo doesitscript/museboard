@@ -153,10 +153,14 @@ def _analyze_source(
     return analysis, digest.hexdigest(), partial_tail
 
 
-def _report_id(report: Review) -> str:
+def _report_id(report: Review, *, from_saved: bool = False) -> str:
     # Creation time is excluded so retries and concurrent requests share a report.
     # Hashing the derived payload detects changes to its data as well as provenance.
-    content = report.model_dump_json(exclude={"id", "created_at"})
+    # Bookmark continuity adds optional marker context. Validate old saved reports
+    # against fields actually present on disk, without injecting new defaults.
+    content = report.model_dump_json(
+        exclude={"id", "created_at"}, exclude_unset=from_saved
+    )
     return sha256(content.encode("utf-8")).hexdigest()
 
 
@@ -176,7 +180,7 @@ def _read_saved(path: Path, capture_id: str, report_id: str) -> Review:
     if (
         report.capture_id != capture_id
         or report.id != report_id
-        or report.id != _report_id(report)
+        or report.id != _report_id(report, from_saved=True)
     ):
         raise CaptureError("Saved review has an invalid content identifier.")
     return report

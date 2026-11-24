@@ -14,7 +14,7 @@ import {
 
 export default function CapturePanel(props: Readonly<CaptureProps>) {
   const state = useCaptureController(props);
-  const { capture, active, busy, openRange } = state;
+  const { capture, active, busy } = state;
   const onStatus = props.onRecordingStatus;
   useEffect(() => {
     onStatus?.({
@@ -38,6 +38,11 @@ export default function CapturePanel(props: Readonly<CaptureProps>) {
         or, during a recording, Mark point to save it.
       </p>
       {state.error && <p role="alert">{state.error}</p>}
+      {state.savedNotice && (
+        <p role="status" aria-label="Bookmark save status">
+          {state.savedNotice}
+        </p>
+      )}
       <RecordingControls
         state={state}
         connected={props.connected}
@@ -51,9 +56,7 @@ export default function CapturePanel(props: Readonly<CaptureProps>) {
       )}
       {capture?.message && <p role="status">{capture.message}</p>}
       <MarkerControls state={state} />
-      {openRange && (
-        <p>Open range: {openRange.label}. Its end has not been marked.</p>
-      )}
+      <OpenRangeStatus state={state} />
       <CaptureMarkers
         capture={capture}
         markers={state.markers}
@@ -91,6 +94,38 @@ export default function CapturePanel(props: Readonly<CaptureProps>) {
 }
 
 type State = ReturnType<typeof useCaptureController>;
+
+function OpenRangeStatus({ state }: Readonly<{ state: State }>) {
+  const { openRange, active, busy } = state;
+  if (!openRange) return null;
+  return (
+    <div>
+      <p>
+        Open range: {[openRange.label, ...(openRange.tags ?? [])].join(" · ")}.
+        Its end has not been marked.
+      </p>
+      <p className="muted">
+        These are the saved range labels. Checked boxes prepare the next marker.
+        Recording continues while the headband session is active; a disconnect
+        stops capture and leaves this range unfinished.
+      </p>
+      {!active && (
+        <p className="blocker">
+          Recording has stopped. End range will close this unfinished interval
+          at the recording’s end; it cannot add EEG after disconnection.
+        </p>
+      )}
+      <button
+        disabled={busy || !state.label.trim()}
+        onClick={() => {
+          state.applyRangeLabels(openRange);
+        }}
+      >
+        Apply selected labels to open range
+      </button>
+    </div>
+  );
+}
 
 function RecordingControls({
   state,
@@ -146,12 +181,30 @@ function MarkerControls({ state }: Readonly<{ state: State }>) {
           type="number"
           min="0"
           step="0.001"
+          placeholder="Leave blank to use the click time"
           value={state.time}
           onChange={(event) => {
             state.setTime(event.target.value);
           }}
         />
       </label>
+      {state.time.trim() && (
+        <p className="blocker">
+          Manual timestamp: the next marker will be placed at {state.time}{" "}
+          seconds after recording began, not at the current time.
+        </p>
+      )}
+      <small>
+        This is a position after recording start, not a duration or planned end.
+        Leave blank for now.
+      </small>
+      <button
+        onClick={() => {
+          state.setTime("");
+        }}
+      >
+        Use click time
+      </button>
       <button
         disabled={busy || !state.canMark || !label.trim()}
         onClick={() => {

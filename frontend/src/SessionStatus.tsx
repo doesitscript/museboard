@@ -52,18 +52,20 @@ export default function SessionStatus({
         <strong>{saving.text}</strong>
       </p>
       <small>
-        Wearing or connecting the band does not start recording. Use Start
-        recording or Start range.{" "}
+        This reports the app connection, not the band’s power. Wearing or
+        connecting the band does not start recording. Use Start recording or
+        Start range.{" "}
         {!liveReady &&
-          "Live starts and point marks are disabled until input is ready; stopping and explicit-time annotations remain available."}
+          "Live recording starts are disabled until input is ready. During an open recording, point bookmarks remain available even in signal gaps."}
       </small>
     </section>
   );
 }
 function bandStatus(active: boolean, connected: boolean, age: number | null) {
-  if (!active) return { text: "Disconnected", tone: "warning" };
+  if (!active) return { text: "Disconnected from this app", tone: "warning" };
   if (age === null) return { text: "Waiting for EEG", tone: "warning" };
-  if (!connected) return { text: "Disconnected", tone: "warning" };
+  if (!connected)
+    return { text: "Disconnected from this app", tone: "warning" };
   if (age >= STATUS_STALE_MS) return { text: "No recent EEG", tone: "warning" };
   return { text: "Receiving EEG", tone: "good" };
 }

@@ -5,7 +5,12 @@
  */
 /** Validate recording metadata before it reaches dashboard controls. */
 import { array } from "./api-decode";
-import type { Capture, Marker, MarkerRevision } from "./capture-types";
+import type {
+  Capture,
+  Marker,
+  MarkerRevision,
+  SignalContext,
+} from "./capture-types";
 
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -31,6 +36,12 @@ function date(value: unknown): string {
   if (!Number.isFinite(Date.parse(result)))
     throw new Error("Invalid recording response");
   return result;
+}
+function context(value: unknown): SignalContext {
+  if (value === undefined || value === "unverified") return "unverified";
+  if (value === "nearby_saved_eeg" || value === "no_nearby_saved_eeg")
+    return value;
+  throw new Error("Invalid marker signal context");
 }
 export function capture(value: unknown): Capture {
   const v = record(value);
@@ -66,6 +77,7 @@ export function capture(value: unknown): Capture {
 function revision(value: unknown): MarkerRevision {
   const v = record(value);
   return {
+    signal_context: context(v.signal_context),
     label: text(v.label),
     ...(v.tags === undefined ? {} : { tags: array(v.tags, text) }),
     at_seconds: number(v.at_seconds),
@@ -80,6 +92,7 @@ export function marker(value: unknown): Marker {
     id: text(v.id),
     capture_id: text(v.capture_id),
     kind: v.kind,
+    signal_context: context(v.signal_context),
     label: text(v.label),
     ...(v.tags === undefined ? {} : { tags: array(v.tags, text) }),
     at_seconds: number(v.at_seconds),

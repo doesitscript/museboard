@@ -3,7 +3,10 @@
  * Related: CapturePanel, capture-types.ts, api.ts and backend/capture/manager.py.
  * Origins/run/replacement map: docs/CAPABILITY-MAP.md#activity-capture.
  */
-import { useEffect, useState } from "react";
+import { savedMarkerNotice } from "./capture/marker-display";
+import { markerOffset } from "./capture/marker-timestamps";
+import { useState } from "react";
+import { useCaptureData } from "./capture/useCaptureData";
 import type { RecordingStatus } from "./session-status";
 import { DEFAULT_ACTIVITY, observationTags } from "./observations/activities";
 import type {
@@ -19,6 +22,7 @@ export interface CaptureProps {
   client: CaptureApi;
   runId: string | null;
   connected: boolean;
+  refreshKey?: number;
   onRecordingStatus?: (status: RecordingStatus) => void;
 }
 
@@ -26,91 +30,21 @@ export function useCaptureController({
   client,
   runId,
   connected,
+  refreshKey,
 }: Readonly<CaptureProps>) {
-  const [history, setHistory] = useState<Capture[]>([]);
-  const [selected, setSelected] = useState("");
-  const [capture, setCapture] = useState<Capture | null>(null);
-  const [markers, setMarkers] = useState<Marker[]>([]);
   const [label, setLabel] = useState(DEFAULT_ACTIVITY);
   const [tagText, setTagText] = useState("");
   const [time, setTime] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [statusReady, setStatusReady] = useState(false);
-  const [progress, setProgress] = useState<{
-    id: string;
-    count: number;
-    at: number | null;
-  } | null>(null);
-  function noteProgress(recording: Capture) {
-    // Stored counters come from capture API polling, independently of browser EEG.
-    const at = Date.now();
-    setProgress((previous) =>
-      previous?.id === recording.id && previous.count === recording.sample_count
-        ? previous
-        : {
-            id: recording.id,
-            count: recording.sample_count,
-            at: previous?.id === recording.id ? at : null,
-          },
-    );
-  }
-
-  useEffect(() => {
-    let alive = true;
-    void client
-      .list()
-      .then((items) => {
-        if (alive) {
-          setHistory(items);
-          setSelected(
-            items.find((item) => item.status === "recording")?.id ??
-              items.at(0)?.id ??
-              "",
-          );
-          if (!items.length) setStatusReady(true);
-        }
-      })
-      .catch((reason: unknown) => {
-        if (alive) setError(message(reason));
-      });
-    return () => {
-      alive = false;
-    };
-  }, [client]);
-
-  useEffect(() => {
-    if (!selected) return;
-    let alive = true;
-    const refresh = () => {
-      void Promise.all([client.get(selected), client.markers(selected)])
-        .then(([recording, items]) => {
-          if (alive) {
-            setCapture(recording);
-            noteProgress(recording);
-            setStatusReady(true);
-            setMarkers(items);
-          }
-        })
-        .catch((reason: unknown) => {
-          // Capture safety: a polling outage must not hide a failed-stop warning.
-          if (alive) setError((previous) => previous || message(reason));
-        });
-    };
-    refresh();
-    const timer =
-      capture?.status === "recording"
-        ? window.setInterval(refresh, 1000)
-        : undefined;
-    return () => {
-      alive = false;
-      window.clearInterval(timer);
-    };
-  }, [client, selected, capture?.status]);
+  const [savedNotice, setSavedNotice] = useState("");
+  const data = useCaptureData(client, runId, setError, refreshKey);
+  const { capture, markers, refresh, start } = data;
 
   async function action(work: () => Promise<void>) {
     setBusy(true);
     setError("");
+    setSavedNotice("");
     try {
       await work();
     } catch (reason: unknown) {
@@ -118,30 +52,6 @@ export function useCaptureController({
     } finally {
       setBusy(false);
     }
-  }
-  async function refresh(id: string) {
-    const [recording, items, all] = await Promise.all([
-      client.get(id),
-      client.markers(id),
-      client.list(),
-    ]);
-    setCapture(recording);
-    noteProgress(recording);
-    setStatusReady(true);
-    setMarkers(items);
-    setHistory(all);
-  }
-  async function start(mode: "continuous" | "range" = "continuous") {
-    if (!runId) return null;
-    const recording = await client.start(runId, mode);
-    setSelected(recording.id);
-    setCapture(recording);
-    noteProgress(recording);
-    setStatusReady(true);
-    setMarkers([]);
-    setTime("");
-    setHistory((items) => [recording, ...items]);
-    return recording;
   }
   function mark(kind: MarkerKind) {
     // Capture the button time before any asynchronous HTTP/file startup work.
@@ -159,7 +69,7 @@ export function useCaptureController({
         autoStart = true;
       }
       if (!recording) return;
-      const atSeconds = autoStart ? 0 : explicitTime(time);
+      const atSeconds = markerOffset({ kind, recording, autoStart, time });
       const body: MarkerInput = {
         kind,
         label: kind === "range_end" ? "Interesting" : label,
@@ -168,7 +78,9 @@ export function useCaptureController({
         ...(atSeconds === undefined ? {} : { at_seconds: atSeconds }),
       };
       try {
-        await recordMarker(client, recording.id, body, autoStart);
+        const saved = await recordMarker(client, recording.id, body, autoStart);
+        setSavedNotice(savedMarkerNotice(saved));
+        setTime("");
       } catch (error) {
         try {
           await refresh(recording.id);
@@ -182,15 +94,14 @@ export function useCaptureController({
   }
 
   function choose(id: string) {
-    setSelected(id);
-    setCapture(null);
-    setStatusReady(false);
-    setMarkers([]);
+    setSavedNotice("");
+    data.choose(id);
     setTime("");
   }
   function startRecording() {
     void action(async () => {
       await start();
+      setTime("");
     });
   }
   function stopRecording() {
@@ -207,13 +118,22 @@ export function useCaptureController({
       await refresh(capture.id);
     });
   }
+  function applyRangeLabels(marker: Marker) {
+    void action(async () => {
+      if (!capture) return;
+      await client.editMarker(capture.id, marker.id, {
+        label,
+        tags: observationTags(tagText),
+        at_seconds: marker.at_seconds,
+      });
+      setSavedNotice("Saved labels for the open range.");
+      await refresh(capture.id);
+    });
+  }
   return {
-    statusReady,
-    lastStoredAt: progress?.at ?? null,
-    history,
-    selected,
-    capture,
-    markers,
+    applyRangeLabels,
+    savedNotice,
+    ...data,
     label,
     tagText,
     time,
@@ -237,7 +157,7 @@ async function recordMarker(
   autoStart: boolean,
 ) {
   try {
-    await client.addMarker(id, body);
+    return await client.addMarker(id, body);
   } catch (error) {
     if (autoStart) {
       try {
@@ -252,9 +172,6 @@ async function recordMarker(
   }
 }
 
-function explicitTime(value: string): number | undefined {
-  return value.trim() ? Number(value) : undefined;
-}
 function controls(
   capture: Capture | null,
   markers: Marker[],
@@ -273,29 +190,23 @@ function controls(
   const validTime =
     !time.trim() || (Number.isFinite(Number(time)) && Number(time) >= 0);
   const canMark =
-    capture !== null &&
-    validTime &&
-    ((active && connected) || time.trim() !== "");
+    capture !== null && validTime && (active || time.trim() !== "");
+  const rangeBlocksStart =
+    Boolean(openRange) && (active || Boolean(time.trim()));
   const canStartRange =
-    !openRange &&
+    !rangeBlocksStart &&
     validTime &&
-    (canMark || (connected && runId !== null && !time.trim()));
+    (time.trim() ? capture !== null : connected && runId !== null);
   // A live-input warning must never remove the user's way to finish or stop.
-  const canEndRange = canFinishRange(openRange, capture, validTime, time);
+  const canEndRange = canFinishRange(openRange, capture, validTime);
   return { active, openRange, canMark, canStartRange, canEndRange };
 }
 function canFinishRange(
   openRange: Marker | undefined,
   capture: Capture | null,
   validTime: boolean,
-  time: string,
 ): boolean {
-  return (
-    Boolean(openRange) &&
-    capture !== null &&
-    validTime &&
-    (capture.status === "recording" || time.trim() !== "")
-  );
+  return Boolean(openRange) && capture !== null && validTime;
 }
 
 function message(reason: unknown): string {

@@ -22,13 +22,18 @@ export interface Capture {
   message: string | null;
 }
 export type MarkerKind = "point" | "range_start" | "range_end";
+export type SignalContext =
+  "unverified" | "nearby_saved_eeg" | "no_nearby_saved_eeg";
+
 export interface MarkerRevision {
+  signal_context?: SignalContext;
   label: string;
   tags?: string[];
   at_seconds: number;
   changed_at: string;
 }
 export interface Marker {
+  signal_context?: SignalContext;
   id: string;
   capture_id: string;
   kind: MarkerKind;

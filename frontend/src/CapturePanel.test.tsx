@@ -73,8 +73,9 @@ function fixture(saved = false) {
         current = { ...current, status: "stopped" };
       return Promise.resolve(marker);
     }),
-    editMarker: vi.fn<CaptureApi["editMarker"]>((_id, _markerId, body) => {
-      const marker = { ...point, ...body, revision: 1 };
+    editMarker: vi.fn<CaptureApi["editMarker"]>((_id, markerId, body) => {
+      const previous = markers.find((item) => item.id === markerId) ?? point;
+      const marker = { ...previous, ...body, revision: previous.revision + 1 };
       markers = [marker];
       return Promise.resolve(marker);
     }),
@@ -409,7 +410,7 @@ it("reports recording state and stored-count progress to the persistent status s
   });
 });
 
-it("blocks live marking on stale input but preserves stop, range closure and retrospective corrections", async () => {
+it("allows bookmarks during stale input while preserving stop and range closure", async () => {
   const api = fixture();
   const { rerender } = render(
     <CapturePanel client={api} runId="run" connected />,
@@ -423,7 +424,7 @@ it("blocks live marking on stale input but preserves stop, range closure and ret
   rerender(<CapturePanel client={api} runId="run" connected={false} />);
   expect(screen.getByRole("button", { name: "Mark point" })).toHaveProperty(
     "disabled",
-    true,
+    false,
   );
   expect(
     screen.getByRole("button", { name: "Start recording" }),
@@ -451,4 +452,56 @@ it("blocks live marking on stale input but preserves stop, range closure and ret
     "disabled",
     false,
   );
+});
+
+it("keeps point bookmarking available during a signal gap and resets manual time after save", async () => {
+  const api = fixture();
+  const { rerender } = render(
+    <CapturePanel client={api} runId="run" connected />,
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Start recording" }),
+  );
+  await screen.findByText(/12 stored samples/);
+  rerender(<CapturePanel client={api} runId="run" connected={false} />);
+  expect(screen.getByRole("button", { name: "Mark point" })).toHaveProperty(
+    "disabled",
+    false,
+  );
+  fireEvent.change(screen.getByLabelText("Marker time in seconds (optional)"), {
+    target: { value: "0.003" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Mark point" }));
+  await waitFor(() => {
+    expect(
+      screen.getByLabelText("Marker time in seconds (optional)"),
+    ).toHaveProperty("value", "");
+  });
+  expect(
+    screen.getByRole("status", { name: "Bookmark save status" }).textContent,
+  ).toContain("Saved");
+});
+
+it("applies checked labels to an existing open range and clearly shows its saved labels", async () => {
+  const api = fixture();
+  render(<CapturePanel client={api} runId="run" connected />);
+  fireEvent.click(await screen.findByRole("button", { name: "Start range" }));
+  await screen.findByText(/Open range: Interesting/);
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: "Add label incantation_observation" }),
+  );
+  expect(screen.getByText(/Open range:/).textContent).not.toContain(
+    "incantation_observation",
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Apply selected labels to open range" }),
+  );
+  await waitFor(() => {
+    expect(screen.getByText(/Open range:/).textContent).toContain(
+      "incantation_observation",
+    );
+  });
+  expect(
+    screen.getByRole("status", { name: "Bookmark save status" }).textContent,
+  ).toContain("Saved labels");
 });

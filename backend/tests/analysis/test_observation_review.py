@@ -220,3 +220,45 @@ def test_concurrent_generation_reuses_one_immutable_report(
         assert first.result() == second.result()
     folder = captures.root / capture.id / "analysis"
     assert [path.name for path in folder.iterdir()] == [f"{first.result().id}.json"]
+
+
+def test_old_saved_review_keeps_its_digest_when_marker_context_is_absent(
+    captures: CaptureManager, recording: Callable[..., Capture]
+) -> None:
+    """Synthetic old report: additive defaults must preserve its content hash."""
+    capture = recording(1024)
+    point = captures.add_marker(capture.id, MarkerInput(at_seconds=1))
+    captures.edit_marker(
+        capture.id, point.id, MarkerUpdate(label="revised", at_seconds=1)
+    )
+    report = review.generate_review(captures, capture.id)
+    body = report.model_dump_json(
+        exclude={
+            "id": True,
+            "created_at": True,
+            "markers": {
+                "__all__": {
+                    "signal_context": True,
+                    "history": {"__all__": {"signal_context": True}},
+                }
+            },
+        }
+    )
+    legacy_id = sha256(body.encode()).hexdigest()
+    legacy = report.model_copy(update={"id": legacy_id})
+    payload = legacy.model_dump_json(
+        exclude={
+            "markers": {
+                "__all__": {
+                    "signal_context": True,
+                    "history": {"__all__": {"signal_context": True}},
+                }
+            },
+        }
+    )
+    path = captures.root / capture.id / "analysis" / f"{legacy_id}.json"
+    path.write_text(payload)
+    loaded = review.get_review(captures, capture.id, legacy_id)
+    assert loaded.id == legacy_id
+    assert loaded.markers[0].signal_context == "unverified"
+    assert path.read_text() == payload

@@ -3,6 +3,7 @@
  * Related: CaptureMarkers, capture-types.ts and backend/capture/api.py.
  * Contract/history preservation: docs/CAPABILITY-MAP.md#activity-capture.
  */
+import { signalContextText } from "./capture/marker-display";
 import { useState } from "react";
 import type { Marker, MarkerUpdate } from "./capture-types";
 import {
@@ -32,6 +33,7 @@ export default function MarkerEditor({
         {marker.range_id && <small>range {marker.range_id.slice(0, 8)}</small>}
       </th>
       <td>
+        <small>{signalContextText(marker.signal_context)}</small>
         <input
           aria-label={`Label for marker ${marker.id}`}
           value={label}
