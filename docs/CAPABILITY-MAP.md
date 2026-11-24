@@ -39,10 +39,15 @@ backend/labs/openmuse_packets.py     decoded primary channels and relative sampl
 backend/labs/protocol.py             shared typed event contract
 backend/labs/service.py             session owner, viewers and optional recording hook
 frontend/src/api.ts → App.tsx → EegPanel.tsx   events to bounded visual display
+frontend/src/eeg-display.ts          display-only centering/gain, named-channel gaps and clipping counts
 ```
 
 **Use:** `npm run dev`, then Scan/Connect when hardware testing is authorized.
 No synthetic fallback is silently substituted in the normal dashboard.
+
+The live preview's center/gain controls change SVG coordinates only. Recording
+still consumes original acquisition events and analysis reads saved samples.
+[Display contract and feature/tool table](dashboard/DESIGN-REVIEW.md).
 
 **Offline verification:**
 

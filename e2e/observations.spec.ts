@@ -28,6 +28,16 @@ test("saves and reopens a labeled range with four waveforms and 10/20 Hz synthet
   const session = run(await (await started).json());
   try {
     await expect(page.getByTestId("connection-state")).toHaveText("Connected");
+    const live = page.getByRole("region", { name: "EEG display" });
+    await live
+      .getByRole("combobox", { name: "Display half-range" })
+      .selectOption("10");
+    await expect(
+      live.getByRole("combobox", { name: "Display half-range" }),
+    ).toHaveValue("10");
+    await expect(
+      live.getByText(/Saved readings and analysis are unchanged/),
+    ).toBeVisible();
     const panel = page.getByRole("region", { name: "Recording and markers" });
     await expect(panel.getByLabel("Marker label", { exact: true })).toHaveValue(
       "Interesting",

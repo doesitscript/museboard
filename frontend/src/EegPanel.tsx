@@ -4,6 +4,8 @@
  * Source/runtime/limits: docs/CAPABILITY-MAP.md#athena-acquisition.
  */
 import type { NativeEvent } from "./api";
+import { useState } from "react";
+import { displayTrace, type DisplayMode } from "./eeg-display";
 
 type Sample = Extract<NativeEvent, { type: "eeg" }>;
 export const DISPLAY_SAMPLE_LIMIT = 160;
@@ -15,6 +17,8 @@ export default function EegPanel({
   samples: Sample[];
   count: number;
 }>) {
+  const [centering, setCentering] = useState<DisplayMode>("centered");
+  const [halfRange, setHalfRange] = useState(50);
   const latest = samples.at(-1);
   return (
     <section className="panel" aria-label="EEG display">
@@ -25,44 +29,88 @@ export default function EegPanel({
           <strong data-testid="eeg-sample-count">{count}</strong>
         </span>
       </div>
+      <div className="row">
+        <label>
+          Display centering
+          <select
+            value={centering}
+            onChange={(event) => {
+              setCentering(
+                event.target.value === "original" ? "original" : "centered",
+              );
+            }}
+          >
+            <option value="centered">Center each channel in its window</option>
+            <option value="original">Original zero baseline</option>
+          </select>
+        </label>
+        <label>
+          Display half-range
+          <select
+            value={halfRange}
+            onChange={(event) => {
+              setHalfRange(Number(event.target.value));
+            }}
+          >
+            {[10, 50, 200, 1200].map((value) => (
+              <option key={value} value={value}>
+                ±{value} recorded units
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <p className="muted">
-        Live preview uses a fixed vertical scale; small variations can look
-        flat. This display does not verify electrode contact.
+        Latest {samples.length} of up to {DISPLAY_SAMPLE_LIMIT} sample frames.
+        Centering subtracts each window's amplitude midpoint for display only; a
+        smaller half-range magnifies changes. Saved readings and analysis are
+        unchanged. Amplitude units and electrode contact remain unvalidated.
       </p>
       {!latest && (
         <p className="muted">
           Connect a compatible headband to display incoming EEG.
         </p>
       )}
-      {latest?.channels.map((channel, index) => {
-        // eslint-disable-next-line sonarjs/todo-tag -- User-approved deferred missing-data work.
-        // TODO: Define and test missing values/channel changes in waveform and label.
-        // Consider waveform gaps and an unavailable label instead of substituting zero.
-        const points = samples
-          .map((sample, position) =>
-            [
-              position * 4,
-              70 -
-                Math.max(-60, Math.min(60, (sample.values[index] ?? 0) / 20)),
-            ].join(","),
-          )
-          .join(" ");
+      {latest?.channels.map((channel) => {
+        const trace = displayTrace(samples, channel, centering, halfRange);
         return (
           <div key={channel} className="channel">
             <span>
-              {channel}: {(latest.values[index] ?? 0).toFixed(2)}
+              {channel}:{" "}
+              {trace.latest === null ? "Unavailable" : trace.latest.toFixed(2)}
             </span>
+            <small className="muted">
+              Display center {trace.center.toPrecision(4)} · ±{halfRange}{" "}
+              recorded units · {trace.clipped} clipped · {trace.missing}{" "}
+              missing. Missing readings leave gaps; connecting lines do not
+              validate physical timing.
+            </small>
             <svg
               viewBox="0 0 640 140"
               role="img"
               aria-label={`${channel} waveform`}
             >
-              <polyline
-                points={points}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              />
+              {trace.segments.map((segment) =>
+                segment.length === 1 ? (
+                  <circle
+                    key={segment[0].x}
+                    cx={segment[0].x}
+                    cy={segment[0].y}
+                    r="2"
+                    fill="currentColor"
+                  />
+                ) : (
+                  <polyline
+                    key={segment[0].x}
+                    points={segment
+                      .map(({ x, y }) => `${String(x)},${String(y)}`)
+                      .join(" ")}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                ),
+              )}
             </svg>
           </div>
         );

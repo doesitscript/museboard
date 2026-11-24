@@ -93,3 +93,10 @@ on ports 8000/5173 after the unavailable-API probe. This was service availabilit
 not an observed SQLite write lock. User activity capture and contact/timing/native
 acceptance remain separate open validations. Concurrent access enhancements are
 [planned](plans/2026-11-24--observation-workflow/PLAN.md), not silently guaranteed.
+
+Live-preview refinement: centered display and selectable half-range now make
+small changes visible, while clipping/missing counts explain display limits.
+Original samples and analysis are unchanged. The [design-review table](dashboard/DESIGN-REVIEW.md)
+records available versus proposed tools/workflow stages and a 30-minute agenda.
+Current frontend scope: 72 tests and six browser scenarios passed, plus frontend
+quality/build checks. No contact/timing or native acceptance claim is added.

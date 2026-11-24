@@ -42,10 +42,12 @@ original times/history remain. Paired range label/tag corrections stay consisten
 
 ## What the charts and values mean
 
-- The live EEG preview has a fixed vertical scale: each value is divided by 20
-  for SVG positioning and clipped at the display limits. Small fluctuations can
-  look nearly flat even when values vary. It is not a contact-quality indicator;
-  the saved-review charts and original samples are separate from this live preview.
+- The live EEG preview now defaults to a centered display with a ±50 recorded-unit
+  half-range. Display centering subtracts the visible amplitude midpoint; a smaller
+  half-range magnifies changes. Original zero-baseline mode and ±1200 approximate
+  the old scale. Per-channel clipping/missing counts explain visible limits; missing
+  readings leave gaps. These controls affect SVG coordinates only, not recordings
+  or spectral analysis, and do not validate contact, units or physical timing.
 - Waveforms are bounded min/max previews of recorded samples over observed host
   elapsed time. Connecting lines can cross excluded/unobserved intervals; use
   Download EEG CSV for the exact recorded values.

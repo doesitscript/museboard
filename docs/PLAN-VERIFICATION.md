@@ -533,3 +533,19 @@ Source/docs mirror verified 77 files by bytes/SHA-256 at
 `F:\shares\public\apps\muse-sdk`. Implementation commit: `33d50ca`, pushed
 to `origin/feat/macos-lab-implementation`. Study/receipt and final plan accounting
 are grouped separately; private biosignals and SQLite are excluded.
+
+## Live-preview refinement and design review — November 24, 2026
+
+Frontend-only improvement under the user's dashboard request: selectable window
+centering/half-range, clipping/missing counts, named-channel gap handling and
+unavailable latest labels. The former missing-value TODO is covered by synthetic
+geometry/UI tests; physical missing-packet/contact/timing validation remains open.
+Tests were written first and failed against the old display; focused tests then
+passed. The existing arrival-order test now explicitly selects the original scale.
+
+Fresh frontend quality checks, 72 frontend tests, production build and six browser
+scenarios returned exit 0. Coverage gates unchanged (statements 92.67%). The
+browser scenario changes gain and still produces/reopens the synthetic 10/20 Hz
+review. Backend tests/hardware acceptance were not rerun for this frontend-only
+change; they are not claimed as newly passed. Private logs are under
+`.artifacts/dashboard/`. [Scope, tool/workflow table and sources](dashboard/DESIGN-REVIEW.md).

@@ -25,7 +25,7 @@ These are plannable candidates, not implementation promises or new dependencies.
 
 | ID | Candidate | Inputs → outputs | Test / acceptance before promotion |
 | --- | --- | --- | --- |
-| BCI-01 | Make live charts interpretable | Existing stream → visible scale/window explanation and selectable gain | A small synthetic signal is visibly non-flat at an explicitly labeled gain; raw recording unchanged. Fixed-scale flat appearance is not classified as poor contact. |
+| BCI-01 | Make live charts interpretable — display refinement implemented | Existing stream → centered display, selectable half-range, clipping/missing counts and frame-window explanation | Synthetic display/UI checks verify magnification without source mutation; actual physical time-axis/gap accuracy remains open. [Design review](../../dashboard/DESIGN-REVIEW.md). |
 | BCI-02 | Repeatable observation protocol | Labels, session IDs and user notes → balanced activity/comparison intervals | Exports retain all conditions, including rest/unlabeled periods. No label inferred from a checkbox draft. |
 | BCI-03 | Explicit quality exclusions | Raw samples, gaps and validated fit evidence → per-window inclusion reasons | Disconnected, flat and artifact-likely windows stay distinguishable; no invented impedance or clinical quality score. Requires contact/timing validation. |
 | BCI-04 | Compare saved conditions | Multiple reviewed intervals → per-channel distributions and session-level comparison | Unit/frequency schema matches; held-out sessions and movement/vocalization context remain separate. No causal conclusion from a single interval. |

@@ -6,6 +6,7 @@ and records what to preserve when replacing a capability.
 
 | Capability | Location / origin | Status / how to run |
 | --- | --- | --- |
+| Live preview display | `frontend/src/EegPanel.tsx`, `eeg-display.ts`; first-party display math | `npm run dev`, EEG channels: centering/half-range; `npx vitest run --root frontend src/eeg-display.test.ts src/EegPanel.test.tsx`. [Design/limits](../../docs/dashboard/DESIGN-REVIEW.md); settings do not alter acquisition or recordings. |
 | Activity capture and markers | `backend/capture/`, `frontend/src/Capture*`; first-party user-requested implementation | Implemented in normal dashboard: `npm run dev`; [guide](../../docs/ACTIVITY-CAPTURE.md). |
 | Activity observation review | `backend/analysis/`, `frontend/src/observations/`; first-party orchestration calling SciPy | Same dashboard: choose preset, Start range / End range, Generate review. [Guide](../../docs/observations/README.md); tests: `uv run pytest backend/tests/analysis --no-cov`, `npm run e2e -- e2e/observations.spec.ts`. Private derived outputs; no activity detector. |
 | Upstream OpenMuse reconnect | [PR25](https://github.com/DominiqueMakowski/OpenMuse/pull/25), pinned source/correction under [openmuse-reconnect](openmuse-reconnect/README.md); launcher `backend/validation/experiments.py` | Isolated CLI experiment; source verification and shared ownership implemented. Actual disconnect recovery still has known gaps and is not a dashboard transport. |

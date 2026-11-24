@@ -28,6 +28,8 @@ mirrored on the public share; original PDFs are kept only on that share.
 
 ## Start here
 
+[Dashboard improvements and feature/tool/workflow design-review table](docs/dashboard/DESIGN-REVIEW.md).
+
 [Supporting full-text papers and local media](docs/support-material/README.md):
 the 2020 Muse response-time experiment and the 2023 systematic review that cites it.
 

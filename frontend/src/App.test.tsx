@@ -272,6 +272,19 @@ it("renders the last 160 EEG points in arrival order", async () => {
   render(<App client={f.client} />);
   await scan();
   await connect(f.subscribed);
+  // Preserve the arrival-order assertion at the original, explicit display scale.
+  fireEvent.change(
+    screen.getByRole("combobox", { name: "Display centering" }),
+    {
+      target: { value: "original" },
+    },
+  );
+  fireEvent.change(
+    screen.getByRole("combobox", { name: "Display half-range" }),
+    {
+      target: { value: "1200" },
+    },
+  );
   act(() => {
     for (let sequence = 1; sequence <= 162; sequence += 1) {
       f.event(eeg(sequence));
