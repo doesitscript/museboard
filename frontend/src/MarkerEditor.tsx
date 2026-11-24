@@ -5,6 +5,10 @@
  */
 import { useState } from "react";
 import type { Marker, MarkerUpdate } from "./capture-types";
+import {
+  observationTags,
+  formatObservationTags,
+} from "./observations/activities";
 
 export default function MarkerEditor({
   marker,
@@ -18,6 +22,8 @@ export default function MarkerEditor({
   rangeUrl?: string;
 }>) {
   const [label, setLabel] = useState(marker.label);
+  const [tags, setTags] = useState(formatObservationTags(marker.tags ?? []));
+  const [tagError, setTagError] = useState("");
   const [time, setTime] = useState(String(marker.at_seconds));
   return (
     <tr>
@@ -34,6 +40,19 @@ export default function MarkerEditor({
             setLabel(event.target.value);
           }}
         />
+        <label>
+          Additional labels for marker
+          <input
+            aria-label={`Additional labels for marker ${marker.id}`}
+            value={tags}
+            maxLength={2400}
+            onChange={(event) => {
+              setTags(event.target.value);
+              setTagError("");
+            }}
+          />
+        </label>
+        {tagError && <p role="alert">{tagError}</p>}
       </td>
       <td>
         <input
@@ -57,7 +76,23 @@ export default function MarkerEditor({
             Number(time) < 0
           }
           onClick={() => {
-            save({ label, at_seconds: Number(time) });
+            try {
+              const parsed = observationTags(tags);
+              setTagError("");
+              save({
+                label,
+                at_seconds: Number(time),
+                ...(tags === formatObservationTags(marker.tags ?? [])
+                  ? {}
+                  : { tags: parsed }),
+              });
+            } catch (error) {
+              setTagError(
+                error instanceof Error
+                  ? error.message
+                  : "Invalid observation labels",
+              );
+            }
           }}
         >
           Save marker

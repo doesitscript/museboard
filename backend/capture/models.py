@@ -5,9 +5,32 @@ frontend/src/capture-types.ts and capture-decode.ts; update both ends together.
 Storage compatibility and origins: docs/CAPABILITY-MAP.md#activity-capture.
 """
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, FiniteFloat
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    FiniteFloat,
+    StringConstraints,
+)
+
+
+def unique_tags(value: tuple[str, ...]) -> tuple[str, ...]:
+    """Observation labels are bounded metadata, never inferred classifications."""
+    if len(value) != len(set(value)):
+        raise ValueError("Additional observation labels must be unique.")
+    return value
+
+
+ObservationTag = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+]
+ObservationTags = Annotated[
+    tuple[ObservationTag, ...], Field(max_length=12), AfterValidator(unique_tags)
+]
 
 
 class CaptureError(ValueError):
@@ -36,6 +59,7 @@ class MarkerInput(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     kind: Literal["point", "range_start", "range_end"] = "point"
     label: str = Field(default="Interesting", min_length=1, max_length=200)
+    tags: ObservationTags = ()
     at_seconds: FiniteFloat | None = Field(default=None, ge=0)
     clicked_at: AwareDatetime | None = None
 
@@ -43,11 +67,13 @@ class MarkerInput(BaseModel):
 class MarkerUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     label: str = Field(min_length=1, max_length=200)
+    tags: ObservationTags | None = None
     at_seconds: FiniteFloat = Field(ge=0)
 
 
 class MarkerRevision(BaseModel):
     label: str
+    tags: ObservationTags = ()
     at_seconds: float
     changed_at: AwareDatetime
 
@@ -58,6 +84,7 @@ class Marker(BaseModel):
     capture_id: str
     kind: Literal["point", "range_start", "range_end"]
     label: str
+    tags: ObservationTags = ()
     at_seconds: FiniteFloat
     original_at_seconds: FiniteFloat
     clicked_at: AwareDatetime | None

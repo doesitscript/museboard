@@ -4,6 +4,8 @@
  * Origins/run/replacement map: docs/CAPABILITY-MAP.md#activity-capture.
  */
 import CaptureMarkers from "./CaptureMarkers";
+import ActivityLabels from "./observations/ActivityLabels";
+import ObservationReview from "./observations/ObservationReview";
 import {
   type CaptureProps,
   useCaptureController,
@@ -20,7 +22,8 @@ export default function CapturePanel(props: Readonly<CaptureProps>) {
         Start range begins a local recording; End range finishes it. Start
         recording instead keeps a longer capture open for point markers and
         multiple ranges. Times are seconds from recording start; leave blank for
-        the click time.
+        the click time. Selecting a label only prepares it; press Start range
+        or, during a recording, Mark point to save it.
       </p>
       {state.error && <p role="alert">{state.error}</p>}
       <RecordingControls
@@ -46,6 +49,13 @@ export default function CapturePanel(props: Readonly<CaptureProps>) {
         save={state.saveMarker}
         rangeExport={props.client.rangeExport}
       />
+      {capture && !active && props.client.reviews && (
+        <ObservationReview
+          capture={capture}
+          markers={state.markers}
+          client={props.client.reviews}
+        />
+      )}
       {capture && urls && !active && (
         <div className="row">
           <a href={urls.samples} download>
@@ -112,16 +122,12 @@ function MarkerControls({ state }: Readonly<{ state: State }>) {
   const { busy, label, openRange } = state;
   return (
     <div className="row">
-      <label>
-        Marker label
-        <input
-          value={label}
-          maxLength={200}
-          onChange={(event) => {
-            state.setLabel(event.target.value);
-          }}
-        />
-      </label>
+      <ActivityLabels
+        label={label}
+        tags={state.tagText}
+        setLabel={state.setLabel}
+        setTags={state.setTagText}
+      />
       <label>
         Marker time in seconds (optional)
         <input

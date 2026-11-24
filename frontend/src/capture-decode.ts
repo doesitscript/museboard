@@ -67,6 +67,7 @@ function revision(value: unknown): MarkerRevision {
   const v = record(value);
   return {
     label: text(v.label),
+    ...(v.tags === undefined ? {} : { tags: array(v.tags, text) }),
     at_seconds: number(v.at_seconds),
     changed_at: date(v.changed_at),
   };
@@ -80,6 +81,7 @@ export function marker(value: unknown): Marker {
     capture_id: text(v.capture_id),
     kind: v.kind,
     label: text(v.label),
+    ...(v.tags === undefined ? {} : { tags: array(v.tags, text) }),
     at_seconds: number(v.at_seconds),
     original_at_seconds: number(v.original_at_seconds),
     clicked_at: v.clicked_at === null ? null : date(v.clicked_at),

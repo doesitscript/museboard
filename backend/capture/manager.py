@@ -259,6 +259,7 @@ class CaptureManager:
                 label=opened.label
                 if body.kind == "range_end" and opened
                 else body.label,
+                tags=opened.tags if body.kind == "range_end" and opened else body.tags,
                 at_seconds=at,
                 original_at_seconds=at,
                 clicked_at=body.clicked_at,
@@ -307,22 +308,10 @@ class CaptureManager:
                 or (marker.kind == "range_end" and body.at_seconds < other.at_seconds)
             ):
                 raise CaptureError("Range end cannot precede its start.")
-            changed = marker.model_copy(
-                update={
-                    "label": body.label,
-                    "at_seconds": body.at_seconds,
-                    "revision": marker.revision + 1,
-                    "history": (
-                        *marker.history,
-                        MarkerRevision(
-                            label=marker.label,
-                            at_seconds=marker.at_seconds,
-                            changed_at=datetime.now(UTC),
-                        ),
-                    ),
-                }
-            )
-            self.store.save_marker(changed)
+            changed = revise_marker(marker, body)
+            changes = [changed]
+            changes.extend(revise_range_peer(marker, changed, other))
+            self.store.save_markers(changes)
             if capture.status != "recording":
                 self._save_manifest(capture)
             return changed
@@ -446,6 +435,8 @@ class CaptureManager:
                 "revision",
                 "clicked_at",
                 "received_at",
+                "tags",
+                "history",
             ]
         )
         for marker in self.markers(capture_id):
@@ -460,8 +451,50 @@ class CaptureManager:
                     marker.revision,
                     str(marker.clicked_at or ""),
                     str(marker.received_at),
+                    json.dumps(marker.tags),
+                    json.dumps(
+                        [item.model_dump(mode="json") for item in marker.history]
+                    ),
                 ]
             )
+
+
+def revise_range_peer(
+    before: Marker, after: Marker, peer: Marker | None
+) -> list[Marker]:
+    """Propagate only edited fields; preserve divergent legacy endpoint metadata."""
+    if peer is None:
+        return []
+    label = after.label if before.label != after.label else peer.label
+    tags = after.tags if before.tags != after.tags else peer.tags
+    if (label, tags) == (peer.label, peer.tags):
+        return []
+    return [
+        revise_marker(
+            peer, MarkerUpdate(label=label, tags=tags, at_seconds=peer.at_seconds)
+        )
+    ]
+
+
+def revise_marker(marker: Marker, body: MarkerUpdate) -> Marker:
+    """Activity observations: preserve metadata when old clients omit tags."""
+    return marker.model_copy(
+        update={
+            "label": body.label,
+            "tags": marker.tags if body.tags is None else body.tags,
+            "at_seconds": body.at_seconds,
+            "revision": marker.revision + 1,
+            "history": (
+                *marker.history,
+                MarkerRevision(
+                    label=marker.label,
+                    tags=marker.tags,
+                    at_seconds=marker.at_seconds,
+                    changed_at=datetime.now(UTC),
+                ),
+            ),
+        }
+    )
 
 
 def csv_row(values: list[object]) -> str:

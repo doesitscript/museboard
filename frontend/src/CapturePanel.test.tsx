@@ -2,6 +2,7 @@
 // TODO N18 (live): validate dashboard recording, marker corrections and exports
 // with the powered MS-03; this automated scenario intentionally uses synthetic data.
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -61,6 +62,7 @@ function fixture(saved = false) {
         ...point,
         id: `mark-${String(markers.length)}`,
         label: body.label,
+        tags: body.tags,
         kind: body.kind,
         at_seconds: body.at_seconds ?? 1,
         range_id: body.kind === "point" ? null : "range",
@@ -211,5 +213,149 @@ it("shows an API failure without pretending recording started", async () => {
   expect(await screen.findByRole("alert")).toHaveProperty(
     "textContent",
     "Recording storage could not be opened.",
+  );
+});
+
+it("prepopulates invisible-light activity and sends multiple incantation observation labels", async () => {
+  const api = fixture();
+  render(<CapturePanel client={api} runId="run" connected />);
+  const primary = await screen.findByRole<HTMLInputElement>("combobox", {
+    name: "Marker label",
+  });
+  expect(primary.value).toBe("Interesting");
+  fireEvent.change(screen.getByLabelText("Activity preset"), {
+    target: { value: "invisible_light_manipulation" },
+  });
+  fireEvent.change(screen.getByLabelText("Additional observation labels"), {
+    target: { value: "incantation_observation, self_reported_exhaustion" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Start range" }));
+  await waitFor(() => {
+    expect(api.addMarker).toHaveBeenCalledWith(
+      "capture",
+      expect.objectContaining({
+        label: "invisible_light_manipulation",
+        tags: ["incantation_observation", "self_reported_exhaustion"],
+        kind: "range_start",
+      }),
+    );
+  });
+});
+
+it("saves additional observation labels when correcting an existing marker", async () => {
+  const api = fixture(true);
+  render(<CapturePanel client={api} runId={null} connected={false} />);
+  const tags = await screen.findByLabelText(
+    "Additional labels for marker mark",
+  );
+  fireEvent.change(tags, { target: { value: "incantation_observation" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save marker" }));
+  await waitFor(() => {
+    expect(api.editMarker).toHaveBeenCalledWith("capture", "mark", {
+      label: "Interesting",
+      at_seconds: 1,
+      tags: ["incantation_observation"],
+    });
+  });
+});
+
+it("does not start a private recording when observation labels are invalid", async () => {
+  const api = fixture();
+  render(<CapturePanel client={api} runId="run" connected />);
+  fireEvent.change(screen.getByLabelText("Additional observation labels"), {
+    target: {
+      value: Array.from({ length: 13 }, (_, i) => String(i)).join(","),
+    },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Start range" }));
+  await screen.findByRole("alert");
+  expect(api.start).not.toHaveBeenCalled();
+});
+
+it("stops an automatically started recording if its opening marker cannot be saved", async () => {
+  const api = fixture();
+  const stop = vi.spyOn(api, "stop");
+  api.addMarker = vi
+    .fn()
+    .mockRejectedValue(new Error("Marker could not be saved"));
+  render(<CapturePanel client={api} runId="run" connected />);
+  fireEvent.click(screen.getByRole("button", { name: "Start range" }));
+  await screen.findByRole("alert");
+  expect(stop).toHaveBeenCalledWith("capture");
+});
+
+it("ends a range even when unrelated draft observation labels are invalid", async () => {
+  const api = fixture();
+  render(<CapturePanel client={api} runId="run" connected />);
+  fireEvent.click(screen.getByRole("button", { name: "Start range" }));
+  await waitFor(() => {
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "End range" })
+        .disabled,
+    ).toBe(false);
+  });
+  fireEvent.change(screen.getByLabelText("Additional observation labels"), {
+    target: { value: "x".repeat(201) },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "End range" }));
+  await waitFor(() => {
+    expect(api.addMarker).toHaveBeenCalledTimes(2);
+    const last = vi.mocked(api.addMarker).mock.calls.at(-1);
+    expect(last?.[1].kind).toBe("range_end");
+    expect(last?.[1].tags).toBeUndefined();
+  });
+});
+
+it("offers named observation presets with descriptions and one-click additional labels", async () => {
+  const api = fixture();
+  render(<CapturePanel client={api} runId="run" connected />);
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: "Add label incantation_observation" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Start range" }));
+  await waitFor(() => {
+    expect(api.addMarker).toHaveBeenCalledWith(
+      "capture",
+      expect.objectContaining({ tags: ["incantation_observation"] }),
+    );
+  });
+  expect(screen.getByText(/brief soothing effect/)).toBeTruthy();
+});
+
+it("shows invalid marker edit feedback instead of throwing or sending it", async () => {
+  const api = fixture(true);
+  render(<CapturePanel client={api} runId={null} connected={false} />);
+  const tags = await screen.findByLabelText(
+    "Additional labels for marker mark",
+  );
+  fireEvent.change(tags, { target: { value: '"unfinished' } });
+  fireEvent.click(screen.getByRole("button", { name: "Save marker" }));
+  expect(await screen.findByRole("alert")).toHaveProperty(
+    "textContent",
+    expect.stringContaining("quote"),
+  );
+  expect(api.editMarker).not.toHaveBeenCalled();
+});
+
+it("keeps the actionable private recording warning if marker, stop and refresh all fail", async () => {
+  const api = fixture();
+  api.addMarker = vi.fn().mockRejectedValue(new Error("Marker unavailable"));
+  api.stop = vi.fn().mockRejectedValue(new Error("Stop unavailable"));
+  api.get = vi.fn().mockRejectedValue(new Error("Refresh unavailable"));
+  render(<CapturePanel client={api} runId="run" connected />);
+  fireEvent.click(screen.getByRole("button", { name: "Start range" }));
+  await waitFor(() => {
+    expect(screen.getByRole("alert")).toHaveProperty(
+      "textContent",
+      expect.stringContaining("recording could not be stopped"),
+    );
+  });
+  // Background refresh failures must preserve the actionable privacy warning.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+  });
+  expect(screen.getByRole("alert")).toHaveProperty(
+    "textContent",
+    expect.stringContaining("recording could not be stopped"),
   );
 });

@@ -153,3 +153,29 @@ Quick navigation: `rg -n -i 'capability|activity capture|athena acquisition|read
 For changes limited to comments/docs, check the diff, formatting/types and links;
 for implementation changes run the named behavioral tests plus relevant product
 checks. Never remove a test just because its upstream source is being replaced.
+
+## Activity observation review
+
+First-party implementation authorized by the user's named first-pass activities;
+[implementation contract](brain-model-research/FIRST-PASS-IMPLEMENTATION.md) and
+[operator/label guide](observations/README.md) define usage. SciPy 1.18.1 Welch
+is called as a dependency; no upstream model code was copied. NumPy/SciPy are now
+explicit direct dependencies at the already installed versions.
+
+`config/observation-activities.json` owns preset IDs/descriptions; frontend
+`observations/ActivityLabels.tsx`, `tag-input.ts` and the existing marker controller
+share metadata with `capture/models.py`. `capture/store.py` saves paired updates
+atomically, retaining legacy defaults and revision histories.
+
+`backend/analysis/{models,spectral,review,api}.py` owns stopped-capture analysis,
+checksums and immutable report files. Frontend `observations/review-types.ts`,
+`review-decode.ts`, `review-api.ts`, `ObservationReview.tsx` and `ReviewCharts.tsx`
+share that bounded contract. `CapturePanel.tsx` mounts the optional review client
+composed by `api.ts`; `labs/api.py` mounts review routes. Tests live in
+`backend/tests/analysis/`, label-contract tests and `e2e/observations.spec.ts`.
+
+Remove/disable these review routes and UI composition to detach analysis; do not
+delete labels, canonical recordings, DB metadata or reports. Existing recording
+and CSV remain independent. Reports snapshot source hash and marker revisions;
+regeneration after edits creates a distinct content ID. Unknown contact/units/
+physical timing and nominal-clock assumptions remain explicit.

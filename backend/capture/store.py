@@ -75,13 +75,20 @@ class CaptureStore:
         return [Marker.model_validate_json(row[0]) for row in rows]
 
     def save_marker(self, marker: Marker) -> None:
+        self.save_markers([marker])
+
+    def save_markers(self, markers: list[Marker]) -> None:
+        """Keep paired range labels/revisions in one SQLite transaction."""
         with closing(sqlite3.connect(self.database)) as connection, connection:
-            connection.execute(
+            connection.executemany(
                 (
                     "INSERT INTO markers VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE "
                     "SET metadata=excluded.metadata "
                 ),
-                (marker.id, marker.capture_id, marker.model_dump_json()),
+                [
+                    (marker.id, marker.capture_id, marker.model_dump_json())
+                    for marker in markers
+                ],
             )
 
     def add_block(self, capture_id: str, offset: int, start: float, end: float) -> None:

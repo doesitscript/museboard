@@ -181,3 +181,13 @@ metadata database plus signal files together while the application is stopped.
 
 [Individual capability runs and fast experimental switching](../lab/experiments/README.md)
 records source identity, activation, rollback and limits for each option.
+
+## Activity observation workflow
+
+[Observation recording/review](observations/README.md) uses the same `npm run dev`.
+Choose an Activity preset, add observation labels, Start range / End range, then
+Generate review. [Label definitions and private note naming](observations/labels/README.md)
+include `invisible_light_manipulation` and `incantation_observation`.
+`backend/tests/analysis/` and `e2e/observations.spec.ts` verify source/read/reopen
+boundaries with synthetic data; physical signal interpretation remains separately
+unvalidated. No model installation is needed.

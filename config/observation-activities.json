@@ -1,0 +1,22 @@
+[
+  {
+    "id": "invisible_light_manipulation",
+    "category": "activity",
+    "description": "Names the user-defined activity interval so recorded signals and later exploratory summaries can be associated with it, without assuming a mechanism or outcome."
+  },
+  {
+    "id": "incantation_observation",
+    "category": "activity",
+    "description": "Records user-reported, sometimes rhythmic or linked nonsense vocalizations during marked exhaustion, including similar reports the user has heard from other administrators. The user describes a brief soothing effect or momentary attention on the utterance itself; this is an observation to explore, not an established effect or explanation."
+  },
+  {
+    "id": "self_reported_exhaustion",
+    "category": "context",
+    "description": "Records exhaustion as reported by the observer at that time, rather than inferring it from EEG."
+  },
+  {
+    "id": "movement_observed",
+    "category": "context",
+    "description": "Observed movement that may affect the signal."
+  }
+]

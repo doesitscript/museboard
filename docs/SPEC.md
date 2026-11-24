@@ -20,3 +20,11 @@ local files, with SQLite metadata/markers and exact-range CSV export. See the
 approved [capture design](ACTIVITY-CAPTURE-DESIGN.md) and [usage](ACTIVITY-CAPTURE.md).
 Authentication, remote deployment, classification and model training remain
 outside the implemented scope.
+
+The user additionally approved first-pass Activity Observation Review: named
+activity presets, multiple context labels, preserved marker revisions, reopened
+waveforms/PSD and exploratory relative alpha linked to recorded intervals.
+[Implementation plan](brain-model-research/FIRST-PASS-IMPLEMENTATION.md) and
+[operator/label guide](observations/README.md) supersede research-only wording
+for these features. Trained-model analysis, audio and causal/clinical conclusions
+remain outside this implementation.

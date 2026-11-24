@@ -101,3 +101,10 @@ reference timing/contact quality, power-loss durability and large recording
 libraries remain separate checks in [VALIDATION-GATES](VALIDATION-GATES.md).
 This feature does not implement automatic classification, model training, point
 window extraction or a pre-trigger buffer. [Approved design](ACTIVITY-CAPTURE-DESIGN.md).
+
+## Named observations and saved review
+
+Choose Activity preset and additional labels, then explicitly Start range or add
+a Mark point during recording. Selecting a checkbox alone saves no event. Marker
+tags survive paired edits/history and exports. Closed captures can generate
+waveform/PSD/relative-alpha snapshots; [operator guide](observations/README.md).

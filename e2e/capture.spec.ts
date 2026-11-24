@@ -44,6 +44,11 @@ test("captures a range, tags and corrects a point, and reopens exact exports", a
           ).sample_count,
       )
       .toBeGreaterThan(2);
+    // Wait for the opening marker acknowledgement before deliberately reloading.
+    // A reload during an unresolved save is a separate interruption scenario.
+    await expect(
+      panel.getByRole("button", { name: "End range", exact: true }),
+    ).toBeEnabled();
     await page.reload();
     await expect(page.getByTestId("connection-state")).toHaveText("Connected");
     await panel.getByRole("button", { name: "End range", exact: true }).click();

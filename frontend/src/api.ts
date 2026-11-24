@@ -6,6 +6,7 @@
 import * as decode from "./api-decode";
 import * as captureDecode from "./capture-decode";
 import type { CaptureApi } from "./capture-types";
+import { createReviewApi } from "./observations/review-api";
 
 const API_ROOT = "/api";
 const SESSIONS = "/sessions";
@@ -127,6 +128,7 @@ export function createHTTPApi(
     // Activity capture boundary: keep routes aligned with backend/capture/api.py
     // and response validation in capture-decode.ts when replacing either side.
     capture: {
+      reviews: createReviewApi(fetcher),
       list: async () =>
         decode.array(await request("/captures"), captureDecode.capture),
       get: async (id) => captureDecode.capture(await request(capturePath(id))),

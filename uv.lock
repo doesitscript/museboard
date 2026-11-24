@@ -512,8 +512,10 @@ dependencies = [
     { name = "bleak" },
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "numpy" },
     { name = "openmuse" },
     { name = "python-dotenv" },
+    { name = "scipy" },
     { name = "uvicorn" },
     { name = "websockets" },
 ]
@@ -531,8 +533,10 @@ requires-dist = [
     { name = "bleak", specifier = "==3.1.0" },
     { name = "fastapi", specifier = ">=0.141.1" },
     { name = "httpx", specifier = ">=0.28.1" },
+    { name = "numpy", specifier = "==2.5.5" },
     { name = "openmuse", git = "https://github.com/DominiqueMakowski/OpenMuse?rev=a9be252188321e269537eabf609bc207be293f8c" },
     { name = "python-dotenv", specifier = ">=1.2.3" },
+    { name = "scipy", specifier = "==1.18.1" },
     { name = "uvicorn", specifier = ">=0.54.0" },
     { name = "websockets", specifier = ">=17.4" },
 ]

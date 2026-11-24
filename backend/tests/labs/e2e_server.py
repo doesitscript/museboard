@@ -36,12 +36,14 @@ class BrowserFixtureAdapter(ScriptedAdapter):
             Device(id=DEVICE_ID, name="Fixture Muse"),
             Device(id="fixture-drop", name="Fixture Muse dropout scenario"),
             Device(id="fixture-capture", name="Fixture Muse recording scenario"),
+            Device(id="fixture-observations", name="Fixture Muse observation review"),
         ]
 
     async def events(self, device_id):
-        # TODO N18 (live): repeat this recording scenario against a real MS-03;
-        # this synthetic waveform is test-only and never a production fallback.
-        if device_id == "fixture-capture":
+        # TODO N18 (live): repeat this recording scenario against a real MS-03.
+        # This synthetic waveform belongs to the isolated browser fixture.
+        if device_id in {"fixture-capture", "fixture-observations"}:
+            observations = device_id == "fixture-observations"
             decoder = EventDecoder("8.0.9")
             sequence = 0
             while True:
@@ -57,19 +59,33 @@ class BrowserFixtureAdapter(ScriptedAdapter):
                         "device_id": device_id,
                     }
                 else:
+                    sample_seconds = sequence / 256
                     payload = {
                         "type": "eeg",
-                        "timestamp_us": sequence * 3906,
+                        "timestamp_us": (
+                            round(sample_seconds * 1_000_000)
+                            if observations
+                            else sequence * 3906
+                        ),
                         "timestamp_source": "sample-relative",
                         "channels": ["TP9", "AF7", "AF8", "TP10"],
-                        "values": [math.sin(sequence / 10)] * 4,
+                        # Known nominal 10/20 Hz channels exercise relative alpha.
+                        # Fixture delivery is accelerated independently of sample time.
+                        "values": (
+                            [
+                                math.sin(math.tau * frequency * sample_seconds)
+                                for frequency in (10, 20, 10, 20)
+                            ]
+                            if observations
+                            else [math.sin(sequence / 10)] * 4
+                        ),
                     }
 
                 yield decoder.decode(json.dumps({**envelope, **payload}))
                 if payload.get("state") == "disconnected":
                     return
                 sequence += 1
-                await asyncio.sleep(0.01)
+                await asyncio.sleep(0.001 if observations else 0.01)
         if device_id == "fixture-drop":
             self.messages = (
                 CONNECTED.replace(DEVICE_ID, device_id),

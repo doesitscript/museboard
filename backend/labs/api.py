@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.requests import HTTPConnection
 from starlette.websockets import WebSocketDisconnected, WebSocketState
 
+from backend.analysis.api import router as analysis_router
 from backend.capture.api import router as capture_router
 from backend.capture.models import CaptureError
 from backend.labs.platforms.base import PreflightResult
@@ -67,6 +68,8 @@ def create_app(
     # Activity capture integration: routes live in backend/capture/api.py;
     # detaching this alone does not remove the service's optional recording sink.
     app.include_router(capture_router)
+    # TODO N18: Exercise this offline review with a real user-labeled MS-03 capture.
+    app.include_router(analysis_router)
     return app
 
 

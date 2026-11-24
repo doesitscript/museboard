@@ -1,0 +1,21 @@
+.observation-presets {
+  flex-basis: 100%;
+  border: 1px solid #9bb5b0;
+  border-radius: 0.5rem;
+}
+.observation-presets label {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-block: 0.6rem;
+}
+.observation-presets input {
+  width: auto;
+  min-height: auto;
+  margin-top: 0.25rem;
+}
+.observation-presets small {
+  display: block;
+  font-weight: normal;
+}

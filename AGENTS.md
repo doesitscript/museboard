@@ -69,9 +69,10 @@ Original click times and edit history must survive correction; gaps and open
 ranges remain explicit. Personal recordings stay in ignored local storage and
 must never enter Git, shared source mirrors or test fixtures.
 
-The user explicitly deferred live capture validation while the headband is off.
-Keep TODO N18 comments on synthetic capture fixtures and the capture integration
-hook; run hardware checks only when the device is available again.
+The user subsequently made the headband available and authorized live validation.
+A technical capture/review was exercised; the user's named activity is not thereby
+verified. Keep TODO N18 comments on synthetic fixtures and keep contact/timing
+acceptance separate. Check active recording state before edits that reload the API.
 
 ## Capability discoverability and provenance
 
@@ -93,3 +94,14 @@ affected capability entry point. Keep experimental replacements optional and
 separate from the default path until validated; compare units, clocks, event and
 file contracts before adoption. Comments identify the seam; preserve data/contracts and a disable/remove
 path to make reversibility real. See docs/KRIGOLSON-REPLACEMENTS.md.
+
+## Approved first-pass observation review
+
+The user authorized implementing
+`docs/brain-model-research/FIRST-PASS-IMPLEMENTATION.md`: named activity presets,
+multiple observation labels, reopened waveform review and exploratory relative
+alpha summaries. Respect the user's chosen activity terminology. Preserve old
+capture/marker contracts, raw data and revision history; derived analysis is
+separate and removable. No trained-model, audio or causal interpretation is added.
+Physical acceptance still requires an available headband and a real user activity;
+synthetic fixtures never certify that result.

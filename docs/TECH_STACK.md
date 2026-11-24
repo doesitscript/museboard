@@ -23,3 +23,8 @@ SDK inputs and builds/reuses a fingerprinted worker bundle. Acquisition readines
 is separate from the full-Xcode gate for original sample builds. See [native work](../native/macos/README.md)
 and [Linux changes](LINUX-PORT.md). OpenMuse was selected for independent MS-03 acquisition; it does not link the
 selected vendor sample SDK. See [transport architecture and limits](bluetooth/recommendation.md).
+
+First-pass observation review uses directly declared NumPy 2.5.5/SciPy 1.18.1 for
+bounded Welch spectra and relative-alpha summaries. Analysis is separate from
+acquisition, with private content-identified JSON per capture and a grouped React
+review UI. [Workflow and contracts](observations/README.md).

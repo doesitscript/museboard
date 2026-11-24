@@ -3,6 +3,8 @@
  * Related: capture-decode.ts validates responses; api.ts sends capture requests.
  * First-party origin and compatibility map: docs/CAPABILITY-MAP.md#activity-capture.
  */
+import type { ReviewApi } from "./observations/review-types";
+
 export interface Capture {
   schema_version: 1;
   mode?: "continuous" | "range";
@@ -22,6 +24,7 @@ export interface Capture {
 export type MarkerKind = "point" | "range_start" | "range_end";
 export interface MarkerRevision {
   label: string;
+  tags?: string[];
   at_seconds: number;
   changed_at: string;
 }
@@ -30,6 +33,7 @@ export interface Marker {
   capture_id: string;
   kind: MarkerKind;
   label: string;
+  tags?: string[];
   at_seconds: number;
   original_at_seconds: number;
   clicked_at: string | null;
@@ -41,14 +45,17 @@ export interface Marker {
 export interface MarkerInput {
   kind: MarkerKind;
   label: string;
+  tags?: string[];
   clicked_at: string;
   at_seconds?: number;
 }
 export interface MarkerUpdate {
   label: string;
+  tags?: string[];
   at_seconds: number;
 }
 export interface CaptureApi {
+  reviews?: ReviewApi;
   list: () => Promise<Capture[]>;
   get: (id: string) => Promise<Capture>;
   start: (runId: string, mode?: "continuous" | "range") => Promise<Capture>;

@@ -25,6 +25,10 @@ export default function EegPanel({
           <strong data-testid="eeg-sample-count">{count}</strong>
         </span>
       </div>
+      <p className="muted">
+        Live preview uses a fixed vertical scale; small variations can look
+        flat. This display does not verify electrode contact.
+      </p>
       {!latest && (
         <p className="muted">
           Connect a compatible headband to display incoming EEG.

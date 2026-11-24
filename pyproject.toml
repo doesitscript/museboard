@@ -11,6 +11,8 @@ dependencies = [
     "OpenMuse==0.1.8",
     "uvicorn>=0.54.0",
     "websockets>=17.4",
+    "numpy==2.5.5",
+    "scipy==1.18.1",
 ]
 
 [dependency-groups]

@@ -4,12 +4,14 @@
  * Origins/run/replacement map: docs/CAPABILITY-MAP.md#activity-capture.
  */
 import { useEffect, useState } from "react";
+import { DEFAULT_ACTIVITY, observationTags } from "./observations/activities";
 import type {
   Capture,
   CaptureApi,
   Marker,
   MarkerKind,
   MarkerUpdate,
+  MarkerInput,
 } from "./capture-types";
 
 export interface CaptureProps {
@@ -27,7 +29,8 @@ export function useCaptureController({
   const [selected, setSelected] = useState("");
   const [capture, setCapture] = useState<Capture | null>(null);
   const [markers, setMarkers] = useState<Marker[]>([]);
-  const [label, setLabel] = useState("Interesting");
+  const [label, setLabel] = useState(DEFAULT_ACTIVITY);
+  const [tagText, setTagText] = useState("");
   const [time, setTime] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -62,7 +65,8 @@ export function useCaptureController({
           }
         })
         .catch((reason: unknown) => {
-          if (alive) setError(message(reason));
+          // Capture safety: a polling outage must not hide a failed-stop warning.
+          if (alive) setError((previous) => previous || message(reason));
         });
     };
     refresh();
@@ -111,6 +115,7 @@ export function useCaptureController({
     // Capture the button time before any asynchronous HTTP/file startup work.
     const clickedAt = new Date().toISOString();
     void action(async () => {
+      const tags = kind === "range_end" ? undefined : observationTags(tagText);
       let recording = capture;
       let autoStart = false;
       if (
@@ -123,12 +128,23 @@ export function useCaptureController({
       }
       if (!recording) return;
       const atSeconds = autoStart ? 0 : explicitTime(time);
-      await client.addMarker(recording.id, {
+      const body: MarkerInput = {
         kind,
-        label,
+        label: kind === "range_end" ? "Interesting" : label,
+        ...(tags === undefined ? {} : { tags }),
         clicked_at: clickedAt,
         ...(atSeconds === undefined ? {} : { at_seconds: atSeconds }),
-      });
+      };
+      try {
+        await recordMarker(client, recording.id, body, autoStart);
+      } catch (error) {
+        try {
+          await refresh(recording.id);
+        } catch {
+          /* Preserve the actionable save/cleanup error during an outage. */
+        }
+        throw error;
+      }
       await refresh(recording.id);
     });
   }
@@ -164,10 +180,12 @@ export function useCaptureController({
     capture,
     markers,
     label,
+    tagText,
     time,
     busy,
     error,
     setLabel,
+    setTagText,
     setTime,
     choose,
     startRecording,
@@ -177,6 +195,28 @@ export function useCaptureController({
     ...controls(capture, markers, time, connected, runId),
   };
 }
+async function recordMarker(
+  client: CaptureApi,
+  id: string,
+  body: MarkerInput,
+  autoStart: boolean,
+) {
+  try {
+    await client.addMarker(id, body);
+  } catch (error) {
+    if (autoStart) {
+      try {
+        await client.stop(id);
+      } catch {
+        throw new Error(
+          "Opening marker failed and recording could not be stopped. Use Stop recording before continuing.",
+        );
+      }
+    }
+    throw error;
+  }
+}
+
 function explicitTime(value: string): number | undefined {
   return value.trim() ? Number(value) : undefined;
 }
