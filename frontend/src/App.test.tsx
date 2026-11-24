@@ -266,40 +266,22 @@ it("selects a headband, cleans up the closed stream and can reconnect", async ()
   expect(f.unsubscribe).toHaveBeenCalledTimes(2);
 });
 
-it("renders a blocked native build in recent results immediately", async () => {
+it("shows saved developer build results without offering build controls", async () => {
   const f = fixture();
-  const blocked: Run = {
-    ...f.run,
-    kind: "build",
-    status: "blocked",
-    message: "Full Xcode is required",
-    artifact_path: "/private/sample-build.log",
-  };
-  f.client.build = () => Promise.resolve(blocked);
+  f.client.runs = () =>
+    Promise.resolve([
+      {
+        ...f.run,
+        kind: "build",
+        status: "blocked",
+        message: "Full Xcode is required",
+        artifact_path: "/private/sample-build.log",
+      },
+    ]);
   render(<App client={f.client} />);
-  await screen.findByRole("option", { name: "SDK 8.0.5" });
-  fireEvent.click(screen.getByRole("button", { name: "Build selected" }));
   expect(await screen.findByText(/Build · SDK 8\.0\.5 · Blocked/)).toBeTruthy();
-  expect(screen.getByText("/private/sample-build.log")).toBeTruthy();
-});
-
-it("reports sample preparation and build failure and switches releases", async () => {
-  const f = fixture();
-  f.client.build = () => Promise.reject(new Error("Full Xcode is required"));
-  render(<App client={f.client} />);
-  await screen.findByRole("option", { name: "SDK 8.0.5" });
-  fireEvent.change(screen.getByLabelText("Sample SDK release"), {
-    target: { value: "macos-8.0.9" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Prepare selected" }));
-  expect(
-    await screen.findByRole("status", { name: "Operation status" }),
-  ).toHaveProperty("textContent", "Prepared verified inputs");
-  fireEvent.click(screen.getByRole("button", { name: "Build selected" }));
-  expect(await screen.findByRole("alert")).toHaveProperty(
-    "textContent",
-    "Full Xcode is required",
-  );
+  expect(screen.queryByRole("button", { name: "Build selected" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Prepare selected" })).toBeNull();
 });
 
 it("displays SDK logs and rejects reordered events", async () => {

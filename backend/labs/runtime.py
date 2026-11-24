@@ -28,6 +28,7 @@ class NativeReadiness:
     reasons: tuple[str, ...]
     transport: str = "libmuse"
     notes: tuple[str, ...] = ()
+    transport_version: str | None = None
 
 
 OPENMUSE_COMMIT = "a9be252188321e269537eabf609bc207be293f8c"
@@ -81,7 +82,8 @@ def selected_acquisition_preflight(
         reasons.append(
             "The OpenMuse worker currently supports macOS and Linux process interfaces."
         )
-    if not openmuse_available():
+    available = openmuse_available()
+    if not available:
         reasons.append(
             "Install the pinned OpenMuse runtime with uv sync --locked --group dev."
         )
@@ -92,7 +94,11 @@ def selected_acquisition_preflight(
             "on the target host.",
         )
     return NativeReadiness(
-        "blocked" if reasons else "ready", tuple(reasons), transport, notes
+        "blocked" if reasons else "ready",
+        tuple(reasons),
+        transport,
+        notes,
+        "0.1.8" if available and transport == "openmuse" else None,
     )
 
 
@@ -188,7 +194,11 @@ def acquisition_preflight(
         reasons.append("MS-03 (Muse S Athena) requires SDK 8.0.0 or later.")
     if not compiler_ready:
         reasons.append("A working Apple Swift compiler and macOS SDK are required.")
-    return NativeReadiness("blocked" if reasons else "ready", tuple(reasons))
+    return NativeReadiness(
+        "blocked" if reasons else "ready",
+        tuple(reasons),
+        transport_version=case.sdk_version,
+    )
 
 
 def prepare_native(case: LabCase, root: Path) -> NativeBuildResult:

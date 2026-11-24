@@ -14,56 +14,50 @@ export default function LabResults({
   cases,
   runs,
   selected,
-  busy,
-  prepare,
-  build,
 }: Readonly<{
   cases: LabCaseView[];
   runs: Run[];
   selected: string;
-  busy: boolean;
-  prepare: () => void;
-  build: () => void;
 }>) {
+  const current = cases.find((item) => item.id === selected);
+  const build = runs.find(
+    (run) => run.kind === "build" && run.case_id === selected,
+  );
   return (
     <section className="panel" aria-label="Lab results">
-      <div className="section-title">
-        <h2>Native examples</h2>
-        <div className="row">
-          <button disabled={busy || !selected} onClick={prepare}>
-            Prepare selected
-          </button>
-          <button disabled={busy || !selected} onClick={build}>
-            Build selected
-          </button>
-        </div>
-      </div>
+      <h2>Runtime version</h2>
+      <p className="muted">
+        Configured acquisition runtime; readiness does not prove a live
+        connection. Vendor sample SDK {current?.sdk_version ?? "unavailable"} is
+        developer context.
+      </p>
       <div className="table-container">
-        <table>
+        <table aria-label="Configured runtime">
           <thead>
             <tr>
-              <th scope="col">SDK</th>
-              <th scope="col">Minimum macOS</th>
-              <th scope="col">Build preflight</th>
-              <th scope="col">Last build</th>
+              <th scope="col">Runtime</th>
+              <th scope="col">Version</th>
+              <th scope="col">Acquisition readiness</th>
+              <th scope="col">Sample build preflight</th>
+              <th scope="col">Last sample build</th>
             </tr>
           </thead>
           <tbody>
-            {cases.map((item) => {
-              const build = runs.find(
-                (run) => run.kind === "build" && run.case_id === item.id,
-              );
-              return (
-                <tr key={item.id}>
-                  <th scope="row">{item.sdk_version}</th>
-                  <td>{item.minimum_macos}</td>
-                  <td>
-                    {item.preflight.status === "ready" ? "Ready" : "Blocked"}
-                  </td>
-                  <td>{build ? statuses[build.status] : "Pending"}</td>
-                </tr>
-              );
-            })}
+            <tr>
+              <th scope="row">
+                {current?.acquisition.transport ?? "Unidentified"}
+              </th>
+              <td>{current?.acquisition.transport_version ?? "Unverified"}</td>
+              <td>
+                {current?.acquisition.status === "ready"
+                  ? "Ready"
+                  : "Unavailable"}
+              </td>
+              <td>
+                {current?.preflight.status === "ready" ? "Ready" : "Blocked"}
+              </td>
+              <td>{build ? statuses[build.status] : "Not run"}</td>
+            </tr>
           </tbody>
         </table>
       </div>

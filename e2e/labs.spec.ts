@@ -106,15 +106,21 @@ test("one live socket viewer leaving does not stop another viewer's capture", as
   }
 });
 
-test("shows failed native build status immediately and after reloading", async ({
+test("reports one runtime row and retains developer build history without build controls", async ({
   page,
+  request,
 }) => {
   await page.goto("/");
   await page.getByLabel("Sample SDK release").selectOption("macos-8.0.9");
-  await page.getByRole("button", { name: "Build selected" }).click();
-  await expect(page.getByRole("alert")).toHaveText(
-    "Fixture sample build failed.",
-  );
+  await expect(
+    page.getByRole("table", { name: "Configured runtime" }).getByRole("row"),
+  ).toHaveCount(2);
+  await expect(
+    page.getByRole("button", { name: "Build selected" }),
+  ).toHaveCount(0);
+  const build = await request.post("/api/labs/macos-8.0.9/build");
+  expect(decode.run(await build.json()).status).toBe("failed");
+  await page.reload();
   const history = page.getByRole("region", { name: "Recent runs" });
   const example = history.getByText("Build · SDK 8.0.9 · Failed");
   await expect(example).toBeVisible();

@@ -139,7 +139,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
       <header className="page-header">
         <div>
           <h1>MuseBoard</h1>
-          <p>macOS EEG and SDK example checks</p>
+          <p>Live EEG acquisition and session diagnostics</p>
         </div>
         <span
           className="status"
@@ -178,30 +178,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
         onDisconnect={disconnect}
       />
       <EegPanel samples={samples} count={count} />
-      <LabResults
-        cases={cases}
-        runs={runs}
-        selected={selected}
-        busy={busy || run !== null}
-        prepare={() => {
-          void action(async () => {
-            setNotice(await client.prepare(selected));
-          });
-        }}
-        build={() => {
-          void action(async () => {
-            const result = await client.build(selected);
-            setRuns((previous) => [result, ...previous]);
-            if (result.status === "passed") {
-              setNotice(
-                "Sample compiled. Native UI and hardware verification are still required.",
-              );
-            } else {
-              setError(result.message ?? "Native build did not pass");
-            }
-          });
-        }}
-      />
+      <LabResults cases={cases} runs={runs} selected={selected} />
       <section className="panel" aria-label="SDK logs">
         <h2>SDK logs</h2>
         {streamOwner && (

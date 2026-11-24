@@ -61,9 +61,11 @@ function readiness(value: Record<string, unknown>): LabCaseView["preflight"] {
 }
 function acquisitionMetadata(value: Record<string, unknown>) {
   const transport = optionalString(value.transport);
+  const transport_version = optionalNullableString(value.transport_version);
   if (value.notes !== undefined && !strings(value.notes)) return invalid();
   return {
     ...(transport === undefined ? {} : { transport }),
+    ...(transport_version === undefined ? {} : { transport_version }),
     ...(strings(value.notes) ? { notes: value.notes } : {}),
   };
 }

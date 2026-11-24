@@ -13,6 +13,7 @@ export interface LabCaseView {
     status: "ready" | "blocked";
     reasons: string[];
     transport?: string;
+    transport_version?: string | null;
     notes?: string[];
   };
 }

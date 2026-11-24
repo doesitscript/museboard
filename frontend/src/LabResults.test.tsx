@@ -19,16 +19,7 @@ function show(timing: Record<string, unknown> = {}) {
     transport_version: "0.1.8",
     ...timing,
   });
-  render(
-    <LabResults
-      cases={[]}
-      runs={[run]}
-      selected=""
-      busy={false}
-      prepare={() => undefined}
-      build={() => undefined}
-    />,
-  );
+  render(<LabResults cases={[]} runs={[run]} selected="" />);
 }
 
 it("grounds the saved failure and sample count with a concise legend", () => {
@@ -57,4 +48,28 @@ it("rejects invalid timestamps at the API boundary", () => {
   expect(() => {
     show({ started_at: "not-a-time" });
   }).toThrow("Invalid backend response");
+});
+
+it("reports only the configured runtime and selected context without build controls", () => {
+  const cases = ["7.1.1", "7.2.2", "8.0.0", "8.0.5", "8.0.9"].map(
+    (version) => ({
+      id: `macos-${version}`,
+      sdk_version: version,
+      minimum_macos: "12.3",
+      preflight: { status: "blocked" as const, reasons: [] },
+      acquisition: {
+        status: "ready" as const,
+        reasons: [],
+        transport: "openmuse",
+        transport_version: "0.1.8",
+      },
+    }),
+  );
+  render(<LabResults cases={cases} selected="macos-8.0.5" runs={[]} />);
+  expect(screen.getAllByRole("row")).toHaveLength(2);
+  expect(screen.getByRole("cell", { name: "0.1.8" })).toBeTruthy();
+  expect(screen.getByRole("rowheader", { name: "openmuse" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Build selected" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Prepare selected" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Native examples" })).toBeNull();
 });

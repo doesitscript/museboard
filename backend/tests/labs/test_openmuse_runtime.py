@@ -67,3 +67,16 @@ def test_transport_identity_cannot_be_confused_with_selected_sample_sdk():
     with pytest.raises(ProtocolError, match="transport"):
         EventDecoder("8.0.5", "libmuse").decode(event)
     assert EventDecoder("8.0.5", "openmuse").decode(event).transport == "openmuse"
+
+
+def test_configured_version_is_reported_only_for_verified_openmuse(monkeypatch):
+    case = load_catalog(ROOT)[0]
+    monkeypatch.delenv("MUSEBOARD_TRANSPORT", raising=False)
+    for available, expected in [(True, "0.1.8"), (False, None)]:
+        monkeypatch.setattr(
+            runtime, "openmuse_available", lambda available=available: available
+        )
+        result = runtime.selected_acquisition_preflight(
+            case, root=ROOT, host=HostInfo("Darwin", "x86_64"), compiler_ready=False
+        )
+        assert result.transport_version == expected
