@@ -4,7 +4,7 @@
 | --- | --- |
 | Backend | Python 3.12, uv, FastAPI/Uvicorn; typed lab service and CLI |
 | Transport | Local HTTP and versioned WebSocket events; bounded decoder |
-| Persistence | SQLite through the standard library, metadata only |
+| Persistence | Durable SQLite metadata/markers/indexes; opt-in append-only NDJSON signal files and streaming CSV export |
 | Frontend | React, Vite, strict TypeScript; bounded live EEG chart and lab results |
 | Python quality | Ruff, Pyright, pytest with 80% coverage gate |
 | Frontend quality | ESLint, Prettier, tsc, Vitest/Testing Library with 80% gate |

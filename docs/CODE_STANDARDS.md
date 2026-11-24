@@ -26,3 +26,7 @@ in [the foundation report](FOUNDATION-IMPORT.md).
     goals and constraints. Required order and invariants belong in ordinary code.
 13. Give implemented API operations stable `operation_id` values and short
     docstrings. Model optional inputs when domain semantics require them.
+
+User-deferred live checks may keep a per-comment `sonarjs/todo-tag` exception
+referencing TODO N18, following the existing EegPanel precedent. Keep all other
+checks enabled; a TODO records missing live evidence rather than a test pass.

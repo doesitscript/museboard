@@ -163,4 +163,18 @@ The product still uses the locked worker. `MUSEBOARD_OPENMUSE_VARIANT` selects
 only the separate [experimental CLI](../lab/experiments/openmuse-reconnect/README.md);
 use its baseline/reconnect help commands to inspect options. It is not a new
 production SDK setting, and it must not run alongside an active dashboard session.
-Activity-labeled recording is currently a [design for review](ACTIVITY-CAPTURE-DESIGN.md).
+Activity-labeled recording is implemented: see [capture usage](ACTIVITY-CAPTURE.md).
+
+
+## Durable recordings and markers
+
+The existing `npm run dev` command serves the new dashboard controls. Start range /
+End range collects one labeled snippet; Start recording supports longer capture
+with point/range markers. [ACTIVITY-CAPTURE](ACTIVITY-CAPTURE.md) explains timestamp
+corrections, exact-range CSV and metadata downloads.
+
+Default metadata is now `data/museboard.sqlite`, with a non-destructive backup
+migration from `.work/museboard.sqlite` when needed; explicit `MUSEBOARD_DB` wins.
+Signal files default to ignored `recordings/`; `MUSEBOARD_RECORDINGS_ROOT` overrides
+that location. Keep private storage outside public source mirrors and back up the
+metadata database plus signal files together while the application is stopped.

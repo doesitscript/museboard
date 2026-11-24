@@ -16,4 +16,4 @@ planned sources are in [external resources](docs/EXTERNAL-RESOURCES.md) and
 The dashboard now reports one configured runtime row; sample Prepare/Build
 remain developer CLI operations. [Reconnect experiment and known limitations](lab/experiments/openmuse-reconnect/README.md).
 
-- **New requested experiment: activity-labeled capture — existing worker plus a local recording sink.** Record operator-described activity intervals alongside decoded EEG for offline inspection and later replay, keeping gaps and timing uncertainty explicit. [Capture design for review](docs/ACTIVITY-CAPTURE-DESIGN.md) specifies storage, controls and tests before implementation; labels are observations, not recognized activities.
+- **Implemented experiment: activity-labeled capture — existing worker plus a local recording sink.** Record operator-described activity intervals alongside decoded EEG for offline inspection and later replay, keeping gaps and timing uncertainty explicit. [Capture usage](docs/ACTIVITY-CAPTURE.md) documents point/range tags, corrections, durable metadata and exact snippet exports; labels are observations, not recognized activities.

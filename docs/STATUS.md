@@ -59,5 +59,6 @@ lightweight selected-sample build status; Prepare/Build buttons are removed.
 The optional upstream reconnect CLI is isolated under
 `lab/experiments/openmuse-reconnect/`; its local normal-exit correction has five
 synthetic wrapper checks, while full streaming/recovery integration remains
-unvalidated. Activity-labeled capture is a new [design for review](ACTIVITY-CAPTURE-DESIGN.md),
-not an implemented recording feature.
+unvalidated. Activity-labeled capture is now implemented under the clarified approval: dashboard
+point/range markers, timestamp corrections, local files and indexed CSV extraction.
+[Capture usage](ACTIVITY-CAPTURE.md) documents storage, backups and remaining validation.

@@ -46,3 +46,15 @@ checks need the headband on; they must not be counted as passed after compilatio
 Use [Xcode task status and ownership](bluetooth/xcode.md) to resume the managed
 installation. Preserve the historical five-release evidence without extending
 the product into an SDK build dashboard.
+
+
+## Activity capture / dataset validation
+
+[Capture usage](ACTIVITY-CAPTURE.md) is implemented for local exploratory work.
+Before unattended or large-library use, run N18 sustained recording/resource,
+backup/restore, abrupt-process/power-loss and large-file/index trials. Portable
+fixtures and browser reload checks do not establish those properties on hardware.
+Before event-locked comparisons or training conclusions, complete N13 timing/units
+and N14 contact validation; preserve operator labels separately from inferred
+activities. Point-window extraction, pre-trigger buffering and automatic training
+are not implemented or implied by the current exporter.

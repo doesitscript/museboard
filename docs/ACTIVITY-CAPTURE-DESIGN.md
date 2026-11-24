@@ -1,22 +1,29 @@
 # Activity-labeled capture — proposed first experiment
 
-Status: design for review; not implemented. User requested collecting live output
-with activity labels for offline comparison, dashboards and possible later model
-training. The first delivery should produce inspectable labeled data, not infer
-an activity or train a model automatically.
+Status: implemented under the user's November 24 clarification; portable
+verification is recorded in PLAN-VERIFICATION.md and live acceptance remains separate.
+Both individual point markers and paired start/end range markers are required.
+Recording is opt-in; labels describe operator observations, not recognized mental states.
 
-## Proposed interaction
+## Approved dashboard interaction
 
-Connect using the existing acquisition path. Enter/select an activity label,
-then press **Start activity** to begin an explicitly recorded interval; press
-**End activity** to close it. For example: `eyes open, sitting still` → start →
-end, followed by `eyes closed, sitting still` → start → end. Moment markers are
-an alternative pending the user's preference; do not silently treat them as
-intervals. A label records the participant/operator's description, not a verified
-mental state or a sensor classification.
+**Start range** starts collection when needed, and **End range** closes that
+range recording. Inside an explicitly opened long recording, these buttons add
+annotations while collection continues. Range export selects the exact interval;
+no automatic minutes of padding or point-window extraction are included.
+
+Connect, then press **Start recording**. The dashboard provides **Mark point**,
+**Start range**, and **End range**; each stamps the click time by default. A
+shared optional relative-seconds field overrides that timestamp for retrospective
+annotation, including after recording has stopped, and existing marker times and
+labels can be edited while retaining their originals and revision history.
+
+A point marks an interesting neighborhood without claiming a duration. A range
+links its start and end; an unfinished range stays explicitly open rather than
+receiving an invented endpoint. Both marker types may coexist in one capture.
 
 Recording state, elapsed capture time and stored sample count must remain visible.
-Disconnect, radio loss or a write failure closes the interval with an explicit
+Disconnect, radio loss or a write failure closes the recording segment with an explicit
 reason. Recovery creates a new segment rather than joining across an invisible
 gap. Stopping recording must not require stopping the live view; changing labels
 must not create a second Bluetooth connection.
@@ -31,9 +38,11 @@ segment and sample sequence, preserving source transport/version, channel order,
 units/scaling status, nominal rate and why a segment ended.
 
 Preserve both sample-relative time and host observation time, explicitly labeled
-with their limitations. Store operator button times on the backend's monotonic
-clock plus UTC metadata; do not claim exact brain-event alignment or interpolate
-missing measurements. Missing/unknown contact quality, timing and loss detection
+with their limitations. Keep original browser click UTC and backend receipt UTC plus recording-relative
+marker offsets; samples use host-monotonic observed elapsed time. Default click
+UTC is mapped relative to recording start UTC (server elapsed time is used when
+no browser click time is provided); do not claim independent clock alignment or
+interpolate missing measurements. Missing/unknown contact quality, timing and loss detection
 remain visible in the artifact, not replaced by zeros or a “good signal” label.
 Labels are plain text, length limited, never filenames or executable expressions.
 
@@ -42,7 +51,7 @@ Labels are plain text, length limited, never filenames or executable expressions
 Reuse one existing session owner; attach an opt-in capture sink after validated
 EEG decoding, not another Bluetooth pipeline. A bounded writer queue must fail
 visibly on overflow or disk error instead of slowing the notification callback
-or silently dropping data. Keep SQLite for run/capture metadata and raw signal
+or silently dropping data. Keep durable SQLite metadata under `data/`, including file-offset block indexes, and raw signal
 samples in local recording files; commit no real participant data.
 
 Krigolson's Muse workflow demonstrates event-marker streams recorded alongside
@@ -78,7 +87,7 @@ claims require additional validation and a separate decision.
 
 ## Apply / Verify / Undo
 
-Apply after design approval: first-party capture module, metadata migration,
+Apply under the clarified approval: first-party capture module, metadata migration,
 local API endpoints and minimal recording controls; preserve original vendor
 sources. Verify with the synthetic/integration/browser tests above, then the
 explicit live trial; no live personal samples in automated fixtures. Undo disables

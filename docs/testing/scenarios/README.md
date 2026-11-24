@@ -43,3 +43,5 @@ Named skipped test contracts and short implementation notes live in
 
 The [annotated file tree](../../bluetooth/recommendation.md#annotated-file-tree)
 connects each implementation and test area to these gaps.
+
+[N18: recording, marker editing and indexed snippet extraction](N18-capture-markers.md) — synthetic/API/browser checks; physical and extended-storage trials remain separate.

@@ -87,4 +87,4 @@ vendor binaries remain on the public share/local disk, excluded by
 manifest are ignored.
 
 [Capability proposals](proposal.markdown) · [Community research](docs/COMMUNITY.md) · [Optional reconnect experiment](lab/experiments/openmuse-reconnect/README.md)
-[Activity-labeled capture design](docs/ACTIVITY-CAPTURE-DESIGN.md) — proposed recording and offline-analysis workflow, awaiting review.
+[Recording and markers](docs/ACTIVITY-CAPTURE.md) — collect labeled snippets, correct timestamps and export data for offline analysis.

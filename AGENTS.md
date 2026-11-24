@@ -59,3 +59,16 @@ Use the adapted MuseBoard standards. Do not reintroduce source-project course
 instructions, business rules, branch conventions or unused dependency inventories.
 Record provenance concisely rather than copying another project's documentation
 or skills wholesale. [Cleanup decisions](docs/FOUNDATION-CLEANUP.md).
+
+## Approved capture scope — November 24, 2026
+
+The user approved implementing `docs/ACTIVITY-CAPTURE-DESIGN.md` as clarified:
+opt-in local signal capture, dashboard point markers and paired start/end ranges,
+editable/retrospective relative timestamps, offline export and tests first.
+Original click times and edit history must survive correction; gaps and open
+ranges remain explicit. Personal recordings stay in ignored local storage and
+must never enter Git, shared source mirrors or test fixtures.
+
+The user explicitly deferred live capture validation while the headband is off.
+Keep TODO N18 comments on synthetic capture fixtures and the capture integration
+hook; run hardware checks only when the device is available again.

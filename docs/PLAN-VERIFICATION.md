@@ -347,3 +347,47 @@ reconnect success is claimed. See the [experiment](../lab/experiments/openmuse-r
 for unresolved integration behavior and the explicit environment flag.
 Activity-labeled recording is a [proposed design](ACTIVITY-CAPTURE-DESIGN.md), not
 an implemented feature or a promise of scientific-quality timing/contact data.
+
+
+## Dashboard capture and editable markers — November 24, 2026
+
+User approved implementation of point markers plus start/end ranges, editable
+retrospective timestamps, meaningful local signal collection and snippet export.
+The clarification supersedes the earlier design-review response. The user then
+explicitly deferred physical validation because the MS-03 is off/unavailable;
+TODO N18 comments identify synthetic fixtures and the live capture integration hook.
+
+| Obligation | Current evidence |
+| --- | --- |
+| Start/end range collects a snippet; longer recording supports point/range tags | API/file integration plus `e2e/capture.spec.ts` exercises actual routes/SQLite/files with synthetic acquisition. |
+| Clock overrides, original times, correction history and range ordering | Manager and frontend tests validate edits, retrospective tags and rejected invalid boundaries. |
+| Exact snippet extraction, bounded writer/export memory, stable capture/range IDs | A 700-frame fixture compares indexed export to exact interval filtering; CSV chunk ordering/bounds and overflow/file/manifest failures are tested. |
+| Durable metadata and safe legacy upgrade | `test_recording_storage.py` verifies consistent copy, preserved legacy file and no overwrite of a newer destination. Local probes confirm both database files exist. |
+| Restart/reload | Interrupted valid-prefix recovery and index reconstruction are tested; browser reload reattaches to the same live session without another connection. |
+| Private storage and synthetic test isolation | `data/` and `recordings/` are ignored, including SQLite journals. A test verifies a production recording-directory override cannot redirect test recordings. |
+| Live capture / sustained data quality | Explicitly user-deferred, not passed. Zero candidates in the last scan; no personal recording was collected by this validation. N13/N14/N17 and N18 physical/extended-storage checks remain separate. |
+
+Evidence this turn (all exit 0):
+
+- `npm run check:all`: Ruff/Pyright/Prettier/ESLint/TypeScript checks, **178 Python
+  passed, four existing pending-validation skips, 32 frontend passed**. Python
+  coverage 89%; frontend statement coverage 90.32%; thresholds remain unchanged.
+- `npm run build`: production frontend compiled.
+- `npm run e2e`: **five passed**, including recording, point correction, exact
+  range CSV, persistence and active-session browser reattachment.
+- Local frontend and recording-list API: HTTP 200. No new hardware claim follows
+  from those responses or synthetic fixtures.
+
+Logs and selected failing-before-implementation evidence:
+`.artifacts/capture-validation/`. Original capture-module and durable-path tests
+failed before implementation; the normal-stop manifest failure and session
+reattachment tests exposed concrete defects before their corrections. Existing
+stream tests retain their assertions; unnecessary no-op recording cleanup was
+removed from sessions without a recording to preserve the prior lifecycle.
+
+[Capture guide](ACTIVITY-CAPTURE.md), [approved design](ACTIVITY-CAPTURE-DESIGN.md),
+[N18](testing/scenarios/N18-capture-markers.md) and [remaining gates](VALIDATION-GATES.md).
+Sources checked: existing `backend/labs/{service,api,store,protocol}.py`,
+frontend API/event flow, synthetic/API/browser fixtures, and official FastAPI
+[StreamingResponse documentation](https://fastapi.tiangolo.com/advanced/custom-response/)
+through Context7. The original full native acceptance milestone is still incomplete.

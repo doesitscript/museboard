@@ -15,6 +15,8 @@ selectable for vendor SDK investigations; original-sample native/UI tests and li
 headband acceptance remain incomplete. Nearby FIXME comments identify dependencies; fixture EEG is only
 used in isolated tests. Full acceptance requires every native/hardware obligation
 to pass. [Scenarios](testing/scenarios/README.md) track sustained operation, timing and
-contact-quality validation separately. Raw EEG is displayed in memory, not saved in SQLite. Authentication,
-remote deployment, biosignal recording and other product features are outside
-this approved lab scope.
+contact-quality validation separately. Raw EEG is displayed in memory; opt-in recording now saves decoded frames to
+local files, with SQLite metadata/markers and exact-range CSV export. See the
+approved [capture design](ACTIVITY-CAPTURE-DESIGN.md) and [usage](ACTIVITY-CAPTURE.md).
+Authentication, remote deployment, classification and model training remain
+outside the implemented scope.
