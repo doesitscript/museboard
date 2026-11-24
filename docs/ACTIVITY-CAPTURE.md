@@ -118,3 +118,8 @@ and recent growth in the API's stored-sample count. **Not recording** means your
 data is not being saved. **Recording needs attention** covers stalled saving,
 stale input or unconfirmed status. Watch this strip after starting a capture.
 [Exact meanings, limitations and verification](dashboard/SESSION-STATUS.md).
+
+
+[Bookmarking, long open ranges, timestamp overrides and Restore / Reconnect](observations/BOOKMARKS-AND-RANGES.md)
+is the detailed operator guide. Point bookmarks can be saved during gaps in an open
+recording; rows state nearby saved EEG evidence independently from save success.

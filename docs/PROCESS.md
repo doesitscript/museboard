@@ -191,3 +191,16 @@ include `invisible_light_manipulation` and `incantation_observation`.
 `backend/tests/analysis/` and `e2e/observations.spec.ts` verify source/read/reopen
 boundaries with synthetic data; physical signal interpretation remains separately
 unvalidated. No model installation is needed.
+
+
+## Bookmark continuity and recovery verification
+
+```bash
+uv run pytest backend/tests/labs/test_bookmark_continuity.py --no-cov
+npx vitest run --root frontend src/CapturePanel.test.tsx src/recovery/useSessionRecovery.test.tsx
+npx playwright test e2e/bookmark-recovery.spec.ts
+```
+
+These are synthetic checks. The full suite still enforces coverage; the focused
+Python command disables coverage reporting only for that narrow diagnostic run.
+[Operator steps and limits](observations/BOOKMARKS-AND-RANGES.md).

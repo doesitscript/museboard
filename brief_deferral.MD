@@ -6,3 +6,5 @@
 
 - With the unplugged MS-03 powered on, validate Start range → Mark point → End range → CSV export against live data; the user explicitly deferred this because the headband is off and unavailable; latest scan found zero candidates.
 - Run an extended recording and backup/restore trial before unattended dataset collection; portable tests cover bounded queues, disk failure, interrupted-prefix recovery and indexed snippet extraction.
+
+- Run a dedicated long wearing/recording trial with labeled points and an open range; verify private saved files, brief gaps, disconnect/reconnect and explicitly unfinished range state. Short synthetic recovery tests do not establish all-day MS-03 stability.

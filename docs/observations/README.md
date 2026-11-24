@@ -5,6 +5,8 @@ labels, stopped-recording waveform/PSD review and exploratory relative alpha.
 No trained model, audio recording, causal explanation or activity detector is used.
 [Implementation contract](../brain-model-research/FIRST-PASS-IMPLEMENTATION.md).
 
+[Quick guide: bookmarks, long ranges and connection recovery](BOOKMARKS-AND-RANGES.md).
+
 ## Start and collect an activity
 
 ```bash

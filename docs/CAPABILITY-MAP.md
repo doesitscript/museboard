@@ -46,8 +46,9 @@ frontend/src/eeg-display.ts          display-only centering/gain, named-channel 
 
 **Use:** `npm run dev`, then Scan/Connect when hardware testing is authorized.
 [Headband/recording status](dashboard/SESSION-STATUS.md) combines App event receipt
-times with existing capture-controller stored-count polling and disables live
-start/mark controls during stale input or stalled recording. Stop/end-range and
+times with existing capture-controller stored-count polling and disables new live
+recording/range starts during stale input or stalled recording; point bookmarks
+remain available within an open recording. Stop/end-range and
 explicit-time annotations remain available. It adds no backend
 route or recording pipeline. Remove the component and callback to undo it.
 No synthetic fallback is silently substituted in the normal dashboard.
@@ -191,3 +192,29 @@ delete labels, canonical recordings, DB metadata or reports. Existing recording
 and CSV remain independent. Reports snapshot source hash and marker revisions;
 regeneration after edits creates a distinct content ID. Unknown contact/units/
 physical timing and nominal-clock assumptions remain explicit.
+
+
+## Bookmark continuity and explicit recovery
+
+First-party user-requested work; no upstream reconnect branch promoted and no new
+runtime library. [Operator guide](observations/BOOKMARKS-AND-RANGES.md),
+[approved design/corrections](dashboard/BOOKMARK-CONTINUITY-DESIGN.md).
+
+```text
+frontend/src/acquisition/useAcquisitionView.ts  subscription, freshness, reattachment
+frontend/src/recovery/SessionRecovery.tsx      explicit recovery control
+frontend/src/recovery/useSessionRecovery.ts    current-session query before scan/start
+frontend/src/capture/useCaptureData.ts         one capture poll/restore path
+frontend/src/capture/marker-timestamps.ts      explicit offsets versus click time
+frontend/src/capture/marker-display.ts         shared context/save wording
+frontend/src/CapturePanel.tsx                 saved range labels and apply/mark controls
+backend/capture/marker_context.py             indexed nearby-frame evidence at save
+backend/capture/models.py                     additive marker/revision context defaults
+backend/tests/labs/test_bookmark_continuity.py synthetic gap/edit/export/reopen contract
+e2e/bookmark-recovery.spec.ts                  synthetic restore/new-connect separation
+```
+
+Keep timestamps, original revisions, context-at-save and raw samples readable
+when removing/replacing UI features. Reconnection does not resume/merge captures;
+backend live ownership is authoritative over historical running rows. Physical
+radio loss/sleep/reconnect and all-day recording still need separate validation.

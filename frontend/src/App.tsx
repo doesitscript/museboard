@@ -2,17 +2,16 @@
  * First-party composition: acquisition events, readiness and activity capture.
  * Related backend/frontend files and origins: docs/CAPABILITY-MAP.md.
  */
-import { useEffect, useRef, useState } from "react";
-import type { Device, LabApi, LabCaseView, NativeEvent, Run } from "./api";
+import { useEffect, useState } from "react";
+import type { Device, LabApi, LabCaseView, Run } from "./api";
 import DevicePanel from "./DevicePanel";
 import SessionStatus from "./SessionStatus";
 import type { RecordingStatus } from "./session-status";
 import CapturePanel from "./CapturePanel";
-import EegPanel, { DISPLAY_SAMPLE_LIMIT } from "./EegPanel";
+import EegPanel from "./EegPanel";
 import LabResults from "./LabResults";
-
-type Sample = Extract<NativeEvent, { type: "eeg" }>;
-const MAX_LOGS = 200;
+import { useAcquisitionView } from "./acquisition/useAcquisitionView";
+import SessionRecovery from "./recovery/SessionRecovery";
 
 // First-party readiness refresh reuses catalog checks; no BLE or session reset.
 // Run/meaning: docs/NATIVE-EXAMPLES.md. Acquisition and selection are preserved.
@@ -20,22 +19,35 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
   const [cases, setCases] = useState<LabCaseView[]>([]);
   const [selected, setSelected] = useState("");
   const [devices, setDevices] = useState<Device[]>([]);
-  const [device, setDevice] = useState("");
-  const [run, setRun] = useState<Run | null>(null);
-  const [streamOwner, setStreamOwner] = useState<Run | null>(null);
+  const [device, setDeviceState] = useState(
+    () => window.sessionStorage.getItem("museboard.lastDevice") ?? "",
+  );
+  function setDevice(id: string) {
+    setDeviceState(id);
+    if (id) window.sessionStorage.setItem("museboard.lastDevice", id);
+    else window.sessionStorage.removeItem("museboard.lastDevice");
+  }
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [runs, setRuns] = useState<Run[]>([]);
-  const [state, setState] = useState("Disconnected");
-  const [samples, setSamples] = useState<Sample[]>([]);
-  const [count, setCount] = useState(0);
-  const [logs, setLogs] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const lastSequence = useRef(-1);
   const [liveReady, setLiveReady] = useState(false);
-  const [lastEegAt, setLastEegAt] = useState<number | null>(null);
   const [recordingStatus, setRecordingStatus] =
     useState<RecordingStatus | null>(null);
+
+  const {
+    run,
+    streamOwner,
+    state,
+    samples,
+    count,
+    logs,
+    lastEegAt,
+    adoptRun,
+    clearRun,
+    viewRevision,
+  } = useAcquisitionView(client, setError, setRuns);
 
   useEffect(() => {
     let alive = true;
@@ -48,16 +60,14 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
         if (!alive) return;
         setCases(items);
         setSelected(
-          items.find((item) => item.id === "macos-8.0.5")?.id ??
+          current?.case_id ??
+            items.find((item) => item.id === "macos-8.0.5")?.id ??
             items.at(0)?.id ??
             "",
         );
         setRuns(history);
         if (current) {
-          lastSequence.current = -1;
-          setRun(current);
-          setStreamOwner(current);
-          setState("Restoring view");
+          adoptRun(current);
         }
       })
       .catch((reason: unknown) => {
@@ -66,49 +76,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
     return () => {
       alive = false;
     };
-  }, [client]);
-
-  useEffect(() => {
-    if (!run) return;
-    return client.subscribe(
-      run.id,
-      (event) => {
-        if (
-          event.sdk_version !== run.sdk_version ||
-          event.sequence <= lastSequence.current
-        ) {
-          setError("Unexpected SDK version or event ordering");
-          return;
-        }
-        lastSequence.current = event.sequence;
-        if (event.type === "eeg") {
-          setLastEegAt(Date.now());
-          setState("Connected");
-          setSamples((previous) => [
-            ...previous.slice(1 - DISPLAY_SAMPLE_LIMIT),
-            event,
-          ]);
-          setCount((previous) => previous + 1);
-        } else if (event.type === "connection") {
-          setState(event.state.charAt(0).toUpperCase() + event.state.slice(1));
-        } else if (event.type === "log" || event.type === "error") {
-          setLogs((previous) => [...previous, event.message].slice(-MAX_LOGS));
-          if (event.type === "error") setError(event.message);
-        }
-      },
-      setError,
-      () => {
-        setRun(null);
-        setState("Disconnected");
-        void client
-          .runs()
-          .then(setRuns)
-          .catch((reason: unknown) => {
-            setError(message(reason));
-          });
-      },
-    );
-  }, [client, run]);
+  }, [client, adoptRun]);
 
   async function action(work: () => Promise<void>) {
     setBusy(true);
@@ -139,14 +107,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
   function connect() {
     void action(async () => {
       const started = await client.start(selected, device);
-      lastSequence.current = -1;
-      setLastEegAt(null);
-      setSamples([]);
-      setCount(0);
-      setLogs([]);
-      setState("Connecting");
-      setRun(started);
-      setStreamOwner(started);
+      adoptRun(started);
     });
   }
 
@@ -154,10 +115,14 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
     if (!run) return;
     void action(async () => {
       await client.stop(run.id);
-      setRun(null);
-      setState("Disconnected");
+      clearRun();
       setRuns(await client.runs());
     });
+  }
+
+  function restoreRun(restored: Run) {
+    setSelected(restored.case_id);
+    adoptRun(restored);
   }
 
   function refreshChecks() {
@@ -191,7 +156,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
         selected={selected}
         devices={devices}
         device={device}
-        busy={busy}
+        busy={busy || recoveryBusy}
         active={run !== null}
         onCase={(id) => {
           setSelected(id);
@@ -203,12 +168,21 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
         onConnect={connect}
         onDisconnect={disconnect}
       />
+      <SessionRecovery
+        client={client}
+        caseId={selected}
+        deviceId={device}
+        disabled={busy}
+        onRestore={restoreRun}
+        onBusyChange={setRecoveryBusy}
+      />
       <EegPanel samples={samples} count={count} />
       {client.capture && (
         <CapturePanel
           client={client.capture}
           runId={run?.id ?? null}
           connected={state === "Connected" && liveReady}
+          refreshKey={viewRevision}
           onRecordingStatus={setRecordingStatus}
         />
       )}

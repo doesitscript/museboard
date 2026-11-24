@@ -105,3 +105,12 @@ The [later CNN/EEGNet article review](brain-model-research/EEGNET-CNN-REVIEW.md)
 now cross-references the original study and tool table. Primary ARL code is pinned
 and inspected; channel/time/rate and session-calibration requirements remain
 research gates. No pretrained detector, weights or training runtime was installed.
+
+
+Bookmark continuity/recovery update: open recordings accept one-click point
+observations during EEG gaps, with explicit save acknowledgment and nearby saved
+EEG context at save time. Saved range labels, apply-to-open-range, timestamp
+explanations and override reset clarify long observations. Restore / Reconnect
+checks backend ownership before new discovery/start and never silently restarts
+recording. [Operator guide](observations/BOOKMARKS-AND-RANGES.md). A scan during
+this work found no Muse advertiser; physical reconnection remains unverified.

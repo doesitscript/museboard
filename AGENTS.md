@@ -105,3 +105,16 @@ capture/marker contracts, raw data and revision history; derived analysis is
 separate and removable. No trained-model, audio or causal interpretation is added.
 Physical acceptance still requires an available headband and a real user activity;
 synthetic fixtures never certify that result.
+
+## Approved bookmark continuity and explicit session recovery
+
+The user approved `docs/dashboard/BOOKMARK-CONTINUITY-DESIGN.md`: one-click point
+bookmarks during an open recording, including EEG gaps; separate signal evidence
+from successful observation saving. Preserve unfinished ranges at disconnect.
+Implement Restore / Reconnect by checking the backend current session first;
+never start duplicate hardware owners or silently resume/concatenate recordings.
+The five-second UI warning reports stale input, not headband power or a shutdown
+countdown. Automatic repeated reconnect remains a separate, default-off policy.
+The optional marker-seconds field is an absolute offset from recording start,
+not a duration or predicted end. Labels selected after starting a range are draft
+until explicitly applied; show the saved range labels and acknowledgment.
