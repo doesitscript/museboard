@@ -218,3 +218,13 @@ Keep timestamps, original revisions, context-at-save and raw samples readable
 when removing/replacing UI features. Reconnection does not resume/merge captures;
 backend live ownership is authoritative over historical running rows. Physical
 radio loss/sleep/reconnect and all-day recording still need separate validation.
+
+
+## Automatic observation status
+
+First-party rendering of existing saved metadata, not manually supplied activity
+names. `CapturePanel → RecordingStatus → capture/SavedObservationStatus` shares
+its existing marker polling; `capture/marker-summary.ts` shares open-range logic
+with controls. [Behavior/undo](dashboard/SESSION-STATUS.md#automatic-saved-observation-summary).
+Component and browser tests verify that saved range labels and point counts update.
+No backend or recording lifecycle change is involved.

@@ -41,6 +41,13 @@ test("restores an open recording without duplicate owners and reconnects without
     await expect(panel.getByText(/Open range:/)).toContainText(
       "incantation_observation",
     );
+    const observations = page.getByRole("status", {
+      name: "Saved observation status",
+      exact: true,
+    });
+    await expect(observations).toContainText(
+      "Active saved range: Interesting · incantation_observation",
+    );
     await expect(
       panel.getByRole("status", { name: "Bookmark save status" }),
     ).toContainText("Saved range start");
@@ -60,6 +67,7 @@ test("restores an open recording without duplicate owners and reconnects without
     await expect(
       panel.getByRole("status", { name: "Bookmark save status" }),
     ).toContainText("Saved point");
+    await expect(observations).toContainText("Saved point markers: 1");
     await expect(
       panel.getByLabel("Marker time in seconds (optional)"),
     ).toHaveValue("");

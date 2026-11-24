@@ -20,6 +20,13 @@ unfinished. The app does not assert that your activity ended at disconnection.
 Later, End range can explicitly close it at the recording's end; it cannot recover
 samples after disconnection. All-day streaming reliability still needs live tests.
 
+## Automatic status while you work
+
+The top strip shows the saved open range and labels, saved point-marker count and
+latest saved point. It updates from the recording API without an assistant being
+present. A selected preset is a draft until Start range, Mark point or Apply
+selected labels saves it. Stopped/error metadata is labeled accordingly.
+
 ## The seconds field is a timestamp override
 
 Leave **Marker time in seconds (optional)** blank for normal use. It does not

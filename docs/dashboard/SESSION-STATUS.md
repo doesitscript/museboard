@@ -61,3 +61,36 @@ API failure, restore/reattach/reconnect, old-review compatibility and full suite
 Undo: remove the UI/callback/recovery paths while keeping compatible readers for
 new marker metadata. Never rewrite raw samples or discard marker history.
 Change class: reversible application behavior; no runtime dependency was added.
+
+
+## Automatic saved-observation summary
+
+The sticky strip automatically reports the selected recording's open saved range
+(primary/additional labels and its start offset), saved point-marker count, and
+latest saved point label/time. It uses the existing capture/marker API polling
+while recording and immediate refresh after saves. No activity name is hard-coded
+in the production status component and no agent/manual page editing is required
+for updates. Draft preset/checkbox changes do not appear as saved observations.
+Stopped captures show an unfinished saved range; a metadata error shows the last
+confirmed range instead of asserting current activity.
+
+Implementation: CapturePanel passes its saved markers through RecordingStatus;
+`capture/SavedObservationStatus.tsx` renders them. `capture/marker-summary.ts`
+shares open-range detection with the controls. No new API route, polling loop,
+backend reload, recording operation or runtime dependency was introduced.
+Verification: component tests change the saved range, tags, points, end marker,
+stopped/error state; the browser workflow verifies automatic range/point updates.
+Undo: remove the summary component, optional markers property and callback field;
+saved data and capture lifecycle are unaffected.
+
+
+### Verification — November 24, 2026
+
+- 86 frontend tests passed; 91.98% statement coverage.
+- Seven isolated browser tests passed, including automatic range-label and point-count updates.
+- Frontend format/lint/types and production build passed.
+- A read-only browser check of the running app displayed the real saved
+  `incantation_observation` range and point count with no browser errors. The same
+  capture remained recording and its stored count advanced during that check.
+- Frontend-only change: no backend restart, recording start/stop or manual insertion
+  of observation data. Physical signal-quality interpretation remains unvalidated.

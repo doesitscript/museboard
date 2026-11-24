@@ -2,6 +2,7 @@
  * Source: user-requested visibility correction; docs/dashboard/SESSION-STATUS.md.
  * Display only; does not start/stop acquisition or infer electrode contact.
  */
+import SavedObservationStatus from "./capture/SavedObservationStatus";
 import { useEffect, useState } from "react";
 import { STATUS_STALE_MS, type RecordingStatus } from "./session-status";
 
@@ -51,6 +52,7 @@ export default function SessionStatus({
       <p role="status" aria-label="Recording status" data-tone={saving.tone}>
         <strong>{saving.text}</strong>
       </p>
+      <SavedObservationStatus recording={recording} />
       <small>
         This reports the app connection, not the band’s power. Wearing or
         connecting the band does not start recording. Use Start recording or

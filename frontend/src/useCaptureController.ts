@@ -3,6 +3,7 @@
  * Related: CapturePanel, capture-types.ts, api.ts and backend/capture/manager.py.
  * Origins/run/replacement map: docs/CAPABILITY-MAP.md#activity-capture.
  */
+import { openActivityRange } from "./capture/marker-summary";
 import { savedMarkerNotice } from "./capture/marker-display";
 import { markerOffset } from "./capture/marker-timestamps";
 import { useState } from "react";
@@ -180,13 +181,7 @@ function controls(
   runId: string | null,
 ) {
   const active = capture?.status === "recording";
-  const openRange = markers.find(
-    (item) =>
-      item.kind === "range_start" &&
-      !markers.some(
-        (end) => end.kind === "range_end" && end.range_id === item.range_id,
-      ),
-  );
+  const openRange = openActivityRange(markers);
   const validTime =
     !time.trim() || (Number.isFinite(Number(time)) && Number(time) >= 0);
   const canMark =

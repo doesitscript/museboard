@@ -24,8 +24,16 @@ export default function CapturePanel(props: Readonly<CaptureProps>) {
       sampleCount: capture?.sample_count ?? 0,
       elapsedSeconds: capture?.elapsed_seconds ?? 0,
       lastStoredAt: state.lastStoredAt,
+      markers: state.markers,
     });
-  }, [onStatus, state.statusReady, state.error, state.lastStoredAt, capture]);
+  }, [
+    onStatus,
+    state.statusReady,
+    state.error,
+    state.lastStoredAt,
+    state.markers,
+    capture,
+  ]);
   const urls = capture ? props.client.exports(capture.id) : null;
   return (
     <section className="panel" aria-label="Recording and markers">

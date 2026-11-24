@@ -133,3 +133,19 @@ The [persistent session-status strip](SESSION-STATUS.md) now supplies fresh/stal
 EEG, sample age and separate recording/progress messages. Delivered-rate, gap and
 contact-quality instrumentation remain separate work; no good-contact score is
 inferred from these indicators.
+
+
+## Why a waveform can look wilder without losing saved data
+
+The early chart used `value / 20` vertical positioning (effective +/-1200 range).
+The centered +/-50 display uses `60 * displacement / 50`, making equal-sized
+changes 24 times taller. +/-200 is four times less magnified than +/-50. Display
+clipping limits SVG coordinates only; acquisition, saved values and analysis do
+not use these coordinates. Changes in actual recorded signal are still possible;
+a screenshot cannot establish their cause or electrode quality.
+
+MNE's [artifact overview](https://mne.tools/stable/auto_tutorials/preprocessing/10_preprocessing_overview.html)
+describes eye-related and other artifacts. Those are possible sources to investigate,
+not an interpretation established for this user's recording. For comparisons,
+keep display scale/centering constant and distinguish display clipping from any
+future validated acquisition/contact-quality measurements.
