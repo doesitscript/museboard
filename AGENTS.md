@@ -18,7 +18,11 @@ Product-first correction (2026-11-24): read `docs/PRODUCT-DIRECTION.md` and
 `docs/VALIDATION-GATES.md`. Vendor examples inform useful product workflows;
 historical SDK versions and Prepare/Build are developer tooling, not product
 features. Do not expand the SDK table or add a pipeline per release. The user
-rejected expandable SDK rows; showcase ideas are write-up only until approved.
+rejected expandable SDK rows. The dashboard now reports one configured acquisition
+runtime row and has no Prepare/Build controls; historical tools remain in the CLI.
+Replay/band-power development is an accepted direction; further product features
+need a reviewed design. Optional upstream experiments must retain explicit flags,
+source revisions, known gaps and the unchanged default transport.
 Use `brief_deferral.MD` for concise runnable work awaiting a suitable window;
 keep actual blockers and unimplemented checks in the validation gates.
 

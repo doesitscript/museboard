@@ -156,3 +156,11 @@ power-off/keepalive behavior. Default verbose pytest output shows their names
 and `SKIPPED`; `-rs` also prints the reasons. Skips are not passes and do not
 satisfy hardware/native acceptance. [Validation TODO](bluetooth/VALIDATION-TODO.md)
 lists affected areas, pseudocode and the work needed before enabling each test.
+
+## Optional upstream reconnect experiment
+
+The product still uses the locked worker. `MUSEBOARD_OPENMUSE_VARIANT` selects
+only the separate [experimental CLI](../lab/experiments/openmuse-reconnect/README.md);
+use its baseline/reconnect help commands to inspect options. It is not a new
+production SDK setting, and it must not run alongside an active dashboard session.
+Activity-labeled recording is currently a [design for review](ACTIVITY-CAPTURE-DESIGN.md).

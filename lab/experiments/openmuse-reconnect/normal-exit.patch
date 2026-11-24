@@ -1,0 +1,13 @@
+diff --git a/OpenMuse/stream.py b/OpenMuse/stream.py
+index 2de4b57..4becdfe 100644
+--- a/OpenMuse/stream.py
++++ b/OpenMuse/stream.py
+@@ -483,7 +483,7 @@ async def _stream_async_with_reconnect(
+                 address, preset, duration, raw_data_file, verbose, clock_model, sensors
+             )
+             attempt = 0
+-            #return  # Normal exit: duration elapsed or stream ended cleanly.
++            return  # Normal exit must not restart a completed stream.
+         except asyncio.CancelledError:
+             # Propagate cancellation (Ctrl+C / KeyboardInterrupt pathway).
+             raise

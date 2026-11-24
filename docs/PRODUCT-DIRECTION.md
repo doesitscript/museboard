@@ -15,7 +15,8 @@ to a normal user. Historical compatibility testing can remain developer tooling.
 **Do not implement expandable SDK rows or build out Prepare/Build as product
 features.** The product-facing cleanup should remove those controls/matrix from
 the normal experience while preserving developer CLI/reference material.
-This documentation change does not implement that UI cleanup or new showcases.
+The UI cleanup is now implemented: one configured runtime row, no Prepare/Build
+buttons. New analysis showcases remain separate work.
 
 Recent runs currently mixes build attempts and capture sessions. Capture-session
 history may be useful: successful/failed connection, elapsed time, sample count,

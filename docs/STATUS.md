@@ -53,3 +53,11 @@ because discovery did not yield exactly one candidate; that is not an observed
 in-stream dropout. [Upstream integration review](testing/UPSTREAM-INTEGRATION-REVIEW.md)
 records adapted tests, and recent-run UI explanations distinguish decoded samples,
 operation duration and capture success from signal-quality validation.
+
+The dashboard now reports one configured acquisition runtime/version row with
+lightweight selected-sample build status; Prepare/Build buttons are removed.
+The optional upstream reconnect CLI is isolated under
+`lab/experiments/openmuse-reconnect/`; its local normal-exit correction has five
+synthetic wrapper checks, while full streaming/recovery integration remains
+unvalidated. Activity-labeled capture is a new [design for review](ACTIVITY-CAPTURE-DESIGN.md),
+not an implemented recording feature.

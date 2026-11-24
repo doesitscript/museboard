@@ -322,3 +322,28 @@ tests passed against simulated acquisition, including persisted disconnect
 reason/retry and independent socket observers. Logs:
 `/tmp/muse-research-build.log`, `/tmp/muse-research-e2e.log`. These prove the
 application paths under test, not live Bluetooth reliability.
+
+## Product runtime report and isolated reconnect review — November 24, 2026
+
+Before these changes, all previous work was committed and pushed through
+`0db531c`. The new dashboard reports one configured acquisition runtime/version
+and removes Prepare/Build actions, preserving the developer CLI and saved build
+history. An actual local API probe reported OpenMuse 0.1.8 / ready; that is runtime
+readiness, not a new headband capture.
+
+Tests were written first: the one-row/no-buttons assertion failed against the
+old table; the configured-version assertion failed before the metadata existed.
+`npm run check:all` then exited 0 with 164 Python tests passed, four explicit
+pending skips, and 24 frontend tests passed. Production build and four browser
+integration tests exited 0. Logs: `/tmp/muse-single-row-red.log`,
+`/tmp/muse-runtime-version-red.log`, `/tmp/muse-product-final-check3.log`,
+`/tmp/muse-product-build.log`, `/tmp/muse-product-e2e.log`.
+
+The PR25 checkout is isolated from the root dependency pin. Its retry wrapper
+failed the normal-completion check, then passed all five synthetic control-flow
+checks after a minimal return correction; baseline and alternate CLI help both
+ran successfully. No physical streaming, charging, keepalive or automatic
+reconnect success is claimed. See the [experiment](../lab/experiments/openmuse-reconnect/README.md)
+for unresolved integration behavior and the explicit environment flag.
+Activity-labeled recording is a [proposed design](ACTIVITY-CAPTURE-DESIGN.md), not
+an implemented feature or a promise of scientific-quality timing/contact data.

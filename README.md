@@ -85,3 +85,6 @@ Documentation, extracted media and example text/source are versioned. Bundled
 vendor binaries remain on the public share/local disk, excluded by
 `lab/.gitignore`. Local environments and the generated staging transport
 manifest are ignored.
+
+[Capability proposals](proposal.markdown) · [Community research](docs/COMMUNITY.md) · [Optional reconnect experiment](lab/experiments/openmuse-reconnect/README.md)
+[Activity-labeled capture design](docs/ACTIVITY-CAPTURE-DESIGN.md) — proposed recording and offline-analysis workflow, awaiting review.

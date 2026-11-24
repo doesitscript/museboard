@@ -69,3 +69,11 @@ adapted. Missing: a product LSL/replay adapter, validated quality metrics,
 reference timing/loss fixtures and measured long-running resource bounds.
 These are explicit engineering/verification tasks, not dependencies secretly
 installed by this research.
+
+## User decision — November 24, 2026
+
+Replay/synthetic development and the concrete rolling band-power example are
+**accepted directions**, not merely interesting links. Implementing a product
+analysis/replay surface remains future work; [proposal.markdown](../proposal.markdown)
+records concise recommendations, and the [isolated PR25 experiment](../lab/experiments/openmuse-reconnect/README.md)
+records actual retry tests and the remaining integration blockers.

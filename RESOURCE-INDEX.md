@@ -101,3 +101,5 @@ Full Xcode 14.2 is retained at
 SHA-256: `686b9d53ca49e50d563bc0104b1e8b4f7ccfe80064a6d689965fb819bf8efe72`.
 Installation owner: dotfile-vnext `roles/xcode_toolchain`; consuming project:
 MuseBoard. See [Mac requirements](docs/MACOS-REQUIREMENTS.md) for current status.
+
+[Concise capability proposals](proposal.markdown) · [Optional upstream reconnect experiment](lab/experiments/openmuse-reconnect/README.md)
