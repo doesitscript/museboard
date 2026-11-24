@@ -32,6 +32,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const lastSequence = useRef(-1);
+  const [liveReady, setLiveReady] = useState(false);
   const [lastEegAt, setLastEegAt] = useState<number | null>(null);
   const [recordingStatus, setRecordingStatus] =
     useState<RecordingStatus | null>(null);
@@ -173,6 +174,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
         connected={state === "Connected"}
         lastEegAt={lastEegAt}
         recording={recordingStatus}
+        onLiveReadyChange={setLiveReady}
       />
       {error && (
         <p role="alert" className="error">
@@ -206,7 +208,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
         <CapturePanel
           client={client.capture}
           runId={run?.id ?? null}
-          connected={state === "Connected"}
+          connected={state === "Connected" && liveReady}
           onRecordingStatus={setRecordingStatus}
         />
       )}

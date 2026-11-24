@@ -46,7 +46,9 @@ frontend/src/eeg-display.ts          display-only centering/gain, named-channel 
 
 **Use:** `npm run dev`, then Scan/Connect when hardware testing is authorized.
 [Headband/recording status](dashboard/SESSION-STATUS.md) combines App event receipt
-times with existing capture-controller stored-count polling; it adds no backend
+times with existing capture-controller stored-count polling and disables live
+start/mark controls during stale input or stalled recording. Stop/end-range and
+explicit-time annotations remain available. It adds no backend
 route or recording pipeline. Remove the component and callback to undo it.
 No synthetic fallback is silently substituted in the normal dashboard.
 

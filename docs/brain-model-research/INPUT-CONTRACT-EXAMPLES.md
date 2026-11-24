@@ -187,3 +187,23 @@ dependency or new analysis product feature is installed by this guide.
 - [Current dashboard and feature/tool table](../dashboard/DESIGN-REVIEW.md).
 - Context7 `/braindecode/braindecode`: channel/time/rate parameters and EEGNet source;
   [official implementation](https://github.com/braindecode/braindecode/blob/master/braindecode/models/eegnet.py).
+
+## What a trained model would add
+
+EEG forecasting (predicting future sample values) is only one task. Classification
+can estimate which predeclared condition resembles a new window; regression can
+estimate a validated continuous target; artifact detection can flag suspect
+windows. A trained model learns relationships from examples, whereas our current
+Welch/relative-alpha review calculates descriptive features without learning.
+EEGNet's [primary paper](https://arxiv.org/abs/1611.08024) evaluates classification
+for multiple BCI paradigms, including evoked responses and sensorimotor rhythms.
+
+A plausible MuseBoard experiment is: collect baseline and named activity ranges
+across several sessions → calculate declared features → train a simple classifier
+→ test on separate sessions → show uncertainty or abstain. That might later help
+find similar moments in a long recording or drive a feedback display. These are
+proposals, not capabilities already validated for our four-channel Muse setup;
+a successful classifier could otherwise be recognizing movement or session noise.
+Broader BCI research aims to translate detectable neural responses into computer
+commands, including accessible interaction; no such claim follows from merely
+adding a model architecture to this project.

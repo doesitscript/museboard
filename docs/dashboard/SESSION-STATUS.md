@@ -5,7 +5,8 @@ fresh EEG from an old connection state and from actually saving samples.
 
 Apply: add a top-of-dashboard status strip using the existing event subscription
 and recording-controller polling. No new backend routes, dependencies or automatic
-recording. Verify: synthetic tests for waiting/fresh/stale/disconnected EEG,
+recording. The user subsequently authorized disabling live controls during a
+warning while preserving stop/closure and retrospective operations. Verify: synthetic tests for waiting/fresh/stale/disconnected EEG,
 recording disabled, progressing storage, stalled storage and API failure; existing
 frontend suite, quality checks and browser suite. Undo: remove SessionStatus and
 its recording-status callback; captures and marker contracts remain unchanged.
@@ -61,3 +62,39 @@ not new live-headband evidence. No recording starts during the status check.
   recording. No hardware scan, connection or recording was started for this check.
 - Long-duration physical streaming, electrode contact and sample-clock accuracy
   remain unvalidated; this status strip does not certify them.
+
+## De-escalation and one-click marking
+
+When EEG is stale, recording status is unknown, or an active capture's stored
+counter stalls, disable Start recording, a new live Start range, and live Mark
+point. Re-enable them automatically after fresh input and stored progress return.
+Keep Stop recording and End range available, along with saved-data review and
+annotations with explicit times inside recorded data. A preselected label still
+makes a healthy live Mark point a single click; it does not itself save anything.
+
+The five-second browser warning does not automatically close a capture or end an
+activity range: a viewer outage is not proof of headband/backend failure. The
+existing backend `labs/service.py` closes an active capture via `stop_run` when
+the acquisition session actually ends. An unfinished activity range remains
+explicitly open rather than inventing an activity end on a disconnect. The server already owns a separate no-EEG timeout: `LabService.event_timeout`
+defaults to 15 seconds, and `_consume` refreshes its deadline on EEG or the initial
+connection. A timeout ends the session and triggers capture cleanup. The five-second
+browser warning precedes that server decision; it must not substitute its own
+automatic closure based on viewer connectivity. Changes to timeout duration or
+reconnect policy need separate gap/recovery validation.
+
+Terminology: an activity **range/interval** has beginning/end markers; a **point
+marker** identifies one moment. Signal **age** is elapsed time since receipt—at
+12:00:05, a last sample received at 12:00:00 is five seconds old. A stale image
+must not imply that samples are still arriving or being saved.
+
+
+### De-escalation verification — November 24, 2026
+
+Two new synthetic behavior tests first failed on enabled live marking and the
+missing readiness callback, then passed with the control gate. The full frontend
+suite passed 78 tests; all six isolated browser tests passed and the production
+build succeeded. Existing backend session-service tests and the specific
+`test_disconnect_closes_recording_without_inventing_a_range_end` test were rerun
+for the server cleanup boundary. Physical device timeout/reconnect validation
+remains separate; no headband connection or new recording was started here.

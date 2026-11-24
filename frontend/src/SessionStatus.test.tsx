@@ -179,3 +179,42 @@ it("does not claim recording on failure, an outage or a stopped historical captu
     "Checking",
   );
 });
+
+it("withdraws live-control readiness on stale EEG or stalled saving and restores it after recovery", () => {
+  clock();
+  const onLiveReadyChange = vi.fn<(ready: boolean) => void>();
+  const { rerender } = render(
+    <SessionStatus
+      connected
+      active
+      lastEegAt={fresh}
+      recording={recording}
+      onLiveReadyChange={onLiveReadyChange}
+    />,
+  );
+  expect(onLiveReadyChange).toHaveBeenLastCalledWith(true);
+  act(() => {
+    vi.advanceTimersByTime(5000);
+  });
+  expect(onLiveReadyChange).toHaveBeenLastCalledWith(false);
+  rerender(
+    <SessionStatus
+      connected
+      active
+      lastEegAt={105_000}
+      recording={recording}
+      onLiveReadyChange={onLiveReadyChange}
+    />,
+  );
+  expect(onLiveReadyChange).toHaveBeenLastCalledWith(false);
+  rerender(
+    <SessionStatus
+      connected
+      active
+      lastEegAt={105_000}
+      recording={{ ...recording, lastStoredAt: 105_000 }}
+      onLiveReadyChange={onLiveReadyChange}
+    />,
+  );
+  expect(onLiveReadyChange).toHaveBeenLastCalledWith(true);
+});

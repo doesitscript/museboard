@@ -408,3 +408,47 @@ it("reports recording state and stored-count progress to the persistent status s
     );
   });
 });
+
+it("blocks live marking on stale input but preserves stop, range closure and retrospective corrections", async () => {
+  const api = fixture();
+  const { rerender } = render(
+    <CapturePanel client={api} runId="run" connected />,
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Start recording" }),
+  );
+  await screen.findByText(/12 stored samples/);
+  fireEvent.click(screen.getByRole("button", { name: "Start range" }));
+  await screen.findByText(/Open range:/);
+  rerender(<CapturePanel client={api} runId="run" connected={false} />);
+  expect(screen.getByRole("button", { name: "Mark point" })).toHaveProperty(
+    "disabled",
+    true,
+  );
+  expect(
+    screen.getByRole("button", { name: "Start recording" }),
+  ).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "Stop recording" })).toHaveProperty(
+    "disabled",
+    false,
+  );
+  expect(screen.getByRole("button", { name: "End range" })).toHaveProperty(
+    "disabled",
+    false,
+  );
+  fireEvent.change(screen.getByLabelText("Marker time in seconds (optional)"), {
+    target: { value: "1" },
+  });
+  expect(screen.getByRole("button", { name: "Mark point" })).toHaveProperty(
+    "disabled",
+    false,
+  );
+  fireEvent.change(screen.getByLabelText("Marker time in seconds (optional)"), {
+    target: { value: "" },
+  });
+  rerender(<CapturePanel client={api} runId="run" connected />);
+  expect(screen.getByRole("button", { name: "Mark point" })).toHaveProperty(
+    "disabled",
+    false,
+  );
+});

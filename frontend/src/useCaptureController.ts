@@ -273,13 +273,31 @@ function controls(
   const validTime =
     !time.trim() || (Number.isFinite(Number(time)) && Number(time) >= 0);
   const canMark =
-    capture !== null && validTime && (active || time.trim() !== "");
+    capture !== null &&
+    validTime &&
+    ((active && connected) || time.trim() !== "");
   const canStartRange =
     !openRange &&
     validTime &&
     (canMark || (connected && runId !== null && !time.trim()));
-  return { active, openRange, canMark, canStartRange };
+  // A live-input warning must never remove the user's way to finish or stop.
+  const canEndRange = canFinishRange(openRange, capture, validTime, time);
+  return { active, openRange, canMark, canStartRange, canEndRange };
 }
+function canFinishRange(
+  openRange: Marker | undefined,
+  capture: Capture | null,
+  validTime: boolean,
+  time: string,
+): boolean {
+  return (
+    Boolean(openRange) &&
+    capture !== null &&
+    validTime &&
+    (capture.status === "recording" || time.trim() !== "")
+  );
+}
+
 function message(reason: unknown): string {
   return reason instanceof Error
     ? reason.message

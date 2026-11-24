@@ -131,7 +131,7 @@ function RecordingControls({
 }
 
 function MarkerControls({ state }: Readonly<{ state: State }>) {
-  const { busy, label, openRange } = state;
+  const { busy, label } = state;
   return (
     <div className="row">
       <ActivityLabels
@@ -169,7 +169,7 @@ function MarkerControls({ state }: Readonly<{ state: State }>) {
         Start range
       </button>
       <button
-        disabled={busy || !state.canMark || !openRange}
+        disabled={busy || !state.canEndRange}
         onClick={() => {
           state.mark("range_end");
         }}

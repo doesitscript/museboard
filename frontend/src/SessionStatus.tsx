@@ -10,11 +10,13 @@ export default function SessionStatus({
   active,
   lastEegAt,
   recording,
+  onLiveReadyChange,
 }: Readonly<{
   connected: boolean;
   active: boolean;
   lastEegAt: number | null;
   recording: RecordingStatus | null;
+  onLiveReadyChange?: (ready: boolean) => void;
 }>) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -29,6 +31,15 @@ export default function SessionStatus({
   const fresh = active && connected && age !== null && age < STATUS_STALE_MS;
   const headband = bandStatus(active, connected, age);
   const saving = recordingStatus(recording, fresh, now);
+  // First-party control de-escalation; stop/review remain available in CapturePanel.
+  const liveReady =
+    fresh &&
+    Boolean(recording?.ready) &&
+    !recording?.error &&
+    (recording?.status !== "recording" || saving.tone === "good");
+  useEffect(() => {
+    onLiveReadyChange?.(liveReady);
+  }, [onLiveReadyChange, liveReady]);
   return (
     <section className="session-status" aria-label="Live session status">
       <p role="status" aria-label="Headband status" data-tone={headband.tone}>
@@ -42,7 +53,9 @@ export default function SessionStatus({
       </p>
       <small>
         Wearing or connecting the band does not start recording. Use Start
-        recording or Start range.
+        recording or Start range.{" "}
+        {!liveReady &&
+          "Live starts and point marks are disabled until input is ready; stopping and explicit-time annotations remain available."}
       </small>
     </section>
   );
