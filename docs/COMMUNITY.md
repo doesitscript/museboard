@@ -31,3 +31,7 @@ used instead. Empty search results are not evidence that a capability is absent.
 
 Downloaded resources remain indexed in [RESOURCE-INDEX](../RESOURCE-INDEX.md);
 [Bluetooth sources](bluetooth/resources.md) retain exact investigated revisions.
+
+[Detailed Krigolson/source review](KRIGOLSON-REVIEW.md) now follows linked repositories,
+records the deprecated MATLAB tools and Mac-link 404, identifies the available
+UVic follow-up, and separates reusable methodology from unverified Athena support.

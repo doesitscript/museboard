@@ -17,3 +17,7 @@ The dashboard now reports one configured runtime row; sample Prepare/Build
 remain developer CLI operations. [Reconnect experiment and known limitations](lab/experiments/openmuse-reconnect/README.md).
 
 - **Implemented experiment: activity-labeled capture — existing worker plus a local recording sink.** Record operator-described activity intervals alongside decoded EEG for offline inspection and later replay, keeping gaps and timing uncertainty explicit. [Capture usage](docs/ACTIVITY-CAPTURE.md) documents point/range tags, corrections, durable metadata and exact snippet exports; labels are observations, not recognized activities.
+
+
+- **Adopt Krigolson's experiment method selectively — current capture plus optional future LSL/MNE interchange.** Keep continuous source data, repeated labeled conditions, quality exclusions and task-outcome measures; retain our editable marker/audit storage and Athena driver. [Detailed comparison](docs/KRIGOLSON-REVIEW.md) identifies legacy assumptions, source availability and the steps needed before useful feedback or training claims.
+- **Implemented: fast isolated upstream trials — pinned checkouts and an explicit environment selector.** The [experiment launcher](lab/experiments/README.md) checks reviewed source fingerprints, shares hardware ownership and keeps per-profile output separate. PR25 remains experimental; no branch or dependency is silently substituted into the dashboard.

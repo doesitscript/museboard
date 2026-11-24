@@ -30,3 +30,7 @@ in [the foundation report](FOUNDATION-IMPORT.md).
 User-deferred live checks may keep a per-comment `sonarjs/todo-tag` exception
 referencing TODO N18, following the existing EegPanel precedent. Keep all other
 checks enabled; a TODO records missing live evidence rather than a test pass.
+
+14. Keep related capability files recognizably grouped. Name related work and
+    provenance in nearby comments/docstrings, and link one short run/verification
+    guide; external work needs its URL/revision and a clear adaptation status.

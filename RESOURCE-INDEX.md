@@ -105,3 +105,5 @@ MuseBoard. See [Mac requirements](docs/MACOS-REQUIREMENTS.md) for current status
 [Concise capability proposals](proposal.markdown) · [Optional upstream reconnect experiment](lab/experiments/openmuse-reconnect/README.md)
 
 [Recording, marker editing and indexed snippet exports](docs/ACTIVITY-CAPTURE.md) · [Durable local metadata](data/README.md)
+
+[Krigolson methodology comparison and activity-dataset direction](docs/KRIGOLSON-REVIEW.md) · [Individual capability/experiment runs](lab/experiments/README.md)

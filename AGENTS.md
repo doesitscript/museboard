@@ -72,3 +72,12 @@ must never enter Git, shared source mirrors or test fixtures.
 The user explicitly deferred live capture validation while the headband is off.
 Keep TODO N18 comments on synthetic capture fixtures and the capture integration
 hook; run hardware checks only when the device is available again.
+
+## Capability discoverability and provenance
+
+For every added capability or upstream adaptation, use a recognizable module/file
+family; include a nearby comment/docstring naming related work and its origin
+(URL plus pinned revision when external). Add a short individual run/verification
+entry in `lab/experiments/README.md` or the relevant capability guide, with switch,
+rollback and implemented-versus-proposed status. Do not imply a reviewed reference
+was copied or an experiment was promoted into the default runtime.

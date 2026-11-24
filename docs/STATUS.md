@@ -62,3 +62,11 @@ synthetic wrapper checks, while full streaming/recovery integration remains
 unvalidated. Activity-labeled capture is now implemented under the clarified approval: dashboard
 point/range markers, timestamp corrections, local files and indexed CSV extraction.
 [Capture usage](ACTIVITY-CAPTURE.md) documents storage, backups and remaining validation.
+
+[Capability run index](../lab/experiments/README.md) now groups each addition by
+source, related files, individual commands and remaining checks. The baseline/
+reconnect experiment selector verifies pinned source hashes and shares the device
+lease; it does not switch the dashboard transport. Live reconnect remains deferred.
+[Krigolson review](KRIGOLSON-REVIEW.md) recommends retaining Athena acquisition
+and adopting event/condition methodology selectively; LSL interchange and outcome
+analysis remain proposals.

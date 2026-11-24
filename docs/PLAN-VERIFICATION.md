@@ -391,3 +391,25 @@ Sources checked: existing `backend/labs/{service,api,store,protocol}.py`,
 frontend API/event flow, synthetic/API/browser fixtures, and official FastAPI
 [StreamingResponse documentation](https://fastapi.tiangolo.com/advanced/custom-response/)
 through Context7. The original full native acceptance milestone is still incomplete.
+
+## Recognizable capabilities and isolated upstream trials — November 24, 2026
+
+Apply: group capability documentation, source/revision comments and individual
+commands; add a guarded baseline/reconnect CLI selector and extract the existing
+hardware lease for shared use. Change class: reversible project configuration/code.
+Undo: stop using the experiment; normal dashboard acquisition remains pinned.
+
+| Obligation | Evidence / remaining work |
+| --- | --- |
+| Recognizable additions and source attribution | AGENTS.md and CODE_STANDARDS.md require grouping, provenance and run instructions; `lab/experiments/README.md` indexes current implementations versus proposals. Launcher, lease, capture module and tests identify their related capability/origin. |
+| Fast isolated experiment selection | Both `--describe` profiles report expected pinned commits; reconnect `stream --help` exposes retry flags. Tests reject unknown profiles, source additions/edits and hardware operations without explicit opt-in. |
+| One device owner | Existing NativeAdapter and experimental exec now use the same lease implementation; an occupied lease prevents experimental execution in the synthetic test. |
+| Upstream assessment | `KRIGOLSON-REVIEW.md` records exact reviewed revisions, older-device/rate limits, proposed LSL marker mapping and recommended labeled-activity workflow. No analysis/feedback feature or hardware compatibility is claimed. |
+| Physical recovery, contact/timing and long recording | User-deferred; pending existing N13/N14/N17/N18 checks. PR25's normal disconnect/deadline/clock issues remain potential blockers before promotion. |
+
+Commands this turn, all exit 0: `npm run check:all` (**181 Python passed,
+four existing skips; 32 frontend passed**), `npm run build`, `npm run e2e`
+(**five passed**), both profile `--describe` commands, reconnect `stream --help`,
+and `check_retry.py` (**five synthetic control-flow cases passed**).
+Logs: `.artifacts/experiment-validation/`. The original native acceptance and
+physical recovery obligations remain incomplete. Synthetic tests did not open BLE.

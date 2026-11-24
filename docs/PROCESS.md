@@ -178,3 +178,6 @@ migration from `.work/museboard.sqlite` when needed; explicit `MUSEBOARD_DB` win
 Signal files default to ignored `recordings/`; `MUSEBOARD_RECORDINGS_ROOT` overrides
 that location. Keep private storage outside public source mirrors and back up the
 metadata database plus signal files together while the application is stopped.
+
+[Individual capability runs and fast experimental switching](../lab/experiments/README.md)
+records source identity, activation, rollback and limits for each option.
