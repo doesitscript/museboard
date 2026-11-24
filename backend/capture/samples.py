@@ -1,4 +1,9 @@
-"""Streaming sample validation and indexed CSV reads with bounded memory."""
+"""Streaming sample validation and indexed CSV reads with bounded memory.
+
+Capability: activity capture. First-party sample/index reader and CSV export.
+Related: writer.py (file format/index), manager.py (ranges), api.py (downloads).
+Read compatibility and test commands: docs/CAPABILITY-MAP.md#activity-capture.
+"""
 
 from collections.abc import Iterator
 from pathlib import Path

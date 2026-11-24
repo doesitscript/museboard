@@ -1,3 +1,8 @@
+/**
+ * Readiness report: first-party explanations shared with LabResults history.
+ * Keep wording aligned with runtime.py checks and service.py run outcomes.
+ * Contract/source map: docs/CAPABILITY-MAP.md#readiness-report.
+ */
 export default function RunLegend() {
   return (
     <aside className="muted" aria-label="Run results explained">

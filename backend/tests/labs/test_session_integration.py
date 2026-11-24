@@ -1,6 +1,11 @@
 """API/stream/store scenarios informed by UnderCover's workflow/failure tests.
 
 First-party synthetic cases; no insurance rules, protected data or source copied.
+
+Capabilities: session ownership / activity capture integration.
+Source revision and adapted-behavior inventory:
+docs/testing/UPSTREAM-INTEGRATION-REVIEW.md (UnderCover/OpenMuse references).
+Related service/store/API and runs: docs/CAPABILITY-MAP.md.
 """
 
 from concurrent.futures import ThreadPoolExecutor

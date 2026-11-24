@@ -1,4 +1,10 @@
-"""Short SQLite metadata transactions; never stores EEG values."""
+"""Short SQLite metadata transactions; never stores EEG values.
+
+Capability: activity capture. First-party SQLite capture/marker metadata store;
+signal samples belong to writer.py/files, not this table layer.
+Related: models.py and manager.py; preserve existing metadata during refactors.
+Run/source/replacement map: docs/CAPABILITY-MAP.md#activity-capture.
+"""
 
 from __future__ import annotations
 

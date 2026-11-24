@@ -1,4 +1,10 @@
-"""Pinned vendor parser/encoder + our lifecycle/protocol; only BLE is simulated."""
+"""Pinned vendor parser/encoder + our lifecycle/protocol; only BLE is simulated.
+
+Capability: Athena acquisition. First-party synthetic integration tests using
+real pinned OpenMuse parser/encoder; upstream test ideas are adapted, not copied.
+Sources/revisions: docs/testing/UPSTREAM-INTEGRATION-REVIEW.md.
+Related implementation/run map: docs/CAPABILITY-MAP.md#athena-acquisition.
+"""
 
 import asyncio
 import os

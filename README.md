@@ -6,6 +6,9 @@
 
 [Resource index — documentation, examples, public packages and original sources](RESOURCE-INDEX.md).
 
+[Capability/source map](docs/CAPABILITY-MAP.md): related code, upstream origins,
+individual run examples and boundaries to preserve when replacing a feature.
+
 [PDFs converted to Markdown with extracted media](docs/PDF-MARKDOWN.md).
 
 MuseBoard uses the Muse SDK. The SDK downloads, documentation and bundled

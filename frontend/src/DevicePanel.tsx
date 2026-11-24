@@ -1,3 +1,8 @@
+/**
+ * Readiness report / Athena acquisition: first-party connection and vendor-target controls.
+ * Related: App, LabResults, api.ts catalog and backend/labs/runtime.py.
+ * Selection semantics/source map: docs/CAPABILITY-MAP.md#readiness-report.
+ */
 import type { Device, LabCaseView } from "./api";
 
 interface Props {

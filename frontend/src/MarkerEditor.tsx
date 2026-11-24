@@ -1,3 +1,8 @@
+/**
+ * Activity capture: retrospective marker corrections and range exports; first-party UI.
+ * Related: CaptureMarkers, capture-types.ts and backend/capture/api.py.
+ * Contract/history preservation: docs/CAPABILITY-MAP.md#activity-capture.
+ */
 import { useState } from "react";
 import type { Marker, MarkerUpdate } from "./capture-types";
 

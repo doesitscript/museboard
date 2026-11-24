@@ -1,4 +1,9 @@
-"""Dashboard recording/annotation endpoints and streaming offline exports."""
+"""Dashboard recording/annotation endpoints and streaming offline exports.
+
+Capability: activity capture. First-party HTTP boundary for manager.py.
+Related: frontend/src/api.ts, capture-types.ts, capture-decode.ts and CapturePanel.
+Run/source/replacement map: docs/CAPABILITY-MAP.md#activity-capture.
+"""
 
 from typing import Annotated, Literal
 

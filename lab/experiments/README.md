@@ -1,5 +1,9 @@
 # Individual capability runs and experiment switching
 
+[Capability/source map](../../docs/CAPABILITY-MAP.md) traces related implementation
+files and integration hooks, distinguishes upstream calls from first-party work,
+and records what to preserve when replacing a capability.
+
 | Capability | Location / origin | Status / how to run |
 | --- | --- | --- |
 | Activity capture and markers | `backend/capture/`, `frontend/src/Capture*`; first-party user-requested implementation | Implemented in normal dashboard: `npm run dev`; [guide](../../docs/ACTIVITY-CAPTURE.md). |

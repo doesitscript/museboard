@@ -64,6 +64,8 @@ def create_app(
         app.add_exception_handler(error, client_error)
 
     app.include_router(router)
+    # Activity capture integration: routes live in backend/capture/api.py;
+    # detaching this alone does not remove the service's optional recording sink.
     app.include_router(capture_router)
     return app
 

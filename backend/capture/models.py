@@ -1,4 +1,9 @@
-"""Validated recording and marker metadata; signal values live in local files."""
+"""Validated recording and marker metadata; signal values live in local files.
+
+Capability: activity capture. First-party persisted/API contract, mirrored by
+frontend/src/capture-types.ts and capture-decode.ts; update both ends together.
+Storage compatibility and origins: docs/CAPABILITY-MAP.md#activity-capture.
+"""
 
 from typing import Literal
 

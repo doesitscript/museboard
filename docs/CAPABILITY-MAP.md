@@ -1,0 +1,146 @@
+# Capability map: related code, origins and replacement boundaries
+
+Use this page when tracing, testing or replacing a feature. Module comments point
+here so we can retain existing APIs/file names while making cross-folder work
+recognizable. This is an implementation map, not another runtime/config layer.
+
+## Origins at a glance
+
+| Capability / source | How it is used here | Where its provenance belongs |
+| --- | --- | --- |
+| Athena acquisition / [OpenMuse](https://github.com/DominiqueMakowski/OpenMuse) | Runtime dependency: calls the upstream command encoder/parser. Our process, lifecycle and protocol wrappers are first-party; handshake/characteristic behavior was adapted from upstream. | OpenMuse 0.1.8, `a9be252188321e269537eabf609bc207be293f8c`; authoritative install pin in `pyproject.toml`/`uv.lock`; `openmuse_worker.py` and related module headers. Bleak 3.1.0 provides BLE APIs. |
+| Activity capture / user-requested design | First-party implementation: recording, editable point/range markers, persistence and exports. | [Approved design](ACTIVITY-CAPTURE-DESIGN.md), [run/storage guide](ACTIVITY-CAPTURE.md). Krigolson informed later methodology review; its code was not imported into capture. |
+| Readiness report / MuseBoard | First-party reuse of existing catalog checks, not an upstream dashboard import. | [Check contracts and commands](NATIVE-EXAMPLES.md); module references below. |
+| Optional reconnect / [OpenMuse PR25](https://github.com/DominiqueMakowski/OpenMuse/pull/25) | Separate upstream checkout plus our small correction and first-party guarded launcher; not the production worker. | Head `411271d397ff9f3637ed1ad43dfee18773a172e2`; tracked patch and source hashes under `lab/experiments/openmuse-reconnect/`. |
+| Vendor SDK / original Drive distribution | Third-party binaries/APIs and preserved example source; our native adapter/build harness is separate. | Original URLs, release/archive/member hashes: [resource index](../RESOURCE-INDEX.md), download/documentation manifests. Vendor files stay under `lab/`; binaries/PDFs stay on the public share. |
+| UnderCover foundation and test ideas | Adapted generic standards/process and behavioral test ideas; no insurance/course application runtime was imported. | Inspected fork `70ced494539293f41793b6e22b06d61252a6a581`; [foundation report](FOUNDATION-IMPORT.md), [cleanup](FOUNDATION-CLEANUP.md) and [test-source review](testing/UPSTREAM-INTEGRATION-REVIEW.md). |
+| muse-lsl / muse-js | Reviewed test/lifecycle/visualization patterns, not production acquisition dependencies. | Exact revisions and accepted/rejected adaptations: [test-source review](testing/UPSTREAM-INTEGRATION-REVIEW.md), [fitting review](bluetooth/contact-display-research.md). |
+| MNE-LSL / Krigolson / processing proposals | Research references and sibling source checkout; no replay/analysis product implementation imported. | [Resource roles](RESOURCE-ROLES.md), [Krigolson review](KRIGOLSON-REVIEW.md), [proposals](../proposal.markdown). The MNE-LSL checkout is `/Users/joshc/develop/mne-lsl`. |
+
+“Calls upstream” means our code invokes an installed library. “Adapted” means
+behavior/patterns were deliberately translated into our implementation. A
+“reference” supplied research only. Do not mark all three as copied code or
+assume the original project's guarantees transfer to MuseBoard.
+
+## Athena acquisition
+
+```text
+backend/labs/runtime.py              selects/verifies transport and constructs adapter
+backend/labs/platforms/macos_native.py  owns child worker, bounded events and cleanup
+backend/labs/platforms/hardware_lease.py  excludes competing device owners
+backend/labs/openmuse_worker.py      private child protocol and upstream handshake provenance
+backend/labs/openmuse_client.py      actual Bleak calls and OpenMuse encoder/parser calls
+backend/labs/openmuse_session.py     notification/start/stop and lost-connection lifecycle
+backend/labs/openmuse_packets.py     decoded primary channels and relative sample timing
+backend/labs/protocol.py             shared typed event contract
+backend/labs/service.py             session owner, viewers and optional recording hook
+frontend/src/api.ts → App.tsx → EegPanel.tsx   events to bounded visual display
+```
+
+**Use:** `npm run dev`, then Scan/Connect when hardware testing is authorized.
+No synthetic fallback is silently substituted in the normal dashboard.
+
+**Offline verification:**
+
+```bash
+uv run pytest backend/tests/labs/test_openmuse_*.py
+```
+
+These fixtures test software boundaries; pending physical checks remain skipped
+and are not hardware passes. Preserve notification cleanup, protocol ordering,
+units/channel mapping and timestamp provenance when replacing an implementation.
+Keep the public event contract stable or update its decoder, consumers and tests
+as one change. Do not make the default runtime depend on `.work/` checkouts.
+
+## Activity capture
+
+```text
+frontend/src/CapturePanel.tsx        record/stop/point/range controls
+frontend/src/useCaptureController.ts shared control state and capture API calls
+frontend/src/CaptureMarkers.tsx → MarkerEditor.tsx   marker review/correction/export
+frontend/src/capture-types.ts        frontend contract
+frontend/src/capture-decode.ts       validates backend responses
+frontend/src/api.ts                  capture HTTP requests/download URLs
+backend/capture/api.py               endpoint/streaming-download boundary
+backend/capture/models.py            versioned capture/marker metadata contract
+backend/capture/manager.py           recording/range/marker orchestration
+backend/capture/store.py             SQLite metadata/revision persistence
+backend/capture/writer.py            bounded sample-file writer and sparse index
+backend/capture/samples.py           validated reads, index recovery and range CSV
+backend/labs/service.py              offers real EEG and closes captures on session end
+backend/labs/database.py             default durable database and legacy-copy behavior
+```
+
+**Use:** `npm run dev`, connect, then Start recording or Start range. Mark point
+adds an interesting moment; End range closes the snippet; marker edits and CSV
+exports support later inspection. [Exact workflow and backups](ACTIVITY-CAPTURE.md).
+
+**Offline verification:**
+
+```bash
+uv run pytest backend/tests/labs/test_capture*.py backend/tests/labs/test_recording_storage.py
+npm run test:frontend
+npm run e2e
+```
+
+**Replacement boundary:** `service.py` offers samples to `CaptureManager`; capture
+routes are mounted by `labs/api.py`; frontend `api.ts` exposes the client.
+Removing controls alone does not disable backend recording. Detaching capture
+requires reviewing all three hooks and session-stop cleanup. Preserve existing
+metadata, sample/index read compatibility, marker revisions and export semantics;
+do not delete user data as part of feature removal. Signals stay in ignored local
+`recordings/`; SQLite metadata stays in `data/`. Keep both out of source mirrors.
+
+## Readiness report
+
+`runtime.py` checks acquisition software; `platforms/macos.py` checks vendor
+example build prerequisites; `service.py` composes the catalog and `api.py`
+serves it. In the UI, `App.tsx` refreshes the catalog, `DevicePanel.tsx` selects
+comparison context, `LabResults.tsx` displays checks/history and `RunLegend.tsx`
+explains saved outcomes. [Meaning and individual commands](NATIVE-EXAMPLES.md).
+
+**Use:** dashboard Refresh readiness checks, or
+`uv run python -m backend.labs list` without Bluetooth access.
+**Verify:** frontend tests and `npm run e2e`; refreshing must preserve the live
+session, while sample-only blockers must leave acquisition usable.
+**Replacement boundary:** preserve the catalog response contract or update
+`api.ts`/`api-decode.ts` and tests together. Do not turn a vendor comparison
+selection into an implicit transport switch.
+
+## Optional reconnect experiment
+
+`backend/validation/experiments.py` and `lab/experiments/openmuse-reconnect/`
+form one optional capability. Its shared lease also serves the production
+adapter, so removing the experiment does not justify deleting the lease.
+[Individual baseline/reconnect commands and limitations](../lab/experiments/README.md).
+Select `--variant baseline|reconnect`; verify with `--describe`, help and
+`backend/tests/labs/test_experiments.py`. Hardware trials need explicit opt-in.
+
+**Replacement boundary:** the experiment is not imported by the dashboard.
+Stop using it to roll back; production package pins remain unchanged. Review
+source/hash manifests before updating a checkout. Deadline, disconnect and clock
+segment gaps remain open; a successful synthetic wrapper test is not promotion.
+
+## Validation scenarios
+
+`backend/tests/labs/test_session_integration.py`,
+`test_openmuse_wire_integration.py` and `e2e/` connect real first-party boundaries
+using synthetic hardware. Their upstream inspiration and rejected shortcuts are
+recorded in the [test-source review](testing/UPSTREAM-INTEGRATION-REVIEW.md).
+`backend/validation/n10.py` is our service-soak runner; it is separate from PR25's
+upstream CLI. [N10 commands](testing/scenarios/N10-long-running.md) distinguish
+synthetic and explicit hardware modes. N13/N14/N17/N18 remain
+[validation obligations](VALIDATION-GATES.md), not hidden implementations.
+
+## Keep the map useful during refactors
+
+Add one short `Capability` comment/docstring at each module boundary and the
+few integration hooks where a feature crosses families. Point to related files,
+this map and the upstream URL/revision for external work; avoid annotating every
+line. Update the corresponding section when moving/removing a capability. Reuse
+existing naming families before moving stable imports/routes for cosmetics.
+
+Quick navigation: `rg -n -i 'capability|activity capture|athena acquisition|readiness report' backend frontend/src`.
+For changes limited to comments/docs, check the diff, formatting/types and links;
+for implementation changes run the named behavioral tests plus relevant product
+checks. Never remove a test just because its upstream source is being replaced.

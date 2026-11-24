@@ -1,4 +1,10 @@
-"""Local lab operations and the single hardware-session lifecycle."""
+"""Local lab operations and the single hardware-session lifecycle.
+
+Capabilities: Athena acquisition, activity capture and readiness report.
+First-party coordinator: worker events feed captures; catalog feeds readiness UI.
+Related: openmuse_*.py, capture/manager.py, api.py and frontend/src/App.tsx.
+Origins, hooks and safe replacement order: docs/CAPABILITY-MAP.md.
+"""
 
 import asyncio
 import os
@@ -604,6 +610,8 @@ class LabService:
             session.packets += 1
             # TODO N18 (live): validate stored frames/marker alignment with MS-03.
             # Current capture acceptance uses synthetic fixtures, not live evidence.
+            # Activity capture boundary: manager/writer own recording, while this
+            # service keeps session/viewer ownership. See docs/CAPABILITY-MAP.md.
             self.captures.offer(session.run.id, event)
         session.retained.append(event)
         session.notify()

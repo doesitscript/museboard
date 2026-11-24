@@ -1,3 +1,8 @@
+/**
+ * Athena acquisition: first-party bounded display consuming api.ts NativeEvent samples.
+ * Related: App subscription and backend/labs/protocol.py; separate from contact validation.
+ * Source/runtime/limits: docs/CAPABILITY-MAP.md#athena-acquisition.
+ */
 import type { NativeEvent } from "./api";
 
 type Sample = Extract<NativeEvent, { type: "eeg" }>;

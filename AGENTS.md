@@ -81,3 +81,9 @@ family; include a nearby comment/docstring naming related work and its origin
 entry in `lab/experiments/README.md` or the relevant capability guide, with switch,
 rollback and implemented-versus-proposed status. Do not imply a reviewed reference
 was copied or an experiment was promoted into the default runtime.
+
+Keep [the capability/source map](docs/CAPABILITY-MAP.md) current when adding,
+moving or replacing related code. Record whether work calls a dependency,
+adapts a pattern or only references research; include integration hooks, run/test
+examples and data/contract boundaries that must survive removal. Prefer existing
+module families plus short boundary comments over broad cosmetic file moves.

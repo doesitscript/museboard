@@ -1,3 +1,8 @@
+/**
+ * Activity capture: dashboard controls; first-party feature requested by the user.
+ * Related: useCaptureController, CaptureMarkers, MarkerEditor, api.ts and backend/capture.
+ * Origins/run/replacement map: docs/CAPABILITY-MAP.md#activity-capture.
+ */
 import CaptureMarkers from "./CaptureMarkers";
 import {
   type CaptureProps,

@@ -34,3 +34,7 @@ checks enabled; a TODO records missing live evidence rather than a test pass.
 14. Keep related capability files recognizably grouped. Name related work and
     provenance in nearby comments/docstrings, and link one short run/verification
     guide; external work needs its URL/revision and a clear adaptation status.
+
+Use [the capability map](CAPABILITY-MAP.md) for cross-folder relationships,
+origin classifications and replacement boundaries. Update the map with the code;
+do not imply research-only resources supplied an implemented feature.

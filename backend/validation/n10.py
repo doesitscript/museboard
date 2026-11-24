@@ -1,4 +1,10 @@
-"""N10: exercise an already running local HTTP/WebSocket service; retain counts only."""
+"""N10: exercise an already running local HTTP/WebSocket service; retain counts only.
+
+Capability: sustained-session validation. First-party HTTP/WebSocket soak tool;
+synthetic and explicit hardware modes are separate from upstream CLI experiments.
+Related: docs/testing/scenarios/N10-long-running.md; pending gates and source map:
+docs/CAPABILITY-MAP.md#validation-scenarios.
+"""
 
 import argparse
 import asyncio

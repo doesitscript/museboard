@@ -1,3 +1,8 @@
+/**
+ * Shared first-party HTTP/WebSocket boundary: acquisition, readiness and activity capture.
+ * Capture methods use capture-types/capture-decode and backend/capture/api.py.
+ * Related modules, origins and replacement boundaries: docs/CAPABILITY-MAP.md.
+ */
 import * as decode from "./api-decode";
 import * as captureDecode from "./capture-decode";
 import type { CaptureApi } from "./capture-types";
@@ -119,6 +124,8 @@ export function createHTTPApi(
       const current = await request(`${SESSIONS}/current`);
       return current === null ? null : decode.run(current);
     },
+    // Activity capture boundary: keep routes aligned with backend/capture/api.py
+    // and response validation in capture-decode.ts when replacing either side.
     capture: {
       list: async () =>
         decode.array(await request("/captures"), captureDecode.capture),

@@ -1,4 +1,10 @@
-"""Native acquisition prerequisites and verified worker construction."""
+"""Native acquisition prerequisites and verified worker construction.
+
+Capability: Athena acquisition / readiness report. First-party runtime selection
+and provenance checks, shared by catalog checks and worker construction.
+Related: service.py, platforms/macos.py, frontend/src/LabResults.tsx.
+Source pins and replacement boundaries: docs/CAPABILITY-MAP.md.
+"""
 
 import json
 import os

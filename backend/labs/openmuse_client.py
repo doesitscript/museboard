@@ -1,4 +1,11 @@
-"""Concrete Bleak/OpenMuse boundary; vendor operations stay in the worker."""
+"""Concrete Bleak/OpenMuse boundary; vendor operations stay in the worker.
+
+Capability: Athena acquisition. First-party Bleak/OpenMuse adapter.
+Calls OpenMuse muse.py/decode.py at a9be252188321e269537eabf609bc207be293f8c:
+https://github.com/DominiqueMakowski/OpenMuse
+Related: openmuse_session.py, openmuse_packets.py, openmuse_worker.py.
+Replacement boundary and run checks: docs/CAPABILITY-MAP.md#athena-acquisition.
+"""
 
 import asyncio
 from collections.abc import Callable

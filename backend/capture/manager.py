@@ -1,4 +1,10 @@
-"""One optional recording sink per live run, with persistent editable markers."""
+"""One optional recording sink per live run, with persistent editable markers.
+
+Capability: activity capture. First-party orchestration of optional recording,
+editable markers and exact exports; not imported from a research repository.
+Related: api.py, store.py, writer.py, samples.py and labs/service.py.
+Run/data-preservation boundaries: docs/CAPABILITY-MAP.md#activity-capture.
+"""
 
 from __future__ import annotations
 

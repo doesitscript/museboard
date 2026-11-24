@@ -444,3 +444,18 @@ recording files and vendor originals are unaffected.
 Logs/red assertions/catalog evidence: `.artifacts/readiness-validation/`.
 [Check meanings and individual commands](NATIVE-EXAMPLES.md) and
 [visual-fitting research](bluetooth/contact-display-research.md).
+
+## Capability/source traceability — November 24, 2026
+
+Documentation-only stewardship: module/boundary comments now connect acquisition,
+recording/markers, readiness and validation families. `CAPABILITY-MAP.md` records
+first-party versus dependency/adapted/reference origins, exact upstream revisions,
+individual run/test examples, integration hooks and preservation/removal boundaries.
+Original vendor sources, package pins, APIs and persisted data were not changed.
+
+Verification: `npm run check` exited 0 (format/lint/types); local documentation
+links resolved. Executable Python ASTs compare equal after excluding module
+strings; TypeScript emits identical JavaScript with comments removed. Evidence:
+`.artifacts/capability-map/`. Behavioral suites and hardware tests were not rerun:
+this pass changes comments/docstrings/documentation only, with executable equality
+checked directly. Existing physical/native gaps remain open.

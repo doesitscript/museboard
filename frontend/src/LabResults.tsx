@@ -1,3 +1,8 @@
+/**
+ * Readiness report: first-party runtime/build summary and saved run history.
+ * Related: DevicePanel, RunLegend, App refresh and backend/labs/service.py catalog.
+ * Origins/run/replacement map: docs/CAPABILITY-MAP.md#readiness-report.
+ */
 import type { LabCaseView, Run } from "./api";
 import RunLegend from "./RunLegend";
 

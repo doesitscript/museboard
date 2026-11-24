@@ -1,3 +1,8 @@
+/**
+ * Activity capture: shared control state and API operations; first-party implementation.
+ * Related: CapturePanel, capture-types.ts, api.ts and backend/capture/manager.py.
+ * Origins/run/replacement map: docs/CAPABILITY-MAP.md#activity-capture.
+ */
 import { useEffect, useState } from "react";
 import type {
   Capture,

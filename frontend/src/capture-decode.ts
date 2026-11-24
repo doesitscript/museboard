@@ -1,3 +1,8 @@
+/**
+ * Activity capture: validate the HTTP response contract before UI use; first-party code.
+ * Related: capture-types.ts, api.ts and backend/capture/models.py.
+ * Origins/run/replacement map: docs/CAPABILITY-MAP.md#activity-capture.
+ */
 /** Validate recording metadata before it reaches dashboard controls. */
 import { array } from "./api-decode";
 import type { Capture, Marker, MarkerRevision } from "./capture-types";

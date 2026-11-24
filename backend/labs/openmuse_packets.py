@@ -1,4 +1,12 @@
-"""Validate the upstream decoder boundary and select primary EEG channels."""
+"""Validate the upstream decoder boundary and select primary EEG channels.
+
+Capability: Athena acquisition. First-party validation/channel/time wrapper
+around the pinned OpenMuse parser; its decoded values are not contact scores.
+Upstream: https://github.com/DominiqueMakowski/OpenMuse
+Revision: a9be252188321e269537eabf609bc207be293f8c.
+Related: openmuse_client.py, openmuse_session.py and protocol.py.
+Replacement boundary and run checks: docs/CAPABILITY-MAP.md#athena-acquisition.
+"""
 
 from collections.abc import Callable
 from dataclasses import dataclass

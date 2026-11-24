@@ -1,4 +1,9 @@
-"""Durable application metadata, preserving the earlier lab database on upgrade."""
+"""Durable application metadata, preserving the earlier lab database on upgrade.
+
+Capability: activity capture. First-party path/upgrade policy shared by run and
+capture metadata; related stores are labs/store.py and capture/store.py.
+Preserve backups and file compatibility: docs/CAPABILITY-MAP.md#activity-capture.
+"""
 
 import os
 import sqlite3

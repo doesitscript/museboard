@@ -1,3 +1,8 @@
+/**
+ * Activity capture: frontend contract mirrors backend/capture/models.py.
+ * Related: capture-decode.ts validates responses; api.ts sends capture requests.
+ * First-party origin and compatibility map: docs/CAPABILITY-MAP.md#activity-capture.
+ */
 export interface Capture {
   schema_version: 1;
   mode?: "continuous" | "range";

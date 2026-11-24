@@ -1,3 +1,8 @@
+/**
+ * Activity capture: marker list/editor composition; first-party UI.
+ * Related: CapturePanel, MarkerEditor and backend/capture/models.py.
+ * Origins/run/replacement map: docs/CAPABILITY-MAP.md#activity-capture.
+ */
 import MarkerEditor from "./MarkerEditor";
 import type { Capture, Marker, MarkerUpdate } from "./capture-types";
 

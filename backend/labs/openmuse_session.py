@@ -1,4 +1,11 @@
-"""Async Athena session lifecycle, independent of the BLE implementation."""
+"""Async Athena session lifecycle, independent of the BLE implementation.
+
+Capability: Athena acquisition. First-party lifecycle; handshake/characteristics
+adapted from OpenMuse muse.py at a9be252188321e269537eabf609bc207be293f8c:
+https://github.com/DominiqueMakowski/OpenMuse
+Related: openmuse_client.py (BLE), openmuse_packets.py (samples), worker protocol.
+Replacement boundary and run checks: docs/CAPABILITY-MAP.md#athena-acquisition.
+"""
 
 import asyncio
 from collections.abc import Callable

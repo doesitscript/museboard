@@ -2,6 +2,10 @@
 
 Handshake adapted from DominiqueMakowski/OpenMuse's muse.py at a9be25218832.
 No upstream raw-file recording or LSL network publication is enabled.
+
+Capability: Athena acquisition. Related openmuse_client/session/packets modules
+implement the worker's BLE, lifecycle and sample boundaries. Source URL/revision,
+consumer hooks and run checks: docs/CAPABILITY-MAP.md#athena-acquisition.
 """
 
 import argparse

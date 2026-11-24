@@ -1,4 +1,9 @@
-"""Bounded, nonblocking capture input with file writes on a dedicated thread."""
+"""Bounded, nonblocking capture input with file writes on a dedicated thread.
+
+Capability: activity capture. First-party threaded file sink and sparse index.
+Related: samples.py must read this format; manager.py owns recording lifecycle.
+Queue/file failure and preservation checks: docs/CAPABILITY-MAP.md#activity-capture.
+"""
 
 import json
 import os

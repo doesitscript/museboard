@@ -1,3 +1,7 @@
+/**
+ * First-party composition: acquisition events, readiness and activity capture.
+ * Related backend/frontend files and origins: docs/CAPABILITY-MAP.md.
+ */
 import { useEffect, useRef, useState } from "react";
 import type { Device, LabApi, LabCaseView, NativeEvent, Run } from "./api";
 import DevicePanel from "./DevicePanel";
