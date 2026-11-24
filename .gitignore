@@ -25,3 +25,6 @@ test-results/
 .DS_Store
 # Generated staging transport manifest; resource catalogs remain tracked
 share-only-pdf-sync.json
+# Local SDK working copies and lab run evidence
+/.work/
+/.artifacts/
