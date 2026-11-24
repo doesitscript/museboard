@@ -87,3 +87,9 @@ moving or replacing related code. Record whether work calls a dependency,
 adapts a pattern or only references research; include integration hooks, run/test
 examples and data/contract boundaries that must survive removal. Prefer existing
 module families plus short boundary comments over broad cosmetic file moves.
+
+For a legacy/deprecated upstream, put a prominent multiline caution at the
+affected capability entry point. Keep experimental replacements optional and
+separate from the default path until validated; compare units, clocks, event and
+file contracts before adoption. Comments identify the seam; preserve data/contracts and a disable/remove
+path to make reversibility real. See docs/KRIGOLSON-REPLACEMENTS.md.

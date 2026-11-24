@@ -8,6 +8,9 @@ evaluate, not a verified integration. [Community/source register](COMMUNITY.md).
 where checks run. [Visual fitting candidates](bluetooth/contact-display-research.md)
 records community implementations and their contact-validation limits.
 
+[Legacy-source replacements](KRIGOLSON-REPLACEMENTS.md) records fresh maintenance
+checks, compatible interfaces and the units/clock gaps before optional adoption.
+
 | Resource | Status in MuseBoard | Why we use it / what it could let you do | Missing work |
 | --- | --- | --- | --- |
 | [OpenMuse + Bleak](https://github.com/DominiqueMakowski/OpenMuse) | Pinned default acquisition; short live streaming previously demonstrated | Turn MS-03 Bluetooth packets into labeled EEG samples for our dashboard and recordings. | Sustained recovery, contact quality and reference timing remain open validations. |

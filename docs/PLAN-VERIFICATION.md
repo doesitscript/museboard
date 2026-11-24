@@ -459,3 +459,19 @@ strings; TypeScript emits identical JavaScript with comments removed. Evidence:
 `.artifacts/capability-map/`. Behavioral suites and hardware tests were not rerun:
 this pass changes comments/docstrings/documentation only, with executable equality
 checked directly. Existing physical/native gaps remain open.
+
+## Legacy-methodology caution and replacement review — November 24, 2026
+
+Added a prominent multiline comment at `backend/capture/__init__.py`, retaining
+its explicit first-party origin. Rechecked the old driver HTTP 404 and the MATLAB
+tools' archived redirect via GitHub API; inspected maintained MNE-Python,
+MNE-LSL, LabRecorder and pyxdf source/contracts at recorded revisions.
+`KRIGOLSON-REPLACEMENTS.md` documents an optional offline boundary and the units,
+clock/gap, marker revision and file-format mappings needed before integration.
+
+No replacement adapter, dependency, database change or hardware operation was
+introduced. Targeted Ruff checks and documentation links passed; the capture
+entry-point AST is unchanged. Existing behavioral/hardware suites were not rerun
+for this comment/research-only change; native and physical acceptance remain open.
+Source/maintenance snapshots remain ignored under
+`.work/diagnostics/krigolson-replacements/`.

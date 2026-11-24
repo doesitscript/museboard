@@ -5,6 +5,12 @@ editable local markers and storage; adopt the lab's experiment methodology and
 consider an optional LSL/XDF interchange bridge.** This page records research and
 proposals; it does not introduce a new analysis or feedback feature.
 
+> **Caution — reviewed legacy links are not an implementation dependency.**
+> A fresh check still finds a 404 for the linked driver and an archived redirect
+> for the MATLAB tools. Preserve our first-party capture path; isolate any future
+> adapter so it can be removed without changing recordings or marker history.
+> [Maintained replacement candidates and code-contract review](KRIGOLSON-REPLACEMENTS.md).
+
 ## What the sources actually establish
 
 The [working-with-Muse page](https://www.krigolsonlab.com/working-with-muse.html)

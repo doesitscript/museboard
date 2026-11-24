@@ -54,6 +54,11 @@ as one change. Do not make the default runtime depend on `.work/` checkouts.
 
 ## Activity capture
 
+The package entry point `backend/capture/__init__.py` carries the legacy-source
+caution. [Replacement review](KRIGOLSON-REPLACEMENTS.md) compares maintained
+analysis/replay/recording sources and proposes a removable offline boundary;
+none replaces this first-party capture implementation today.
+
 ```text
 frontend/src/CapturePanel.tsx        record/stop/point/range controls
 frontend/src/useCaptureController.ts shared control state and capture API calls
