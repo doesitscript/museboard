@@ -487,3 +487,18 @@ Only selected source/documentation text was downloaded into ignored diagnostics;
 no checkpoints, participant data, inference, training or hardware operations ran.
 Documentation links/whitespace are checked for this docs-only pass; application
 behavioral suites were not rerun. All existing native/physical gaps remain open.
+
+## Purpose-specific brain-model documentation — November 24, 2026
+
+Reorganized the previous report into `brain-model-research/`: an index, rejected
+for-direct-use models, LaBraM candidate/bridge guide, daily activity summaries and
+source ledger. Retained the old report path as a compatibility pointer and updated
+current entry links. Rejection denotes an input/usage mismatch, not failed tests.
+
+The candidate guide maps code/contracts to explicit preprocessing, channel and
+marker adapters; daily examples distinguish existing record/label/export controls
+from proposed analysis/forecast/model features. Source revisions, licensing and
+all known validation gaps remain documented. No model, checkpoint, dependency,
+application behavior or participant data changed. Documentation link/whitespace
+checks cover this pass; behavioral/hardware suites were not rerun for docs-only
+organization and examples. Existing native/physical acceptance remains incomplete.

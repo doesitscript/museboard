@@ -11,7 +11,7 @@ records community implementations and their contact-validation limits.
 [Legacy-source replacements](KRIGOLSON-REPLACEMENTS.md) records fresh maintenance
 checks, compatible interfaces and the units/clock gaps before optional adoption.
 
-[MRI/fMRI model investigation](BRAIN-MODEL-RESEARCH.md) identifies plausible
+[MRI/fMRI model investigation](brain-model-research/README.md) identifies plausible
 BrainIAC/BrainLM matches and an EEG-specific LaBraM lead. These are research
 references, not installed models or validated Muse capabilities.
 

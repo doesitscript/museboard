@@ -6,7 +6,7 @@ recognizable. This is an implementation map, not another runtime/config layer.
 
 ## Origins at a glance
 
-[Brain-model investigation](BRAIN-MODEL-RESEARCH.md) is research-only provenance:
+[Brain-model investigation](brain-model-research/README.md) is research-only provenance:
 BrainIAC/BrainLM/LaBraM source was inspected, but no checkpoint or application
 implementation was imported. There is no runtime component to activate/remove.
 

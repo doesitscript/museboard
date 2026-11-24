@@ -1,6 +1,6 @@
 # Community resources and research register
 
-[MRI/fMRI and EEG model research](BRAIN-MODEL-RESEARCH.md): official BrainIAC,
+[MRI/fMRI and EEG model research](brain-model-research/README.md): official BrainIAC,
 BrainLM and LaBraM source/code/license review; remembered-project identification
 remains provisional. Context7 had no matching BrainIAC/BrainLM entry.
 
