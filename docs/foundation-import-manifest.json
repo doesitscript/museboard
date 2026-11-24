@@ -1,0 +1,377 @@
+{
+  "source_project": "/Users/joshc/develop/undercover",
+  "source_commit": "70ced494539293f41793b6e22b06d61252a6a581",
+  "imported_on": "2026-11-23",
+  "source_files": [
+    {
+      "source": ".agents/skills/openai-to-homelab-litellm/SKILL.md",
+      "snapshot": "docs/reference/undercover/.agents/skills/openai-to-homelab-litellm/SKILL.md",
+      "bytes": 6609,
+      "sha256": "c427aae49f2069fa8f2b8e419eeb0735032ffbe3f2a5c64e399ead12a4c59d78"
+    },
+    {
+      "source": ".agents/skills/openai-to-homelab-litellm/agents/openai.yaml",
+      "snapshot": "docs/reference/undercover/.agents/skills/openai-to-homelab-litellm/agents/openai.yaml",
+      "bytes": 300,
+      "sha256": "588a9ec81824aabebabcbc9e77b37d0e00a9a9b603af380888182e3b3f8edeed"
+    },
+    {
+      "source": ".agents/skills/openai-to-homelab-litellm/references/connection-output-walkthrough.md",
+      "snapshot": "docs/reference/undercover/.agents/skills/openai-to-homelab-litellm/references/connection-output-walkthrough.md",
+      "bytes": 6802,
+      "sha256": "c03333d1c805c329ec827359aba377a03743d04fb3954a7d5dbcb7ddbee10481"
+    },
+    {
+      "source": ".gitattributes",
+      "snapshot": "docs/reference/undercover/.gitattributes",
+      "bytes": 19,
+      "sha256": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c"
+    },
+    {
+      "source": ".gitignore",
+      "snapshot": "docs/reference/undercover/.gitignore",
+      "bytes": 1106,
+      "sha256": "796cbef7ef41c91a467f17a61b9d9e377285f6f8960a59d46a94b7bdb12b3fda"
+    },
+    {
+      "source": ".npmrc",
+      "snapshot": "docs/reference/undercover/.npmrc",
+      "bytes": 19,
+      "sha256": "7151cf397def0c2cb0ab65643701d27d335a72c90f775675b5f826bc7005818a"
+    },
+    {
+      "source": ".nvmrc",
+      "snapshot": "docs/reference/undercover/.nvmrc",
+      "bytes": 8,
+      "sha256": "73fb1b615e2043a933be1c0895cde4358036acc28d785692509b822aa53c761f"
+    },
+    {
+      "source": ".python-version",
+      "snapshot": "docs/reference/undercover/.python-version",
+      "bytes": 8,
+      "sha256": "f01d748a75eb195e6fd73201279bfb23f09036ddd360eb3e9ff40ef042acbc8a"
+    },
+    {
+      "source": "AGENTS.md",
+      "snapshot": "docs/reference/undercover/AGENTS.source.md",
+      "bytes": 9093,
+      "sha256": "d975352f61037dbbb01c857c86cffbb35e93f404ee1831f2de4b7864e5f50bf9"
+    },
+    {
+      "source": "CHECKOUT.md",
+      "snapshot": "docs/reference/undercover/CHECKOUT.md",
+      "bytes": 2254,
+      "sha256": "200901089aad2d2be07d7cce2d068051bec25ff48898adcf235b658b8ce6b29a"
+    },
+    {
+      "source": "JOSH_CHANGES.md",
+      "snapshot": "docs/reference/undercover/JOSH_CHANGES.md",
+      "bytes": 5422,
+      "sha256": "58725b787ef3fe6506650b95defcdcfcfd84c31c8db0ca2e8e047d979cb05d65"
+    },
+    {
+      "source": "README.md",
+      "snapshot": "docs/reference/undercover/README.md",
+      "bytes": 10981,
+      "sha256": "cf9aad8e2c730cdc4ed67c81b385a115b570c278b734a3ccc1880d8564305b08"
+    },
+    {
+      "source": "dashboard/vite.config.ts",
+      "snapshot": "docs/reference/undercover/dashboard/vite.config.ts",
+      "bytes": 402,
+      "sha256": "687a1571c0a893cc3d9e46768d1dca7cbb60771beabcbde479313687487f178b"
+    },
+    {
+      "source": "docs/AGENT_OUTPUT.md",
+      "snapshot": "docs/reference/undercover/docs/AGENT_OUTPUT.md",
+      "bytes": 4504,
+      "sha256": "d47e170198588efe042d0bb201ca592f47dc63a3b5e7a00490a72310bcfbd031"
+    },
+    {
+      "source": "docs/BRAND.md",
+      "snapshot": "docs/reference/undercover/docs/BRAND.md",
+      "bytes": 1302,
+      "sha256": "7e3bccfeafd8f6a0585f59d6b2ff5e6634fd2147e618d6e8927514527844a371"
+    },
+    {
+      "source": "docs/CODE_STANDARDS.md",
+      "snapshot": "docs/reference/undercover/docs/CODE_STANDARDS.md",
+      "bytes": 2161,
+      "sha256": "00642102883bbb6289d55394280baa2a3a78aadf32fb16df06cd649577ea30bc"
+    },
+    {
+      "source": "docs/HARNESS.md",
+      "snapshot": "docs/reference/undercover/docs/HARNESS.md",
+      "bytes": 4513,
+      "sha256": "a698c857f45369a8297b47114242a77409a90194761e8b166deb370874983ae1"
+    },
+    {
+      "source": "docs/HUMAN_REVIEW_HARNESS.md",
+      "snapshot": "docs/reference/undercover/docs/HUMAN_REVIEW_HARNESS.md",
+      "bytes": 2038,
+      "sha256": "7f66db5fbbb2e7257ea5f1cbe4ce424a5be13d6ce2444469cc3d21d5a4846f2d"
+    },
+    {
+      "source": "docs/OPENROUTER_TO_LITELLM.md",
+      "snapshot": "docs/reference/undercover/docs/OPENROUTER_TO_LITELLM.md",
+      "bytes": 2898,
+      "sha256": "2c9f11d7104a485a6cd838295197c9db0d7ba25ca9b043f46369bb89231eab65"
+    },
+    {
+      "source": "docs/PLAN.md",
+      "snapshot": "docs/reference/undercover/docs/PLAN.md",
+      "bytes": 17496,
+      "sha256": "47370aaaafb1ee7254243306d6ab1d7d41e662db887967c59e2c847ec329c9a1"
+    },
+    {
+      "source": "docs/PLAN_HARNESS.md",
+      "snapshot": "docs/reference/undercover/docs/PLAN_HARNESS.md",
+      "bytes": 26190,
+      "sha256": "598e337fbd7f125551aedbd49e6c6dec8477f63d804a887ff59fe302dcdf2e1f"
+    },
+    {
+      "source": "docs/PROCESS.md",
+      "snapshot": "docs/reference/undercover/docs/PROCESS.md",
+      "bytes": 3267,
+      "sha256": "cc009d1aa47d1f85ed0d49442570cfdb2ae4e6f1c544515b6dbd0715f77a19f2"
+    },
+    {
+      "source": "docs/SPEC.md",
+      "snapshot": "docs/reference/undercover/docs/SPEC.md",
+      "bytes": 3773,
+      "sha256": "026b4946f6b0eac1bc64d0094d0db907036cc9fa1814caf590380988afed368d"
+    },
+    {
+      "source": "docs/STATUS.md",
+      "snapshot": "docs/reference/undercover/docs/STATUS.md",
+      "bytes": 11033,
+      "sha256": "28d66a23970536a93c4421ccfa12f78d81d0ca2e9cbcfa4c4c74ea46f7bc272e"
+    },
+    {
+      "source": "docs/TECH_STACK.md",
+      "snapshot": "docs/reference/undercover/docs/TECH_STACK.md",
+      "bytes": 2230,
+      "sha256": "05c694797a5c6901aebac8be674e1b1c6a10e74fdc68b98adb5c6ed5ad806bd6"
+    },
+    {
+      "source": "eslint.config.js",
+      "snapshot": "docs/reference/undercover/eslint.config.js",
+      "bytes": 1843,
+      "sha256": "ec7bad7411d030bbe735d17546f9deee88cc3bb6bb861eda87781ca0fafb727f"
+    },
+    {
+      "source": "guides/for_agents/AGENT_COURSE_GUIDE.md",
+      "snapshot": "docs/reference/undercover/guides/for_agents/AGENT_COURSE_GUIDE.md",
+      "bytes": 6437,
+      "sha256": "d2d65cd8332d6ff0cca98705d54fd80239bcf970c2d7e6713cc233e80e330b8e"
+    },
+    {
+      "source": "guides/for_agents/AGENT_GIT_GUIDE.md",
+      "snapshot": "docs/reference/undercover/guides/for_agents/AGENT_GIT_GUIDE.md",
+      "bytes": 5928,
+      "sha256": "d559f2b7a5291610fd31ad80170fa33d388ab703b7131fca9c37a8eb6bac3684"
+    },
+    {
+      "source": "guides/for_agents/AGENT_GUIDE_FREE.md",
+      "snapshot": "docs/reference/undercover/guides/for_agents/AGENT_GUIDE_FREE.md",
+      "bytes": 16511,
+      "sha256": "5e8028905aab06497b4ad29c4d96bbd73e257080848b43dcbd272ec3007d58a8"
+    },
+    {
+      "source": "guides/for_agents/AGENT_GUIDE_WEEK1.md",
+      "snapshot": "docs/reference/undercover/guides/for_agents/AGENT_GUIDE_WEEK1.md",
+      "bytes": 11836,
+      "sha256": "7d406aa2c478ab22e5174c45bd4fdbe32a7a688f6c284b45757ab2db4bbcd876"
+    },
+    {
+      "source": "guides/for_agents/AGENT_GUIDE_WEEK2.md",
+      "snapshot": "docs/reference/undercover/guides/for_agents/AGENT_GUIDE_WEEK2.md",
+      "bytes": 12666,
+      "sha256": "eb3b0204890c001f79289898a0344812002dfd00ac885d644940189b9139c30d"
+    },
+    {
+      "source": "guides/for_agents/AGENT_GUIDE_WEEK3.md",
+      "snapshot": "docs/reference/undercover/guides/for_agents/AGENT_GUIDE_WEEK3.md",
+      "bytes": 17664,
+      "sha256": "c72e8c1742797359a2248aeb47569097d237c8997e5f6cdd9ce224f9d883ca74"
+    },
+    {
+      "source": "lefthook.yml",
+      "snapshot": "docs/reference/undercover/lefthook.yml",
+      "bytes": 602,
+      "sha256": "7e648d58a15abb3e421c3915fdbe0073d1324349555a9b3f630d5ab82129ccf4"
+    },
+    {
+      "source": "package-lock.json",
+      "snapshot": "docs/reference/undercover/package-lock.json",
+      "bytes": 163403,
+      "sha256": "73aee60bb0bee04c4d1863f9c9f829d764e615d6c083865c7065d1442dc7d93d"
+    },
+    {
+      "source": "package.json",
+      "snapshot": "docs/reference/undercover/package.json",
+      "bytes": 1972,
+      "sha256": "b39ad9ced7ff2f07e3dc92de1a8266ba38f554500a7539d1c5291a832ec3dc20"
+    },
+    {
+      "source": "playwright.config.ts",
+      "snapshot": "docs/reference/undercover/playwright.config.ts",
+      "bytes": 741,
+      "sha256": "0f562697721e4b952868dd3a1f6f0f4613cdb753a09857c2a01d4048669177e3"
+    },
+    {
+      "source": "pyproject.toml",
+      "snapshot": "docs/reference/undercover/pyproject.toml",
+      "bytes": 1812,
+      "sha256": "6e64f294c2198a84b561c8cfe87dcaefb0076909ade03e07d35939b355638a0c"
+    },
+    {
+      "source": "tsconfig.json",
+      "snapshot": "docs/reference/undercover/tsconfig.json",
+      "bytes": 346,
+      "sha256": "dc9ab783f4ea6da667b71771540a149bb2adbf8857dcf96144b9f9e51910f4f3"
+    },
+    {
+      "source": "uv.lock",
+      "snapshot": "docs/reference/undercover/uv.lock",
+      "bytes": 719921,
+      "sha256": "e755c2db993394994ec9286fc890e0b2cf483ae8f1b3316a12b99357f9b90c5c"
+    },
+    {
+      "source": "setup/INSTRUCTIONS.md",
+      "snapshot": "docs/reference/undercover/setup/INSTRUCTIONS.md",
+      "bytes": 4223,
+      "sha256": "ace909fe3d7586392e3d0c6e598d049d3b481030d0ec8665d85ee1a6dfa17572"
+    },
+    {
+      "source": "guides/14_setting_up_a_project.md",
+      "snapshot": "docs/reference/undercover/guides/14_setting_up_a_project.md",
+      "bytes": 5163,
+      "sha256": "65671c18704e5f9fd240f9836b0041ee44c72026b932e3411eaffb5d958955b9"
+    },
+    {
+      "source": "backend/instructions/queue.md",
+      "snapshot": "docs/reference/undercover/backend/instructions/queue.md",
+      "bytes": 1642,
+      "sha256": "9d5fcacd8fb6879577e2a73eacd74495b64b34bcc49803f830318021206a9553"
+    },
+    {
+      "source": "backend/instructions/claim.md",
+      "snapshot": "docs/reference/undercover/backend/instructions/claim.md",
+      "bytes": 1796,
+      "sha256": "d3196b0ac30ed40a076f610ff860ffdc563e57992d7b6930cef75adb340a1fcc"
+    },
+    {
+      "source": "context/claims_manual.md",
+      "snapshot": "docs/reference/undercover/context/claims_manual.md",
+      "bytes": 16470,
+      "sha256": "f8c51750202de949493d5a91c6a8208038134b65f679b3950458e286fa5b82f2"
+    },
+    {
+      "source": "context/policy_wording.md",
+      "snapshot": "docs/reference/undercover/context/policy_wording.md",
+      "bytes": 7824,
+      "sha256": "2e20ac05fb1a105d2eb248118cb8cda9f9a65fe26094f56cfa8212b69b06e08a"
+    }
+  ],
+  "introduced_files": [
+    ".agents/skills/openai-to-homelab-litellm/SKILL.md",
+    ".agents/skills/openai-to-homelab-litellm/agents/openai.yaml",
+    ".cursor/rules/museboard-foundation.mdc",
+    ".cursor/skills/openai-to-homelab-litellm",
+    ".env.example",
+    ".gitattributes",
+    ".gitignore",
+    ".npmrc",
+    ".nvmrc",
+    ".prettierignore",
+    ".python-version",
+    "AGENTS.md",
+    "backend/README.md",
+    "backend/__init__.py",
+    "backend/tests/.gitkeep",
+    "docs/BRAND.md",
+    "docs/CODE_STANDARDS.md",
+    "docs/DEPENDENCIES.md",
+    "docs/FOUNDATION-IMPORT.md",
+    "docs/FOUNDATION-VERIFICATION.md",
+    "docs/OPENROUTER_TO_LITELLM.md",
+    "docs/PLAN.md",
+    "docs/PROCESS.md",
+    "docs/SPEC.md",
+    "docs/STATUS.md",
+    "docs/TECH_STACK.md",
+    "docs/foundation-import-manifest.json",
+    "docs/foundation-verification.json",
+    "docs/reference/undercover/.agents/skills/openai-to-homelab-litellm/SKILL.md",
+    "docs/reference/undercover/.agents/skills/openai-to-homelab-litellm/agents/openai.yaml",
+    "docs/reference/undercover/.agents/skills/openai-to-homelab-litellm/references/connection-output-walkthrough.md",
+    "docs/reference/undercover/.gitattributes",
+    "docs/reference/undercover/.gitignore",
+    "docs/reference/undercover/.npmrc",
+    "docs/reference/undercover/.nvmrc",
+    "docs/reference/undercover/.python-version",
+    "docs/reference/undercover/AGENTS.md",
+    "docs/reference/undercover/AGENTS.source.md",
+    "docs/reference/undercover/CHECKOUT.md",
+    "docs/reference/undercover/JOSH_CHANGES.md",
+    "docs/reference/undercover/README-SNAPSHOT.md",
+    "docs/reference/undercover/README.md",
+    "docs/reference/undercover/backend/instructions/claim.md",
+    "docs/reference/undercover/backend/instructions/queue.md",
+    "docs/reference/undercover/context/claims_manual.md",
+    "docs/reference/undercover/context/policy_wording.md",
+    "docs/reference/undercover/dashboard/vite.config.ts",
+    "docs/reference/undercover/docs/AGENT_OUTPUT.md",
+    "docs/reference/undercover/docs/BRAND.md",
+    "docs/reference/undercover/docs/CODE_STANDARDS.md",
+    "docs/reference/undercover/docs/HARNESS.md",
+    "docs/reference/undercover/docs/HUMAN_REVIEW_HARNESS.md",
+    "docs/reference/undercover/docs/OPENROUTER_TO_LITELLM.md",
+    "docs/reference/undercover/docs/PLAN.md",
+    "docs/reference/undercover/docs/PLAN_HARNESS.md",
+    "docs/reference/undercover/docs/PROCESS.md",
+    "docs/reference/undercover/docs/SPEC.md",
+    "docs/reference/undercover/docs/STATUS.md",
+    "docs/reference/undercover/docs/TECH_STACK.md",
+    "docs/reference/undercover/eslint.config.js",
+    "docs/reference/undercover/guides/14_setting_up_a_project.md",
+    "docs/reference/undercover/guides/for_agents/AGENT_COURSE_GUIDE.md",
+    "docs/reference/undercover/guides/for_agents/AGENT_GIT_GUIDE.md",
+    "docs/reference/undercover/guides/for_agents/AGENT_GUIDE_FREE.md",
+    "docs/reference/undercover/guides/for_agents/AGENT_GUIDE_WEEK1.md",
+    "docs/reference/undercover/guides/for_agents/AGENT_GUIDE_WEEK2.md",
+    "docs/reference/undercover/guides/for_agents/AGENT_GUIDE_WEEK3.md",
+    "docs/reference/undercover/lefthook.yml",
+    "docs/reference/undercover/package-lock.json",
+    "docs/reference/undercover/package.json",
+    "docs/reference/undercover/playwright.config.ts",
+    "docs/reference/undercover/pyproject.toml",
+    "docs/reference/undercover/setup/INSTRUCTIONS.md",
+    "docs/reference/undercover/tsconfig.json",
+    "docs/reference/undercover/uv.lock",
+    "e2e/.gitkeep",
+    "e2e/README.md",
+    "eslint.config.js",
+    "frontend/README.md",
+    "frontend/env.d.ts",
+    "frontend/public/.gitkeep",
+    "frontend/src/.gitkeep",
+    "frontend/vite.config.ts",
+    "lefthook.yml",
+    "package-lock.json",
+    "package.json",
+    "pyproject.toml",
+    "tsconfig.json",
+    "uv.lock"
+  ],
+  "modified_existing": [
+    "README.md",
+    "RESOURCE-INDEX.md"
+  ],
+  "generated_environment": [
+    ".venv/",
+    "node_modules/",
+    "uv.lock"
+  ]
+}

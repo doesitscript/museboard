@@ -1,0 +1,4 @@
+interface:
+  display_name: "MuseBoard to Homelab LiteLLM"
+  short_description: "Route approved MuseBoard model clients through LiteLLM"
+  default_prompt: "Use $openai-to-homelab-litellm on the selected MuseBoard integration, preserving its behavior and testing with mocks."

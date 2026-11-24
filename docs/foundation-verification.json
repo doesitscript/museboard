@@ -1,0 +1,11 @@
+{
+  "status": "verified",
+  "source_snapshot_files": 45,
+  "active_local_links_checked": 69,
+  "source_python_requirements_accounted_for": 32,
+  "npm_dependencies_retained": 30,
+  "application_implemented": false,
+  "optional_python_group_installed": false,
+  "test_suites_executed": false,
+  "checks_exit_code": 0
+}

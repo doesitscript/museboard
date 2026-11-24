@@ -1,0 +1,58 @@
+{
+  "name": "museboard",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "check": "npm run check:python && npm run check:frontend",
+    "check:python": "uv run ruff format --check && uv run ruff check && pyright",
+    "check:frontend": "prettier --check frontend/vite.config.ts frontend/env.d.ts eslint.config.js && eslint frontend eslint.config.js && tsc",
+    "check:all": "npm run check && npm run test:python && npm run test:frontend",
+    "format": "uv run ruff format && prettier --write frontend/vite.config.ts frontend/env.d.ts eslint.config.js",
+    "test:python": "uv run pytest -q",
+    "test:frontend": "vitest run --root frontend --coverage",
+    "e2e": "playwright test e2e",
+    "hooks:install": "lefthook install",
+    "browsers:install": "playwright install chromium"
+  },
+  "dependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-router": "^8.4.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.61.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.3",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "@vitest/coverage-v8": "^5.0.2",
+    "@vitest/eslint-plugin": "^1.6.27",
+    "concurrently": "^10.0.5",
+    "eslint": "^10.11.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-jsx-a11y-x": "^0.2.0",
+    "eslint-plugin-playwright": "^2.12.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "eslint-plugin-sonarjs": "^4.2.1",
+    "globals": "^17.12.0",
+    "jsdom": "^30.1.1",
+    "lefthook": "^2.1.14",
+    "prettier": "^3.9.9",
+    "pyright": "^1.1.414",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.70.1",
+    "vite": "^8.3.1",
+    "vitest": "^5.0.2"
+  },
+  "allowScripts": {
+    "lefthook": false,
+    "fsevents": false
+  }
+}

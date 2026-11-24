@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenAI to Homelab LiteLLM"
+  short_description: "Convert UnderCover clients to the homelab LiteLLM"
+  default_prompt: "Use $openai-to-homelab-litellm to convert the selected UnderCover Python code or notebook to the project LiteLLM gateway while preserving its behavior."

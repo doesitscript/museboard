@@ -1,0 +1,5 @@
+# Explicit opt-in installation; checks do not automatically stage files.
+pre-commit:
+  commands:
+    foundation:
+      run: npm run check
