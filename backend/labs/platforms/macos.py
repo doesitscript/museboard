@@ -86,9 +86,16 @@ def _host_blockers(case: LabCase, host: HostInfo) -> list[str]:
         or not _is_full_xcode_dir(host.developer_dir)
         or not host.xcode_version
     ):
+        explanation = (
+            "Command Line Tools are selected; full Xcode is required to build/test "
+            "native samples. Install a compatible Xcode.app, then select its "
+            "Developer directory "
+            if host.developer_dir == Path("/Library/Developer/CommandLineTools")
+            else "Install/select a working full Xcode installation "
+        )
         reasons.append(
-            "Select a full Xcode installation "
-            f"(effective Developer directory: {host.developer_dir or 'unknown'})."
+            explanation
+            + f"(effective Developer directory: {host.developer_dir or 'unknown'})."
         )
     elif not _version_parts(host.macos_sdk_version):
         reasons.append("The selected Xcode did not report a macOS SDK version.")

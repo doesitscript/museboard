@@ -37,19 +37,44 @@ export function lab(value: unknown): LabCaseView {
     typeof value.id !== "string" ||
     typeof value.sdk_version !== "string" ||
     typeof value.minimum_macos !== "string" ||
-    !object(value.preflight)
+    !object(value.preflight) ||
+    !object(value.acquisition)
   )
     return invalid();
-  const p = value.preflight;
-  if ((p.status !== "ready" && p.status !== "blocked") || !strings(p.reasons))
-    return invalid();
+  const p = readiness(value.preflight);
+  const a = readiness(value.acquisition);
   return {
     id: value.id,
     sdk_version: value.sdk_version,
     minimum_macos: value.minimum_macos,
-    preflight: { status: p.status, reasons: p.reasons },
+    preflight: p,
+    acquisition: { ...a, ...acquisitionMetadata(value.acquisition) },
   };
 }
+function readiness(value: Record<string, unknown>): LabCaseView["preflight"] {
+  if (
+    (value.status !== "ready" && value.status !== "blocked") ||
+    !strings(value.reasons)
+  )
+    return invalid();
+  return { status: value.status, reasons: value.reasons };
+}
+function acquisitionMetadata(value: Record<string, unknown>) {
+  const transport = optionalString(value.transport);
+  if (value.notes !== undefined && !strings(value.notes)) return invalid();
+  return {
+    ...(transport === undefined ? {} : { transport }),
+    ...(strings(value.notes) ? { notes: value.notes } : {}),
+  };
+}
+function optionalString(value: unknown): string | undefined {
+  if (value === undefined || typeof value === "string") return value;
+  return invalid();
+}
+function optionalNullableString(value: unknown): string | null | undefined {
+  return value === null ? null : optionalString(value);
+}
+
 export function device(value: unknown): Device {
   if (
     !object(value) ||
@@ -71,6 +96,8 @@ export function run(value: unknown): Run {
     !nullableString(value.artifact_path)
   )
     return invalid();
+  const transport = optionalNullableString(value.transport);
+  const transport_version = optionalNullableString(value.transport_version);
   return {
     id: value.id,
     case_id: value.case_id,
@@ -80,6 +107,8 @@ export function run(value: unknown): Run {
     packet_count: value.packet_count,
     message: value.message,
     artifact_path: value.artifact_path,
+    ...(transport === undefined ? {} : { transport }),
+    ...(transport_version === undefined ? {} : { transport_version }),
   };
 }
 function runStatus(status: unknown): Run["status"] {
@@ -143,5 +172,16 @@ function eeg(value: Record<string, unknown>) {
     new Set(channels).size !== channels.length
   )
     return invalid();
-  return { timestamp_us, channels, values };
+  return {
+    timestamp_us,
+    channels,
+    values,
+    timestamp_source: clockSource(value.timestamp_source),
+  };
+}
+
+function clockSource(value: unknown): "sdk-source" | "sample-relative" {
+  if (value === undefined || value === "sdk-source") return "sdk-source";
+  if (value === "sample-relative") return value;
+  return invalid();
 }

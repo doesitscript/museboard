@@ -26,6 +26,10 @@ class ScriptedAdapter:
         self.stops = 0
         self.waiting = asyncio.Event()
 
+    async def prepare(self) -> None:
+        # This test-only adapter has no native build inputs.
+        return None
+
     async def scan(self) -> list[Device]:
         return [Device(id=DEVICE_ID, name="Fixture Muse")]
 

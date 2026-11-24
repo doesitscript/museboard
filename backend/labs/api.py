@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, FastAPI, Request, WebSocket, WebSocketDi
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.requests import HTTPConnection
+from starlette.websockets import WebSocketDisconnected, WebSocketState
 
 from backend.labs.platforms.base import PreflightResult
 from backend.labs.prepare import PreparationError, PreparedLab
@@ -162,6 +163,11 @@ async def _stream_events(
             task.result()
     except WebSocketDisconnect:
         pass
+    except WebSocketDisconnected:
+        # A completed replay can send close before the parallel reader starts.
+        # Only tolerate that known closed state; retain unexpected misuse errors.
+        if websocket.application_state != WebSocketState.DISCONNECTED:
+            raise
     finally:
         for task in tasks:
             task.cancel()

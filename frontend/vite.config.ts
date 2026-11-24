@@ -12,6 +12,7 @@ export default defineConfig({
     },
   },
   test: {
+    reporters: ["verbose"],
     environment: "jsdom",
     coverage: {
       include: ["src/**"],

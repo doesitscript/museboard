@@ -43,7 +43,10 @@ def test_app_exposes_catalog_and_streams_session_events(tmp_path: Path) -> None:
 
 def test_native_default_blocks_scan_and_unknown_cases_are_rejected(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.delenv("MUSEBOARD_SDK_ROOT", raising=False)
+    monkeypatch.setenv("MUSEBOARD_TRANSPORT", "libmuse")
     with TestClient(create_app(database=tmp_path / "isolated.sqlite")) as client:
         response = client.post(f"/api/labs/{CASE_ID}/scan")
         assert response.status_code == 409

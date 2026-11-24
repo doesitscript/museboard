@@ -155,3 +155,17 @@ def test_host_probe_uses_selected_app_and_reports_sdk(
     assert host.macos_sdk_version == "14.2"
     assert host.architecture == "arm64"
     assert host.headband_model == "MS-03"
+
+
+def test_clt_blocker_explains_installation_is_needed(case, compatible_host):
+    host = replace(
+        compatible_host,
+        developer_dir=Path("/Library/Developer/CommandLineTools"),
+        xcode_version=None,
+        macos_sdk_version=None,
+    )
+    result = macos.preflight(case, host=host)
+    reason = " ".join(result.reasons)
+    assert "Command Line Tools are selected" in reason
+    assert "Install a compatible Xcode.app" in reason
+    assert "full Xcode" in reason

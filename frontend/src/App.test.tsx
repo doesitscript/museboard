@@ -37,6 +37,10 @@ function fixture(blocked = false) {
             status: blocked ? "blocked" : "ready",
             reasons: blocked ? ["Select full Xcode"] : [],
           },
+          acquisition: {
+            status: blocked ? "blocked" : "ready",
+            reasons: blocked ? ["Acquisition dependency unavailable"] : [],
+          },
         })),
       ),
     scan: () => Promise.resolve([{ id: "ms-03", name: "Muse MS-03" }]),
@@ -55,6 +59,7 @@ function fixture(blocked = false) {
     client,
     run,
     unsubscribe,
+    subscribed: () => receive !== undefined,
     event: (event: NativeEvent) => {
       receive?.(event);
     },
@@ -92,10 +97,39 @@ function eeg(sequence: number): NativeEvent {
 }
 
 describe("Mac lab workflow", () => {
+  it("identifies OpenMuse acquisition separately from the sample SDK and reports gaps early", async () => {
+    const { client } = fixture();
+    const cases = await client.catalog();
+    client.catalog = () =>
+      Promise.resolve(
+        cases.map((item) => ({
+          ...item,
+          acquisition: {
+            ...item.acquisition,
+            transport: "openmuse",
+            notes: [
+              "Contact quality and clock synchronization are not validated.",
+            ],
+          },
+        })),
+      );
+    render(<App client={client} />);
+    expect(
+      await screen.findByText("Acquisition: OpenMuse / Bleak — MS-03"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Contact quality and clock synchronization are not validated.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Sample SDK release")).toBeTruthy();
+  });
   it("retains all five cases and displays actual prerequisites", async () => {
     const { client } = fixture(true);
     render(<App client={client} />);
-    expect(await screen.findByText("Select full Xcode")).toBeTruthy();
+    expect(
+      await screen.findByText("Acquisition dependency unavailable"),
+    ).toBeTruthy();
     expect(screen.getAllByRole("option", { name: /^SDK / })).toHaveLength(5);
     expect(
       screen.getByRole<HTMLButtonElement>("button", { name: "Scan" }).disabled,
@@ -115,6 +149,11 @@ describe("Mac lab workflow", () => {
           .disabled,
       ).toBe(false);
     });
+    // A browser stream can emit only after subscribe has attached its listener.
+    // Disconnect being enabled alone does not establish that effect's readiness.
+    await waitFor(() => {
+      expect(f.subscribed()).toBe(true);
+    });
     act(() => {
       f.event({
         type: "eeg",
@@ -125,7 +164,9 @@ describe("Mac lab workflow", () => {
         values: [11, 22],
       });
     });
-    expect(screen.getByTestId("eeg-sample-count").textContent).toBe("1");
+    await waitFor(() => {
+      expect(screen.getByTestId("eeg-sample-count").textContent).toBe("1");
+    });
     expect(screen.getByText("EEG1: 11.00")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await waitFor(() => {
@@ -247,7 +288,7 @@ it("reports sample preparation and build failure and switches releases", async (
   f.client.build = () => Promise.reject(new Error("Full Xcode is required"));
   render(<App client={f.client} />);
   await screen.findByRole("option", { name: "SDK 8.0.5" });
-  fireEvent.change(screen.getByLabelText("SDK release"), {
+  fireEvent.change(screen.getByLabelText("Sample SDK release"), {
     target: { value: "macos-8.0.9" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Prepare selected" }));
@@ -317,4 +358,21 @@ it("displays SDK logs and rejects reordered events", async () => {
   expect(screen.getByLabelText("SDK logs").textContent).not.toContain(
     "old event",
   );
+});
+
+it("allows acquisition with a compiler even when full-Xcode sample builds are blocked", async () => {
+  const f = fixture();
+  const original = f.client.catalog.bind(f.client);
+  f.client.catalog = async () =>
+    (await original()).map((item) => ({
+      ...item,
+      preflight: { status: "blocked", reasons: ["Full Xcode is missing"] },
+    }));
+  render(<App client={f.client} />);
+  await screen.findByRole("option", { name: "SDK 8.0.5" });
+  expect(screen.getByRole("button", { name: "Scan" })).toHaveProperty(
+    "disabled",
+    false,
+  );
+  expect(screen.queryByText("Full Xcode is missing")).toBeNull();
 });

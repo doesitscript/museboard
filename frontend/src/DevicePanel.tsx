@@ -21,7 +21,7 @@ export default function DevicePanel(props: Readonly<Props>) {
       <div className="section-title">
         <h2>Device controls</h2>
         <label>
-          SDK release
+          Sample SDK release
           <select
             value={props.selected}
             disabled={props.active || props.busy}
@@ -37,11 +37,12 @@ export default function DevicePanel(props: Readonly<Props>) {
           </select>
         </label>
       </div>
-      {selected?.preflight.status === "blocked" && (
+      <AcquisitionSummary acquisition={selected?.acquisition} />
+      {selected?.acquisition.status === "blocked" && (
         <div className="blocker">
-          <strong>Native prerequisites needed</strong>
+          <strong>Acquisition prerequisites needed</strong>
           <ul>
-            {selected.preflight.reasons.map((reason) => (
+            {selected.acquisition.reasons.map((reason) => (
               <li key={reason}>{reason}</li>
             ))}
           </ul>
@@ -50,7 +51,9 @@ export default function DevicePanel(props: Readonly<Props>) {
       <div className="row">
         <button
           disabled={
-            props.busy || props.active || selected?.preflight.status !== "ready"
+            props.busy ||
+            props.active ||
+            selected?.acquisition.status !== "ready"
           }
           onClick={props.onScan}
         >
@@ -88,4 +91,34 @@ export default function DevicePanel(props: Readonly<Props>) {
       </div>
     </section>
   );
+}
+
+function AcquisitionSummary({
+  acquisition,
+}: Readonly<{ acquisition: LabCaseView["acquisition"] | undefined }>) {
+  return (
+    <div className="acquisition-summary">
+      <strong>{acquisitionLabel(acquisition?.transport)}</strong>
+      {acquisition?.notes && (
+        <ul className="muted">
+          {acquisition.notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function acquisitionLabel(transport: string | undefined): string {
+  switch (transport) {
+    case "openmuse":
+      return "Acquisition: OpenMuse / Bleak — MS-03";
+    case "libmuse":
+      return "Acquisition: vendor LibMuse SDK";
+    case "scripted":
+      return "Acquisition: synthetic test fixture";
+    default:
+      return "Acquisition: transport not identified";
+  }
 }

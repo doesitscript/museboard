@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>MuseBridge</string>
+    <key>CFBundleIdentifier</key>
+    <string>org.museboard.bridge</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>MuseBoard Bridge</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>LSBackgroundOnly</key>
+    <true/>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>MuseBoard uses Bluetooth to discover the selected Muse headband and show its live EEG during a local lab session.</string>
+</dict>
+</plist>

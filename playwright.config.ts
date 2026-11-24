@@ -6,6 +6,7 @@ const frontend = "http://127.0.0.1:5174";
 export default defineConfig({
   testDir: "./e2e",
   workers: 1,
+  reporter: "list",
   use: { baseURL: frontend },
   webServer: [
     {

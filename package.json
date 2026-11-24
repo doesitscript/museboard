@@ -15,7 +15,7 @@
     "check:frontend": "prettier --check \"frontend/**/*.{ts,tsx,html,css}\" \"e2e/**/*.ts\" playwright.config.ts tsconfig.json eslint.config.js && eslint frontend e2e playwright.config.ts eslint.config.js && tsc",
     "check:all": "npm run check && npm run test:python && npm run test:frontend",
     "format": "uv run ruff format && prettier --write \"frontend/**/*.{ts,tsx,html,css}\" \"e2e/**/*.ts\" playwright.config.ts tsconfig.json eslint.config.js",
-    "test:python": "uv run pytest -q",
+    "test:python": "uv run pytest",
     "test:frontend": "vitest run --root frontend --coverage",
     "e2e": "playwright test e2e",
     "verify:macos": "npm run check:all && npm run e2e && uv run python -m backend.labs.acceptance",

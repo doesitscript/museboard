@@ -29,6 +29,8 @@ class Run(BaseModel):
     source_hash: str
     patch_hash: str | None = None
     artifact_path: str | None = None
+    transport: str | None = None
+    transport_version: str | None = None
 
 
 class RunStore:

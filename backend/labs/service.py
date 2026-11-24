@@ -16,8 +16,20 @@ from backend.labs.models import LabCase, LabRoots
 from backend.labs.platforms.base import PreflightResult
 from backend.labs.platforms.build import build_sample
 from backend.labs.platforms.macos import preflight, probe_host
+from backend.labs.platforms.native_build import NativeBuildResult
 from backend.labs.prepare import PreparationError, PreparedLab, prepare
 from backend.labs.protocol import Device, NativeEvent, ProtocolError
+from backend.labs.runtime import (
+    OPENMUSE_COMMIT,
+    NativeReadiness,
+    compiler_available,
+    configured_transport,
+    create_acquisition_adapter,
+    prepare_native,
+)
+from backend.labs.runtime import (
+    selected_acquisition_preflight as acquisition_preflight,
+)
 from backend.labs.store import Run, RunKind, RunStatus, RunStore
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +37,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 class Adapter(Protocol):
     """Open resources when scanning or streaming, and tear down even during a read."""
+
+    async def prepare(self) -> None: ...
 
     async def scan(self) -> list[Device]: ...
 
@@ -50,20 +64,17 @@ class NativeUnavailable(RuntimeError):
     """A required native dependency or operation is unavailable."""
 
 
-def native_adapter(case: LabCase) -> Adapter:
-    # FIXME: Build a Swift helper against this case's verified Muse.framework with
-    # full Xcode on a compatible macOS target. Use the sample's listeners/preset and
-    # Bluetooth permissions with the actual MS-03 firmware. Launch the verified
-    # case-specific binary with argument lists. Decode bounded stdout lines with
-    # EventDecoder; disconnect() requests the callback, while stop() force-cleans
-    # and reaps the worker even while events() is blocked on a read. Keep all
-    # native cleanup cancellation-aware, and the request session-owned.
-    # Coordinate native ownership across CLI and server processes before enabling
-    # hardware in both entry points.
-    raise NativeUnavailable(
-        f"The native Swift helper for {case.id} is unavailable. "
-        "Full Xcode, the matching Muse.framework, and a compatible Mac are required."
+def native_adapter(case: LabCase, *, root: Path = PROJECT_ROOT) -> Adapter:
+    host = probe_host(headband_model="MS-03")
+    readiness = acquisition_preflight(
+        case,
+        root=root,
+        host=host,
+        compiler_ready=compiler_available() if host.system == "Darwin" else False,
     )
+    if readiness.status != "ready":
+        raise NativeUnavailable(" ".join(readiness.reasons))
+    return create_acquisition_adapter(case, root)
 
 
 @dataclass(frozen=True)
@@ -72,6 +83,7 @@ class CatalogLab:
     sdk_version: str
     minimum_macos: str
     preflight: PreflightResult
+    acquisition: NativeReadiness
 
 
 @dataclass
@@ -87,6 +99,7 @@ class _Session:
     device_id: str
     retained: deque[NativeEvent]
     started: asyncio.Event = field(default_factory=asyncio.Event)
+    prepared: asyncio.Event = field(default_factory=asyncio.Event)
     changed: asyncio.Event = field(default_factory=asyncio.Event)
     task: asyncio.Task[Run] | None = None
     read: asyncio.Future[NativeEvent | None] | None = None
@@ -107,7 +120,7 @@ class _Session:
 class LabService:
     """Share validation, run results and hardware ownership across local clients."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 -- Separate preparation and event deadlines are independent controls.
         self,
         cases: list[LabCase],
         store: RunStore,
@@ -115,17 +128,22 @@ class LabService:
         *,
         event_timeout: float = 15,
         event_limit: int = 256,
+        preparation_timeout: float = 120,
     ) -> None:
         self.cases = {case.id: case for case in cases}
         self.store = store
         self.adapter_factory = adapter_factory or native_adapter
         self.event_timeout = event_timeout
         self.event_limit = event_limit
+        self.preparation_timeout = preparation_timeout
         self.root = PROJECT_ROOT
         self._workspace = RLock()
         self._latest: _Session | None = None
         self._scanning = False
         self._cleanup_failed = False
+        self.transport = (
+            "scripted" if adapter_factory is not None else configured_transport()
+        )
 
     @classmethod
     def from_environment(
@@ -141,6 +159,8 @@ class LabService:
             )
         service = cls(load_catalog(root), RunStore(database), adapter_factory)
         service.root = root
+        if adapter_factory is None:
+            service.adapter_factory = lambda case: native_adapter(case, root=root)
         return service
 
     def case(self, case_id: str) -> LabCase:
@@ -151,12 +171,16 @@ class LabService:
 
     def list_labs(self) -> list[CatalogLab]:
         host = probe_host(headband_model="MS-03")
+        compiler_ready = compiler_available() if host.system == "Darwin" else False
         return [
             CatalogLab(
                 case.id,
                 case.sdk_version,
                 case.minimum_macos,
                 preflight(case, host=host),
+                acquisition_preflight(
+                    case, root=self.root, host=host, compiler_ready=compiler_ready
+                ),
             )
             for case in self.cases.values()
         ]
@@ -176,6 +200,10 @@ class LabService:
         )
         with self._workspace:
             return prepare(case, LabRoots(Path(sdk_root), work_root))
+
+    def build_native(self, case_id: str) -> NativeBuildResult:
+        with self._workspace:
+            return prepare_native(self.case(case_id), self.root)
 
     def build(self, case_id: str) -> Run:
         case = self.case(case_id)
@@ -206,12 +234,15 @@ class LabService:
         adapter = self.adapter_factory(case)
         self._scanning = True
         try:
+            await self._prepare_adapter(adapter)
             async with asyncio.timeout(self.event_timeout):
                 return await adapter.scan()
         except TimeoutError as error:
             raise NativeUnavailable("Native device discovery timed out.") from error
         except NativeUnavailable:
             raise
+        except ProtocolError as error:
+            raise NativeUnavailable(str(error)) from error
         except Exception as error:
             raise NativeUnavailable("Native device discovery failed.") from error
         finally:
@@ -266,6 +297,7 @@ class LabService:
         # disconnect after actual EEG rather than wait for device loss.
         session = self._session(run.id)
         if session is not None:
+            await session.prepared.wait()
             try:
                 async with asyncio.timeout(self.event_timeout):
                     while session.packets == 0 and session.run.ended_at is None:
@@ -277,8 +309,7 @@ class LabService:
             return await self.stop_session(run.id)
         return await self.wait_session(run.id)
 
-    @staticmethod
-    def _new_run(case: LabCase, *, kind: RunKind = "session") -> Run:
+    def _new_run(self, case: LabCase, *, kind: RunKind = "session") -> Run:
         return Run(
             id=uuid4().hex,
             case_id=case.id,
@@ -286,7 +317,13 @@ class LabService:
             kind=kind,
             status="running",
             started_at=datetime.now(UTC),
-            source_hash=case.archive_sha256,
+            source_hash=OPENMUSE_COMMIT
+            if kind == "session" and self.transport == "openmuse"
+            else case.archive_sha256,
+            transport=self.transport if kind == "session" else None,
+            transport_version="0.1.8"
+            if kind == "session" and self.transport == "openmuse"
+            else None,
         )
 
     def _finish_run(
@@ -378,6 +415,15 @@ class LabService:
                 return
             await notification.wait()
 
+    async def _prepare_adapter(self, adapter: Adapter) -> None:
+        try:
+            async with asyncio.timeout(self.preparation_timeout):
+                await adapter.prepare()
+        except TimeoutError as error:
+            raise NativeUnavailable(
+                "Native SDK verification/build preparation timed out."
+            ) from error
+
     async def _clean_adapter(self, adapter: Adapter) -> None:
         try:
             async with asyncio.timeout(self.event_timeout):
@@ -395,6 +441,8 @@ class LabService:
         stream: AsyncGenerator[NativeEvent, None] | None = None
         try:
             await asyncio.to_thread(self.store.save, session.run)
+            await self._prepare_adapter(session.adapter)
+            session.prepared.set()
             stream = session.adapter.events(session.device_id)
             await self._consume(session, stream)
             status = "passed"
@@ -407,11 +455,12 @@ class LabService:
                 if session.disconnect is not None
                 else "Native session timed out waiting for connection or data."
             )
-        except ProtocolError as error:
+        except (ProtocolError, NativeUnavailable) as error:
             message = str(error)
         except Exception:
             # Worker errors can contain untrusted payloads. Persist a safe summary.
             message = "The native worker failed."
+        session.prepared.set()
         session.finishing = True
         try:
             await self._close_transport(session, stream)

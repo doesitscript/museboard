@@ -15,7 +15,7 @@ from backend.labs.service import LabNotFound, LabService
 
 
 class _Arguments(BaseModel):
-    command: Literal["list", "preflight", "prepare", "build", "verify"]
+    command: Literal["list", "preflight", "prepare", "build", "build-native", "verify"]
     case_id: str | None = None
     device_id: str | None = None
 
@@ -35,7 +35,13 @@ def _parse(argv: list[str] | None) -> _Arguments:
     commands.add_parser("build", help="Build the original sample").add_argument(
         "case_id"
     )
-    verify_parser = commands.add_parser("verify", help="Verify one native EEG session")
+    commands.add_parser(
+        "build-native", help="Build/cache the selected real Swift worker"
+    ).add_argument("case_id")
+    verify_parser = commands.add_parser(
+        "verify",
+        help="Verify configured live acquisition, independently of SDK acceptance",
+    )
     verify_parser.add_argument("case_id")
     verify_parser.add_argument(
         "--device-id", help="Select a device instead of scanning"
@@ -70,10 +76,15 @@ def main(
         )
         return 0
     try:
-        if args.command == "preflight":
-            outcome = service.check(args.case_id)
+        if args.command in ("preflight", "build-native"):
+            outcome = (
+                service.check(args.case_id)
+                if args.command == "preflight"
+                else service.build_native(args.case_id)
+            )
             sys.stdout.write(json.dumps(asdict(outcome), default=str, indent=2) + "\n")
-            return 0 if outcome.status == "ready" else 1
+            expected = "ready" if args.command == "preflight" else "passed"
+            return 0 if outcome.status == expected else 1
         if args.command == "prepare":
             sys.stdout.write(
                 json.dumps(asdict(service.prepare(args.case_id)), default=str, indent=2)

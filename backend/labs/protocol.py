@@ -34,6 +34,7 @@ class EventBase(BaseModel):
     schema_version: Literal[1]
     sdk_version: str = Field(min_length=1)
     sequence: int = Field(ge=0)
+    transport: Literal["libmuse", "openmuse"] = "libmuse"
 
 
 class DevicesEvent(EventBase):
@@ -52,10 +53,11 @@ class ConnectionEvent(EventBase):
 
 
 class EegEvent(EventBase):
-    """Named channel values with the original SDK timestamp in microseconds."""
+    """Named values and an explicitly identified microsecond clock source."""
 
     type: Literal["eeg"]
     timestamp_us: int = Field(ge=0)
+    timestamp_source: Literal["sdk-source", "sample-relative"] = "sdk-source"
     channels: list[str] = Field(min_length=1)
     values: list[FiniteFloat] = Field(min_length=1)
 
@@ -90,8 +92,9 @@ _EVENT_ADAPTER = TypeAdapter(Annotated[NativeEvent, Field(discriminator="type")]
 class EventDecoder:
     """Decode only the requested SDK's strictly ordered event stream."""
 
-    def __init__(self, sdk_version: str):
+    def __init__(self, sdk_version: str, transport: str = "libmuse"):
         self.sdk_version = sdk_version
+        self.transport = transport
         self.last_sequence = -1
 
     def decode(self, line: str) -> NativeEvent:
@@ -105,6 +108,8 @@ class EventDecoder:
             raise ProtocolError("Invalid native event schema") from error
         if event.sdk_version != self.sdk_version:
             raise ProtocolError("Native SDK version differs from selected case")
+        if event.transport != self.transport:
+            raise ProtocolError("Worker transport differs from configured acquisition")
         if event.sequence <= self.last_sequence:
             raise ProtocolError("Native event sequence did not increase")
         self.last_sequence = event.sequence

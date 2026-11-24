@@ -27,6 +27,10 @@ describe("backend transport", () => {
           sdk_version: "8.0.9",
           minimum_macos: "13.5",
           preflight: { status: "blocked", reasons: ["Full Xcode required"] },
+          acquisition: {
+            status: "blocked",
+            reasons: ["Native input unavailable"],
+          },
         },
       ]),
     );
@@ -151,6 +155,7 @@ describe("native WebSocket transport", () => {
     expect(receive).toHaveBeenCalledTimes(4);
     expect(receive).toHaveBeenNthCalledWith(1, {
       ...eeg,
+      timestamp_source: "sdk-source",
       sequence: 0,
       sdk_version: "8.0.5",
     });

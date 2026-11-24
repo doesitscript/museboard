@@ -9,6 +9,12 @@ export interface LabCaseView {
   sdk_version: string;
   minimum_macos: string;
   preflight: { status: "ready" | "blocked"; reasons: string[] };
+  acquisition: {
+    status: "ready" | "blocked";
+    reasons: string[];
+    transport?: string;
+    notes?: string[];
+  };
 }
 export interface Device {
   id: string;
@@ -23,6 +29,8 @@ export interface Run {
   packet_count: number;
   message: string | null;
   artifact_path: string | null;
+  transport?: string | null;
+  transport_version?: string | null;
 }
 export type NativeEvent =
   | { type: "connection"; state: string; sequence: number; sdk_version: string }
@@ -31,6 +39,7 @@ export type NativeEvent =
       sequence: number;
       sdk_version: string;
       timestamp_us: number;
+      timestamp_source?: "sdk-source" | "sample-relative";
       channels: string[];
       values: number[];
     }

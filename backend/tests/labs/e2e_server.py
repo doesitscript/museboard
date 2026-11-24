@@ -14,6 +14,7 @@ from backend.labs.models import LabCase, LabRoots
 from backend.labs.platforms.base import HostInfo, PreflightResult
 from backend.labs.platforms.build import BuildResult
 from backend.labs.prepare import PreparedLab
+from backend.labs.runtime import NativeReadiness
 from backend.labs.service import PROJECT_ROOT, NativeUnavailable
 from backend.tests.labs.session_fixtures import (
     CASE_ID,
@@ -93,6 +94,16 @@ def main() -> None:
                 return_value=HostInfo("Darwin", "arm64"),
             ),
             patch("backend.labs.service.preflight", side_effect=fixture_preflight),
+            patch(
+                "backend.labs.service.acquisition_preflight",
+                side_effect=lambda case, **_kwargs: NativeReadiness(
+                    "ready" if case.id == CASE_ID else "blocked",
+                    ()
+                    if case.id == CASE_ID
+                    else ("Fixture host does not support this release.",),
+                    "scripted",
+                ),
+            ),
             patch("backend.labs.service.prepare", side_effect=fixture_prepare),
             patch("backend.labs.service.build_sample", side_effect=fixture_build),
         ):

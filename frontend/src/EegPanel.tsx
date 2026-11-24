@@ -26,6 +26,9 @@ export default function EegPanel({
         </p>
       )}
       {latest?.channels.map((channel, index) => {
+        // eslint-disable-next-line sonarjs/todo-tag -- User-approved deferred missing-data work.
+        // TODO: Define and test missing values/channel changes in waveform and label.
+        // Consider waveform gaps and an unavailable label instead of substituting zero.
         const points = samples
           .map((sample, position) =>
             [
@@ -57,7 +60,10 @@ export default function EegPanel({
       })}
       {latest && (
         <p className="muted">
-          SDK timestamp: {latest.timestamp_us} µs · {latest.sdk_version}
+          {latest.timestamp_source === "sample-relative"
+            ? "Sample-relative time"
+            : "SDK timestamp"}
+          : {latest.timestamp_us} µs · {latest.sdk_version}
         </p>
       )}
     </section>

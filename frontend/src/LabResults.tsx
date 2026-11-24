@@ -75,7 +75,9 @@ export default function LabResults({
             {runs.map((run) => (
               <li key={run.id}>
                 <strong>
-                  {run.kind === "build" ? "Build" : "Session"} · SDK{" "}
+                  {run.kind === "build"
+                    ? "Build · SDK"
+                    : `Session · ${run.transport ?? "unrecorded transport"} · sample SDK`}{" "}
                   {run.sdk_version} · {statuses[run.status]}
                 </strong>
                 {run.kind === "session" &&

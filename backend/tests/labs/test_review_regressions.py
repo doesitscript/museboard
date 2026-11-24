@@ -22,6 +22,10 @@ class LiveUntilDisconnect:
         self.stream_closed = False
         self.finish_immediately = finish_immediately
 
+    async def prepare(self) -> None:
+        # This test-only adapter has no native build inputs.
+        return None
+
     async def scan(self) -> list[Device]:
         return [Device(id="ms-03", name="MS-03")]
 
