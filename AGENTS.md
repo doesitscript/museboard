@@ -2,48 +2,34 @@
 
 ## Read before work
 
-Read these MuseBoard documents in full before planning, implementing or advising
-on the product: [SPEC](docs/SPEC.md), [TECH_STACK](docs/TECH_STACK.md),
+Read [SPEC](docs/SPEC.md), [TECH_STACK](docs/TECH_STACK.md),
 [CODE_STANDARDS](docs/CODE_STANDARDS.md), [PROCESS](docs/PROCESS.md),
-[BRAND](docs/BRAND.md), [STATUS](docs/STATUS.md) and [PLAN](docs/PLAN.md).
-Read [UPCOMING_FIXES](UPCOMING_FIXES.md) for the required UnderCover import cleanup
-before treating this scaffold as an accepted baseline.
-Use [RESOURCE-INDEX](RESOURCE-INDEX.md) to locate SDK resources.
+[BRAND](docs/BRAND.md), [STATUS](docs/STATUS.md) and [PLAN](docs/PLAN.md)
+before product work. Use [UPCOMING_FIXES](UPCOMING_FIXES.md) for open foundation
+work and [RESOURCE-INDEX](RESOURCE-INDEX.md) to locate SDK resources.
 
-## Current authorization
+## Current scope
 
-This is a foundation scaffold. The user has authorized project standards,
-dependencies and frontend/backend folders, not application implementation.
-Before building the product, propose a concrete design and wait for approval.
-Do not infer a database schema, features or headband compatibility from examples.
+This is a foundation scaffold. Product features require an approved design.
+Do not infer a database schema, features or headband compatibility from vendor examples.
 
-## Source and authority
+## Project boundaries
 
-These instructions adapt UnderCover's standards to MuseBoard.
-`docs/reference/undercover/` is an inert source snapshot, not MuseBoard policy.
-Its insurance requirements, course-day instructions, completed checklists,
-model defaults, deployments and Git branches do not apply here.
-[Foundation import report](docs/FOUNDATION-IMPORT.md) records the mapping.
-
-## Boundaries
-
-- `frontend/` is the future React interface; `backend/` is the future FastAPI service.
-- `lab/` contains vendor examples, not first-party application code. Preserve it.
-- `docs/from-drive/` and `docs/from-sdk-archives/` are vendor references. Read only
-  the version/platform needed for the task; never mass-load vendor API pages.
+- `frontend/`: future React interface. `backend/`: future service and persistence.
+- `lab/`: vendor examples; preserve them independently of first-party application code.
+- `docs/from-drive/` and `docs/from-sdk-archives/`: vendor references. Read only
+  the version/platform needed for the task.
 - Original PDFs and downloaded SDK binary packages belong on the public share.
-- Do not read or copy `.env` values, recordings or personal biosignal data into
-  prompts, logs or commits. Do not copy source-project databases or eval data.
-- Do not install SDK runtimes, connect to hardware, seed a database, call a paid
-  model or deploy infrastructure without a request that includes that work.
-- Do not commit or push unless asked. Inspect actual Git state before Git work;
-  never import UnderCover's course branch policy into MuseBoard.
-- Explain changes clearly for a learner, with practical comments where helpful.
-- Report what was checked and what remains untested; never claim skipped checks passed.
+- Never copy real credentials or personal biosignal data into prompts, logs or Git.
+- Hardware access, SDK runtime installation, model calls and deployment require
+  authorization that includes that work.
+- Commit and push only when asked. Inspect Git state and preserve unrelated changes.
+- Explain changes clearly for a learner. Use useful comments for unfamiliar logic.
+- Run the applicable checks and report their actual results and any limitations.
 
-## Optional future AI integration
+## Foundation ownership
 
-If an approved feature needs model calls, use
-[the project routing guide](docs/OPENROUTER_TO_LITELLM.md) and
-[conversion skill](.agents/skills/openai-to-homelab-litellm/SKILL.md).
-These do not authorize model calls or select a default model.
+Use the adapted MuseBoard standards. Do not reintroduce source-project course
+instructions, business rules, branch conventions or unused dependency inventories.
+Record provenance concisely rather than copying another project's documentation
+or skills wholesale. [Cleanup decisions](docs/FOUNDATION-CLEANUP.md).

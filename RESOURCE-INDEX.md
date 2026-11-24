@@ -1,6 +1,6 @@
 # MuseBoard resource index
 
-[Development foundation and import analysis](docs/FOUNDATION-IMPORT.md) · [Project standards](docs/CODE_STANDARDS.md) · [Setup](docs/PROCESS.md)
+[Development foundation](docs/FOUNDATION-IMPORT.md) · [Project standards](docs/CODE_STANDARDS.md) · [Setup](docs/PROCESS.md)
 
 This index maps the SDK resources staged for MuseBoard. Project location:
 `/Users/joshc/develop/museboard`. Documentation and example source files are

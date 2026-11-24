@@ -1,33 +1,23 @@
 # Upcoming fixes
 
-## Pre-baseline alpha: UnderCover import needs cleanup
+The `pre-baseline` and `alpha` tags mark the scaffold before import cleanup.
 
-The initial import brought too much material into MuseBoard from UnderCover.
-UnderCover is a learning-lab/course project, and its source code and repository
-setup are nonstandard for the application foundation we want here. Its layout,
-course dependencies and agent-facing documents must be reviewed rather than
-accepted as MuseBoard's long-term baseline.
+## Documentation/import cleanup applied
 
-The `pre-baseline` and `alpha` tags mark this checkpoint before cleanup. They
-identify an early scaffold, not a finished application or an accepted baseline.
+- [x] Compare the source fork with the matching upstream build stage.
+- [x] Remove course/insurance documents, historical logs and fork-specific routing skills.
+- [x] Preserve reusable coding/process standards with concise upstream provenance.
+- [x] Remove the unused source-course Python dependency group and orphan AI settings.
+- [x] Reconcile active documentation, manifests and mirrored share copies.
 
-## Cleanup to plan before building the application
+Details and verification: [foundation cleanup](docs/FOUNDATION-CLEANUP.md).
 
-- [ ] Audit the imported files and distinguish reusable engineering standards
-  from course exercises, insurance examples, historical plans and teaching notes.
-- [ ] Reduce the UnderCover reference snapshot and AI-facing instructions to
-  what MuseBoard needs, retaining useful source provenance.
-- [ ] Review all imported dependencies, including the optional
-  `undercover-reference` group and frontend tools. Remove packages without a
-  justified MuseBoard use instead of keeping the entire learning-lab inventory.
-- [ ] Review the root package/config layout and choose a conventional structure
-  for MuseBoard's frontend, backend and their tooling. Do not copy UnderCover's
-  combined setup merely because it already exists.
-- [ ] Reconcile AGENTS.md, standards, setup instructions, manifests, resource
-  indexes and share copies with the cleaned foundation.
-- [ ] Verify the cleaned setup and document the accepted baseline before
-  implementing application features.
+## Still to review before application implementation
 
-This file records the user's review and upcoming work. The cleanup itself has
-not been implemented. Preserve the existing SDK documentation and example
-resources while planning the changes.
+- [ ] Review the remaining frontend packages and root package/config layout;
+  choose the appropriate structure for MuseBoard's frontend/backend tooling.
+- [ ] Verify the final agreed development setup and document the accepted baseline.
+- [ ] Agree on the first application workflow and native Muse/macOS integration.
+
+The documentation cleanup does not approve a full architecture or authorize
+application features. Preserve the existing SDK documentation and examples.

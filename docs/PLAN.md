@@ -1,8 +1,8 @@
 # Foundation boundary
 
-The user authorized importing UnderCover's standards, AI-facing reference docs
-and dependencies into MuseBoard, with base frontend/backend folders.
-This file records that scope; it is not a feature implementation plan.
+Current scope: establish the project standards, tooling and frontend/backend
+folders. The documentation import cleanup is recorded in
+[FOUNDATION-CLEANUP](FOUNDATION-CLEANUP.md).
 
-Product planning comes next after requirements and hardware compatibility are
-agreed. No UnderCover completed checklist is evidence about MuseBoard.
+Product planning follows agreement on requirements and hardware compatibility.
+No application implementation plan has been approved.

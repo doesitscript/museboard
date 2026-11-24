@@ -7,7 +7,7 @@ The Muse SDK, documentation and vendor examples have been staged.
 ## Authorized now
 
 Establish standards, agent instructions, dependencies, quality tooling and empty
-frontend/backend areas using UnderCover as the source foundation.
+frontend/backend areas. Keep only standards and dependencies relevant to MuseBoard.
 
 ## Before product implementation
 
@@ -18,5 +18,4 @@ and whether the database is local or in the lab. Confirm the native SDK bridge.
 ## Future work requiring a design
 
 Bluetooth acquisition, recording sessions, charts, device controls, APIs,
-database migrations, authentication and deployment. No claims-processing or
-insurance behavior from UnderCover belongs in this product.
+database migrations, authentication and deployment.

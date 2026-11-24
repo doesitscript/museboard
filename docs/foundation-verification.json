@@ -1,5 +1,5 @@
 {
-  "status": "verified",
+  "status": "historical_superseded",
   "source_snapshot_files": 45,
   "active_local_links_checked": 69,
   "source_python_requirements_accounted_for": 32,
@@ -7,5 +7,6 @@
   "application_implemented": false,
   "optional_python_group_installed": false,
   "test_suites_executed": false,
-  "checks_exit_code": 0
+  "checks_exit_code": 0,
+  "superseded_by": "FOUNDATION-CLEANUP.md"
 }

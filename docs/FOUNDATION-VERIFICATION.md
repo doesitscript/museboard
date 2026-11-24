@@ -1,3 +1,8 @@
+# Historical initial-import receipt
+
+Source snapshots and optional source dependencies described below have since
+been removed. Current state: [cleanup report](FOUNDATION-CLEANUP.md).
+
 # Foundation verification — 2026-11-23
 
 - `uv sync`: exit 0; resolved 177 packages including optional references,

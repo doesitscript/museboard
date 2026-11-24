@@ -1,6 +1,7 @@
 # Code standards
 
-Adapted from UnderCover's code standards and engineering review.
+These standards govern first-party MuseBoard code. Source provenance is recorded
+in [the foundation report](FOUNDATION-IMPORT.md).
 
 1. Keep modules small, concrete and easy to explain. Each module/function has one job.
 2. Use `uv run` for Python commands. TypeScript uses strict mode and no `any`.
@@ -24,5 +25,4 @@ Adapted from UnderCover's code standards and engineering review.
 12. Future AI tools and orchestration have distinct modules; instructions describe
     goals and constraints. Required order and invariants belong in ordinary code.
 13. Give implemented API operations stable `operation_id` values and short
-    docstrings. Model optional inputs when domain semantics require them;
-    UnderCover's blanket prohibition on optional inputs is not copied.
+    docstrings. Model optional inputs when domain semantics require them.

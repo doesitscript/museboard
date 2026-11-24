@@ -1,6 +1,6 @@
 # MuseBoard
 
-[Upcoming fixes — pre-baseline alpha cleanup](UPCOMING_FIXES.md).
+[Upcoming foundation work](UPCOMING_FIXES.md).
 
 [Development foundation](docs/FOUNDATION-IMPORT.md) · [Agent instructions](AGENTS.md) · [Setup and checks](docs/PROCESS.md)
 
