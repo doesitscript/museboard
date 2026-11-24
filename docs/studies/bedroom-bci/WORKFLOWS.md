@@ -16,3 +16,6 @@ For simultaneous dashboard/CLI annotation and acknowledgement diagrams, see
 [the follow-up plan](../../plans/2026-11-24--observation-workflow/PLAN.md).
 
 - [Exact label/tag/range lineage and signal-processing versus trained-model paths](diagrams/05-label-and-signal-lineage.md).
+
+[Input-contract examples and practical next outcomes](../../brain-model-research/INPUT-CONTRACT-EXAMPLES.md)
+show how the same labels and sample arrays would move through these steps.

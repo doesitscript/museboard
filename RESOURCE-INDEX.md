@@ -43,6 +43,9 @@ EEG compatibility, code/license findings and reversible experiment proposals.
 [EEGNet/CNN follow-up](docs/brain-model-research/EEGNET-CNN-REVIEW.md): later article,
 pinned primary source, input/rate contracts and optional offline experiment boundaries.
 
+[Concrete input contracts and near-term experiments](docs/brain-model-research/INPUT-CONTRACT-EXAMPLES.md):
+activity-label examples, array shapes, mismatch scenarios and small useful deliverables.
+
 [Capability/source map](docs/CAPABILITY-MAP.md): related implementation files,
 upstream origins, individual runs/tests and safe replacement boundaries.
 

@@ -49,6 +49,10 @@ version. [Provenance register](../studies/bedroom-bci/originals/cnn-eegnet-sourc
 
 ## How it could fit our project — proposed only
 
+[Concrete input examples and small deliverables](INPUT-CONTRACT-EXAMPLES.md)
+walk through the user's activity labels, four-channel windows and realistic
+comparison/replay/report prototypes before model training.
+
 | Stage / tool | Role | MuseBoard seam and next evidence |
 | --- | --- | --- |
 | Existing capture and markers | Store original sample frames and user observations. | Keep `backend/capture/`, primary labels, tags, revisions and private source files unchanged. |
