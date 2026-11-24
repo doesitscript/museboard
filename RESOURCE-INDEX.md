@@ -28,6 +28,9 @@ mirrored on the public share; original PDFs are kept only on that share.
 
 ## Start here
 
+[Resource roles / status / useful possibilities](docs/RESOURCE-ROLES.md) includes
+the local MNE-LSL source checkout and explains replay versus device power control.
+
 | Resource | Location |
 | --- | --- |
 | Project introduction and staging scope | [README](README.md) |

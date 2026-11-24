@@ -5,6 +5,9 @@ read-only upstream source/issues. These are research recommendations; no new
 processing product feature or dependency was introduced by this document.
 Community discovery/status: [COMMUNITY](COMMUNITY.md).
 
+[Resource roles, status and practical possibilities](RESOURCE-ROLES.md) records
+the MNE-LSL sibling clone, sample-to-analysis boundaries and replay prerequisites.
+
 | Recommended order | Resource / useful outcome | Fit, missing work and honest limits |
 | --- | --- | --- |
 | 1 | [MNE-LSL rolling bandpower](https://mne.tools/mne-lsl/stable/generated/examples/20_bandpower.html): summarize how much signal energy lies in a frequency range instead of just drawing a waveform. [Source](https://github.com/mne-tools/mne-lsl/blob/main/examples/20_bandpower.py). | Concrete rolling-window example, also uses replay. Adapt channel names, sampling rate, units, artifact exclusions and gap handling. Its sample dataset is not Athena evidence; bandpower is not a validated calm/focus score. |
