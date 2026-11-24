@@ -1,0 +1,49 @@
+# Remaining validation: priorities and what each gate protects
+
+Product-first direction: [PRODUCT-DIRECTION](PRODUCT-DIRECTION.md).
+These are open checks, not promises that the feature works. Runnable work that
+can wait for a suitable window is listed separately in [brief_deferral.MD](../brief_deferral.MD).
+
+| Priority / when required | Open validation | What is blocked, unstable or unavailable | Prerequisite / next evidence |
+| --- | --- | --- | --- |
+| **Now; before dependable regular or unattended capture** | N10/N12/N17: sustained connection, power-off versus radio loss, cleanup and explicit reconnect | Live acquisition can stop unexpectedly; short successful sessions do not establish reliability. | Powered, charged, unplugged MS-03 and a test window. Reproduce with power/radio observations, compare the working clients sequentially, then rerun the existing soak. Keepalive command support needs research before implementation. |
+| **Before any good-contact indicator or interpretation of EEG** | N14: per-electrode/reference contact quality and stale/missing quality data | Contact quality stays unknown; receiving samples is insufficient evidence of useful electrode contact. | Select a supported metric and implement labeled fit/lift/reference/motion trials. See [validation TODO](bluetooth/VALIDATION-TODO.md). |
+| **Before recordings/exports or analyses that depend on accurate timing/units** | N13: reference clock, counter semantics, physical loss/reorder/duplicates, channel scaling | Current sample-relative time cannot establish clock accuracy or reveal missing physical samples. | Reference fixtures/clock and agreed tolerances; implement the missing checks, then verify on hardware. |
+| **Before extended or multi-client product use** | N11: resource growth, slow subscribers and worker termination under service load | Bounded pipe unit tests exist; long-lived service resource behavior is not yet established. | Add service-level resource instrumentation/fault fixtures; run the existing synthetic soak and the additional stress assertions. |
+| **As soon as full Xcode is verified usable** | Swift XCTest and one current MS-03-capable vendor sample, initially SDK 8.0.5 | Native XCTest and original sample build/debugging are unavailable now. This does not block OpenMuse UI/API development. | **Active blocker:** extracted Xcode fails signature verification; its resource manifest is missing. Resolve through the owning Xcode role, finish first launch/selection, then immediately run the existing commands below. |
+| **Before sleep/wake recovery is advertised** | N15: sleep/wake, Bluetooth toggle, permission changes and competing clients | Recovery under those OS/device transitions is unverified. | Dedicated Mac/headband window; retain failure/cleanup and explicit recovery evidence. |
+| **Before Linux support is claimed** | N16: actual BlueZ permissions, scan/EEG/stop/reconnect and soak | Linux hardware support is unverified; portable code alone is insufficient. | A configured Linux Bluetooth host and MS-03; product Mac development can continue. |
+| **Only if a product dependency requires that release** | Historical SDK matrix and 8.0.9 original app acceptance | Developer compatibility evidence remains incomplete; it is not five separate product capabilities. The 8.0.9 app cannot run on this Mac's 12.7.6. | Suitable newer Mac/toolchain for 8.0.9. Do not make old-version comparison a product milestone without a concrete compatibility requirement. |
+
+## Current hard blockers
+
+- **Xcode:** copying and native XIP extraction completed. The managed apply stopped
+  before privileged first-launch work at `codesign --verify --deep --strict`:
+  `invalid resource directory (directory or signature have been modified)`.
+  `/Applications/Xcode_14.2.app/Contents/_CodeSignature/CodeResources` is absent;
+  that is an observed missing file, not a proved explanation of how it happened.
+  Do not bypass signature verification or call the toolchain ready.
+- **Native 8.0.9 sample:** requires macOS 13.5; current host is 12.7.6.
+- **Live validation:** requires the user to power the MS-03 on again when it has
+  timed out. Contact/timing checks additionally need implementation/reference
+  evidence; they are not merely commands awaiting spare time.
+
+## Use Xcode immediately when it is ready
+
+**ACTION: Once signature verification, first launch and developer selection pass,
+run the Swift tests and build the current vendor example at the next execution
+window. Do not leave the installed toolchain unused or describe it as a future
+download.** It enables native unit/UI testing, app builds and debugging of the
+LibMuse path, which may help isolate its independent streaming-startup issue.
+It does not supply the Bluetooth runtime or prove a firmware/connection fix.
+
+```bash
+swift test --package-path native/macos --scratch-path .work/native-core
+uv run python -m backend.labs build macos-8.0.5
+```
+
+The build additionally needs the configured SDK archive root. Native hardware
+checks need the headband on; they must not be counted as passed after compilation.
+Use [Xcode task status and ownership](bluetooth/xcode.md) to resume the managed
+installation. Preserve the historical five-release evidence without extending
+the product into an SDK build dashboard.

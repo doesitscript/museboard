@@ -1,9 +1,15 @@
-# What the Native examples section does
+# Legacy Native examples controls — developer reference
 
 Each row represents the original **MuseStatsMac** macOS example bundled with
 one vendor SDK release. This section checks whether those original applications
 can be prepared and built on this Mac, and records build results for comparison.
 It is separate from the OpenMuse/Bleak path that supplies live EEG to our dashboard.
+
+**Product decision:** these controls came from the earlier lab-validation scope.
+They are not five product capabilities, and we will not build out a product
+build system or expandable SDK rows. See [PRODUCT-DIRECTION](PRODUCT-DIRECTION.md).
+The current UI still displays them; product-facing removal is not implemented
+by this documentation update.
 
 ## Current controls and values
 
@@ -18,23 +24,18 @@ operate on that selection; clicking a table row does not select or expand it.
 | Build preflight: Blocked | At least one prerequisite check failed. It does not mean a compiler tried the source and found an error; inspect `/api/labs/<case-id>/preflight` or the CLI below for the actual reasons. |
 | Last build: Pending | No saved build result exists for that row. Preparation and an independent OpenMuse EEG session do not create a successful vendor build result. |
 
-The current UI renders these rows as text. It does **not** yet offer expandable
-prerequisite explanations, sample descriptions, per-row actions, source links
-or inline build logs. Your expectation of useful detail under each row is
-reasonable: those are discoverability gaps in the current interface.
+## Why the five entries were added
 
-## Intended value and next interface improvement
+They tracked compilation of the same vendor sample across historical SDK
+releases for the earlier all-labs request. We have not established a product
+need to expose those versions or a different user capability per row.
+That developer compatibility matrix does not earn a place in the normal product
+experience. The earlier expandable-row proposal is withdrawn.
 
-Keep reproducible evidence that each vendor example still builds as toolchains,
-SDKs and our integration change. A successful OpenMuse capture cannot answer
-that separate compatibility question. The required original-SDK tests and
-remaining work are tracked in [PLAN](PLAN.md) and [verification](PLAN-VERIFICATION.md).
-
-The proposed next UI change is an expandable details row showing the example's
-purpose/source, exact prerequisite failures, preparation state, latest build
-message/log, and explicit actions for that release. This interaction is **not
-implemented** in this checkpoint; it would make the existing backend results
-useful without requiring someone to interpret unexplained status words.
+Prepare/Build remain available as developer tools; further work should implement
+or showcase useful workflows through the existing acquisition/UI boundaries.
+Recent runs should be assessed as capture-session history, with build attempts
+kept in developer diagnostics. See [product direction](PRODUCT-DIRECTION.md).
 
 For the current detailed prerequisite output:
 

@@ -30,10 +30,17 @@ The current macOS 12.7.6 controller selects
 CommandLineTools rather than full Xcode; the 8.0.9 sample requires macOS 13.5.
 No original sample build or launch is claimed. The user reboot interrupted
 Xcode 14.2 installation. Its verified installer is now cached locally and
-Apple's extractor is running; installation/first-launch verification remain pending.
+Apple's extraction completed. The apply then stopped at signature verification:
+`invalid resource directory (directory or signature have been modified)`.
+The bundle's `_CodeSignature/CodeResources` is absent; first-launch/selection
+remain blocked. See [priority and readiness actions](VALIDATION-GATES.md).
 The installer is verified on the public share and the Downloads duplicate has
 been removed. Phone Bluetooth must be
 off explicitly; Airplane Mode alone does not prove isolation.
 
 [Setup and commands](LABS.md) · [Execution evidence](PLAN-VERIFICATION.md) ·
 [Native remaining work](../native/macos/README.md) · [Linux](LINUX-PORT.md).
+
+Product direction now treats historical SDK preparation/builds as developer
+tooling. The five-row table is not a product capability matrix; no expandable
+rows or build-system expansion is planned. [Decision and showcase write-up](PRODUCT-DIRECTION.md).

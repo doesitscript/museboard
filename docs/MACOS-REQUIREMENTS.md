@@ -6,6 +6,13 @@ in StartStreaming; native SDK acceptance remains incomplete. See [live method
 comparison and runnable diagnostic](THIRD-PARTY-DIAGNOSTICS.md). The original
 2026-11-23 prerequisite probes below are historical. Companion: [plan](PLAN.md).
 
+## Active dependency status — November 24
+
+The Xcode installer copy and extraction completed; installation is blocked by
+failed app signature verification and a missing `CodeResources` manifest.
+First-launch setup/selection have not passed. [Ongoing installation and immediate use trigger](bluetooth/xcode.md)
+tracks the owner and commands to run as soon as the toolchain is usable.
+
 ## What “beyond this machine's current setup” means
 
 Default OpenMuse/Bleak acquisition runs independently of these original-SDK

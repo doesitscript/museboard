@@ -1,5 +1,7 @@
 # Muse SDK documentation for MuseBoard
 
+[Product direction](PRODUCT-DIRECTION.md) · [Validation priorities and blockers](VALIDATION-GATES.md) · [Runnable deferrals](../brief_deferral.MD).
+
 [Running the lab app](LABS.md) · [Current verification](PLAN-VERIFICATION.md) ·
 [Native remaining work](../native/macos/README.md).
 

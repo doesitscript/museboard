@@ -18,12 +18,16 @@ mirrored on the public share; original PDFs are kept only on that share.
 [Operational scenario registry](docs/testing/scenarios/README.md) ·
 [Electrode contact guidance](docs/bluetooth/electrode-contact.md)
 
+[Product direction and showcase write-up](docs/PRODUCT-DIRECTION.md) ·
+[Validation priorities / blockers](docs/VALIDATION-GATES.md) ·
+[Runnable deferrals](brief_deferral.MD)
+
 ## Start here
 
 | Resource | Location |
 | --- | --- |
 | Project introduction and staging scope | [README](README.md) |
-| Native examples table: purpose, buttons, status values and missing row details | [Native examples explained](docs/NATIVE-EXAMPLES.md) |
+| Legacy Native examples controls: purpose, status values and product correction | [Native examples explained](docs/NATIVE-EXAMPLES.md) |
 | SDK overview | [Readable overview](docs/overview/muse-sdk-overview.md) |
 | Five getting-started and support topics; offline API entry points by platform/version | [Documentation index](docs/README.md) |
 | PDF manuals converted to Markdown, with extracted figures | [Markdown manual index](docs/PDF-MARKDOWN.md) |

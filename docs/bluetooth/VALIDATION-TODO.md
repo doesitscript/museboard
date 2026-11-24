@@ -1,5 +1,8 @@
 # Validation TODO — implementation and hardware verification pending
 
+Priority and release/feature dependency: [validation gates](../VALIDATION-GATES.md).
+Runnable work awaiting a window: [brief_deferral.MD](../../brief_deferral.MD).
+
 These are open obligations, not passing tests. Discoverable placeholders live in
 `backend/tests/labs/test_openmuse_pending.py`; each is explicitly skipped with a
 reason and will fail if enabled before its assertions are implemented.

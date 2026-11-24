@@ -12,6 +12,37 @@ tooling and debugging needed for the approved sample-test matrix. That is its
 value here: building and validating the original native examples, not resolving
 the observed LibMuse streaming error by itself.
 
+## Installation history, current blocker and readiness trigger
+
+Xcode 14.2 has been an active project dependency installation, not a suggested
+future download. The retained 7.1 GiB installer was copied from the public
+software share into `/Applications/.xcode-toolchain-14.2/`, checksum-verified,
+expanded with Apple's `xip`, version-checked and published as
+`/Applications/Xcode_14.2.app`. The installer remains retained on the share.
+
+**Current blocker (November 24):** the managed apply stopped at
+`codesign --verify --deep --strict` with
+`invalid resource directory (directory or signature have been modified)`.
+The expected `Contents/_CodeSignature/CodeResources` file is absent. Why it is
+missing is not yet established; do not bypass the signature gate or run
+privileged first-launch setup against this unverified bundle. Developer
+selection still points to Command Line Tools, and `swift test` reported
+`error: XCTest not available`.
+
+**USE AS SOON AS READY:** once signature verification and first-launch/selection
+pass, immediately run the existing Swift XCTest suite and build the SDK 8.0.5
+vendor sample in a suitable execution window. This unlocks native tests,
+original app build/debugging and an independent LibMuse troubleshooting path;
+it does not itself resolve Bluetooth loss. See [validation gates and commands](../VALIDATION-GATES.md).
+
+Installation owner: `dotfile-vnext/roles/xcode_toolchain/tasks/present.yml`,
+through `playbooks/deploy_development_nodes.yaml --limit mac-dev --tags xcode_toolchain`.
+Diagnose and repair the resource/signature failure in that managed path before
+resuming. Run the deferred test/build commands in [brief_deferral.MD](../../brief_deferral.MD)
+as soon as the prerequisite is actually verified; do not leave them as an
+unspecified later phase. Historical five-version compatibility is developer
+scope, not the product's feature model.
+
 ## Tool boundaries
 
 | Component | Role here | What it does not prove |
@@ -25,8 +56,8 @@ the observed LibMuse streaming error by itself.
 
 Fresh local probes during this investigation selected
 `/Library/Developer/CommandLineTools` and macOS SDK 13.1. Full Xcode 14.2
-installation is a separate managed task still in progress; no installed/full
-native-test claim is made here. Xcode 14.2 also cannot make the 8.0.9 sample's
+installation is a separate managed task currently blocked at signature
+verification; no usable/full native-test claim is made here. Xcode 14.2 also cannot make the 8.0.9 sample's
 macOS 13.5 target run on macOS 12.7.6.
 
 Sources: [Apple Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools),

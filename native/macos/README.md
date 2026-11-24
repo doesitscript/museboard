@@ -69,3 +69,13 @@ Use dedicated working-copy targets, preserve vendor originals, and record
 source/patch hashes, commands, unique logs or `.xcresult`, target and firmware.
 See the [native test ledger](../../docs/PLAN.md) and [verification
 record](../../docs/PLAN-VERIFICATION.md).
+
+## Xcode readiness action
+
+**As soon as full Xcode passes signature, first-launch and selection checks, run
+the existing Swift tests and current vendor sample build.** Full Xcode supplies
+the XCTest/native app toolchain missing from Command Line Tools. The active
+signature blocker and exact follow-through are in
+[validation gates](../../docs/VALIDATION-GATES.md); runnable follow-ups are in
+[brief_deferral.MD](../../brief_deferral.MD). Historical SDK build controls are
+developer tooling, not a product build-system roadmap.

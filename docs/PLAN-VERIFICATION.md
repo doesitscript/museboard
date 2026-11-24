@@ -244,9 +244,9 @@ The four discoverable pending contracts are in `backend/tests/labs/test_openmuse
 pseudocode, prerequisites and implementation/verification work. Pytest `-rs`
 prints skip reasons. These skips are open obligations, not validation passes.
 
-## Beta stability checkpoint — 2026-11-24
+## Beta checkpoint — 2026-11-24
 
-Requested tag: `v0.1.0-beta-stability`, using the existing 0.1.0 application
+Requested tag: `v0.1.0-beta`, using the existing 0.1.0 application
 base version. This is a development checkpoint, not certification of sustained
 Bluetooth reliability or completion of original SDK acceptance.
 
@@ -268,5 +268,27 @@ subsequent checks above passed. Its audit still reports 20 existing dependency
 vulnerabilities; no forced dependency updates were applied.
 
 Logs: `.artifacts/labs/beta-closeout/`. The Native examples table's purpose,
-current buttons/statuses and proposed expandable details are explained in
-[NATIVE-EXAMPLES.md](NATIVE-EXAMPLES.md); the new row interaction is not implemented.
+current buttons/statuses and the product-direction correction are explained in
+[NATIVE-EXAMPLES.md](NATIVE-EXAMPLES.md); the expandable-row proposal is withdrawn.
+
+## Product correction, validation priorities and Xcode blocker — 2026-11-24
+
+The user explicitly rejected extending the historical SDK table/build controls
+or adding expandable SDK rows. [PRODUCT-DIRECTION](PRODUCT-DIRECTION.md)
+records the corrected product scope and showcase ideas as write-up only;
+[VALIDATION-GATES](VALIDATION-GATES.md) prioritizes checks by the capabilities
+or claims they block. Root `brief_deferral.MD` contains concise runnable follow-ups,
+not implementation gaps disguised as deferred commands.
+
+Fresh local evidence: XIP extraction completed and the versioned Xcode app was
+published, but the owning Ansible apply exited with `failed=1` at codesign.
+The exact error is `invalid resource directory (directory or signature have been modified)`;
+`Contents/_CodeSignature/CodeResources` is missing. No signature bypass,
+privileged first launch or developer-selection change was performed. This is an
+active blocker and supersedes earlier copying/extracting progress statements.
+
+User explicitly requested removing `-stability` from the published tag. The
+replacement `v0.1.0-beta` preserves the original checkpoint commit; the old tag
+is removed after the replacement is published and verified. Existing commits
+and alpha/pre-baseline tags are preserved. These edits change documentation
+and release naming, not acquisition behavior or the current dashboard layout.

@@ -1,5 +1,13 @@
 # MuseBoard macOS lab implementation plan
 
+**Product-direction correction, 2026-11-24:** the user now explicitly prioritizes
+product workflows over a historical-SDK build dashboard. The five-release matrix
+below records earlier developer-validation scope; it does not justify five
+product entries or extending Prepare/Build. Do not implement expandable rows.
+Follow [PRODUCT-DIRECTION](PRODUCT-DIRECTION.md) and the prioritized
+[validation gates](VALIDATION-GATES.md) for current work. Preserve historical
+reports; do not silently label their incomplete native checks passed.
+
 **Status: portable implementation delivered; full native acceptance incomplete. User approved implementation on 2026-11-23.**
 
 Execution evidence and remaining dependencies: [PLAN-VERIFICATION](PLAN-VERIFICATION.md).
