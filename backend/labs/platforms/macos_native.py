@@ -1,12 +1,11 @@
 """Native worker ownership, bounded protocol queues, and verified process exit."""
 
 import asyncio
-import fcntl
-import os
 from collections.abc import AsyncGenerator, Callable
 from contextlib import suppress
 from pathlib import Path
 
+from backend.labs.platforms.hardware_lease import claim_hardware, release_hardware
 from backend.labs.protocol import (
     MAX_EVENT_BYTES,
     ConnectionEvent,
@@ -52,26 +51,11 @@ class NativeAdapter:
         self._decoder = EventDecoder(sdk_version, transport)
 
     def _claim(self) -> None:
-        self.lock_path.parent.mkdir(parents=True, exist_ok=True)
-        descriptor = os.open(self.lock_path, os.O_CREAT | os.O_RDWR, 0o600)
-        try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError as error:
-            os.close(descriptor)
-            if isinstance(error, BlockingIOError):
-                raise ProtocolError(
-                    "Another process owns the native hardware lease."
-                ) from error
-            raise ProtocolError(
-                "The native hardware lease could not be acquired."
-            ) from error
-        self._lease = descriptor
+        self._lease = claim_hardware(self.lock_path)
 
     def _release(self) -> None:
         if self._lease is not None:
-            # Keep the file: unlinking it could create a second lock inode.
-            fcntl.flock(self._lease, fcntl.LOCK_UN)
-            os.close(self._lease)
+            release_hardware(self._lease)
             self._lease = None
 
     async def prepare(self) -> None:

@@ -1,0 +1,18 @@
+{
+  "commit": "411271d397ff9f3637ed1ad43dfee18773a172e2",
+  "files": {
+    "OpenMuse/__init__.py": "860209c769e6e65cc7a234147eedc1712c36bc7da372f9c80d4cb6aad0df9995",
+    "OpenMuse/backends.py": "bdd31278ab01527abae2fe31fd1739fed3856ab86d4d5c84c7f669725c05e3fb",
+    "OpenMuse/bitalino.py": "39cc7e6a141c2ba537aa19c9620137569f59943ecbd73d17d2d9c7a3fc053a88",
+    "OpenMuse/cli.py": "f32924024d13e21c61ef7e6aee058cf703f4944f7b836ab1ac00857431d84359",
+    "OpenMuse/clocks.py": "e0f4f488c18ecf0f908af265b179d3b250b57d2b8395a9af89dcf2a3ce1856f9",
+    "OpenMuse/decode.py": "19034104d0c4d99e0a69aa3c56730fbfa03f717c232f97202aeb1fb87e8952d2",
+    "OpenMuse/muse.py": "374081bd462f1eb6f0a486dc39b09669062e0cd22e4a01d2ec50a66034ade2c5",
+    "OpenMuse/process.py": "90db08534591cf51aafb4f28459757759ad358c7ba6954780e4a355e8dde754a",
+    "OpenMuse/record.py": "45d59df677adb08a08a0b3b4de298f9e9a19e1cc1d828b8a138cabaf7c5b9831",
+    "OpenMuse/stream.py": "01959f2cfe91e2147058f5d140546516468e89e8e0cc3b28e987a6c4459f2c67",
+    "OpenMuse/utils.py": "30ffb9a43da8f319eaea079a9c1420cc5f8617d71247fa5adb7ff5163053f74b",
+    "OpenMuse/view.py": "b4b7b88dc6eb501bd4d4267d90dfb00ed398c515fd2c1beb4d1fa2f159ac60a6",
+    "pyproject.toml": "9851e330083eba859a13424329f6e8f4e5e67946fc9c7c3bc172d22680821224"
+  }
+}

@@ -37,9 +37,11 @@ Additional potential blockers, not solved by that patch:
 
 ## Reproduce the isolated checkout
 
-From the MuseBoard root (the original diagnostic checkout must exist):
+From the MuseBoard root, on a fresh machine only:
 
 ```bash
+mkdir -p .work/diagnostics
+git clone https://github.com/DominiqueMakowski/OpenMuse.git .work/diagnostics/OpenMuse
 git -C .work/diagnostics/OpenMuse fetch origin pull/25/head:refs/remotes/origin/pr-25
 git -C .work/diagnostics/OpenMuse worktree add --detach ../OpenMuse-reconnect 411271d397ff9f3637ed1ad43dfee18773a172e2
 git -C .work/diagnostics/OpenMuse-reconnect apply ../../../lab/experiments/openmuse-reconnect/normal-exit.patch
@@ -61,7 +63,32 @@ MUSEBOARD_OPENMUSE_VARIANT=reconnect lab/experiments/openmuse-reconnect/run.sh s
 
 This environment flag selects only this experiment. Normal `npm run dev` keeps
 our pinned worker and explicit recovery. Full experimental hardware streaming
-is **not validated** and has the blockers above; it must not run concurrently
-with the dashboard because this upstream CLI does not share our hardware lock.
+is **not validated** and has the blockers above. Non-help operations now require
+`--allow-hardware` and share the dashboard's hardware lock; an existing owner
+rejects the experiment. The user has deferred live tests while the headband is off.
 Do not present it as a keepalive fix or a second working production transport.
 Undo the experiment by ceasing its use; the default product path is unchanged.
+
+
+## Launcher provenance and review guard
+
+The first-party `backend/validation/experiments.py` launcher now verifies the
+upstream commit **and every reviewed Python source file plus pyproject.toml**
+against [source-manifest.json](source-manifest.json), including our minimal fix.
+Extra/changed Python files are rejected. Review/test changes before updating this
+manifest; do not disable it just to run a different branch.
+
+Its shared lease lives in `backend/labs/platforms/hardware_lease.py`, extracted
+from our existing NativeAdapter rather than copied from the upstream project.
+Per-profile output directories are `.work/experiments/baseline/` and
+`.work/experiments/reconnect/`. They are ignored; the product lockfile and default
+worker remain unchanged. [Individual run commands](../README.md).
+
+Future hardware command template (not executed; TODO N18 live validation):
+
+```bash
+MUSEBOARD_OPENMUSE_VARIANT=reconnect lab/experiments/openmuse-reconnect/run.sh --allow-hardware stream --address '<device identifier>' --auto-reconnect
+```
+
+This upstream CLI is a distinct diagnostic path. Its recordings are not automatically
+imported into MuseBoard's capture database, and its retry gaps are not yet corrected.
