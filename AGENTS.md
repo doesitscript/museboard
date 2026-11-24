@@ -6,6 +6,8 @@ Read these MuseBoard documents in full before planning, implementing or advising
 on the product: [SPEC](docs/SPEC.md), [TECH_STACK](docs/TECH_STACK.md),
 [CODE_STANDARDS](docs/CODE_STANDARDS.md), [PROCESS](docs/PROCESS.md),
 [BRAND](docs/BRAND.md), [STATUS](docs/STATUS.md) and [PLAN](docs/PLAN.md).
+Read [UPCOMING_FIXES](UPCOMING_FIXES.md) for the required UnderCover import cleanup
+before treating this scaffold as an accepted baseline.
 Use [RESOURCE-INDEX](RESOURCE-INDEX.md) to locate SDK resources.
 
 ## Current authorization
