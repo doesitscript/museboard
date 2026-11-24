@@ -1,0 +1,543 @@
+{
+  "source_url": "https://drive.google.com/drive/folders/1ID35qK7zCvRXmQTFsbDgmPkVGhnPeCxa",
+  "source_files": [
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.0.13/libmuse_android_7.0.13.zip",
+      "url": "https://drive.google.com/uc?id=1ER9aULz32XUgcUNpM1n6s8u_d6Vr0N53",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.0.13/libmuse_android_7.0.13.zip",
+      "bytes": 18147953,
+      "sha256": "d43fcdccc94da263b2c4f04aea5e6447dedcc53359e54a01096a6c0a81961933"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.0.13/libmuse_ios_7.0.13.zip",
+      "url": "https://drive.google.com/uc?id=13T9UUMxCGJukWb2ecIOXVJv6DobKHWe2",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.0.13/libmuse_ios_7.0.13.zip",
+      "bytes": 7502685,
+      "sha256": "596c78d6422d1b05d0cb00fab725cededeeb2813a85beed9209c844859f39e9d"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.0.13/libmuse_windows_7.0.13.zip",
+      "url": "https://drive.google.com/uc?id=1IpR7PDCLS5FHVvDV1oPSylaJayD5hGqD",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.0.13/libmuse_windows_7.0.13.zip",
+      "bytes": 176549127,
+      "sha256": "36801b56f636169bedce7378e1757749bc56c5aacc2002aad537c4d55223c504"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_android_7.1.1.tar.gz",
+      "url": "https://drive.google.com/uc?id=1IEszJgs_KHD3CRSTr0y4ZX7G4XlDfBz6",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_android_7.1.1.tar.gz",
+      "bytes": 98285052,
+      "sha256": "5ebd72faf468e5497f28584dfe8ec2d1637963f52b9599e809885e02d3f98d83"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_catalyst_7.1.1.tar.gz",
+      "url": "https://drive.google.com/uc?id=1xhTDnvae_9KD0qvcwQ8YR7QSbCXU3CPv",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_catalyst_7.1.1.tar.gz",
+      "bytes": 6800971,
+      "sha256": "7d5da7108723ed939aadd17b0ffbcb468aee82514bfc88420ea8c795a0f4d78e"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_ios_7.1.1.tar.gz",
+      "url": "https://drive.google.com/uc?id=1Z8lAs3IX5HXg6UtsSo6RzJAfxpKek7gt",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_ios_7.1.1.tar.gz",
+      "bytes": 6814798,
+      "sha256": "8d9a4a7bcab11aa032a5680e683509513bfdc3f2cba0c77fc1082611d5b21d91"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_macos_7.1.1.tar.gz",
+      "url": "https://drive.google.com/uc?id=12dad3e0F71Etsf2p_vdYvjCaSzIqceHf",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_macos_7.1.1.tar.gz",
+      "bytes": 6784992,
+      "sha256": "210fd3800b7a7fee83294e5e63e6fb530ace82d2699711e594bf9eb963fd72f6"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_unity_7.1.1a.tar.gz",
+      "url": "https://drive.google.com/uc?id=1p3y3sWzyu9wyK-ft4ObKsmv5xWtXhNFS",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_unity_7.1.1a.tar.gz",
+      "bytes": 104397,
+      "sha256": "5fe391d56559c932387dcba594a47b76f3882c6ca953dd472706a8947ab93155"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_windows_7.1.1.zip",
+      "url": "https://drive.google.com/uc?id=11UkBrxMQqi9zUSTv1AFEDsqCirKPgvzP",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_windows_7.1.1.zip",
+      "bytes": 176920504,
+      "sha256": "bdbcb94945a653ffa4797588746da5d5690a36c358d721bcbacd92e857aade88"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_android_7.2.2.tar.gz",
+      "url": "https://drive.google.com/uc?id=1NuNFW6vBOV0QXY7V_y-GwLjUqx1xV4rQ",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_android_7.2.2.tar.gz",
+      "bytes": 100203229,
+      "sha256": "59a1528cb1a80487213d30c7931e6bf4734feaef39b4c1f7c362ecb2db36f82b"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_catalyst_7.2.2.tar.gz",
+      "url": "https://drive.google.com/uc?id=1KcVS_TQ2nOmXnhK6QyXv8M1D9BgbkOSB",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_catalyst_7.2.2.tar.gz",
+      "bytes": 6840229,
+      "sha256": "8661b7d65537125136acdb9ebc233c5ef052f86920c634020991d7e66fb3fe94"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_ios_7.2.2.tar.gz",
+      "url": "https://drive.google.com/uc?id=1meuLvJZwdXQvB2wW4k1JOEGxrv7GZ0d4",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_ios_7.2.2.tar.gz",
+      "bytes": 9913430,
+      "sha256": "bc8bfa5c44e6961791d2e397aa54f9038f68a8d93a0ce61be0761ef2a03c8b4d"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_macos_7.2.2.tar.gz",
+      "url": "https://drive.google.com/uc?id=1cdkaIsKZcIm5L2PglAfTJ-pquocc4SM_",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_macos_7.2.2.tar.gz",
+      "bytes": 6827792,
+      "sha256": "a56811e87b7614e9628f1b91ae9b2e2bee89bb3201fb0bd855f8511a9923561a"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_unity_7.2.2.tar.gz",
+      "url": "https://drive.google.com/uc?id=1D1TVO7-S3ASmY-5PCYE5UPGBWFXnPJ_D",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_unity_7.2.2.tar.gz",
+      "bytes": 119859,
+      "sha256": "05efcf40492d4f4d951aec957ef8b504f0b45928bced0edd9e199b21dbb1957c"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_windows_7.2.2.zip",
+      "url": "https://drive.google.com/uc?id=1FY8Ae8V2zRFIV6VFczdZTFqWM2AyCwD4",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_windows_7.2.2.zip",
+      "bytes": 193763412,
+      "sha256": "521f8da6d10b8f782662de6a39483a74741ef91cb5c86b196985134bb3ae7e84"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/release-note.md",
+      "url": "https://drive.google.com/uc?id=12duio9WPJQVqV8LfzyQ7pkDEstkQkqgF",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/release-note.md",
+      "bytes": 680,
+      "sha256": "84ca2c0cfb22fbd15902460c167d001b694a0a7eab4f9e6b8062bc1b59635734"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_android_8.0.0.tar.gz",
+      "url": "https://drive.google.com/uc?id=1hFaVgdO_7qUKBSkvGUlh0U3zJRdPr_vj",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_android_8.0.0.tar.gz",
+      "bytes": 102849615,
+      "sha256": "ccf153ec4400a2e60947b14f7dd77be27180bfdf6a19e793cedd168b4150f8ed"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_catalyst_8.0.0.tar.gz",
+      "url": "https://drive.google.com/uc?id=1qrkWtVvFn0at2xZ_jCMIdJW0Z52vr4y2",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_catalyst_8.0.0.tar.gz",
+      "bytes": 7186781,
+      "sha256": "546be3d2a9ae5b9d12c516e4f244cf9d8a95f243771c7aa418424e745b81b84a"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_ios_8.0.0.tar.gz",
+      "url": "https://drive.google.com/uc?id=1NMhVy5LZsBjpw_wxhpIRdPtju8fuw7GL",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_ios_8.0.0.tar.gz",
+      "bytes": 10349054,
+      "sha256": "e24ba9ac20ef7bd76d928e56e492789667d842a5fc8f3eb59d8da74fa372bdce"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_macos_8.0.0.tar.gz",
+      "url": "https://drive.google.com/uc?id=1-MEMMFb4ALmGwIheC5CRm_JB7-JfVw1g",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_macos_8.0.0.tar.gz",
+      "bytes": 7171990,
+      "sha256": "92af2d2e25da197df2415cdb066cbe86439d719ca9c1e413a49464e7b47fc7ac"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_unity_8.0.0.tar.gz",
+      "url": "https://drive.google.com/uc?id=16u6h1N7pf5-XMrm_oi2spIhI2TucJBmB",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_unity_8.0.0.tar.gz",
+      "bytes": 126131,
+      "sha256": "e57459c94b120ce41d1404bb955578c5bd68c8125805895ada7908f6a2ab8be8"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_windows_8.0.0.zip",
+      "url": "https://drive.google.com/uc?id=18vUeOYAoZlU3DH1xMrKfkF4nXNXhN8HI",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_windows_8.0.0.zip",
+      "bytes": 199554309,
+      "sha256": "51cec6580c7d1dfa1d7ea7b45e4774cdecb346a4ff40729a088cb20c405c56c6"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/release-note.md",
+      "url": "https://drive.google.com/uc?id=1BB7jtvZyiy4qidj-1qyb8TWCzbg-admn",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/release-note.md",
+      "bytes": 61,
+      "sha256": "759c7b87d69312faca1b94955a5a851559c5f9ac4eedccc014be6f212a0876bf"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_android_8.0.5.tar.gz",
+      "url": "https://drive.google.com/uc?id=1MDwgh5x0rpZbnSDZcZNqimrG92EPJrU2",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_android_8.0.5.tar.gz",
+      "bytes": 104067341,
+      "sha256": "8f23946dc4cc2934e122675def82b20dee28f5f2bd9d4431a45b46feec0076fa"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_catalyst_8.0.5.tar.gz",
+      "url": "https://drive.google.com/uc?id=1Iv_DNclhR1cV0RmtG6oQLKm3Fi9MeKyT",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_catalyst_8.0.5.tar.gz",
+      "bytes": 7251229,
+      "sha256": "cb7593f55f0f24278902e72bf633a467438958094ca1ef1ed804967daff2faea"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_ios_8.0.5.tar.gz",
+      "url": "https://drive.google.com/uc?id=1n68rjeufhQEUYiDZfYzXTSjlcGdNDxVw",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_ios_8.0.5.tar.gz",
+      "bytes": 10454915,
+      "sha256": "ad4843b3eebe2f0ccfc81aa8798b77e1cb2535c0d4afd48d62192db2e8a55332"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_macos_8.0.5.tar.gz",
+      "url": "https://drive.google.com/uc?id=1RwxP9aFstioqaHNh6Iut7Q3B66kuwm8R",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_macos_8.0.5.tar.gz",
+      "bytes": 7235409,
+      "sha256": "2a4ba3fab8df9b0042d0358bc940b6d84bc4533a94e6ff56cc542523ba906e46"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_unity_8.0.5.tar.gz",
+      "url": "https://drive.google.com/uc?id=1IcP_t0w_fYLoS9EcZILkCQZiO8Lt2HGv",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_unity_8.0.5.tar.gz",
+      "bytes": 126174,
+      "sha256": "b82e23d8314ccb8c38d34c3edb7735f46dd1bc7bb9c993aa2a6a77d5b3bc966a"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_windows_8.0.5.zip",
+      "url": "https://drive.google.com/uc?id=1oJYwFxTYkBvi8LJp6kFoSgpELJ5AYsfs",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_windows_8.0.5.zip",
+      "bytes": 201901045,
+      "sha256": "3d4eb301ea79fd6ed60ae1a74611545ac79d99b7078766a9c6ffb857425b1164"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9.tar.gz",
+      "url": "https://drive.google.com/uc?id=1l6LrH3Uy4KUlEAR0-dT-78bHAz6CDrTG",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9.tar.gz",
+      "bytes": 19849819,
+      "sha256": "950cd2ffeb43c773eed03fd9a10d7620643712d839e583b0c112909a7461909f"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9.tar.gz",
+      "url": "https://drive.google.com/uc?id=1BTUIuIyOtm58pGXlGbxzDRVbTrB1Mgbm",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9.tar.gz",
+      "bytes": 9281034,
+      "sha256": "7261382b81e0adee43cd642e44107e5e391c1f5ca3d472dab16e15200e000cf3"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9.tar.gz",
+      "url": "https://drive.google.com/uc?id=1CyxrYpCGOSE1b9Fj0_VSiqS-p3YePhyd",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9.tar.gz",
+      "bytes": 12555956,
+      "sha256": "61eafbe22677ef72743e435a8789a1688a51f94ca3850f5f970facf3549443a5"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9.tar.gz",
+      "url": "https://drive.google.com/uc?id=1uFvzMzWzS27y1nmRY4cwj8MKjP4lZ42Z",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9.tar.gz",
+      "bytes": 9252547,
+      "sha256": "632bb7f499fe1b86c2ca7c90a2d6e8943285cde46304f41be281f397f25ce7fd"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_unity_8.0.9.tar.gz",
+      "url": "https://drive.google.com/uc?id=1RKI2Y4BlN4yLBh3gWpMBLRD80TWGB7nC",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_unity_8.0.9.tar.gz",
+      "bytes": 127383,
+      "sha256": "0b1283f5ad9731bfa64cc8b123118e3d7579daff6e9047ed969e0907ade5f60a"
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_windows_8.0.9.zip",
+      "url": "https://drive.google.com/uc?id=1ewrg0k6PlXyVHkEMCc-0HvS4wnSTmSZT",
+      "listed_path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_windows_8.0.9.zip",
+      "bytes": 201575351,
+      "sha256": "658337b17e554bc7c1d27aaaa50dccd92782888a9ebf0ceb423c66e1c3edf469"
+    },
+    {
+      "path": "MuseLab/MuseLab 1.10.0/Muse-Lab-1.10.0.0-Setup.exe",
+      "url": "https://drive.google.com/uc?id=1XlcjFw97L-3olyNJ4PZMHYk5dEJJMa4D",
+      "listed_path": "MuseLab/MuseLab 1.10.0/Muse-Lab-1.10.0.0-Setup.exe",
+      "bytes": 122451773,
+      "sha256": "219aa670249914a8ab465ae09bfc727e6e4e8d0fbe463bd91833c05e83f70f8a"
+    },
+    {
+      "path": "MuseLab/MuseLab 1.10.0/MuseLabInstaller-1.10.0.pkg",
+      "url": "https://drive.google.com/uc?id=1rKmWwXQovYEhxM8vssnDTKPDnFwkpB-z",
+      "listed_path": "MuseLab/MuseLab 1.10.0/MuseLabInstaller-1.10.0.pkg",
+      "bytes": 109594093,
+      "sha256": "196428dbf75894d9312ab6aa99476c7eb1bf581a773dfdf13a86a1f3165cbdf2"
+    },
+    {
+      "path": "MuseLab/MuseLab 1.9.5/Muse-Lab-1.9.5.0-Setup.exe",
+      "url": "https://drive.google.com/uc?id=1P-JchPL8qx8hfQ860sCcxuzVQs-BauAC",
+      "listed_path": "MuseLab/MuseLab 1.9.5/Muse-Lab-1.9.5.0-Setup.exe",
+      "bytes": 145074209,
+      "sha256": "8cf00393a20133fb60b5d1760289b4c72033af3d7b6c2e09c5f51e14c71b78d3"
+    },
+    {
+      "path": "MuseLab/MuseLab 1.9.5/MuseLabInstaller-1.9.5.pkg",
+      "url": "https://drive.google.com/uc?id=14UZCsOQZnpzmdWVy7zf2bNIq2DRrpoTw",
+      "listed_path": "MuseLab/MuseLab 1.9.5/MuseLabInstaller-1.9.5.pkg",
+      "bytes": 155219439,
+      "sha256": "09699301406d091fede11eda39d41928774574c9c2529aa4eb820a3cd4525526"
+    },
+    {
+      "path": "MuseLab/MuseLab 1.9.6/Muse Lab Guide for SDK Users V1.6.pdf",
+      "url": "https://drive.google.com/uc?id=1Zzvw6Lch3cJfSnVnetOoDq6nPSRZqCH5",
+      "listed_path": "MuseLab/MuseLab 1.9.6/Muse Lab Guide for SDK Users V1.6.pdf",
+      "bytes": 5240455,
+      "sha256": "e02d4140e1a7c546140c94a5fe95343f742e5db243bb8a5d50544fe7868c2858"
+    },
+    {
+      "path": "MuseLab/MuseLab 1.9.6/Muse-Lab-1.9.6.0-Setup.exe",
+      "url": "https://drive.google.com/uc?id=1LdiY1hlJzE3aVH0iv6TBi77ljjzoHQOK",
+      "listed_path": "MuseLab/MuseLab 1.9.6/Muse-Lab-1.9.6.0-Setup.exe",
+      "bytes": 145054626,
+      "sha256": "1b6c5c73ed74df8dc28b0234ba2318929db88e8ae4cb178e6f7ae8f181e94306"
+    },
+    {
+      "path": "MuseLab/MuseLab 1.9.6/MuseLabInstaller-1.9.6.pkg",
+      "url": "https://drive.google.com/uc?id=1l0ADCUHIFcvmS9u2yQihlWFGdVg0lx4l",
+      "listed_path": "MuseLab/MuseLab 1.9.6/MuseLabInstaller-1.9.6.pkg",
+      "bytes": 155223536,
+      "sha256": "5d120248acc1144264d60cd515b226cb3f30cc0481f7fa6c73e25be7055ee7a5"
+    },
+    {
+      "path": "MuseLab/Muse Lab Guide for SDK Users V1.7.pdf",
+      "url": "https://drive.google.com/uc?id=1t5qbKKiqJ-dNGReoz8T5peom6J2lU_3B",
+      "listed_path": "MuseLab/Muse Lab Guide for SDK Users V1.7.pdf",
+      "bytes": 4778719,
+      "sha256": "2a4411eb8a8672c3d4d455b963550d4b79049150c2324a021a88deed03624a8b"
+    },
+    {
+      "path": "MuseLab_MuseDirect_Demo/1-MuseDirect-MuseLab-StreamingFromMultipleDevices.mkv",
+      "url": "https://drive.google.com/uc?id=1vOLM-A9vYwZ6fA3-QHsSjnl4x8ioeSUq",
+      "listed_path": "MuseLab_MuseDirect_Demo/1-MuseDirect-MuseLab-StreamingFromMultipleDevices.mkv",
+      "bytes": 45906487,
+      "sha256": "2a3ef06f465335fd0f6d010f07da4ca38fd6f5d21774a3486ca44a0951638f84"
+    },
+    {
+      "path": "MuseLab_MuseDirect_Demo/2-MuseDirect-MuseLab-CustomNamesAndEEGSignals.mkv",
+      "url": "https://drive.google.com/uc?id=1_iXU_jUccyRM5RISkBSpB5hv4ONKhVSF",
+      "listed_path": "MuseLab_MuseDirect_Demo/2-MuseDirect-MuseLab-CustomNamesAndEEGSignals.mkv",
+      "bytes": 42441382,
+      "sha256": "a5428a71f5d0273ce2abe0be39ae08e4a9866c5205fbe26d8f94f7df4eade5c6"
+    },
+    {
+      "path": "Muse SDK.docx",
+      "url": "https://drive.google.com/uc?id=1DwpsFm6zaIyHdU-I_5otbDYTuOe4LgDlNj4HM27iGHA",
+      "listed_path": "Muse SDK.docx",
+      "bytes": 655089,
+      "sha256": "96a81c0e818104aa18c3e11beb53636f82611d2e784cab7b18047337390f9374"
+    }
+  ],
+  "source_count": 46,
+  "listed_count": 47,
+  "unavailable": [
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK - Release notes",
+      "url": "https://drive.google.com/uc?id=1plVibL6z-0FJo2Dh8ftmSb2un36CqbCI",
+      "status": "download_disabled_by_owner",
+      "message": "Sorry, the owner hasn't given you permission to download this file.",
+      "http_status": 200
+    }
+  ],
+  "source_bytes": 2658135062,
+  "archives": [
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.0.13/libmuse_android_7.0.13.zip",
+      "integrity": "pass",
+      "documentation_files": 608,
+      "example_files": 30
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.0.13/libmuse_ios_7.0.13.zip",
+      "integrity": "pass",
+      "documentation_files": 443,
+      "example_files": 73
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.0.13/libmuse_windows_7.0.13.zip",
+      "integrity": "pass",
+      "documentation_files": 675,
+      "example_files": 136
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_android_7.1.1.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 537,
+      "example_files": 31
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_catalyst_7.1.1.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 396,
+      "example_files": 74
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_ios_7.1.1.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 396,
+      "example_files": 74
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_macos_7.1.1.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 396,
+      "example_files": 73
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_unity_7.1.1a.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 2,
+      "example_files": 21
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.1.1/libmuse_windows_7.1.1.zip",
+      "integrity": "pass",
+      "documentation_files": 603,
+      "example_files": 136
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_android_7.2.2.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 537,
+      "example_files": 29
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_catalyst_7.2.2.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 407,
+      "example_files": 74
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_ios_7.2.2.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 407,
+      "example_files": 146
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_macos_7.2.2.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 407,
+      "example_files": 73
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_unity_7.2.2.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 3,
+      "example_files": 45
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_windows_7.2.2.zip",
+      "integrity": "pass",
+      "documentation_files": 614,
+      "example_files": 136
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_android_8.0.0.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 569,
+      "example_files": 29
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_catalyst_8.0.0.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 413,
+      "example_files": 77
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_ios_8.0.0.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 413,
+      "example_files": 152
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_macos_8.0.0.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 413,
+      "example_files": 76
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_unity_8.0.0.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 3,
+      "example_files": 45
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_windows_8.0.0.zip",
+      "integrity": "pass",
+      "documentation_files": 623,
+      "example_files": 137
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_android_8.0.5.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 569,
+      "example_files": 29
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_catalyst_8.0.5.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 380,
+      "example_files": 77
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_ios_8.0.5.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 380,
+      "example_files": 152
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_macos_8.0.5.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 380,
+      "example_files": 76
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_unity_8.0.5.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 3,
+      "example_files": 45
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.5/libmuse_windows_8.0.5.zip",
+      "integrity": "pass",
+      "documentation_files": 589,
+      "example_files": 134
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 670,
+      "example_files": 30
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 482,
+      "example_files": 77
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 482,
+      "example_files": 153
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 464,
+      "example_files": 76
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_unity_8.0.9.tar.gz",
+      "integrity": "pass",
+      "documentation_files": 3,
+      "example_files": 47
+    },
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_windows_8.0.9.zip",
+      "integrity": "pass",
+      "documentation_files": 590,
+      "example_files": 134
+    }
+  ],
+  "documentation_count": 13862,
+  "documentation_bytes": 123320723,
+  "example_count": 2697,
+  "example_bytes": 4287462166
+}

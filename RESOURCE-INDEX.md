@@ -1,0 +1,73 @@
+# MuseBoard resource index
+
+[Development foundation and import analysis](docs/FOUNDATION-IMPORT.md) · [Project standards](docs/CODE_STANDARDS.md) · [Setup](docs/PROCESS.md)
+
+This index maps the SDK resources staged for MuseBoard. Project location:
+`/Users/joshc/develop/museboard`. Documentation and example source files are
+mirrored on the public share; original PDFs are kept only on that share.
+
+## Start here
+
+| Resource | Location |
+| --- | --- |
+| Project introduction and staging scope | [README](README.md) |
+| SDK overview | [Readable overview](docs/overview/muse-sdk-overview.md) |
+| Five getting-started and support topics; offline API entry points by platform/version | [Documentation index](docs/README.md) |
+| PDF manuals converted to Markdown, with extracted figures | [Markdown manual index](docs/PDF-MARKDOWN.md) |
+| Original PDFs, exact public paths and individual re-download URLs | [PDF original catalog](docs/PDF-ORIGINALS.md) |
+| Example projects by SDK version and platform | [Lab example index](lab/README.md) |
+| SDK archives, MuseLab installers and demo recordings | [Public package guide](lab/SHARE-PACKAGES.md) |
+| Community and vendor support | [Community/support index](docs/COMMUNITY.md) |
+
+## Public share
+
+Open [the Muse SDK share](smb://HOM-LAB-HVH-01/public/apps/muse-sdk/).
+Windows path: `\\HOM-LAB-HVH-01\public\apps\muse-sdk`.
+Mounted Mac path: `/Users/joshc/HomelabSMB/hvh-01-public/apps/muse-sdk`.
+
+| Resource | Public location |
+| --- | --- |
+| Share introduction and source record | [README](smb://HOM-LAB-HVH-01/public/apps/muse-sdk/README.md) |
+| Original downloaded files, preserving Drive organization | [downloads/](smb://HOM-LAB-HVH-01/public/apps/muse-sdk/downloads/) |
+| SDK archives grouped by version | [lab/sdk-packages/](smb://HOM-LAB-HVH-01/public/apps/muse-sdk/lab/sdk-packages/) |
+| MuseLab installers grouped by release | [lab/tools/](smb://HOM-LAB-HVH-01/public/apps/muse-sdk/lab/tools/) |
+| MuseDirect/MuseLab demonstration recordings | [lab/demos/](smb://HOM-LAB-HVH-01/public/apps/muse-sdk/lab/demos/) |
+| Mirrored docs, media and original PDFs | [docs/](smb://HOM-LAB-HVH-01/public/apps/muse-sdk/docs/) |
+| Mirrored example source/text files | [lab/](smb://HOM-LAB-HVH-01/public/apps/muse-sdk/lab/) |
+
+SDK archives include their matching libraries and vendor examples. Resources
+were downloaded/extracted; staging does not mean the SDK, installers or examples
+have been installed, built or run.
+
+## Documentation layout and provenance
+
+| Local resource (also mirrored on the share) | Contents |
+| --- | --- |
+| [docs/from-drive/](docs/from-drive/) | Standalone Drive documents and release notes; PDF originals are referenced through the catalog. |
+| [docs/from-sdk-archives/](docs/from-sdk-archives/) | Version/platform-specific API HTML, Markdown manuals, vendor READMEs and licenses. |
+| [docs/overview/](docs/overview/) | Full SDK overview and the five topic documents. |
+| [docs/support/](docs/support/) | Saved vendor customer-care reference. |
+| [Documentation manifest](docs/documentation-manifest.json) | Mirrored vendor files: source archive/member or Drive path, sizes and SHA-256. |
+| [Download manifest](docs/download-manifest.json) | Original file URLs, SDK archive checksums and unavailable items. |
+| [PDF conversion manifest](docs/pdf-markdown-manifest.json) | PDF-to-Markdown mappings and extracted media. Each manual's images live under a sibling `media/` directory. |
+| [PDF originals manifest](docs/pdf-originals.json) | Public PDF paths, original URLs, archive members and hashes. |
+| [Share-only PDF provenance](docs/share-only-pdf-provenance.json) | Original vendor provenance rows for PDFs removed from the local project. |
+| [Example manifest](lab/examples-manifest.json) | Copied example files mapped to their source archives/members and hashes. |
+| [Package manifest](lab/package-manifest.json) | Original source paths mapped to organized public binary packages. |
+| [Historical share records](docs/share-records/README.md) | Earlier staging and verification snapshots. |
+| [Latest PDF relocation receipt](share-only-pdf-verification.json) | Verification results from the PDF relocation and lightweight-file mirror. |
+
+## Original sources and re-downloads
+
+- [Original Google Drive folder](https://drive.google.com/drive/folders/1ID35qK7zCvRXmQTFsbDgmPkVGhnPeCxa).
+- [Original SDK overview Google Doc](https://docs.google.com/document/d/1DwpsFm6zaIyHdU-I_5otbDYTuOe4LgDlNj4HM27iGHA/edit).
+- Use the [download manifest](docs/download-manifest.json) for individual file URLs.
+  For PDF manuals inside SDK archives, the [PDF catalog](docs/PDF-ORIGINALS.md)
+  identifies both the archive download URL and the member to extract.
+- [Muse community: r/museheadband](https://www.reddit.com/r/museheadband/).
+- [Vendor customer care](https://choosemuse.com/pages/contact).
+
+The original snapshot downloaded 46 of 47 listed files. The owner-disabled
+[Muse SDK release-notes item](https://drive.google.com/uc?id=1plVibL6z-0FJo2Dh8ftmSb2un36CqbCI)
+was unavailable; see the project README and download manifest. SDK archive
+release notes and the separately downloadable release-note files were staged.

@@ -1,0 +1,27 @@
+# Local secrets and data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.db
+*.sqlite
+*.sqlite3
+recordings/
+# Environments and generated files
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage/
+node_modules/
+dist/
+*.tsbuildinfo
+playwright-report/
+test-results/
+.DS_Store
+# Generated staging transport manifest; resource catalogs remain tracked
+share-only-pdf-sync.json

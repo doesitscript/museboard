@@ -1,0 +1,22 @@
+{
+  "server": {
+    "Status": "verified",
+    "DocumentationFilesChecked": 13877,
+    "OriginalVendorDocuments": 13862,
+    "NewDocuments": 11,
+    "PicturedTopics": 5,
+    "LabPackagesChecked": 41,
+    "CommunityLinksVerified": true,
+    "DocumentationHashesMatchProject": true,
+    "ExamplesExecuted": false
+  },
+  "local": {
+    "local_vendor_documents_sha256_checked": 13862,
+    "local_new_documents_sha256_checked": 11,
+    "pictured_topics_checked": 5,
+    "local_readme_links_resolve": true,
+    "community_url": "https://www.reddit.com/r/museheadband/"
+  },
+  "apply_exit_code": 0,
+  "verification_exit_code": 0
+}

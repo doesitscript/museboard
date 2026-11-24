@@ -1,0 +1,24 @@
+{
+  "status": "all_downloadable_items_copied_and_verified",
+  "listed_files": 47,
+  "downloaded_files": 46,
+  "unavailable_files": [
+    {
+      "path": "Muse SDK _ RDK/Muse SDK/Muse SDK - Release notes",
+      "url": "https://drive.google.com/uc?id=1plVibL6z-0FJo2Dh8ftmSb2un36CqbCI",
+      "status": "download_disabled_by_owner",
+      "message": "Sorry, the owner hasn't given you permission to download this file.",
+      "http_status": 200
+    }
+  ],
+  "source_bytes": 2658135062,
+  "sdk_archives_integrity_checked": 33,
+  "share_sha256_files_checked": 47,
+  "project_documentation_files_checked": 13862,
+  "share_hashes_computed_on_host": "HOM-LAB-HVH-01",
+  "project_example_files_checked": 2697,
+  "documentation_zip_contents_match_project": true,
+  "examples_match_extracted_source_archive_sha256": true,
+  "original_source_url_in_share_project_docs_and_lab_readmes": true,
+  "sdk_installed_or_examples_executed": false
+}

@@ -1,0 +1,7 @@
+* text=auto eol=lf
+# Preserve downloaded/extracted source bytes and their provenance checksums.
+/docs/from-drive/** -text
+/docs/from-sdk-archives/** -text
+/docs/overview/** -text
+/docs/reference/** -text
+/lab/** -text

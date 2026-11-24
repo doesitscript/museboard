@@ -1,0 +1,970 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2788,
+      "sha256": "7933ffc63fa8148bfa822573ed06a88fc0bea34fb2feb441a64896d15876442f"
+    },
+    {
+      "path": "docs/PDF-MARKDOWN.md",
+      "bytes": 5526,
+      "sha256": "f979b5023b41a7d2ae7d6120daa4ec3487de3f6be7fda16de71c46571584dcb1"
+    },
+    {
+      "path": "docs/README.md",
+      "bytes": 6410,
+      "sha256": "883628ccb8bf1014e460651a3e4a4bdfc104b3dda91fea2ff06508a1773d24d1"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/Muse Lab Guide for SDK Users V1.7-from-pdf.md",
+      "bytes": 9101,
+      "sha256": "b4f973d8a28fbd3670c4b09104dbbe787d2a618c617465a1ed64f8a3528af06e"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/Muse Lab Guide for SDK Users V1.6-from-pdf.md",
+      "bytes": 15213,
+      "sha256": "218982debcbe36d0b95a119378fd0dad8af0b3a1cf4ee7c1351ede37dfaa5b6d"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0002-figure-01.png",
+      "bytes": 95192,
+      "sha256": "ff4295bfeac6e88352f6f4da7ce6bc84bf64adfd2013e9fc4148aaf3a20ea8cd"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0003-figure-01.png",
+      "bytes": 123134,
+      "sha256": "c626e9807074d84ef87b6b921294d7f01d9f338946cb21b52316a76446ce723e"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0004-figure-01.png",
+      "bytes": 142590,
+      "sha256": "8f1ecd540a9a268307b77e175650b79e71bc40ae5255b6d14488c5506c51ec2a"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0004-figure-02.png",
+      "bytes": 52138,
+      "sha256": "ff86fbd50fc1eedf195257649e8ecbccbe4b897571c333805ae798e4f0041cd8"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0004-figure-03.png",
+      "bytes": 54067,
+      "sha256": "f1b34af24e917e2f9472e3e6f39fc0289e057f42f58ec559b0245f75c4391f9e"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0005-figure-01.png",
+      "bytes": 88880,
+      "sha256": "fdfe4e7784ad2fd14f9d9e4cab1681a1bf149d76493e3b7a42c27b0c43e4034a"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0005-figure-02.png",
+      "bytes": 55313,
+      "sha256": "9af204da8fea68d40af6a7e39a68e4eb65bf89d7a2426bd489d3d0720a0dc6ce"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0006-figure-01.png",
+      "bytes": 31917,
+      "sha256": "92c8cf0166ffe9be198bfc4c3b11ae8e64e5b45bf217e13be95dfef49ee89dab"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0007-figure-01.png",
+      "bytes": 65132,
+      "sha256": "6ef554452522e94939ee9cd751adc13665922d6f99d898ca394ee664ea181785"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0007-figure-02.png",
+      "bytes": 263535,
+      "sha256": "4f501afae3dbec6e07353730f6b24155d16514e27399b0c1a13a30fbdf41907f"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0008-figure-01.png",
+      "bytes": 394602,
+      "sha256": "784de217d326db09299ae7155613eaa73c201e4372b94b5a7d5f05c984333469"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0009-figure-01.png",
+      "bytes": 246795,
+      "sha256": "866e626415f360ae15e5697f700e680e1b69f132891d61496ccd2570f7cdacc1"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0009-figure-02.png",
+      "bytes": 64125,
+      "sha256": "ef77df6ffed520000411e0a09e86ca50d9a2eb733ebad652353176cd4a23e5c2"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0010-figure-01.png",
+      "bytes": 136282,
+      "sha256": "483c3407c39845841b485fc9756fc6c3262215f1503548dd9d823d40ce1380d7"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0011-figure-01.png",
+      "bytes": 313363,
+      "sha256": "450d5758c1f15d5c0805a07344223d4c17f0879d1a442ceb2f3a5a32ff08f3ec"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0011-figure-02.png",
+      "bytes": 151012,
+      "sha256": "6e569443e55d177a504dc2059a88d2d4003b9cbb14ba704456a9a3c41ce06490"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0012-figure-01.png",
+      "bytes": 155411,
+      "sha256": "c0a53813d1e19d88989ac54a7f755a5925580dd1885d424ec1df7f549ced72de"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0013-figure-01.png",
+      "bytes": 232921,
+      "sha256": "6c44f08d5d76aa37c5eedd5b7210d464fdb7ef7396d45381197b798aacbb95cf"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0014-figure-01.png",
+      "bytes": 244075,
+      "sha256": "879969cdad657de8b7fd28aaf3f3e9b8edc91e581911363a25db1dd8ee0382cb"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0015-figure-01.png",
+      "bytes": 132060,
+      "sha256": "13928de192e18c83d11aea8fc0f0e6fd333a078cee783c9443c8fbd7595dc3e2"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0016-figure-01.png",
+      "bytes": 152998,
+      "sha256": "7d900d2eb749aed02e5f612ca9a2a723c6ff4a14dfa2e691a16e7ab9ce44c147"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0016-figure-02.png",
+      "bytes": 85963,
+      "sha256": "967a086fec72ebc05db6236c3fe15230d569ee9e02dde724cd1f11edbd5ca878"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0017-figure-01.png",
+      "bytes": 235025,
+      "sha256": "9906ec019a3cfaa362235f4649cbbf8f4fc07c5c94ec9682f57a179810392a86"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0017-figure-02.png",
+      "bytes": 120836,
+      "sha256": "bfe0a4e40168a88e2086a3a6179e30832a94741cfb95e887e4ca751a53bd20cc"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/media/Muse-Lab-Guide-for-SDK-Users-V1.6/page-0018-figure-01.png",
+      "bytes": 61657,
+      "sha256": "9dc87839c2dca3353275501b82e1fb3c0582e09b0538fa624ab03a6d5da7c18f"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0002-figure-01.png",
+      "bytes": 142790,
+      "sha256": "08799cffeb3f9c976dfc7fe41a721f370cc7b6b496f08b3bb24bc96b64a46f9f"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0002-figure-02.png",
+      "bytes": 52138,
+      "sha256": "ff86fbd50fc1eedf195257649e8ecbccbe4b897571c333805ae798e4f0041cd8"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0002-figure-03.png",
+      "bytes": 54067,
+      "sha256": "f1b34af24e917e2f9472e3e6f39fc0289e057f42f58ec559b0245f75c4391f9e"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0003-figure-01.png",
+      "bytes": 88880,
+      "sha256": "fdfe4e7784ad2fd14f9d9e4cab1681a1bf149d76493e3b7a42c27b0c43e4034a"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0003-figure-02.png",
+      "bytes": 55313,
+      "sha256": "9af204da8fea68d40af6a7e39a68e4eb65bf89d7a2426bd489d3d0720a0dc6ce"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0004-figure-01.png",
+      "bytes": 31917,
+      "sha256": "92c8cf0166ffe9be198bfc4c3b11ae8e64e5b45bf217e13be95dfef49ee89dab"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0005-figure-01.png",
+      "bytes": 65132,
+      "sha256": "6ef554452522e94939ee9cd751adc13665922d6f99d898ca394ee664ea181785"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0005-figure-02.png",
+      "bytes": 260313,
+      "sha256": "c90afe2cd68cc1dab7d0ddfb01b64b3f2b079240afa5734b6aa9a8bdbe24f043"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0006-figure-01.png",
+      "bytes": 394602,
+      "sha256": "784de217d326db09299ae7155613eaa73c201e4372b94b5a7d5f05c984333469"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0007-figure-01.png",
+      "bytes": 246795,
+      "sha256": "866e626415f360ae15e5697f700e680e1b69f132891d61496ccd2570f7cdacc1"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0007-figure-02.png",
+      "bytes": 64125,
+      "sha256": "ef77df6ffed520000411e0a09e86ca50d9a2eb733ebad652353176cd4a23e5c2"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0008-figure-01.png",
+      "bytes": 136282,
+      "sha256": "483c3407c39845841b485fc9756fc6c3262215f1503548dd9d823d40ce1380d7"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0009-figure-01.png",
+      "bytes": 313363,
+      "sha256": "450d5758c1f15d5c0805a07344223d4c17f0879d1a442ceb2f3a5a32ff08f3ec"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0009-figure-02.png",
+      "bytes": 151012,
+      "sha256": "6e569443e55d177a504dc2059a88d2d4003b9cbb14ba704456a9a3c41ce06490"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0010-figure-01.png",
+      "bytes": 155411,
+      "sha256": "c0a53813d1e19d88989ac54a7f755a5925580dd1885d424ec1df7f549ced72de"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0011-figure-01.png",
+      "bytes": 232921,
+      "sha256": "6c44f08d5d76aa37c5eedd5b7210d464fdb7ef7396d45381197b798aacbb95cf"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0012-figure-01.png",
+      "bytes": 244075,
+      "sha256": "879969cdad657de8b7fd28aaf3f3e9b8edc91e581911363a25db1dd8ee0382cb"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0013-figure-01.png",
+      "bytes": 235854,
+      "sha256": "3b14c926c112803fb1fc1ec8d7e335c163d65a5a47487f60aecd262bb352424e"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0014-figure-01.png",
+      "bytes": 138651,
+      "sha256": "81265cc7b85f28c0b04ae9529523c6f27bdf68cbbb28d062f3f2969190865742"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/media/Muse-Lab-Guide-for-SDK-Users-V1.7/page-0014-figure-02.png",
+      "bytes": 61711,
+      "sha256": "f32c7e7d5fe42ab769445534322e901956aeb6bb88622dfa215b4a33401d7d31"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_windows_7.2.2/doc/libmuse_windows_7.2.2-from-pdf.md",
+      "bytes": 386510,
+      "sha256": "b39c2e0f931e6f88dc42c5a32c46dcb239f9e2a07cfa18edb6c35b2ac7e7d11f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_windows_8.0.0/doc/libmuse_windows_8.0.0-from-pdf.md",
+      "bytes": 403474,
+      "sha256": "82fdc423a6ddeccfa1f92a3341e1b229bfb020676307523f5269ac4027a2e29f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/doc/libmuse_android_8.0.9-from-pdf.md",
+      "bytes": 351792,
+      "sha256": "5c6289e0ca975b65fb47eb4477207f46b248ad21a2e380dd1e44c2d69d137532"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/doc/media/libmuse_android_8.0.9/page-0037-figure-01.png",
+      "bytes": 265990,
+      "sha256": "2174ab4071c4bc950fe255c88c4fd641ee3f88039ba8e4bdf4695717a17085ff"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/doc/media/libmuse_android_8.0.9/page-0038-figure-01.png",
+      "bytes": 110119,
+      "sha256": "9cafac39658c0a5019e9d199c41c13970f6757ea2f5e823dc5e2aec98911273f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/doc/media/libmuse_android_8.0.9/page-0063-figure-01.png",
+      "bytes": 286908,
+      "sha256": "e661261a528813817c834a4597c248e791bd074b4b0193bbbcc890609ec088f9"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/doc/media/libmuse_android_8.0.9/page-0064-figure-01.png",
+      "bytes": 142146,
+      "sha256": "53dd2931f1bd14e3f469127249798e388e328524d718dfbcc3a7a74e84f05420"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/doc/media/libmuse_android_8.0.9/page-0075-figure-01.png",
+      "bytes": 286892,
+      "sha256": "bc7a12eb390132ef0d4b15d63bb2b3f958d80f07e2ce43aa2807d3e25c663f31"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/libmuse_android_8.0.9-from-pdf.md",
+      "bytes": 351792,
+      "sha256": "5c6289e0ca975b65fb47eb4477207f46b248ad21a2e380dd1e44c2d69d137532"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/media/libmuse_android_8.0.9/page-0037-figure-01.png",
+      "bytes": 265990,
+      "sha256": "2174ab4071c4bc950fe255c88c4fd641ee3f88039ba8e4bdf4695717a17085ff"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/media/libmuse_android_8.0.9/page-0038-figure-01.png",
+      "bytes": 110119,
+      "sha256": "9cafac39658c0a5019e9d199c41c13970f6757ea2f5e823dc5e2aec98911273f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/media/libmuse_android_8.0.9/page-0063-figure-01.png",
+      "bytes": 286908,
+      "sha256": "e661261a528813817c834a4597c248e791bd074b4b0193bbbcc890609ec088f9"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/media/libmuse_android_8.0.9/page-0064-figure-01.png",
+      "bytes": 142146,
+      "sha256": "53dd2931f1bd14e3f469127249798e388e328524d718dfbcc3a7a74e84f05420"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/media/libmuse_android_8.0.9/page-0075-figure-01.png",
+      "bytes": 286892,
+      "sha256": "bc7a12eb390132ef0d4b15d63bb2b3f958d80f07e2ce43aa2807d3e25c663f31"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/libmuse_ios_8.0.9-from-pdf.md",
+      "bytes": 303437,
+      "sha256": "30beb9d2b019d2278516c8bb098f01a21cce8f0a4f389aa6f0139435bce86333"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0034-figure-01.png",
+      "bytes": 9188,
+      "sha256": "e69a4575882d20a12d802b1f70874544a7c127f06f108a65a9bd92a6a95e4d6d"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0051-figure-01.png",
+      "bytes": 5162,
+      "sha256": "ac342a0655ea6ed797210b5f27043778a2ca9b748a3cbec1478ced5d2164aa59"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0083-figure-01.png",
+      "bytes": 7152,
+      "sha256": "f566b48424e00ff0493d7b73456b0cbe83dfa843a9cc72f81437963444ff92db"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0085-figure-01.png",
+      "bytes": 6757,
+      "sha256": "a56cb4e3a12ea44af941cf9c3d25c26411011e9d20df85993bb08aecb88289a3"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0090-figure-01.png",
+      "bytes": 6427,
+      "sha256": "dee513edfe3b3f76b24e2b051d6dc594f1e08cb3d41f1021a37eb1ca4735351c"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0098-figure-01.png",
+      "bytes": 7871,
+      "sha256": "2bc9524e7a89d3bc2d81686dbd39ba8023bc2aaae628f7f31dd9edcfc6f3fdeb"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0100-figure-01.png",
+      "bytes": 10933,
+      "sha256": "06656e92c55e994fe0bfb7af01b5e73e66f7fa14c33dead270284fd0598a2efc"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0102-figure-01.png",
+      "bytes": 6468,
+      "sha256": "06bc258f2daebf814d85774b2495e0761770fbfa9928d1005be41d805f120b57"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0106-figure-01.png",
+      "bytes": 6335,
+      "sha256": "dbd1225196ca2c281fd3788e3df1e05b6c02560cff7bce8951c5ded0681ff92f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0114-figure-01.png",
+      "bytes": 4916,
+      "sha256": "7cfb401080e9adaa6f460a6ce72687005172b682de13459cc8133eff6c81ef9e"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0116-figure-01.png",
+      "bytes": 9229,
+      "sha256": "d8323e29ab83346cb7acfd5162bc9db00ba9a7d0a24f9c39d4065d6f27a5a243"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0117-figure-01.png",
+      "bytes": 5571,
+      "sha256": "586dc2e5ad10a558d2bf7a6d7d7d93ad01318ed71d35044b762aeee042756d92"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0120-figure-01.png",
+      "bytes": 266217,
+      "sha256": "68b18b22e4ee757c578b89f7bdfd9212c9a4c21693642853854a2c7569819075"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0120-figure-02.png",
+      "bytes": 110119,
+      "sha256": "9cafac39658c0a5019e9d199c41c13970f6757ea2f5e823dc5e2aec98911273f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0133-figure-01.png",
+      "bytes": 286908,
+      "sha256": "e661261a528813817c834a4597c248e791bd074b4b0193bbbcc890609ec088f9"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0134-figure-01.png",
+      "bytes": 142146,
+      "sha256": "53dd2931f1bd14e3f469127249798e388e328524d718dfbcc3a7a74e84f05420"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/media/libmuse_ios_8.0.9/page-0138-figure-01.png",
+      "bytes": 286929,
+      "sha256": "325d9d762a6e3bdaa02db3b1daf9f07dba1f6d4b92598e9f56637de921bc9a64"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/libmuse_ios_8.0.9-from-pdf.md",
+      "bytes": 303437,
+      "sha256": "30beb9d2b019d2278516c8bb098f01a21cce8f0a4f389aa6f0139435bce86333"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0034-figure-01.png",
+      "bytes": 9188,
+      "sha256": "e69a4575882d20a12d802b1f70874544a7c127f06f108a65a9bd92a6a95e4d6d"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0051-figure-01.png",
+      "bytes": 5162,
+      "sha256": "ac342a0655ea6ed797210b5f27043778a2ca9b748a3cbec1478ced5d2164aa59"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0083-figure-01.png",
+      "bytes": 7152,
+      "sha256": "f566b48424e00ff0493d7b73456b0cbe83dfa843a9cc72f81437963444ff92db"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0085-figure-01.png",
+      "bytes": 6757,
+      "sha256": "a56cb4e3a12ea44af941cf9c3d25c26411011e9d20df85993bb08aecb88289a3"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0090-figure-01.png",
+      "bytes": 6427,
+      "sha256": "dee513edfe3b3f76b24e2b051d6dc594f1e08cb3d41f1021a37eb1ca4735351c"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0098-figure-01.png",
+      "bytes": 7871,
+      "sha256": "2bc9524e7a89d3bc2d81686dbd39ba8023bc2aaae628f7f31dd9edcfc6f3fdeb"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0100-figure-01.png",
+      "bytes": 10933,
+      "sha256": "06656e92c55e994fe0bfb7af01b5e73e66f7fa14c33dead270284fd0598a2efc"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0102-figure-01.png",
+      "bytes": 6468,
+      "sha256": "06bc258f2daebf814d85774b2495e0761770fbfa9928d1005be41d805f120b57"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0106-figure-01.png",
+      "bytes": 6335,
+      "sha256": "dbd1225196ca2c281fd3788e3df1e05b6c02560cff7bce8951c5ded0681ff92f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0114-figure-01.png",
+      "bytes": 4916,
+      "sha256": "7cfb401080e9adaa6f460a6ce72687005172b682de13459cc8133eff6c81ef9e"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0116-figure-01.png",
+      "bytes": 9229,
+      "sha256": "d8323e29ab83346cb7acfd5162bc9db00ba9a7d0a24f9c39d4065d6f27a5a243"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0117-figure-01.png",
+      "bytes": 5571,
+      "sha256": "586dc2e5ad10a558d2bf7a6d7d7d93ad01318ed71d35044b762aeee042756d92"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0120-figure-01.png",
+      "bytes": 266217,
+      "sha256": "68b18b22e4ee757c578b89f7bdfd9212c9a4c21693642853854a2c7569819075"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0120-figure-02.png",
+      "bytes": 110119,
+      "sha256": "9cafac39658c0a5019e9d199c41c13970f6757ea2f5e823dc5e2aec98911273f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0133-figure-01.png",
+      "bytes": 286908,
+      "sha256": "e661261a528813817c834a4597c248e791bd074b4b0193bbbcc890609ec088f9"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0134-figure-01.png",
+      "bytes": 142146,
+      "sha256": "53dd2931f1bd14e3f469127249798e388e328524d718dfbcc3a7a74e84f05420"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/media/libmuse_ios_8.0.9/page-0138-figure-01.png",
+      "bytes": 286929,
+      "sha256": "325d9d762a6e3bdaa02db3b1daf9f07dba1f6d4b92598e9f56637de921bc9a64"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/libmuse_ios_8.0.9-from-pdf.md",
+      "bytes": 303437,
+      "sha256": "30beb9d2b019d2278516c8bb098f01a21cce8f0a4f389aa6f0139435bce86333"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0034-figure-01.png",
+      "bytes": 9188,
+      "sha256": "e69a4575882d20a12d802b1f70874544a7c127f06f108a65a9bd92a6a95e4d6d"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0051-figure-01.png",
+      "bytes": 5162,
+      "sha256": "ac342a0655ea6ed797210b5f27043778a2ca9b748a3cbec1478ced5d2164aa59"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0083-figure-01.png",
+      "bytes": 7152,
+      "sha256": "f566b48424e00ff0493d7b73456b0cbe83dfa843a9cc72f81437963444ff92db"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0085-figure-01.png",
+      "bytes": 6757,
+      "sha256": "a56cb4e3a12ea44af941cf9c3d25c26411011e9d20df85993bb08aecb88289a3"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0090-figure-01.png",
+      "bytes": 6427,
+      "sha256": "dee513edfe3b3f76b24e2b051d6dc594f1e08cb3d41f1021a37eb1ca4735351c"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0098-figure-01.png",
+      "bytes": 7871,
+      "sha256": "2bc9524e7a89d3bc2d81686dbd39ba8023bc2aaae628f7f31dd9edcfc6f3fdeb"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0100-figure-01.png",
+      "bytes": 10933,
+      "sha256": "06656e92c55e994fe0bfb7af01b5e73e66f7fa14c33dead270284fd0598a2efc"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0102-figure-01.png",
+      "bytes": 6468,
+      "sha256": "06bc258f2daebf814d85774b2495e0761770fbfa9928d1005be41d805f120b57"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0106-figure-01.png",
+      "bytes": 6335,
+      "sha256": "dbd1225196ca2c281fd3788e3df1e05b6c02560cff7bce8951c5ded0681ff92f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0114-figure-01.png",
+      "bytes": 4916,
+      "sha256": "7cfb401080e9adaa6f460a6ce72687005172b682de13459cc8133eff6c81ef9e"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0116-figure-01.png",
+      "bytes": 9229,
+      "sha256": "d8323e29ab83346cb7acfd5162bc9db00ba9a7d0a24f9c39d4065d6f27a5a243"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0117-figure-01.png",
+      "bytes": 5571,
+      "sha256": "586dc2e5ad10a558d2bf7a6d7d7d93ad01318ed71d35044b762aeee042756d92"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0120-figure-01.png",
+      "bytes": 266217,
+      "sha256": "68b18b22e4ee757c578b89f7bdfd9212c9a4c21693642853854a2c7569819075"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0120-figure-02.png",
+      "bytes": 110119,
+      "sha256": "9cafac39658c0a5019e9d199c41c13970f6757ea2f5e823dc5e2aec98911273f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0133-figure-01.png",
+      "bytes": 286908,
+      "sha256": "e661261a528813817c834a4597c248e791bd074b4b0193bbbcc890609ec088f9"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0134-figure-01.png",
+      "bytes": 142146,
+      "sha256": "53dd2931f1bd14e3f469127249798e388e328524d718dfbcc3a7a74e84f05420"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/media/libmuse_ios_8.0.9/page-0138-figure-01.png",
+      "bytes": 286929,
+      "sha256": "325d9d762a6e3bdaa02db3b1daf9f07dba1f6d4b92598e9f56637de921bc9a64"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/libmuse_ios_8.0.9-from-pdf.md",
+      "bytes": 303437,
+      "sha256": "30beb9d2b019d2278516c8bb098f01a21cce8f0a4f389aa6f0139435bce86333"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0034-figure-01.png",
+      "bytes": 9188,
+      "sha256": "e69a4575882d20a12d802b1f70874544a7c127f06f108a65a9bd92a6a95e4d6d"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0051-figure-01.png",
+      "bytes": 5162,
+      "sha256": "ac342a0655ea6ed797210b5f27043778a2ca9b748a3cbec1478ced5d2164aa59"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0083-figure-01.png",
+      "bytes": 7152,
+      "sha256": "f566b48424e00ff0493d7b73456b0cbe83dfa843a9cc72f81437963444ff92db"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0085-figure-01.png",
+      "bytes": 6757,
+      "sha256": "a56cb4e3a12ea44af941cf9c3d25c26411011e9d20df85993bb08aecb88289a3"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0090-figure-01.png",
+      "bytes": 6427,
+      "sha256": "dee513edfe3b3f76b24e2b051d6dc594f1e08cb3d41f1021a37eb1ca4735351c"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0098-figure-01.png",
+      "bytes": 7871,
+      "sha256": "2bc9524e7a89d3bc2d81686dbd39ba8023bc2aaae628f7f31dd9edcfc6f3fdeb"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0100-figure-01.png",
+      "bytes": 10933,
+      "sha256": "06656e92c55e994fe0bfb7af01b5e73e66f7fa14c33dead270284fd0598a2efc"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0102-figure-01.png",
+      "bytes": 6468,
+      "sha256": "06bc258f2daebf814d85774b2495e0761770fbfa9928d1005be41d805f120b57"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0106-figure-01.png",
+      "bytes": 6335,
+      "sha256": "dbd1225196ca2c281fd3788e3df1e05b6c02560cff7bce8951c5ded0681ff92f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0114-figure-01.png",
+      "bytes": 4916,
+      "sha256": "7cfb401080e9adaa6f460a6ce72687005172b682de13459cc8133eff6c81ef9e"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0116-figure-01.png",
+      "bytes": 9229,
+      "sha256": "d8323e29ab83346cb7acfd5162bc9db00ba9a7d0a24f9c39d4065d6f27a5a243"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0117-figure-01.png",
+      "bytes": 5571,
+      "sha256": "586dc2e5ad10a558d2bf7a6d7d7d93ad01318ed71d35044b762aeee042756d92"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0120-figure-01.png",
+      "bytes": 266217,
+      "sha256": "68b18b22e4ee757c578b89f7bdfd9212c9a4c21693642853854a2c7569819075"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0120-figure-02.png",
+      "bytes": 110119,
+      "sha256": "9cafac39658c0a5019e9d199c41c13970f6757ea2f5e823dc5e2aec98911273f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0133-figure-01.png",
+      "bytes": 286908,
+      "sha256": "e661261a528813817c834a4597c248e791bd074b4b0193bbbcc890609ec088f9"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0134-figure-01.png",
+      "bytes": 142146,
+      "sha256": "53dd2931f1bd14e3f469127249798e388e328524d718dfbcc3a7a74e84f05420"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/media/libmuse_ios_8.0.9/page-0138-figure-01.png",
+      "bytes": 286929,
+      "sha256": "325d9d762a6e3bdaa02db3b1daf9f07dba1f6d4b92598e9f56637de921bc9a64"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/libmuse_macos_8.0.9-from-pdf.md",
+      "bytes": 302269,
+      "sha256": "8ee2ae4c54580f24cbd82f6ca37c0d6478b8c3a3532bf0814abab28071182f9b"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0034-figure-01.png",
+      "bytes": 9188,
+      "sha256": "e69a4575882d20a12d802b1f70874544a7c127f06f108a65a9bd92a6a95e4d6d"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0051-figure-01.png",
+      "bytes": 5162,
+      "sha256": "ac342a0655ea6ed797210b5f27043778a2ca9b748a3cbec1478ced5d2164aa59"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0083-figure-01.png",
+      "bytes": 7152,
+      "sha256": "f566b48424e00ff0493d7b73456b0cbe83dfa843a9cc72f81437963444ff92db"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0085-figure-01.png",
+      "bytes": 6757,
+      "sha256": "a56cb4e3a12ea44af941cf9c3d25c26411011e9d20df85993bb08aecb88289a3"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0090-figure-01.png",
+      "bytes": 6427,
+      "sha256": "dee513edfe3b3f76b24e2b051d6dc594f1e08cb3d41f1021a37eb1ca4735351c"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0098-figure-01.png",
+      "bytes": 8553,
+      "sha256": "582b522cf79df488a20c247ae1a9f280f6eb0a941db1dc234c8f343c8e1b9009"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0100-figure-01.png",
+      "bytes": 10624,
+      "sha256": "9dc34aeb8e191190a6215cd0e433ec65425a8f0122a192cffc97c93ae7f093e3"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0102-figure-01.png",
+      "bytes": 6439,
+      "sha256": "8a08cae404937a16df36e970e0ddf34746270bfedbb12d67e1a1676ae0a3c078"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0106-figure-01.png",
+      "bytes": 6343,
+      "sha256": "b94b4701f224f998299a376de2f72fb03691deb12553825b34813801e2050d27"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0114-figure-01.png",
+      "bytes": 4901,
+      "sha256": "44626a1cbb51b600ae586e305fba6419f6f5506cae30de2f406e0a15d252f805"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0116-figure-01.png",
+      "bytes": 9220,
+      "sha256": "3b4c2636cf8a56d37e5a0e0f355baf59aadd16beddd320d0f32788241544c3cd"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0117-figure-01.png",
+      "bytes": 5568,
+      "sha256": "059f5476fc36dbaafb834d5816759527bfd6b7567117c771f66c164a41ada585"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0120-figure-01.png",
+      "bytes": 266217,
+      "sha256": "68b18b22e4ee757c578b89f7bdfd9212c9a4c21693642853854a2c7569819075"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0120-figure-02.png",
+      "bytes": 110119,
+      "sha256": "9cafac39658c0a5019e9d199c41c13970f6757ea2f5e823dc5e2aec98911273f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0133-figure-01.png",
+      "bytes": 286908,
+      "sha256": "e661261a528813817c834a4597c248e791bd074b4b0193bbbcc890609ec088f9"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0134-figure-01.png",
+      "bytes": 142146,
+      "sha256": "53dd2931f1bd14e3f469127249798e388e328524d718dfbcc3a7a74e84f05420"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/media/libmuse_macos_8.0.9/page-0138-figure-01.png",
+      "bytes": 286929,
+      "sha256": "325d9d762a6e3bdaa02db3b1daf9f07dba1f6d4b92598e9f56637de921bc9a64"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/libmuse_macos_8.0.9-from-pdf.md",
+      "bytes": 302269,
+      "sha256": "8ee2ae4c54580f24cbd82f6ca37c0d6478b8c3a3532bf0814abab28071182f9b"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0034-figure-01.png",
+      "bytes": 9188,
+      "sha256": "e69a4575882d20a12d802b1f70874544a7c127f06f108a65a9bd92a6a95e4d6d"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0051-figure-01.png",
+      "bytes": 5162,
+      "sha256": "ac342a0655ea6ed797210b5f27043778a2ca9b748a3cbec1478ced5d2164aa59"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0083-figure-01.png",
+      "bytes": 7152,
+      "sha256": "f566b48424e00ff0493d7b73456b0cbe83dfa843a9cc72f81437963444ff92db"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0085-figure-01.png",
+      "bytes": 6757,
+      "sha256": "a56cb4e3a12ea44af941cf9c3d25c26411011e9d20df85993bb08aecb88289a3"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0090-figure-01.png",
+      "bytes": 6427,
+      "sha256": "dee513edfe3b3f76b24e2b051d6dc594f1e08cb3d41f1021a37eb1ca4735351c"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0098-figure-01.png",
+      "bytes": 8553,
+      "sha256": "582b522cf79df488a20c247ae1a9f280f6eb0a941db1dc234c8f343c8e1b9009"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0100-figure-01.png",
+      "bytes": 10624,
+      "sha256": "9dc34aeb8e191190a6215cd0e433ec65425a8f0122a192cffc97c93ae7f093e3"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0102-figure-01.png",
+      "bytes": 6439,
+      "sha256": "8a08cae404937a16df36e970e0ddf34746270bfedbb12d67e1a1676ae0a3c078"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0106-figure-01.png",
+      "bytes": 6343,
+      "sha256": "b94b4701f224f998299a376de2f72fb03691deb12553825b34813801e2050d27"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0114-figure-01.png",
+      "bytes": 4901,
+      "sha256": "44626a1cbb51b600ae586e305fba6419f6f5506cae30de2f406e0a15d252f805"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0116-figure-01.png",
+      "bytes": 9220,
+      "sha256": "3b4c2636cf8a56d37e5a0e0f355baf59aadd16beddd320d0f32788241544c3cd"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0117-figure-01.png",
+      "bytes": 5568,
+      "sha256": "059f5476fc36dbaafb834d5816759527bfd6b7567117c771f66c164a41ada585"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0120-figure-01.png",
+      "bytes": 266217,
+      "sha256": "68b18b22e4ee757c578b89f7bdfd9212c9a4c21693642853854a2c7569819075"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0120-figure-02.png",
+      "bytes": 110119,
+      "sha256": "9cafac39658c0a5019e9d199c41c13970f6757ea2f5e823dc5e2aec98911273f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0133-figure-01.png",
+      "bytes": 286908,
+      "sha256": "e661261a528813817c834a4597c248e791bd074b4b0193bbbcc890609ec088f9"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0134-figure-01.png",
+      "bytes": 142146,
+      "sha256": "53dd2931f1bd14e3f469127249798e388e328524d718dfbcc3a7a74e84f05420"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/media/libmuse_macos_8.0.9/page-0138-figure-01.png",
+      "bytes": 286929,
+      "sha256": "325d9d762a6e3bdaa02db3b1daf9f07dba1f6d4b92598e9f56637de921bc9a64"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_windows_8.0.9/libmuse_windows_8.0.9-from-pdf.md",
+      "bytes": 367863,
+      "sha256": "eb828b5670aec265dcbce4dc0899b8ea736ef9bd62cf1ae67995fac592b5872f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_windows_8.0.9/media/libmuse_windows_8.0.9/page-0036-figure-01.png",
+      "bytes": 265990,
+      "sha256": "2174ab4071c4bc950fe255c88c4fd641ee3f88039ba8e4bdf4695717a17085ff"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_windows_8.0.9/media/libmuse_windows_8.0.9/page-0037-figure-01.png",
+      "bytes": 110119,
+      "sha256": "9cafac39658c0a5019e9d199c41c13970f6757ea2f5e823dc5e2aec98911273f"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_windows_8.0.9/media/libmuse_windows_8.0.9/page-0041-figure-01.png",
+      "bytes": 286892,
+      "sha256": "bc7a12eb390132ef0d4b15d63bb2b3f958d80f07e2ce43aa2807d3e25c663f31"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_windows_8.0.9/media/libmuse_windows_8.0.9/page-0041-figure-02.png",
+      "bytes": 142141,
+      "sha256": "b4f0d1a3abd5fab37a271748575c7595ab613868d675b091bf8e8aa59dd68803"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_windows_8.0.9/media/libmuse_windows_8.0.9/page-0043-figure-01.png",
+      "bytes": 286929,
+      "sha256": "325d9d762a6e3bdaa02db3b1daf9f07dba1f6d4b92598e9f56637de921bc9a64"
+    },
+    {
+      "path": "docs/overview/media/muse-sdk-overview/page-0001-figure-01.png",
+      "bytes": 450462,
+      "sha256": "0c61c56e6dfe7123eb3035fdf5194958fb753e696dd26483ccabe54dc2112427"
+    },
+    {
+      "path": "docs/overview/muse-sdk-overview-from-pdf.md",
+      "bytes": 4138,
+      "sha256": "fa2946304b048e651ed40f1c375eb1c693cde58501f8e3064a0087fad0f64683"
+    },
+    {
+      "path": "docs/pdf-markdown-manifest.json",
+      "bytes": 628621,
+      "sha256": "1403b23faf79e2a2a55a61f86a29c44516bc3e28c006a3e34e3078e847413b59"
+    }
+  ],
+  "source_pdfs": [
+    {
+      "path": "docs/from-drive/MuseLab/Muse Lab Guide for SDK Users V1.7.pdf",
+      "sha256": "2a4411eb8a8672c3d4d455b963550d4b79049150c2324a021a88deed03624a8b"
+    },
+    {
+      "path": "docs/from-drive/MuseLab/MuseLab 1.9.6/Muse Lab Guide for SDK Users V1.6.pdf",
+      "sha256": "e02d4140e1a7c546140c94a5fe95343f742e5db243bb8a5d50544fe7868c2858"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 7.2.2/libmuse_windows_7.2.2/doc/libmuse_windows_7.2.2.pdf",
+      "sha256": "d58a86e90c55e00fed63fc6a09a52205460e044ec89c1ae9848419e1360349ab"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.0/libmuse_windows_8.0.0/doc/libmuse_windows_8.0.0.pdf",
+      "sha256": "495217e8a612e21139c8c579c77453ca9da7c3db36ca23354c01157fa6867c1d"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/doc/libmuse_android_8.0.9.pdf",
+      "sha256": "419739f3b2497759c594e857e3194b160487fb2af74c8d356bb2b761bff1d0c7"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_android_8.0.9/libmuse_android_8.0.9.pdf",
+      "sha256": "419739f3b2497759c594e857e3194b160487fb2af74c8d356bb2b761bff1d0c7"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/doc/libmuse_ios_8.0.9.pdf",
+      "sha256": "9278115b7cc30c9bc369a0f61aae2664572db47e68540fae45f085ee08049fcc"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_catalyst_8.0.9/libmuse_ios_8.0.9.pdf",
+      "sha256": "9278115b7cc30c9bc369a0f61aae2664572db47e68540fae45f085ee08049fcc"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/doc/libmuse_ios_8.0.9.pdf",
+      "sha256": "f925b7daf5d6d5c6cafb54ee4204f4638bc978708060489ddc482138889446ff"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_ios_8.0.9/libmuse_ios_8.0.9.pdf",
+      "sha256": "f925b7daf5d6d5c6cafb54ee4204f4638bc978708060489ddc482138889446ff"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/doc/libmuse_macos_8.0.9.pdf",
+      "sha256": "49e6c870f963d2bed783e50ffeea39cb3640f8668ed89311594f8907af76759b"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_macos_8.0.9/libmuse_macos_8.0.9.pdf",
+      "sha256": "49e6c870f963d2bed783e50ffeea39cb3640f8668ed89311594f8907af76759b"
+    },
+    {
+      "path": "docs/from-sdk-archives/Muse SDK _ RDK/Muse SDK/Muse SDK 8.0.9/libmuse_windows_8.0.9/libmuse_windows_8.0.9.pdf",
+      "sha256": "c61ef72f9e60c74a1e9a7912096273b8a2bce9831ec88740ec102cac3359df2c"
+    },
+    {
+      "path": "docs/overview/muse-sdk-overview.pdf",
+      "sha256": "a20759c4f0400f3e8b0457bb60739bcacf0ebbc6459c9b8d18ca9afbf0427e2e"
+    }
+  ],
+  "pdf_count": 14,
+  "page_count": 2185,
+  "media_count": 163
+}
