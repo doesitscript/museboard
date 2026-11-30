@@ -39,13 +39,14 @@ This is the **no-visualization pass-through option** in every pane's dropdown. I
 
 ---
 
-## 4. Hover / Clickable `ⓘ` Mapping Info Example
+## 4. Hover / Clickable `ⓘ` Mapping Info (One Line per Item)
 
-| Visualizer Driver | Signal Analogy | Active Muse Binding | Layer |
-| :--- | :--- | :--- | :--- |
-| Raw Trace (`samplesUv`) | Direct unmodified PCM stream | `AF7` raw voltage (µV @ 256 Hz), no scaling/FFT | `Mapping (Identity)` |
-| Stream Clock | Playback / capture timeline | `timestamp_us` (`sample-relative`), Loop: `ON` | `Mapping` |
-| Dynamic Normalization | Auto-leveling / AGC | Disabled (not permitted in Raw Stream mode) | `Disabled` |
+| Severity | Single-Line Popover Item |
+| :---: | :--- |
+| Normal | `Raw Trace → AF7 unmodified voltage (µV @ 256 Hz, zero transforms)` |
+| Normal | `Stream Clock → Sample-relative timeline (Loop ON)` |
+| Normal | `Dynamic Normalization → OFF (disabled in Raw Stream mode)` |
+| **RED (`caveat`)** | `Contact quality unverified (N14) · Sample-relative clock (N13)` |
 
 ---
 

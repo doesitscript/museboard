@@ -39,14 +39,15 @@ Renders a **continuous 2D time × frequency × power surface** (`0.5–100 Hz` v
 
 ---
 
-## 4. Hover / Clickable `ⓘ` Mapping Info Example
+## 4. Hover / Clickable `ⓘ` Mapping Info (One Line per Item)
 
-| Visualizer Driver | Signal Analogy | Active Muse Binding | Layer |
-| :--- | :--- | :--- | :--- |
-| Column Intensity (Color) | Audio spectrogram magnitude | `AF7` Hann-windowed PSD (`µV²/Hz`, fixed scale `[-20..+30 dB]`, `256 Hz`) | `Mapping` |
-| Frequency Axis (Y-axis) | Pitch / frequency axis | True EEG Hz (`0.5–45 Hz`, `Log` spacing) | `Mapping` |
-| Time Axis (X-axis) | Scrolling audio timeline | Sample-relative clock (`30 s` window, hop `0.25 s`) | `Mapping` |
-| Dynamic Normalization | Auto-contrast / AGC | `OFF` (fixed colormap preserves 4× amplitude differences across runs) | `Disabled` |
+| Severity | Single-Line Popover Item |
+| :---: | :--- |
+| Normal | `Color Intensity → AF7 Hann-windowed PSD (µV²/Hz, fixed [-20..+30 dB])` |
+| Normal | `Y-Axis Frequency → True EEG 0.5–45 Hz (Log scale, 256 Hz sampling)` |
+| Normal | `X-Axis History → 30 s scrolling window (0.25 s hop, sample clock)` |
+| Normal | `Dynamic Normalization → OFF (fixed colormap preserves amplitude ratios)` |
+| **RED (`caveat`)** | `Contact quality unverified (N14) · Sample-relative clock (N13)` |
 
 ---
 

@@ -43,15 +43,16 @@ Directly extends MuseBoard's existing offline Welch spectral analyzer (`backend/
 
 ---
 
-## 4. Hover / Clickable `ⓘ` Mapping Info Example
+## 4. Hover / Clickable `ⓘ` Mapping Info (One Line per Item)
 
-| Visualizer Driver | Signal Analogy | Active Muse Binding | Layer |
-| :--- | :--- | :--- | :--- |
-| Spectrum Curve | Audio frequency analyzer / EQ | `AF7` Hann-windowed Welch PSD (`0.5–100 Hz`, `µV²/Hz`) | `Mapping` |
-| 5 Band Bars | Multi-band graphic EQ (`bass`..`treble`) | Canonical EEG bands: Delta / Theta / Alpha / Beta / Gamma (Absolute `µV²`) | `Mapping` |
-| Spectral Centroid | Audio "brightness" (`getCentroid`) | Center-of-mass frequency (`Hz`) over `0.5–100 Hz` | `Mapping` |
-| Spectral Entropy | Noise vs. tonal complexity | Normalized Shannon entropy `[0..1]` of PSD | `Mapping` |
-| Dynamic Normalization | Auto-scale Y-axis | `OFF` (fixed `µV²/Hz` Y-axis keeps runs directly comparable) | `Disabled` |
+| Severity | Single-Line Popover Item |
+| :---: | :--- |
+| Normal | `Spectrum Curve → AF7 Hann Welch PSD (0.5–100 Hz, fixed µV²/Hz axis)` |
+| Normal | `5 Band Bars → Delta / Theta / Alpha / Beta / Gamma (Absolute µV²)` |
+| Normal | `Spectral Centroid → Center-of-mass frequency (Hz, 0.5–100 Hz)` |
+| Normal | `Spectral Entropy → Normalized Shannon PSD complexity [0..1]` |
+| Normal | `Dynamic Normalization → OFF (fixed Y-axis preserves run comparisons)` |
+| **RED (`caveat`)** | `Contact quality unverified (N14) · EMG/motion not separated (IMU pending)` |
 
 ---
 

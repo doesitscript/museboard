@@ -69,7 +69,7 @@ Delta Source (B − A)   ─┘                 │
 | Interactive UI Control | 01 `None (Raw)` | 02 `Butterchurn` | 03 `Waveform` | 04 `Spectrogram` | 05 `PSD & 5-Band` | 06 `Dual Delta` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Pane Visualization Dropdown** (switch to any engine/preset or `None`) | Yes | Yes (+ Preset search / Prev / Next) | Yes | Yes | Yes | Yes |
-| **Hover / Click `ⓘ` Mapping Info Popover** | Yes | Yes | Yes | Yes | Yes | Yes |
+| **Hover / Click `ⓘ` Mapping Info Popover** *(1 line per mapping; critical caveats in **RED**)* | Yes | Yes *(+ RED engine caveats)* | Yes | Yes | Yes | Yes |
 | **Single-Input Quick Cycle (`↻`)** | **Yes** | *(Mirror 1 sensor or use A/B)* | **Yes** | **Yes** | **Yes** | *(Uses Multi-Input)* |
 | **Multi-Input Slot Selectors (`Slot A` / `Slot B` + `⇄`)** | — | **Yes** (Left / Right) | — | — | — | **Yes** (Ref A / Target B) |
 | **Select Live Data OR Previous Saved Run** | Yes | Yes | Yes | Yes | Yes | Yes (can mix Saved A + Live B!) |

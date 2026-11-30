@@ -41,14 +41,16 @@ A **60 FPS GPU-accelerated oscilloscope** rendering exact µV time-series wavefo
 
 ---
 
-## 4. Hover / Clickable `ⓘ` Mapping Info Example
+## 4. Hover / Clickable `ⓘ` Mapping Info (One Line per Item)
 
-| Visualizer Driver | Signal Analogy | Active Muse Binding | Layer |
-| :--- | :--- | :--- | :--- |
-| Trace Amplitude (Y-axis) | Time-domain oscilloscope | `AF7` exact voltage (`±100 µV` scale, Detrend: `ON`) | `Mapping` |
-| Time Axis (X-axis) | Scrolling timeline | Sample-relative clock (`256 Hz`, `10 s` window) | `Mapping` |
-| Dynamic Normalization | Auto-leveling (AGC) | Permanently `OFF` (Scientific Mode preserves exact µV) | `Disabled` |
-| Event Markers | Cue / timeline flags | SQLite point/range markers & confirmed blink-sync anchors | `Mapping` |
+| Severity | Single-Line Popover Item |
+| :---: | :--- |
+| Normal | `Y-Axis Trace → AF7 calibrated voltage (±100 µV fixed, Detrend ON)` |
+| Normal | `X-Axis Timeline → 256 Hz sample clock (10 s window)` |
+| Normal | `Markers → SQLite point/range markers & confirmed blink-sync ticks` |
+| Normal | `Dynamic Normalization → OFF (exact µV preserved)` |
+| **RED (`caveat`)** | `Contact quality unverified (N14) · Sample-relative clock (N13)` |
+| **RED (`caveat`)** | *(Shown dynamically if clipping > 0 or gap detected)* `Clipping active on AF7 — raise ±µV scale` |
 
 ---
 

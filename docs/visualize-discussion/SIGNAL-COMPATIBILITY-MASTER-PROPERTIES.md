@@ -186,14 +186,18 @@ export type InputAritySpec =
       }[];
     };
 
-/** Declarative row rendered inside each pane's hover/clickable (ⓘ) Mapping Info inspector. */
+/** Declarative one-line row rendered inside each pane's hover/clickable (ⓘ) Mapping Info inspector. */
 export interface DriverMappingEntry {
+  readonly id: string;
+  /** Strictly concise single-line text shown in the (ⓘ) popover (one line per mapping or caveat). */
+  readonly line: string;
+  /** "caveat" renders in RED inside the (ⓘ) popover for engine/signal critical caveats. */
+  readonly severity: "normal" | "caveat";
   readonly driverName: string; // e.g., "Low Band (bass)"
   readonly musicAnalogy: string; // e.g., "Low-end audio energy (20-140 Hz)"
   readonly museBinding: string; // e.g., "AF7 Delta+Theta (0.5-8 Hz) / fixed P_ref"
   readonly compatibilityClass: PropertyCompatibilityClass;
   readonly activeLayer: SignalLayer;
-  readonly notes?: string;
 }
 
 /** Uniform contract implemented by None (Raw Stream), Butterchurn, Scientific WebGL, and future plugins. */
@@ -215,11 +219,13 @@ export interface VisualizationPlugin {
 
 ---
 
-## 5. Pre-Code Source Verification Gate (Phase 0 Audit)
+## 5. Pragmatic Upstream Decision Rule & Pre-Code Audit Gate (Phase 0)
+
+> **No-Major-Rewrite Policy:** Do **not** fork or rewrite upstream visualization library internals for v1 unless the tweak is minor and cleanly isolated. If an engine has an un-disableable internal caveat (such as stock `longAvg` dynamic normalization or audio-rate FFT assumptions), keep the stock upstream package, proceed cleanly with implementation, and surface each active caveat as a concise **one-line RED entry** (`severity: "caveat"`) inside that pane's `ⓘ` Mapping Info popover.
 
 Before writing `frontend/src/visualization/plugins/butterchurn/` or freezing SDK v1.0:
 
-- [ ] **Inspect installed `butterchurn` npm package source** (`AudioProcessor` & `AudioLevels` modules): verify exact property names (`timeByteArray`, `timeByteArrayL`, `timeByteArrayR`, `freqByteArray`, `bass`, `mid`, `treb`, `bass_att`, `mid_att`, `treb_att`) and confirm whether `render()` accepts injected audio levels or needs a minimal wrapper/forked `AudioLevels` class to disable `longAvg` by default.
-- [ ] **Verify `butterchurn` preset sensitivity under fixed scaling (`dynamicNormalization = false`):** test 10–15 representative presets from `butterchurn-presets` on synthetic 10 µV vs. 40 µV EEG sine/noise fixtures to confirm the default `V_ref` / `P_ref` produces visible motion at 10 µV without saturating at 40 µV.
+- [ ] **Quick Butterchurn input check (time-boxed):** Check whether `butterchurn` accepts a clean minor adapter/override for `AudioProcessor` / `AudioLevels` without forking its internals. If **yes (minor adapter)** → use fixed scaling with toggleable dynamic normalization; if **no (would require major rewrite)** → feed fixed-scaled EEG via a lightweight silent Web Audio `AudioWorkletNode` bridge using stock `butterchurn` and emit concise **RED caveat lines** in `describeMapping()`.
+- [ ] **Verify `butterchurn` preset response:** Test 10–15 representative presets from `butterchurn-presets` on synthetic 10 µV vs. 40 µV EEG fixtures and confirm visible motion plus accurate red caveat disclosure if stock `longAvg` is active.
 - [ ] **Verify `webgl-plot` + WebGL2 spectrogram** against MuseBoard's strict TypeScript config (`tsconfig.json`, no `any`) and Vite production build (`npm run build`).
 - [ ] **Register the SDK boundary in [`docs/CAPABILITY-MAP.md`](../CAPABILITY-MAP.md)** as soon as Phase P1 lands so provenance, pinned upstream versions, and removal boundaries stay documented from day one.

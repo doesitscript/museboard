@@ -48,15 +48,21 @@ Provides **hundreds of switchable GPU-accelerated visual presets** inside MuseBo
 
 ---
 
-## 4. Hover / Clickable `ⓘ` Mapping Info Example
+## 4. Pragmatic Upstream Decision (No Major Rewrite) & Hover / Clickable `ⓘ` Mapping Info
 
-| Visualizer Driver | Music Analogy | Active Muse Binding | Layer |
-| :--- | :--- | :--- | :--- |
-| Left / Right Waveform (`timeByteArrayL/R`) | Stereo audio PCM | `AF7` (Left) & `AF8` (Right) ÷ `100 µV` (Detrend: `ON`) | `Mapping` |
-| Spectrum (`freqByteArray`) | Audio FFT (20–20k Hz) | 256 Hz Hann Welch PSD mapped across `0.5–100 Hz` ÷ fixed `P_ref` | `Mapping` |
-| Low / Mid / High (`bass`, `mid`, `treb`) | Bass / Mid / Treble energy | `0.5–8 Hz` (Delta+Theta) / `8–20 Hz` (Alpha+LowBeta) / `20–100 Hz` (HighBeta+Gamma) | `Mapping` |
-| Dynamic Normalization (`longAvg`) | Auto-leveling (AGC) | **OFF** (fixed scaling preserves true amplitude ratios) | `Disabled (Policy)` |
-| Attenuated Bands (`*_att`) | Smoothed energy | **OFF** (`τ = 0 s`, mirrors instantaneous bands) | `Disabled (Policy)` |
+- **v1 Decision:** Keep stock `butterchurn` + `butterchurn-presets` unmodified (do **not** fork or rewrite Butterchurn's internal `AudioLevels` / shader runtime). If a clean minor adapter can bypass `longAvg` without touching upstream internals, use it; otherwise feed our fixed-scaled EEG stream via a thin silent `AudioWorkletNode` bridge and disclose every active engine caveat in **RED** inside the `ⓘ` popover.
+- **Strictly one line per item** inside the `ⓘ` hover/click popover (standard rows for mappings, **RED** rows for active critical caveats):
+
+| Severity | Single-Line Popover Item |
+| :---: | :--- |
+| Normal | `Left / Right PCM → AF7 & AF8 (µV ÷ 100 µV fixed, Detrend ON)` |
+| Normal | `Spectrum (FFT) → 256 Hz EEG mapped across visualizer bins` |
+| Normal | `Low / Mid / High (bass, mid, treb) → Delta+Theta / Alpha+LowBeta / HighBeta+Gamma` |
+| Normal | `Preset Clock → Sample-relative clock (Loop ON, seeded PRNG)` |
+| **RED (`caveat`)** | `Engine dynamic normalization (longAvg) active — conceals absolute µV amplitude ratios` |
+| **RED (`caveat`)** | `8-bit quantized PCM/FFT input (0..255) — use Scientific panes for exact µV / Hz` |
+| **RED (`caveat`)** | `Audio-rate FFT mapping — verify true Hz peaks in Welch PSD or Spectrogram pane` |
+| **RED (`caveat`)** | `Contact quality unverified (N14) · Sample-relative clock (N13)` |
 
 ---
 

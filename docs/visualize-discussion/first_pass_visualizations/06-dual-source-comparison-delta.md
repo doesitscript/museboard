@@ -45,15 +45,17 @@ Directly implements the core research motivation from all three conversations: *
 
 ---
 
-## 4. Hover / Clickable `ⓘ` Mapping Info Example
+## 4. Hover / Clickable `ⓘ` Mapping Info (One Line per Item)
 
-| Visualizer Driver | Signal Analogy | Active Muse Binding | Layer |
-| :--- | :--- | :--- | :--- |
-| Slot A / Slot B | Dual-track / stereo A-B comparison | `Slot A`: `Baseline Capture #4 (AF7)` · `Slot B`: `Live EEG (AF7)` | `Mapping` |
-| Residual Trace (`B − A`) | Phase/waveform cancellation difference | Point-by-point µV difference (Sync offset: `+0.42 s` via blink anchor) | `Mapping` |
-| Spectral Delta (`PSD_B − PSD_A`) | Differential EQ curve | Exact `µV²/Hz` difference across `0.5–100 Hz` & 5 canonical EEG bands | `Mapping` |
-| Coherence & Correlation | Stereo phase-correlation meter | `AF7 ↔ AF8` sliding correlation `[-1..+1]` & spectral coherence `[0..1]` | `Mapping` |
-| Dynamic Normalization | Auto-leveling (AGC) | Permanently `OFF` (Scientific Mode preserves exact amplitude deltas) | `Disabled` |
+| Severity | Single-Line Popover Item |
+| :---: | :--- |
+| Normal | `Inputs → Slot A: Baseline Capture #4 (AF7) · Slot B: Live EEG (AF7)` |
+| Normal | `Residual Trace → Point-by-point B − A (µV, Blink-Sync offset +0.42 s)` |
+| Normal | `Spectral Delta → PSD_B − PSD_A (0.5–100 Hz, ±µV²/Hz & 5-band ratio)` |
+| Normal | `Relational Metrics → Sliding correlation [-1..+1], coherence [0..1], phase diff (°)` |
+| Normal | `Dynamic Normalization → OFF (exact amplitude deltas preserved)` |
+| **RED (`caveat`)** | `Two separate recordings — phase/coherence valid only on shared-clock channels` |
+| **RED (`caveat`)** | `Contact quality unverified (N14) · Sample-relative clock (N13)` |
 
 ---
 
