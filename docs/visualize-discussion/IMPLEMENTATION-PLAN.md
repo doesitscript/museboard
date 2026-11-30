@@ -1,14 +1,14 @@
 # Plan: MuseBoard Visualization Workspace & Engine-Independent Signal Contract
 
 **Status:** Proposed design & implementation plan — **do not start implementation until the user explicitly approves this plan** (per [`AGENTS.md`](../../AGENTS.md) and [`docs/PROCESS.md`](../PROCESS.md)).
-**Date:** 2026-11-30 (Revised for Codex Cycle 001 findings `F01–F10`) · **Target:** `/Users/joshc/develop/museboard`.
+**Date:** 2026-11-30 (Revised for Codex Cycle 003 findings `C3-A`–`C3-D` addressing remaining `F03`, `F04`, `F08`, `F10`; preserving resolved `F01`, `F02`, `F05`, `F06`, `F07`, and `F09` / accepted `UD-01a`) · **Target:** `/Users/joshc/develop/museboard`.
 
 > **For the implementing agent:** Build phase by phase, test first (write failing behavioral tests, demonstrate failure, implement minimum clean code, rerun tests). Follow [`docs/CODE_STANDARDS.md`](../CODE_STANDARDS.md), [`docs/PROCESS.md`](../PROCESS.md), and [`docs/BRAND.md`](../BRAND.md) at every step. Do **not** commit or push unless the user asks. Do **not** lower coverage thresholds, disable lint rules, or substitute synthetic fixtures for live MS-03 acceptance. Run a **fresh-subagent strict code review** after each phase before checking off its criteria. All checkboxes below are **planned future implementation checks** and remain unchecked during design refinement.
 
-**Goal:** Add a modular, multi-pane Visualization Workspace, an engine-independent typed Signal & Transform architecture, and versioned Saved Experiments inside MuseBoard's existing React/FastAPI/SQLite application — delivering all 6 first-pass visualization outcomes (`None (Raw)`, `Butterchurn Presets`, `Calibrated Waveform`, `Scrolling Spectrogram`, `Live Welch PSD & 5-Band`, `Dual-Input Comparison & Residual Delta`) while supporting replaceable sources, reusable transformations, independent or linked multi-instance playback, fault-isolated rendering, and clean deprecation/removal.
+**Goal:** Add a modular, multi-pane Visualization Workspace, an engine-independent typed Signal & Transform architecture, and versioned Saved Experiments inside MuseBoard's existing React/FastAPI/SQLite application — delivering all 6 first-pass visualization outcomes (`None (Raw)`, `Butterchurn Presets`, `Calibrated Waveform`, `Scrolling Spectrogram`, `Live Welch PSD & 5-Band`, `Dual-Input Comparison & Residual Delta`) while supporting replaceable sources, reusable transformations, independent or linked multi-instance playback, bounded resident GPU and DSP resources, fault-isolated rendering, and clean deprecation/removal.
 
 **Foundational Specs (Read Before Building):**
-- **Engine-Independent SDK Contract, Upstream Audit & Scope Reconciliation:** [`SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`](SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md)
+- **Engine-Independent SDK Contract & Verified Upstream Audit (v0.4):** [`SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`](SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md)
 - **First-Pass Visualization Specs (6 Unique Plugins) & Cross-Property Mapping Table:** [`first_pass_visualizations/README.md`](first_pass_visualizations/README.md)
 - **Captured-Data Readiness Scorecard:** [`research_comparison/captured-muse-mapping-scorecard.md`](research_comparison/captured-muse-mapping-scorecard.md)
 - **Deferred External Workbenches & Future Roadmap:** [`DEFERRED-EXPLORATION-PLAN.md`](DEFERRED-EXPLORATION-PLAN.md)
@@ -17,13 +17,13 @@
 
 ## Apply / Verify / Undo & Key Assumptions
 
-- **Apply (only after explicit user authorization):** Execute Phase 0 (upstream pin/spike gate) → Phases 1–5 (backend contracts/registries/experiments, frontend hub, workspace + scientific plugins, Butterchurn plugin, dual-input delta + blink sync) → optional Phase 6 (authorized live MS-03 hardware trial).
+- **Apply (only after explicit user implementation approval):** Execute Phase 0 (opening runtime smoke & bundling gate) → Phases 1–5 (backend contracts/registries/leases/bounded worker/experiments, frontend hub & `TransformBinder`, workspace + scientific plugins `01`/`03`/`04`/`05`, Butterchurn plugin `02`, dual-input delta plugin `06` + blink sync) → optional Phase 6 (authorized live MS-03 hardware trial).
 - **Verify:** Portable gate `npm run check:all && npm run build && npm run e2e` against isolated temporary SQLite databases and synthetic fixtures (`data/museboard.sqlite` mtime unchanged; zero hardware claims from synthetic runs); hardware gate runs separately under authorized Phase 6.
-- **Undo / Disable:** Instant runtime disable via `MUSEBOARD_ENABLE_VISUALIZATION=0` (zero edits); single-plugin removal by deleting one folder + one `registry.ts` entry; full removal per [Clean Deprecation & Removal Contract](#clean-deprecation--removal-contract) with zero impact on existing captures, markers, NDJSON recordings, or Activity Observation Reviews.
-- **Explicit Assumptions & Remaining Open Decision:**
-  1. **Upstream npm releases observed `2026-11-30`** (`butterchurn@2.6.7`, `butterchurn-presets@2.4.7`, `dockview-react@8.9.0`, `webgl-plot@1.1.2`) have not yet been installed or executed against MuseBoard's Vite `8.3.1` / React `19.3.0` / TypeScript `6.0.3` toolchain; **Phase 0** verifies exact tarball behavior before freezing Plugin `02`'s adapter.
-  2. **Hardware validation gates (`docs/VALIDATION-GATES.md`):** `N13` (reference clock/packet loss/scaling), `N14` (electrode contact quality), and `N17` (sustained connection/keepalive) remain open; every visualization pane discloses `N13`/`N14` honestly.
-  3. **Open User Decision (`UD-01` — see [`SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`](SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md#2-progressive-user-scope-reconciliation-f09)):** Confirm whether adapter-side dynamic normalization, extra smoothing `τ`, and onset triggers should be **deferred from v1** (`UD-01a`, recommended smallest consistent scope — fixed `V_ref`/`P_ref` + detrend in v1; stock Butterchurn's internal AGC disclosed read-only in RED) or exposed as opt-in (`OFF` default) controls strictly on renderers that declare truthful support (`UD-01b`).
+- **Undo / Disable:** Instant runtime disable via `MUSEBOARD_ENABLE_VISUALIZATION=0` (zero edits); single-plugin removal by deleting one folder + one `registry.ts` entry; full removal per [Clean Deprecation & Removal Contract](#clean-deprecation--removal-contract) leaving existing captures, markers, NDJSON recordings, and Activity Observation Reviews 100% intact.
+- **Binding Decisions & Explicit Assumptions:**
+  1. **Accepted Scope Decision (`UD-01a`, `2026-11-30` Cycle 002 — Binding):** Custom adapter-side dynamic normalization, extra smoothing `τ`, and custom onset/beat trigger controls are **deferred from v1**; v1 provides Mapping Layer controls (fixed scaling, constant detrend, axis/channel/slot routing, playback/loop) plus truthful read-only disclosure of unavoidable stock `butterchurn@2.6.7` internal processing.
+  2. **Source-Verified Pin vs. Future Runtime Gate (`C2-F`):** `butterchurn@2.6.7` (`gitHead: d90f271be02969d8f16a3ed6b6960c971da6eff9`, `sha512-BJiRA8L0L2+84uoG2SSfkp0kclBuN+vQKf217pK7pMlwEO2ZEg3MtO2/o+l8Qpr8Nbejg8tmL1ZHD1jmhiaaqg==`) static behavior (1,024-byte arrays, internal FFT/AGC, `if (elapsedTime)` zero-fallback, unseeded `Math.random()`) is verified via read-only HTTP. Actual npm tarball integrity verification, Vite `8.3.1` / React `19.3.0` / TypeScript `6.0.3` bundling, Chromium WebGL2 smoke, and Intel macOS `12.7.6` resident GPU capacity measurement remain **Phase 0 opening execution gates** upon user approval (no separate pre-approval spike is mandatory).
+  3. **Open Hardware Validation Gates (`docs/VALIDATION-GATES.md`):** `N13` (reference clock/packet loss/scaling), `N14` (electrode contact quality), and `N17` (sustained connection/keepalive) remain open and disclosed in every pane's `ⓘ`.
 
 ---
 
@@ -32,62 +32,65 @@
 ### 1. Hard Naming, Upstream & Capability-Honesty Rules
 
 1. **Zero `Winamp` naming inside the application:** Never name any module, type, route, UI label, CSS class, comment, or product doc `Winamp`. Use neutral domain terms: **Visualization Workspace**, **Visualization Plugin / Renderer**, **Preset**, **Pane / Instance**, **Signal Contract**, **Transform**, **Experiment**, and **Signal Source**.
-2. **No major rewrites/forks of upstream libraries (`F06`):** Keep stock `butterchurn`, `butterchurn-presets`, `webgl-plot`, and `dockview-react` unmodified. Stock `butterchurn` runs its own internal FFT and `AudioLevels.longAvg` dynamic normalization even when fed via `render({ audioLevels, elapsedTime })`; disclose those behaviors honestly as **read-only capabilities + concise RED caveats in `ⓘ`**, NEVER as an ineffective `Dynamic Normalization: OFF` toggle (`F09`).
-3. **Engine-independent core (`F01`):** Core contracts (`TypedSignalFrame`, `SlotBinding`, `VisualizationPluginDescriptor`, `VisualizationRendererInstance`) contain **zero Butterchurn byte buffers or 3-band audio fields**. Engine-specific byte quantization lives strictly inside `frontend/src/visualization/plugins/butterchurn/adapter.ts`.
-4. **Tool anchoring:** External **Bonsai-rx** (time-synced multi-sensor pipelines, [`gallery-bonsai-1.png`](discussion/media/gallery-bonsai-1.png)) and **Brainstorm** (`Files A` vs. `Files B`, [`eeg-09-brainstorm-workflow.png`](discussion/media/eeg-09-brainstorm-workflow.png)) live in [`DEFERRED-EXPLORATION-PLAN.md`](DEFERRED-EXPLORATION-PLAN.md); their core native workflows are implemented here via **Blink Sync Anchors** (`AF7`+`AF8`) and **Dual-Input Comparison & Residual Delta**.
+2. **No major rewrites/forks of upstream libraries (`F06`, `C2-F`):** Keep stock `butterchurn@2.6.7`, `butterchurn-presets@2.4.7`, `webgl-plot@1.1.2`, and `dockview-react@8.9.0` unmodified. Never globally patch `Math.random` and never fork Butterchurn internals. Stock Butterchurn's internal FFT, `AudioLevels.longAvg` AGC, FPS-estimated time, and unseeded `Math.random()` are disclosed honestly as **read-only capabilities + concise RED caveats in `ⓘ`** (`supportsDynamicNormalizationToggle: false`, `supportsSeed: false`).
+3. **Engine-independent core (`F01`, Resolved):** Core contracts (`TypedSignalFrame`, `StreamEnvelope`, `VisualizationPluginDescriptor`, `VisualizationRendererInstance`) contain **zero Butterchurn byte buffers or 3-band audio fields**. Butterchurn's 1,024-byte waveform packing (`128` warmup padding) lives strictly inside `frontend/src/visualization/plugins/butterchurn/adapter.ts`.
+4. **Tool anchoring:** External **Bonsai-rx** ([`gallery-bonsai-1.png`](discussion/media/gallery-bonsai-1.png)) and **Brainstorm** ([`eeg-09-brainstorm-workflow.png`](discussion/media/eeg-09-brainstorm-workflow.png)) live in [`DEFERRED-EXPLORATION-PLAN.md`](DEFERRED-EXPLORATION-PLAN.md); their core native workflows are implemented here via **Blink Sync Anchors** (`AF7`+`AF8`) and **Dual-Input Comparison & Residual Delta**.
 
 ---
 
-### 2. Architecture & Data-Flow Diagram (`F01`–`F07`)
+### 2. Architecture & Data-Flow Diagram (`F01`–`F07`, `C2-A`–`C2-D`)
 
 ```mermaid
 flowchart LR
   Acq["AcquisitionService._observe()"] -->|"try/except O(1) put_nowait only"| Bus["Bounded VisualizationEventBus"]
-  Cap["CaptureStore & samples.py (read-only)"] --> Replay["CaptureReplayProvider (PlaybackInstance / Group)"]
+  Cap["CaptureStore & samples.py (read-only)"] --> Replay["PlaybackGroup Clock + Member PlaybackInstances"]
   Fix["FixtureSourceProvider (tests/extensibility)"] --> SrcReg["SourceRegistry"]
   Bus --> SrcReg
   Replay --> SrcReg
 
-  SrcReg -->|"TypedSignalFrame (time_series)"| TxReg["TransformRegistry (SharingKey dedup + refCount)"]
-  TxReg -->|"off asyncio loop"| Pool["Bounded ThreadPoolExecutor (SciPy/NumPy)"]
-  Pool -->|"psd_spectrum / waveform_residual / signed_spectral_delta / relational_metrics"| WS["FastAPI WS & REST (/api/visualization/*)"]
-  ExpDB["SQLite visualization_experiments (zero raw EEG)"] <--> WS
+  Leases["ResourceLeaseManager (POST /leases + idempotent DELETE)"] <-->|"client_id+pane_id+subscription_id"| API["FastAPI REST & WS (/api/visualization/*)"]
+  SrcReg -->|"Contiguous TimeSeriesFrame (<=64 samples)"| TxMgr["TransformRegistry + Bounded Admission Mailboxes (1 in-flight/proc)"]
+  TxMgr -->|"off asyncio loop"| Pool["ThreadPoolExecutor (SciPy/NumPy, dep-epoch checked)"]
+  Pool -->|"StreamEnvelope (common streamOutputKey+streamEpoch)"| API
+  ExpDB["SQLite visualization_experiments (logical graph + projections, zero raw EEG)"] <--> API
+  Markers["Existing GET /api/captures/{id}/markers"] -->|"MarkerOverlayChannel"| IM
 
-  WS -->|"frontend/src/api.ts + decode.ts"| Hub["Frontend StreamManager & PlaybackManager"]
-  Hub -->|"SlotFrameBundle + RenderClockState"| IM["InstanceManager (Resource Budget + Fault Isolation)"]
-  IM --> P1["Pane: Raw / Waveform / Spectrogram / PSD"]
-  IM --> P2["Pane: Butterchurn (local adapter.ts)"]
-  IM --> P3["Pane: Dual-Input Delta (Slot A + Slot B)"]
+  API -->|"frontend/src/api.ts + decode.ts"| Binder["TransformBinder + StreamManager (client-side channel projection)"]
+  Binder -->|"ingest(DataIngestEvent) once/envelope + ResetEvent + render(RenderTickState)"| IM["InstanceManager + GpuContextLeasePool"]
+  IM --> P1["Pane: 01 Raw / 03 Wave / 04 Spec / 05 PSD"]
+  IM --> P2["Pane: 02 Butterchurn (local 1024B adapter.ts)"]
+  IM --> P3["Pane: 06 Dual Delta (all 5 deliverySlots declared)"]
 ```
 
-### 3. Pane Lifecycle, Resource Budget & Ref-Count Ownership (`F03`, `F05`)
+### 3. Pane Lifecycle, Resident GPU Leases & Fault Isolation (`F05`, `C2-D`, `C2-E`)
 
 ```mermaid
 stateDiagram-v2
   [*] --> unmounted
-  unmounted --> initializing: createInstance(AbortSignal)
-  initializing --> disposed: Abort / pane closed mid-init
-  initializing --> error_isolated: Init throws
-  initializing --> active: Mount succeeded (within GPU budget)
-  initializing --> paused_budget: GPU context budget reached
+  unmounted --> acquiring_gpu: createInstance() [sync, resource-free] + requestGpuLease()
+  acquiring_gpu --> evicted_budget: Resident GPU budget full (no evictable hidden pane)
+  acquiring_gpu --> mounting: GPU lease granted -> mount(container, AbortSignal)
+  mounting --> disposed: AbortSignal fired (closed/switched mid-mount; releases GPU lease)
+  mounting --> error_isolated: mount() throws (releases GPU lease)
+  mounting --> active: Mount succeeded (resident GPU count includes this pane)
 
-  active --> suspended_hidden: Tab/panel hidden (onDidVisibilityChange)
-  suspended_hidden --> active: Visible & budget available
-  suspended_hidden --> paused_budget: Visible but GPU budget full
-  paused_budget --> active: User clicks Activate (may pause LRU GPU pane)
+  active --> suspended_hidden: Tab hidden (render() stopped; ingest() keeps bounded ring current; WebGL resident)
+  suspended_hidden --> active: Visible again (instant resume)
+  suspended_hidden --> evicted_budget: Evicted LRU to free GPU lease (dispose + loseContext)
+  evicted_budget --> acquiring_gpu: User clicks Activate (remount + warmup)
 
   active --> context_lost: webglcontextlost
   context_lost --> active: webglcontextrestored
-  context_lost --> error_isolated: Recovery failed
+  context_lost --> error_isolated: Recovery failed (releases GPU lease)
 
-  active --> error_isolated: Plugin exception (ErrorBoundary / try-catch)
-  error_isolated --> initializing: User clicks Reload / Switch to Raw
+  active --> error_isolated: Runtime throw (PaneErrorBoundary / try-catch; releases GPU lease)
+  error_isolated --> acquiring_gpu: User clicks Reload / Switch to Raw
 
-  active --> disposed: Pane closed (idempotent dispose)
-  suspended_hidden --> disposed: Pane closed
-  paused_budget --> disposed: Pane closed
-  context_lost --> disposed: Pane closed
-  error_isolated --> disposed: Pane closed
+  active --> disposed: Pane closed (idempotent dispose + release GPU & server leases)
+  suspended_hidden --> disposed: Pane closed (idempotent dispose + release GPU & server leases)
+  evicted_budget --> disposed: Pane closed (release server leases)
+  context_lost --> disposed: Pane closed (idempotent dispose + release GPU & server leases)
+  error_isolated --> disposed: Pane closed (release server leases)
   disposed --> [*]
 ```
 
@@ -95,68 +98,87 @@ stateDiagram-v2
 
 ### 4. Core Architectural Contracts
 
-#### 4.1 Four Distinct Identities, Playback Ownership & Ref-Counted Teardown (`F03`)
+#### 4.1 End-to-End Transform Wiring, Channel Projection & Restored Extension Contracts (`C2-A`, `C3-A`, `F04`)
 
-1. **`RecordingId` (`capture:<id>` / `live:<run_id>`):** Immutable stored recording on disk/SQLite or the single active live hardware run owned by `AcquisitionService`.
-2. **`PlaybackInstanceId` (`playback:<uuid>`) & `PlaybackGroupId` (`group:<uuid>`):**
-   - Selecting a saved capture in two panes creates **two independent `PlaybackInstanceId`s by default**, so Play/Pause/Seek/Loop/Close in Pane 1 never disturbs Pane 2.
-   - Users may explicitly join panes into an intentional **Linked Playback Group** (`PlaybackGroupId`); transport controls then act on the shared playback instance, and unlinking or closing one pane detaches only that pane while keeping the group alive until its **last subscriber detaches** (`refCount == 0`).
-3. **`TransformInstanceKey` / `StreamOutputKey` (`F03`, `F04`):**
-   - Parameterized derived streams use a collision-safe deterministic key:
-     `SharingKey = sha256(canonical_json({ input_stream_keys, transform_id, transform_version, normalized_params }))`
-     where `normalized_params` explicitly includes `channel_selection_or_mix`, `window_samples`, `hop_samples`, `window_fn`, `detrend`, `freq_range_hz`, `alignment_mode`, and `sync_offset_us`.
-   - Two delta panes comparing the same captures with different `sync_offset_us` or different channels get **distinct keys** and never collide.
-4. **`SlotBinding`:** Binds each declared renderer slot (`slotId`) to `{ streamOutputKey, outputId, channelSelection }` with validation against the slot's `acceptedKinds`, `acceptedUnits`, and `channelArity`. Incompatible bindings produce an explicit `IncompatibleInputError` rendered in the pane (never silently coerced).
-5. **Reference-Counted Cleanup & Acquisition Protection:**
-   - Every `PlaybackInstance` and `TransformInstance` tracks active `subscriberIds`. Closing a pane unsubscribes it; when a transform's `refCount` reaches `0`, its worker task is cancelled, buffers freed, and upstream subscriptions decremented recursively.
-   - Dropping all visualization subscribers to `0` **never** stops or disturbs live `AcquisitionService` streaming or recording.
+- **Chosen Composition Mechanism:** Declarative **`resolveSubscriptions(userBindings, config)`** on each `VisualizationPluginDescriptor` executed by the host-owned **`TransformBinder`** (`frontend/src/visualization/transform-binder.ts`). Renderers NEVER call HTTP/WS clients or privately recompute shared DSP; `SettingsDrawer` renders generically from `descriptor.configFields` + read-only `capabilities.engineInternalEffects`.
+- **Preserved Channel & Aggregation Projection (`C3-A`):**
+  - Every `UserSlotBinding`, `StreamSubscriptionRequest` (both `direct` and `transform` input bindings), and saved logical `LogicalRef` carries an explicit **`ChannelProjectionSpec`** (`{ channels: string[] | "ALL", aggregationKind }`). Plugins NEVER guess channels by index or parse stream keys.
+  - **Direct subscriptions (`mode: "direct"`):** Server validates `projection` on `POST /api/visualization/leases` and streams the shared full-channel frame once per `streamOutputKey`; `StreamManager` projects `frame.channels` deterministically (`projectFrame(frame, projection)`) before calling `renderer.ingest(DataIngestEvent)` and passes `ResolvedSlotMeta` via `renderer.onBindingsChange(meta, paneBindingRevision)` so `describeMapping()` always reflects the exact selected channels. Switching only `left` from `AF7` to `TP9` on a stereo pane diffs `(streamOutputKey, outputId, projection)` per slot, bumps `paneBindingRevision`, and sends a slot-scoped `ResetEvent` for `left` ONLY — leaving `right` (`AF8`) completely untouched!
+  - **Transform subscriptions (`mode: "transform"`):** `inputBindings[slot].projection` is sent to `POST /api/visualization/transforms/instances`, validated server-side, and hashed into `SharingKey` so two Welch requests differing only in channels/aggregation NEVER share the wrong processor!
+- **Restored Backend Extension Protocols & Canonical Identity Formulas (`backend/visualization/registry.py`, `C3-A`):**
+  - **`SourceProvider` Protocol:** Declares `source_kind: str`, `version: str` (semver), strict Pydantic `params_model` (`extra="forbid"`), `describe() -> SourceProviderDescriptor`, and `open_stream(params, cancel_event: asyncio.Event) -> AsyncIterator[StreamEnvelope]` (guaranteed `close()` cleanup on cancel/exit). Built-ins (`live`, `capture_replay`) and test fixtures (`synthetic_fixture`) register identically with zero central `if/elif` branching.
+  - **`TransformDefinition` Protocol:** Declares `transform_id: str`, `version: str` (semver), `input_slots: dict[str, TransformInputSlotSpec]` (accepted kinds, units, rate compatibility, projection validation), `output_schemas: dict[str, TransformOutputSchema]`, strict Pydantic `params_model`, and `create_processor(params, input_projections) -> TransformProcessor` exposing `process(slot_inputs) -> dict[output_id, TypedSignalFrame]`, `reset(scope, reason) -> None`, and `close() -> None`.
+  - **Canonical `SharingKey` (Computation Sharing Identity):**
+    `SharingKey = sha256(canonical_json({ transform_id, transform_version, inputs: { slot: { stream_output_key, output_id, channels, aggregation_kind } }, normalized_params: { window_samples, hop_samples, window_fn, detrend, freq_range_hz, alignment_mode, sync_offset_us, baseline_policy, ... } }))`
+  - **Canonical `fixed_range_mean` Baseline Cache Key:**
+    `BaselineCacheKey = sha256(canonical_json({ capture_id, range_start_sec, range_end_sec, marker_revision_snapshot, channels, aggregation_kind, welch_transform_version, window_samples, hop_samples, window_fn, detrend, freq_range_hz }))`
+  - **Where Sharing Stops:** (a) Different `PlaybackInstanceId`s (`stream_output_key`s), even of the same `capture_id`; (b) any difference in `channels`, `aggregation_kind`, `window_samples`, `hop_samples`, `detrend`, `freq_range_hz`, `alignment_mode`, `sync_offset_us`, `baseline_policy`, or `transform_version`; (c) **presentation-only settings** (`scaleUv`, `vRefUv`, `minDb`/`maxDb`, `deltaPMax`, `symlogS0`, `freqScale`, `showMarkers`, `blendSeconds`, `maxFps`, `presetId`) are **strictly excluded** from `SharingKey` and NEVER duplicate backend DSP.
+- **Three Concrete End-to-End Flows (starting from zero active transforms):**
+  1. **Live EEG → `04 Spectrogram`:** User binds `signal = live-eeg` with `projection: { channels: ["AF7"], aggregationKind: "single_channel" }`. `04 Spectrogram`'s `resolveSubscriptions()` detects `time_series` and returns a `mode: "transform"` request for `welch_psd@1.0.0` preserving `projection`. `TransformBinder` calls `POST /api/visualization/transforms/instances` with `(client_id, pane_id, subscription_id)`, acquires/shares by `SharingKey`, and delivers `PsdSpectrumFrame` to `ingest(DataIngestEvent)` under `deliverySlotId: "spectrum"`.
+  2. **Two Sources → `06 Dual Delta`:** User binds `slotA` and `slotB` (each with explicit `projection`). `06 Dual Delta` declares all 5 `deliverySlots` (`traceA`, `traceB`, `residual`, `spectralDelta`, `relational`, plus optional shared `psdA`/`psdB`). `TransformBinder` acquires direct leases (`POST /api/visualization/leases`) for `traceA`/`traceB` and one shared transform lease (`POST /api/visualization/transforms/instances`) for `dual_delta@1.0.0`, multiplexing its 3 outputs over one WS (`?lease_id=...&outputs=waveform_residual,signed_spectral_delta,relational_metrics`).
+  3. **Derived `waveform_residual` → Another Renderer:** Active `dual_delta@1.0.0` outputs appear in `GET /api/visualization/sources`. Pane 2 attaches directly via `POST /api/visualization/leases` (independent consumer `lease_id_2`), so `dual_delta` survives even if Pane 1 closes (`C3-B`); `04 Spectrogram` wraps `waveform_residual` via `welch_psd@1.0.0` (`PSD(B − A)`), whereas selecting `signed_spectral_delta` binds directly (`PSD_B − PSD_A`).
 
-#### 4.2 Extensible Source & Transformation Registries and Sharing Boundaries (`F04`)
+#### 4.2 Contiguous Batching, Normalized Envelopes, Channel Mixes & Scoped Epochs (`C2-B`, `C3-C`, `F02`, `F08`)
 
-- **`SourceProvider` Protocol (`backend/visualization/registry.py`):** Declares `source_kind`, `version`, `describe()`, and `open_stream(params, cancel_event) -> AsyncIterator[TypedSignalFrame]`. Built-in providers: `live`, `capture_replay`, plus test/fixture `synthetic_fixture` registered identically with zero central `if/elif` branching.
-- **`TransformDefinition` Protocol (`backend/visualization/registry.py`):** Declares `transform_id`, `version` (semver), `input_slots` (accepted `kind`s, units, sample-rate compatibility), `output_schemas: dict[output_id, OutputSchema]`, strict Pydantic `params_model`, and `create_processor(params) -> TransformProcessor` (`process(slot_frames)`, `reset(reason)`, `close()`).
-  - Built-in `welch_psd@1.0.0` emits `output_id="psd"` (`kind: "psd_spectrum"`, per-channel `0.5–100 Hz`, matching `backend/analysis/spectral.py` Hann-periodic constant-detrend density conventions).
-  - Built-in `dual_delta@1.0.0` emits **three distinct selectable outputs**:
-    1. `waveform_residual` (`kind: "time_series"`, `domain: "waveform_residual"`, `r[n] = x_B[n + offset] − x_A[n]`, `"uV"`) — if fed downstream into `welch_psd`, that yields **`PSD(B − A)`** with `inputDomain: "waveform_residual"`.
-    2. `signed_spectral_delta` (`kind: "signed_spectral_delta"`, `ΔP(f) = PSD_B(f) − PSD_A(f)`, `"signed_uV^2/Hz"`, plus 5-band deltas/log₂ ratios and centroid/entropy deltas).
-    3. `relational_metrics` (`kind: "relational_metrics"`, sliding Pearson `ρ`, plus shared-clock-gated `coherence` and Hilbert `phaseDiffRad`).
-- **Computation Sharing & Where Sharing Stops:**
-  - **Shared:** Subscribers requesting the exact same `SharingKey` (same upstream input instances, transform ID/version, channel selection/mix, window, hop, detrend, offset) share ONE running processor and receive immutable `TypedSignalFrame` snapshots.
-  - **Where sharing stops:** (a) Different `PlaybackInstanceId`s (even of the same `capture_id`) do not share streaming processors; (b) any difference in transform parameters or version creates an isolated processor; (c) renderer-local state (GPU feedback buffers, `V_ref` gain, colormap bounds, preset state, PRNG seed) is strictly per-pane.
+- **Contiguous-batch `TimeSeriesFrame` (`1 <= N <= 64`):** Batches NEVER span a discontinuity (`channel_layout_change`, `sample_clock_discontinuity`, `host_arrival_gap > 1.0 s`, seek, loop wrap, or upstream processor drop) — producers split immediately before the break and set `discontinuityBeforeFirstSample` on the new batch. Original per-sample `sampleSequences[]`, `sampleTimestampsUs[]`, and `elapsedSecs[]` are preserved (`elapsedOrigin: "capture_start" | "live_session_start"`).
+- **Normalized Wire `StreamEnvelope` (`C3-C`):** Every variant (`data`, `status`, `reset`, `end`) carries common top-level `streamOutputKey: string` and `streamEpoch: number` (fixing prior `envelope.generation` vs `event.generation` inconsistency!). `decode.ts` validates finite numbers (`FiniteFloat`) uniformly on every variant.
+- **Four-Scope Epoch Model (`C3-C` — Unequal Valid Epochs Coexist Cleanly):**
+  1. **`streamEpoch` (per source stream / `PlaybackGroup` / `PlaybackInstance`):** Starts at `0`; increments on seek, `loop_wrap`, or source restart. Live EEG at `streamEpoch = 0` and Replay A at `streamEpoch = 3` are simultaneously valid!
+  2. **`processorEpoch` (per `TransformInstance`, emitted as that transform's `streamEpoch`):** Starts at `0`; increments on upstream dependency reset, config change, or processor admission overload. Each `TransformInstance` tracks `dependencyEpochs: dict[input_slot, int]` and discards any delayed worker result whose `(processorEpoch, dependencyEpochs)` is obsolete!
+  3. **`paneBindingRevision` (per frontend pane):** Starts at `1`; increments when the user changes a pane's bindings or `ChannelProjectionSpec`, dropping callbacks from prior bindings.
+  4. **`subscriberDropCount` (per individual WS connection — strictly isolated!):** If ONE slow browser WS overflows its outbound buffer, the server increments ONLY that connection's `subscriberDropCount` and sends `scope: "subscriber_ws"` status/reset ONLY on that slow WS — **never bumping upstream `streamEpoch`/`processorEpoch` and never affecting healthy sibling subscribers!**
+  - **Handshake & Reset-Before-Data Ordering:** Lease `POST` returns initial `(streamEpoch, initialSlotState)`. On WS connect/reconnect, the server sends an initial `status`/`reset` envelope at current `streamEpoch` before any `data` envelopes. `StreamManager` tracks `expectedEpochBySlot[deliverySlotId]` independently per slot (`< expected` → drop silently; `> expected` → accept via `reset` updating ONLY the affected `deliverySlotId` while leaving unrelated slots intact). When Replay B seeks `2 → 3` while Live A stays at `0`, `dual_delta` updates `dependencyEpochs["slotB"] = 3`, flushes its pairing buffer, bumps its own `processorEpoch`, and emits a `reset` on `dual_delta` outputs without touching direct subscribers of Live A.
+- **Explicit Channel Aggregation & Clamped Symlog (`C2-B`):** Ambiguous `MEAN_ALL` is eliminated; users select **`waveform_mix_mean`** (`PSD(mean(channels))`) or **`spectral_power_mean`** (`mean(PSD(channels))`). Nonnegative `psd_spectrum` uses `Linear` or `10*log10(max(P, 1e-12)/P_ref)`; signed `signed_spectral_delta` uses diverging `Linear Signed` or clamped `symlog` `clamp(..., -1, +1)` with `clippedBinCount` tracking (never `log10(ΔP)`).
 
-#### 4.3 Multi-Input Alignment, Clock Domains, Gaps, Transport Drops & Reproducibility (`F02`, `F03`, `F05`, `F08`)
+#### 4.3 Pair Coordinator, Playback Groups, Direct-Output Lease Acquisition & Retry Idempotency (`C2-C`, `C3-B`, `F03`, `F08`)
 
-- **Four distinct clock domains** carried in `FrameTiming`: `sourceSequence`, `sampleTimestampUs` (+ `timestampSource`), `captureElapsedSec`, and `replayClock` (`playbackPositionSec`, `loopEpoch`, `speed`, `renderStepSec`).
-- **Capture seek complexity (honest):** Uses SQLite `sample_blocks` (`INDEX_BLOCK_SIZE = 256` samples) via `backend/capture/store.py::block_before()` for an **indexed block seek (`O(log B)` SQLite B-tree lookup + bounded linear scan of at most `256` NDJSON rows)** — never claimed as universal `O(1)`.
-- **Reset & warmup semantics:** Seeking, loop wrap (`loopEpoch += 1`), switching inputs, source discontinuities (`channel_layout_change`, `sample_clock_discontinuity`, `host_arrival_gap > 1.0 s`), or **visualization queue drops (`vizTransportDropCount > 0`)** emit a `ResetEvent` that flushes sliding DSP windows and sets `status: "warming_up"` until `windowSamples` contiguous un-gapped samples arrive. Dropped visualization frames are **NEVER** silently joined across DSP windows!
-- **Two-input alignment & edge cases:**
-  - Mismatched `sampleRateHz` on `waveform_residual` → rejected cleanly with `IncompatibleInputError` (no silent resampling in v1).
-  - Mismatched `frequenciesHz` grids on `signed_spectral_delta` → rejected cleanly.
-  - Unequal capture lengths (non-looping): when one slot reaches `ended`, binary outputs emit `status: "insufficient_data"` (never zero-padded or frozen as live).
-  - **Hard clock gate on coherence & Hilbert phase:** `coherence` and `phaseDiffRad` are computed ONLY under `alignmentMode === "shared_clock"`. For independent recordings (even with confirmed blink-sync offset), they serialize as `null` with `status: "blocked_independent_clocks"` and a locked/disabled UI indicator + RED explanation.
-- **Zero `NaN`/`Infinity` & signed heatmap policy:** Every undefined calculation (zero denominator, flat channel, insufficient samples, gapped window, blocked clocks) serializes as `null` + `NumericValidityStatus`. `04 Spectrogram` uses `Linear` or `dB` (`10*log10(max(P, 1e-12) / P_ref)`) ONLY for nonnegative `psd_spectrum`, and switches automatically to diverging **`Linear Signed`** or **`Symlog`** centered at `0` for `signed_spectral_delta`.
-- **Three-tier reproducibility & tolerances:**
-  - *Tier 1 (Guaranteed):* Repeatable numerical backend DSP (`rtol = 1e-12, atol = 1e-12` on same host/SciPy). Unclipped float `4×` amplitude yields exact `4×` linear amplitude and `16×` PSD power; 8-bit `Uint8Array` quantization inside Butterchurn's adapter carries explicit `±0.5 LSB` (`±1 LSB` test bound).
-  - *Tier 2 (Supported):* Equivalent visual playback trajectory on same browser/GPU stack via saved experiment manifest + `renderStepSec` + seed.
-  - *Tier 3 (Explicitly NOT guaranteed):* Cross-GPU / cross-browser bit-for-bit pixel identity.
+- **Playback Group Clock vs. Member Readers:**
+  - A **`PlaybackGroup`** (`group:<uuid>`) owns ONLY a shared virtual timeline clock (`groupPositionSec`, `state`, `loop`, `speed`, `streamEpoch`, `loopEpoch`). Each member is an independent **`PlaybackInstance`** owning its own `capture_id`, `[rangeStartSec, rangeEndSec]`, `memberOffsetSec`, and file reader (`samples.py`), allowing two distinct captures to seek/play/loop together without sharing a file reader.
+  - Default for two panes inspecting one capture: independent `PlaybackInstance`s; explicit **"Link to Group..."** / **"Unlink"** switches modes. Grouping captures NEVER manufactures `shared_clock`! Server sets `shared_clock` ONLY when both inputs share the exact same `sourceRunId` or `captureId` (zero offset); `linked_playback_offset` when distinct captures share a `PlaybackGroup`; `independent_streams` otherwise (including Live vs. Saved Baseline).
+- **Coordinate-Based Pairing (Never Arrival-Order Coincidence):**
+  - Integer `sync_offset_us` defines $t_B^{\text{aligned}} = t_A + \Delta_{\text{sync}}$, integer lag $L = \operatorname{round}(\Delta_{\text{sync}} \cdot f_s / 10^6)$, recorded `subSampleResidualUs` (no silent resampling; mismatched `sampleRateHz` → `422`).
+  - `shared_clock` / `linked_playback_offset`: pair strictly by `sampleSequence` or aligned index $k_B = k_A + L$ within matching `(dependencyEpochs, loopEpoch)` bounded by `maxSkewSamples = 64` (past skew → `"gapped"`; past non-looping range edge → `"insufficient_data"`, never zero-padded!).
+  - `independent_streams` (Live EEG vs. Saved Baseline): time-domain `waveform_residual` is blocked (`"blocked_independent_streams"`). Only `signed_spectral_delta` (`PSD_B − PSD_A`) runs under `fixed_range_mean` (cached by `BaselineCacheKey`) or `live_window_vs_replay_window` (recording both `inputWindowA` & `inputWindowB`).
+  - **Hard clock gate on coherence & Hilbert phase:** Strictly `null` + `"blocked_independent_clocks"` unless `alignmentMode === "shared_clock"`.
+- **Single Lease Owner & Direct-Output Acquisition (`backend/visualization/leases.py`, `C2-C`, `C3-B`):**
+  - **Generic Direct-Output Acquisition (`POST /api/visualization/leases`):** Acquires an independent consumer `lease_id` on ANY existing output — **Live EEG (`live:<run_id>`)**, an existing **Replay output**, or an already-existing **Derived Transform output** — validating `stream_output_key`, `output_id`, and `projection`, retaining upstream dependencies via internal leases (never creating a second hardware owner!), and returning `{ lease_id, stream_output_key, output_id, stream_epoch, initial_slot_state }`. Opening `01 Raw` on Live EEG calls ONLY `POST /api/visualization/leases` (zero replay/Welch transform created!).
+  - **3-Tuple Idempotency / Retry Identity (`(client_id, pane_id, subscription_id)`):** Every acquisition (`POST /leases`, `POST /replay`, `POST /transforms/instances`) requires a pane-local `subscription_id` (e.g., `"slot:traceA"`, `"tx:dual_delta"`). Retrying an interleaved acquisition with the same 3-tuple returns the exact same `lease_id` without duplicating leases or colliding with sibling subscriptions inside the same pane.
+  - **Multi-Output Transform Lease & WS Multiplexing:** One pane consuming multiple outputs of one shared transform (e.g., `06 Dual Delta` consuming `waveform_residual`, `signed_spectral_delta`, `relational_metrics`) holds **one resource lease** (`subscription_id: "tx:dual_delta"`) and multiplexes all requested outputs over **one WS** (`?lease_id={id}&outputs=waveform_residual,signed_spectral_delta,relational_metrics`). A second WS opening with the same `lease_id` (reconnect race) supersedes/closes the older WS without double-counting the lease.
+  - **Close-Before-Attach & Idempotent Release:** Newly acquired leases start a `LEASE_GRACE_SEC` (`15 s`, configurable in tests) timer until WS attaches or reconnects; if a pane closes while `POST` is in flight, `TransformBinder` issues idempotent `DELETE /api/visualization/leases/{lease_id}` (`204`) immediately upon resolution (and unattached orphaned leases expire automatically after `LEASE_GRACE_SEC`). When external + dependent internal leases on a resource drop to `0`, the resource tears down recursively while live `AcquisitionService` continues untouched.
 
-#### 4.4 Many Panes, Resource Budgets & Fault Isolation (`F05`)
+#### 4.4 Resident GPU Leases, Bounded DSP Admission & Separated Ingest/Render Lifecycle (`C2-D`, `C2-E`, `C3-D`, `F05`, `F08`)
 
-- **Unlimited catalog & saved panes vs. hardware-limited active GPUs:** Any number of plugins, presets, and saved panes may exist; active WebGL/WebGL2 renderers obey a configurable `maxActiveWebGLContexts` budget (default conservative `6`, tuned from Phase 0 target-host measurement). Overflow panes enter explicit `paused_budget` state with one-click **Activate** (never stealing contexts or crashing).
-- **Visibility suspension & render cadence:** Dockview `onDidVisibilityChange` + `document.visibilitychange` suspend `requestAnimationFrame` loops on hidden panes (`suspended_hidden`); per-pane render cadence (`60 / 30 / 15 fps`) is decoupled from `256 Hz` sample arrival.
-- **Async race safety & fault boundaries:** Every `createInstance`/`mount` receives an `AbortSignal` + monotonic generation counter so closing/switching mid-init aborts and disposes cleanly; `dispose()` is strictly idempotent; WebGL `webglcontextlost`/`restored` is handled explicitly; every pane sits inside `PaneErrorBoundary` + `try/catch` so throwing plugins transition only that pane to `error_isolated`.
-- **Backend acquisition & event-loop isolation:** `AcquisitionService._observe()` calls one optional callback wrapped in `try/except Exception` performing **only O(1) non-blocking `put_nowait`** into a bounded ring queue (dropping oldest viz frames and incrementing `vizTransportDropCount`). All SciPy/NumPy DSP (`welch`, `coherence`, `hilbert`, blink detection) executes off the asyncio event loop in a bounded `ThreadPoolExecutor(max_workers=2)`.
+- **Frontend Resident GPU Lease Pool (`frontend/src/visualization/gpu-budget.ts`):** Acquires `gpuContextsRequired` **before** `mount()` creates any `<canvas>` WebGL context; failed/aborted mounts release in `finally`. `suspended_hidden` stops `render()` ticks while keeping the WebGL context resident (and counted); `evicted_budget` calls `dispose()` + `WEBGL_lose_context?.loseContext()` and releases the GPU lease while keeping pane config for remount + warmup on **Activate**.
+- **Backend Bounded DSP Admission (`backend/visualization/worker_pool.py`):** Each `TransformInstance` owns a bounded admission mailbox (`max_pending = 4` batches) + `1 in-flight` FIFO lock + global cap (`max_global_pending = 32`) + `(processorEpoch, dependencyEpochs)`. Overflow drops oldest queued batch, increments `processorDropCount`, bumps `processorEpoch`, and queues a `"viz_queue_drop"` reset. Obsolete worker completions are discarded on the event loop without pretending to kill running C/SciPy threads.
+- **Separated Unique-Sample Ingestion vs. Render Ticks (`C3-D` — Zero Sample Duplication!):**
+  - **`ingest(event: DataIngestEvent)`** runs **EXACTLY ONCE per arriving validated `data`/`status` envelope** (never per RAF tick!). Delivering 256 samples as four 64-sample batches over 60 RAF ticks invokes `ingest()` **4 times** (appending exactly 256 unique samples to the ring buffer — zero duplication!) while `render()` may run up to **60 times**.
+  - **`render(tick: RenderTickState)`** runs on `InstanceManager`'s single host RAF loop throttled to `maxFps` ONLY when `active && !tick.paused`:
+    - *Between batches (`!hasNewDataSinceLastRender`, `!isStaleInput`):* Scientific renderers (`01`, `03`–`06`) skip redundant GPU redraws unless dirty; `02 Butterchurn` draws smoothly at `maxFps` using the current 1,024-byte ring buffer and `elapsedTime = Math.max(1e-4, tick.hostDeltaSec)` (single speed-conversion rule: backend already paces replay delivery, so frontend NEVER multiplies by `speed` again!).
+    - *Stale live input (`isStaleInput === true`, `> 5.0 s` without new EEG):* Displays stale-input badge, invents zero samples, and stops advancing `02 Butterchurn` `visualizer.render()`.
+    - *Paused (`tick.paused === true`):* Backend stops replay batches (`0` `ingest()` calls) and host stops `render()` ticks (`0` Butterchurn `visualizer.render()` calls — avoiding `if (elapsedTime)` wall-clock fallback!).
+    - *Hidden resident pane (`suspended_hidden`):* Host stops `render()` ticks (`0` GPU draws), **while `ingest()` continues appending unique arriving batches into bounded ring buffers** so returning to the tab shows up-to-date continuous data with zero duplicated samples and zero re-warmup delay (`evicted_budget` stops both `ingest()` and `render()` and warms up fresh upon re-activation).
+  - Synchronous resource-free `createInstance(init)` + cancellable `mount(container, signal)` + `onBindingsChange(meta, paneBindingRevision)` + scoped `reset(ResetEvent)`.
 
-#### 4.5 Saved Experiments & Recovery as a First-Pass Feature (`F07`)
+#### 4.5 Logical Saved Experiments, Validation, Reconstruction & Duplication (`C2-G`, `F07`)
 
-- **Chosen storage boundary:** Dedicated local SQLite table `visualization_experiments` inside `MUSEBOARD_DB` owned exclusively by `backend/visualization/experiment_store.py` (matching `backend/capture/store.py`'s `CREATE TABLE IF NOT EXISTS` atomic transaction pattern, auto-isolated in temporary test DBs, and containing **zero raw EEG sample values**) + portable JSON export/import endpoints.
-- **Versioned `ExperimentSpec` (`experimentSchemaVersion: 1`):** Persists `experimentId`, `name`, `description`, `createdAt`, `updatedAt`, `layout` (Dockview layout JSON + version), `playbackGroups` (capture ID, range bounds, loop, speed, seed, marker revision snapshot), `transforms` (`transformId`, `transformVersion`, `params`, `inputRefs`), and `panes` (`paneId`, `title`, `pluginId`, `pluginVersion`, `configSchemaVersion`, `pluginConfig`, `presetId`, `seed`, `slotBindings`, `playbackGroupId` or `localPlayback`).
-- **First-class workflows & recovery:**
-  - **Duplicate & Vary:** One-click duplicate of a single pane or entire experiment with fresh IDs to vary one setting side-by-side.
-  - **Unsupported schema version:** Opens read-only warning banner (`unsupported_schema_version`) with JSON download — never crashes or overwrites.
-  - **Missing/deleted recording:** Renders `PlaceholderPane` preserving all plugin/preset/transform config with **"Rebind Source..."** action.
-  - **Removed/unregistered plugin:** Renders `PlaceholderPane` preserving saved raw config JSON with **"Switch Renderer (e.g. Raw Stream)"** action.
-  - **Sync-anchor marker revision drift:** Displays amber badge (`Marker rev X → Y`) letting user keep saved offset or adopt updated marker offset.
+- **Chosen storage owner:** Local SQLite table `visualization_experiments` in `MUSEBOARD_DB` (`backend/visualization/experiment_store.py`, matching `CaptureStore` atomic transactions, auto-isolated in temp test DBs, **zero raw EEG samples**).
+- **Logical Graph Schema (`ExperimentSpec`, `experimentSchemaVersion: 1`) — Zero Persisted Runtime Handles:**
+  - Persists ONLY stable experiment-scoped `logicalId`s: `logicalSources` (`live` | `capture` + `captureId`, range bounds, `markerRangeId`, `markerRevisionSnapshot`), `logicalPlaybackGroups` (`logicalGroupId`, `loop`, `speed`, `members[]` with `memberOffsetSec` and optional `syncAnchorMarkerId`/`Revision`), `logicalTransforms` (`logicalTransformId`, `transformId`, `transformVersion`, `params`, `inputRefs` with `projection: ChannelProjectionSpec`), `panes` (`paneId`, `pluginId`, `pluginVersion`, `configSchemaVersion`, `pluginConfig`, `presetId?`, `userSlotRefs` with `projection: ChannelProjectionSpec`, `localPlayback`), and `layout` (Dockview layout).
+- **Load Reconstruction & Validation:**
+  - Before allocating any runtime lease on load: check `experimentSchemaVersion` (newer unknown version → read-only banner + JSON export, `409` on overwrite), validate DAG acyclicity & ref integrity, and resolve captures/plugins.
+  - Missing `captureId` or removed `pluginId` → render `PlaceholderPane` for that pane only (skipping invalid backend allocations; offering **"Rebind Source..."** or **"Switch Renderer"**) while reconstructing fresh runtime `PlaybackGroup`s, `PlaybackInstance`s, `TransformInstance`s, and `lease_id`s for all valid panes!
+- **Duplicate & Vary Semantics:**
+  - **Duplicate Experiment (`POST /api/visualization/experiments/{id}/duplicate`):** Remaps all internal `logicalId`s/`paneId`s consistently while preserving internal group/transform sharing topology and `captureId` links — completely isolated from the original experiment.
+  - **Duplicate Single Pane:** Creates new `paneId` + cloned config/preset; defaults to an independent `PlaybackInstance` at current cursor (with opt-in **"Keep linked in PlaybackGroup"** if source pane is grouped).
+
+#### 4.6 Honest Capture Seek & Marker Overlay Side-Channel (`C2-H`)
+
+- **Honest Capture Seek (`backend/capture/store.py` & `writer.py`):**
+  - Existing `sample_blocks` (`INDEX_BLOCK_SIZE = 256` rows) is keyed on host-relative `elapsed_seconds` (`monotonic() - origin`) with `PRIMARY KEY(capture_id, byte_offset)` and secondary index `blocks_time ON sample_blocks(capture_id, end_seconds)`. Existing `block_before()` filters on `start_seconds <= ? ORDER BY byte_offset DESC LIMIT 1`, which does not get an `O(log B)` index seek from `blocks_time`, and active/interrupted captures may have an unindexed tail.
+  - **Plan:** Use `block_before()` as host-elapsed-time sparse block assistance with safe unindexed-tail scanning, AND add a non-breaking additive index `CREATE INDEX IF NOT EXISTS blocks_start ON sample_blocks(capture_id, start_seconds, byte_offset)` (tested via `EXPLAIN QUERY PLAN` + unindexed-tail fixture in Phase 1) rather than overclaiming current complexity.
+- **Marker Overlay Side-Channel (`frontend/src/visualization/marker-channel.ts`):**
+  - Reuses existing `GET /api/captures/{capture_id}/markers` (`list_capture_markers`), `POST /api/captures/{capture_id}/markers` (`add_capture_marker`), and `PATCH /api/captures/{capture_id}/markers/{marker_id}` (`edit_capture_marker`) in `backend/capture/api.py` (never duplicating marker routes or embedding raw EEG in manifests).
+  - Maps marker `at_seconds` (host-relative) through active `[rangeStartSec, rangeEndSec]` and confirmed `sync_offset_us`, tracks `revision` drift against saved `ExperimentSpec` snapshots, and pushes `MarkerOverlayItem[]` into `instance.onMarkersChange?(markers)`.
 
 ---
 
@@ -165,52 +187,57 @@ stateDiagram-v2
 ```text
 backend/visualization/
 ├── __init__.py             # Feature flag (MUSEBOARD_ENABLE_VISUALIZATION) & package provenance
-├── contracts.py            # Frozen Pydantic v2 models (FiniteFloat, extra="forbid"): FrameTiming,
-│                           # TypedSignalFrame union, SlotBinding, PlaybackConfig, ExperimentSpec
+├── contracts.py            # Frozen Pydantic v2 models (FiniteFloat, extra="forbid"): TimeSeriesFrame,
+│                           # PsdSpectrumFrame, SignedSpectralDeltaFrame, RelationalMetricsFrame,
+│                           # StreamEnvelope, ResetEvent, ExperimentSpec (logical graph)
 ├── registry.py             # SourceRegistry & TransformRegistry (versioned, zero central branching)
+├── leases.py               # ResourceLeaseManager: single lease_id owner across REST + WS + grace window
 ├── event_bus.py            # Bounded non-blocking ring pub/sub; tracks vizTransportDropCount distinctly
-├── worker_pool.py          # Bounded ThreadPoolExecutor + ref-counted shared TransformManager
-├── sources.py              # Built-in LiveSourceProvider, CaptureReplayProvider (PlaybackGroup/Instance)
+├── worker_pool.py          # Bounded per-processor admission mailboxes (max_pending=4, 1 in-flight) +
+│                           # global cap (32) + ThreadPoolExecutor + obsolete-generation discard
+├── sources.py              # LiveSourceProvider, PlaybackGroup clock + member CaptureReplayInstances
 ├── transforms/
-│   ├── welch_psd.py        # Per-channel Hann Welch PSD (0.5-100 Hz), 5-band, centroid, entropy
-│   └── delta.py            # Multi-output DualDeltaTransform (waveform_residual, signed_spectral_delta,
-│                           # relational_metrics w/ shared-clock gate)
-├── sync_anchors.py         # Assisted AF7+AF8 blink-pulse detector + offset/drift calculator (off loop)
-├── experiment_store.py     # SQLite visualization_experiments table + versioned JSON export/import
+│   ├── welch_psd.py        # Per-channel Welch PSD (0.5-100 Hz) + explicit waveform_mix_mean vs spectral_power_mean
+│   └── delta.py            # DualDeltaTransform: waveform_residual, signed_spectral_delta (incl. baseline policy),
+│                           # relational_metrics (shared-clock gate, coordinate pairing, maxSkewSamples=64)
+├── sync_anchors.py         # Off-loop AF7+AF8 blink-pulse detector + offset/drift calculator
+├── experiment_store.py     # SQLite visualization_experiments (logical graph) + DAG validator + JSON export/import
 ├── workbench_bridge.py     # ExternalWorkbenchBridge protocol (clean seam for future LSL/WS/export)
 └── api.py                  # FastAPI router (mounted only when enabled); stable operation_ids
 
 frontend/src/
-├── api.ts                  # SINGLE source of truth for ALL /api/visualization/* HTTP & WS URLs
+├── api.ts                  # SINGLE source of truth for ALL /api/visualization/* & /api/captures/*/markers calls
 └── visualization/
-    ├── contracts.ts        # Strict engine-independent TS contracts (zero `any`, zero Butterchurn types)
-    ├── decode.ts           # Runtime payload validator (rejects NaN/Infinity and malformed shapes)
-    ├── math/scaling.ts     # Pure reusable math helpers (fixed linear scale, symlog, clip counter)
-    ├── stream-manager.ts   # Ref-counted WS subscription manager + ResetEvent propagation
-    ├── playback-manager.ts # Independent PlaybackInstance & intentional PlaybackGroup controller
+    ├── contracts.ts        # Strict self-contained engine-independent TS contracts (zero `any`)
+    ├── decode.ts           # Runtime validator for StreamEnvelope, TypedSignalFrame & ExperimentSpec
+    ├── math/scaling.ts     # Pure math helpers (fixed linear scale, clamped symlog, clip counters)
+    ├── transform-binder.ts # Executes descriptor.resolveSubscriptions() -> leases, SharingKey reuse & teardown
+    ├── stream-manager.ts   # Lease-bound WS client, generation filtering, ResetEvent dispatch
+    ├── playback-manager.ts # Independent PlaybackInstance & PlaybackGroup coordinator
+    ├── marker-channel.ts   # MarkerOverlayChannel reusing GET /api/captures/{id}/markers
+    ├── gpu-budget.ts       # GpuContextLeasePool (resident WebGL cap, suspended_hidden vs evicted_budget)
     ├── registry.ts         # Lazy-loaded VisualizationPluginDescriptor registry
-    ├── instance-manager.ts # Multi-pane lifecycle FSM, AbortSignal, WebGL budget, visibility pause
+    ├── instance-manager.ts # Multi-pane lifecycle FSM, AbortSignal, single-speed RenderClock, pause gating
     ├── components/
     │   ├── VisualizationWorkspace.tsx # Dockview workspace host, Add/Duplicate Pane, ExperimentBar
     │   ├── PaneHeader.tsx             # Renderer/Preset picker (incl. None Raw), ⓘ, Duplicate, Close
-    │   ├── MappingInfoPopover.tsx     # Hover + click ⓘ: 1 line per item; RED for severity="caveat"
-    │   ├── InputControls.tsx          # Quick-cycle ↻ OR Multi-slot pickers + ⇄ + incompatibility banner
-    │   ├── PlaybackLoopBar.tsx        # Live/Capture picker, Independent vs Link Group, Play/Pause/Loop/Scrub
-    │   ├── SettingsDrawer.tsx         # Capability-driven controls (read-only badge for stock-engine AGC)
-    │   ├── ExperimentBar.tsx          # Save / Load / Duplicate & Vary / Export / Import experiments
+    │   ├── MappingInfoPopover.tsx     # Hover + click ⓘ: strictly 1 line per item; RED caveats
+    │   ├── InputControls.tsx          # Quick-cycle ↻ / Multi-slot pickers + ⇄ + waveform_mix vs power_mean
+    │   ├── PlaybackLoopBar.tsx        # Live/Capture picker, Independent vs PlaybackGroup, Play/Pause/Loop/Scrub
+    │   ├── SettingsDrawer.tsx         # Pure generic schema renderer over descriptor.configFields + read-only capabilities
+    │   ├── ExperimentBar.tsx          # Save / Load / Duplicate & Vary / Export JSON / Import JSON
     │   ├── PaneErrorBoundary.tsx      # Per-pane fault isolation + Reload / Switch to Raw recovery
     │   └── PlaceholderPane.tsx        # Recoverable placeholder for missing recording or removed plugin
     └── plugins/
-        ├── raw-stream/                # 01: None (Raw Stream) identity pass-through
-        ├── butterchurn/               # 02: Stock Butterchurn + local adapter.ts (Option A)
-        └── scientific/                # 03 Waveform, 04 Spectrogram (linear/dB + diverging signed/symlog),
-                                       # 05 PSD & 5-Band, 06 Dual-Input Comparison & Residual Delta
+        ├── raw-stream/                # 01: None (Raw Stream) (`gpuContextsRequired: 0`)
+        ├── butterchurn/               # 02: Stock butterchurn@2.6.7 + local 1024-byte adapter.ts (`supportsSeed: false`)
+        └── scientific/                # 03 Waveform, 04 Spectrogram, 05 PSD & 5-Band, 06 Dual Delta
 ```
 
 **Dependency invariants:**
-- `backend/acquisition/service.py` accepts **one optional callback** wrapped in `try/except Exception` calling only non-blocking `put_nowait`; `backend/acquisition/` never imports `backend/visualization/`.
-- `backend/visualization/sources.py` reads saved captures strictly via `backend/capture/samples.py` and `backend/capture/store.py` public functions; never mutates capture/marker rows or NDJSON files.
-- `frontend/src/visualization/*` **never** calls `fetch()` or `new WebSocket()` directly — all calls go through `frontend/src/api.ts`.
+- `backend/acquisition/service.py` accepts **one optional callback** wrapped in `try/except Exception` performing only non-blocking `put_nowait`; `backend/acquisition/` never imports `backend/visualization/`.
+- `backend/visualization/sources.py` reads captures strictly via `backend/capture/samples.py` and `backend/capture/store.py` public functions; never mutates capture/marker rows or NDJSON files.
+- `frontend/src/visualization/*` **never** calls `fetch()` or `new WebSocket()` directly — every call goes through `frontend/src/api.ts`.
 
 ---
 
@@ -219,107 +246,127 @@ frontend/src/
 | `operation_id` | Route | What It Does |
 | :--- | :--- | :--- |
 | `get_visualization_status` | `GET /api/visualization/status` | Enabled flag, live run availability, saved capture count, registered source/transform versions |
-| `list_visualization_sources` | `GET /api/visualization/sources` | Lists Live EEG (if active), saved captures + marker ranges, active playback groups, and active derived outputs |
+| `list_visualization_sources` | `GET /api/visualization/sources` | Lists Live EEG (if active), saved captures + marker ranges, active playback groups, and active reusable transform outputs |
 | `list_visualization_transforms` | `GET /api/visualization/transforms` | Lists registered `TransformDefinition` schemas, versions, and output kinds |
-| `create_replay_session` | `POST /api/visualization/replay` | Creates an independent `PlaybackInstance` or named `PlaybackGroup` (`{capture_id, group_id?, start_seconds, end_seconds, loop, speed, seed}`) |
-| `update_replay_session` | `PATCH /api/visualization/replay/{playback_id}` | Controls `{action: "play"\|"pause"\|"seek"\|"restart", at_seconds, loop, speed}` |
-| `delete_replay_session` | `DELETE /api/visualization/replay/{playback_id}` | Detaches/closes a playback instance (or subscriber from group); frees resources at `refCount == 0` |
-| `create_transform_instance` | `POST /api/visualization/transforms/instances` | Creates or attaches to a shared derived transform (`welch_psd`, `dual_delta`, or any registered transform) returning its collision-safe `stream_output_key` & available `output_ids` |
-| `delete_transform_instance` | `DELETE /api/visualization/transforms/instances/{instance_key}` | Detaches a subscriber; cancels worker & decrements upstream refs when `refCount == 0` |
+| `acquire_stream_lease` | `POST /api/visualization/leases` | Acquires an independent consumer `lease_id` on any existing output (Live EEG, Replay, or Derived Transform) (`{client_id, pane_id, subscription_id, stream_output_key, output_id, projection}`) → validates selection & returns `{lease_id, stream_output_key, output_id, stream_epoch, initial_slot_state}` (`C3-B`) |
+| `create_replay_session` | `POST /api/visualization/replay` | Creates an independent `PlaybackInstance` or joins/creates a `PlaybackGroup` (`{client_id, pane_id, subscription_id, capture_id, group_id?, member_offset_sec?, start_seconds, end_seconds, loop, speed}`) → returns `{playback_id, group_id?, stream_output_key, stream_epoch, lease_id}` |
+| `update_replay_session` | `PATCH /api/visualization/replay/{playback_or_group_id}` | Controls `{action: "play"\|"pause"\|"seek"\|"restart"\|"unlink", at_seconds, loop, speed}` → bumps `stream_epoch` on seek/restart |
+| `create_transform_instance` | `POST /api/visualization/transforms/instances` | Acquires/shares a registered transform (`welch_psd`, `dual_delta`, etc.) by canonical `SharingKey` (`{client_id, pane_id, subscription_id, transform_id, transform_version, input_bindings_with_projections, params}`) → returns `{instance_key, stream_output_key, output_ids, stream_epoch, lease_id}` |
+| `release_visualization_lease` | `DELETE /api/visualization/leases/{lease_id}` | **Idempotent (`204`)** single-owner lease release across direct outputs, replay instances, groups, and transforms; tears down resources when active leases drop to `0` |
 | `detect_blink_sync_candidates` | `POST /api/visualization/captures/{capture_id}/sync-candidates` | Runs off-loop `AF7`+`AF8` blink detector returning candidate timestamps for human confirmation |
 | `list_visualization_experiments` | `GET /api/visualization/experiments` | Lists saved versioned experiments (metadata only; zero raw EEG) |
-| `create_visualization_experiment` | `POST /api/visualization/experiments` | Saves a new versioned `ExperimentSpec` (`experimentSchemaVersion: 1`) |
-| `get_visualization_experiment` | `GET /api/visualization/experiments/{experiment_id}` | Loads saved `ExperimentSpec` + flags missing captures or marker-revision drift |
-| `update_visualization_experiment` | `PUT /api/visualization/experiments/{experiment_id}` | Updates an existing experiment (rejects downgrading/overwriting unknown newer schema versions with `409`) |
-| `duplicate_visualization_experiment` | `POST /api/visualization/experiments/{experiment_id}/duplicate` | Clones an experiment with fresh IDs for **Duplicate & Vary** |
+| `create_visualization_experiment` | `POST /api/visualization/experiments` | Validates logical graph (schema version, DAG acyclicity, projections, finite params) and saves `ExperimentSpec` (`experimentSchemaVersion: 1`) |
+| `get_visualization_experiment` | `GET /api/visualization/experiments/{experiment_id}` | Loads saved logical `ExperimentSpec` + flags missing captures, missing plugins, or marker-revision drift |
+| `update_visualization_experiment` | `PUT /api/visualization/experiments/{experiment_id}` | Updates an existing experiment (rejects overwriting unknown newer `experimentSchemaVersion` with `409`) |
+| `duplicate_visualization_experiment` | `POST /api/visualization/experiments/{experiment_id}/duplicate` | Clones logical experiment with consistently remapped `logicalId`s/`paneId`s (preserving internal sharing topology) |
+| `export_visualization_experiment` | `GET /api/visualization/experiments/{experiment_id}/export` | Downloads portable versioned JSON manifest (zero raw EEG values, zero runtime handles) |
+| `import_visualization_experiment` | `POST /api/visualization/experiments/import` | Validates imported JSON manifest (schema version, DAG, finite params, zero EEG payloads) and creates a new experiment |
 | `delete_visualization_experiment` | `DELETE /api/visualization/experiments/{experiment_id}` | Deletes a saved experiment manifest without touching recordings |
-| `stream_visualization_output` | `WS /api/visualization/ws/{stream_output_key}` | Streams validated `TypedSignalFrame` packets (with `output_id` filter) + explicit drop/reset events |
+| `stream_visualization_output` | `WS /api/visualization/ws/{stream_output_key}?lease_id=<id>&outputs=<csv>` | Binds to & refreshes existing `lease_id` (superseding prior WS on reconnect without double-counting); multiplexes requested `outputs`; sends initial `status`/`reset` at `stream_epoch` before `data`; isolates slow-WS `subscriberDropCount` (`C3-B`, `C3-C`) |
+
+*(Existing capture marker endpoints `GET/POST /api/captures/{capture_id}/markers` and `PATCH /api/captures/{capture_id}/markers/{marker_id}` are reused unchanged for marker overlays and blink-sync anchor persistence.)*
 
 **Enforced Backend Error Rules:**
 - `MUSEBOARD_ENABLE_VISUALIZATION=0` → visualization routes not mounted (`404`).
-- Unknown `capture_id`, `playback_id`, `instance_key`, `experiment_id`, or `stream_output_key` → `404`.
-- Invalid parameters (`speed <= 0` or `> 4.0`, `end_seconds <= start_seconds`, seeking beyond capture duration, `threshold_uv <= 0`, unknown channel/transform ID, incompatible slot input types/rates, non-finite floats) → `422` with structured error detail.
-- `detect_blink_sync_candidates` on 0-sample capture → `409`; attempting `PUT` overwrite of an unsupported newer `experimentSchemaVersion` → `409`.
-- Closing a WebSocket immediately decrements subscriber `refCount` and cleans up queues/transforms at `0`.
+- Unknown `capture_id`, `playback_or_group_id`, `experiment_id`, or `stream_output_key` → `404`; `DELETE /api/visualization/leases/{lease_id}` is always idempotent (`204`).
+- Invalid parameters (`speed <= 0` or `> 4.0`, `end_seconds <= start_seconds`, seeking beyond duration, `threshold_uv <= 0`, unknown channel/transform ID, incompatible slot kinds/rates, cyclic transform graph, non-finite floats, invalid `lease_id` on WS) → `422` (or WS close `4404`/`4422`).
+- `detect_blink_sync_candidates` on 0-sample capture → `409`; overwriting unsupported newer `experimentSchemaVersion` → `409`.
 
 ---
 
-## Phased Implementation Plan & Future Behavioral Acceptance Gates (`F10`)
+## Phased Implementation Plan & Future Behavioral Acceptance Gates (`F10`, `C2-A`–`C2-H`)
 
-> **All checkboxes below are future implementation criteria** — none are run or claimed passed during this design loop.
+> **All checkboxes below are future implementation criteria** — none are run or claimed passed during this documentation loop.
 
-### Phase 0: Upstream Release Pin & Integration Verification Gate *(Before Freezing Butterchurn Adapter)*
+### Phase 0: Opening Runtime Smoke, Bundling & Target-GPU Budget Gate *(Runs First Upon User Implementation Approval)*
 
-Authorized only when implementation begins (or via separate bounded spike authorization). Resolves remaining `F06` and target-host WebGL uncertainties before writing Plugin `02`:
+Source pinning (`butterchurn@2.6.7` @ `d90f271be02969d8f16a3ed6b6960c971da6eff9`), 1,024-byte buffers, pause behavior, and unseeded `Math.random()` are already source-verified (`C2-F`); Phase 0 executes runtime verification once implementation is authorized:
 
-- [ ] Inspect pinned npm tarball / immutable revision of `butterchurn@2.6.7` (and compare `3.0.0-beta.5` if needed), `butterchurn-presets@2.4.7`, `dockview-react@8.9.0`, and `webgl-plot@1.1.2`; record exact SHAs & licenses
-- [ ] Verify `butterchurn` Option A (`createVisualizer` + `render({ audioLevels: { timeByteArray, timeByteArrayL, timeByteArrayR }, elapsedTime })` array length `512` vs `1024`, with/without `AudioContext`) under Vite `8.3.1` + React `19.3.0` + TypeScript `6.0.3`; fall back to Option C only if Option A fails
-- [ ] Measure stable simultaneous WebGL2 pane budget on target Intel macOS `12.7.6` and record the calibrated default `maxActiveWebGLContexts`
-- [ ] Confirm user decision `UD-01` (adapter-side dynamic normalization/smoothing scope) before freezing `SettingsDrawer` controls
+- [ ] Install pinned `butterchurn@2.6.7` (verify `sha512-BJiRA8L0L2+84uoG2SSfkp0kclBuN+vQKf217pK7pMlwEO2ZEg3MtO2/o+l8Qpr8Nbejg8tmL1ZHD1jmhiaaqg==`), `butterchurn-presets@2.4.7`, `dockview-react@8.9.0`, and `webgl-plot@1.1.2`; pass `npm run check:frontend && npm run build` under Vite `8.3.1` + React `19.3.0` + TypeScript `6.0.3`
+- [ ] Run Chromium WebGL2 smoke for `butterchurn@2.6.7` Option A (`1,024`-byte mono/L/R buffers, `128` warmup padding, `createVisualizer(null | silentAudioCtx, canvas)`, strictly positive `elapsedTime` when active, zero `render()` calls when paused, and `webglcontextlost` recovery)
+- [ ] Measure stable simultaneous resident WebGL2 contexts on target Intel macOS `12.7.6` and set the calibrated default `maxResidentWebGLContexts`
 
-### Phase 1: Backend Engine-Independent Contracts, Registries, Worker Isolation, Replay & Experiment Store
+### Phase 1: Backend Contracts, Registries, Leases, Bounded Worker Pool, Replay & Experiment Store
 
-Build `backend/visualization/` (`contracts.py`, `registry.py`, `event_bus.py`, `worker_pool.py`, `sources.py`, `transforms/welch_psd.py`, `experiment_store.py`, `api.py`) and the single non-blocking `try/except` hook in `backend/acquisition/service.py`.
+Build `backend/visualization/` (`contracts.py`, `registry.py`, `leases.py`, `event_bus.py`, `worker_pool.py`, `sources.py`, `transforms/welch_psd.py`, `experiment_store.py`, `api.py`), additive `blocks_start` seek index in `backend/capture/store.py`, and the single non-blocking `try/except` hook in `backend/acquisition/service.py`.
 
-- [ ] `uv run pytest backend/tests/visualization/test_contracts_and_isolation.py` passes: validates strict Pydantic v2 `FiniteFloat` rejection of `NaN`/`Infinity`, proves `AcquisitionService._observe` hook catches any visualization exception and never blocks acquisition under slow consumers, and verifies `vizTransportDropCount` is recorded distinctly from `sourceDiscontinuityReason` and forces DSP window flush (never silently joining across dropped frames)
-- [ ] `uv run pytest backend/tests/visualization/test_registries_and_sharing.py` passes: registers a synthetic fixture `SourceProvider` and custom test `TransformDefinition` via registries without editing orchestration/API code; proves identical `SharingKey` shares one worker processor, distinct params/playback instances isolate, and closing one subscriber preserves shared resources while closing the last subscriber tears down cleanly
-- [ ] `uv run pytest backend/tests/visualization/test_welch_and_replay.py` passes: synthetic `10 Hz + 20 Hz` 256 Hz EEG recovers peaks within `±0.5 Hz`, matches `backend/analysis/spectral.py` conventions, enforces `4×` amplitude → `16×` PSD power on unclipped floats, returns `null` + `"flat"`/`"warming_up"`/`"gapped"` without `NaN`, verifies indexed block seek + independent vs linked `PlaybackGroup` + `loopEpoch` reset + `404`/`422` rules
-- [ ] `uv run pytest backend/tests/visualization/test_experiment_store.py` passes: CRUD + Duplicate & Vary + JSON export/import on `visualization_experiments`, rejects overwriting newer unknown `experimentSchemaVersion` (`409`), confirms zero raw EEG values stored, and verifies `data/museboard.sqlite` mtime is unchanged
+- [ ] `uv run pytest backend/tests/visualization/test_contracts_batching_and_isolation.py` passes (`C2-B`, `C2-D`, `C2-E`):
+  - Validates strict `FiniteFloat` rejection of `NaN`/`Infinity` and `StreamEnvelope` (`data`/`status`/`reset`/`end`) decoding
+  - Proves batch boundaries (`≤ 64` samples) never alter numerical/marker timing and a discontinuity inside an input stream splits the batch immediately before the break, preserving exact original per-sample coordinates (`C2-B`)
+  - Proves `AcquisitionService._observe` catches visualization exceptions without blocking acquisition, and a saturated DSP worker cannot accumulate unbounded pending jobs (`max_pending = 4` / `max_global_pending = 32`), cannot reorder a stateful processor (`1 in-flight`), and discards obsolete results after seek/close generation bumps (`C2-D`, `C2-E`)
+- [ ] `uv run pytest backend/tests/visualization/test_registries_leases_and_groups.py` passes (`C2-A`, `C2-C`, `C3-A`, `C3-B`, `C3-C`):
+  - Registers a fixture `SourceProvider` and custom `TransformDefinition` using the documented protocols with zero edits to orchestration/API (`C3-A`)
+  - Proves `POST /api/visualization/leases` acquires a live Raw consumer lease without constructing a Welch transform, and allows a second pane to attach directly to an existing derived delta output so it survives its creator pane closing and tears down cleanly when the last lease releases while acquisition continues (`C3-B`)
+  - Proves `(client_id, pane_id, subscription_id)` retry idempotency across interleaved acquisitions within one pane without leaking or collapsing distinct leases, plus close-before-WS-attach cleanup & grace expiry (`C3-B`)
+  - Proves unequal valid epochs coexist (Live `0`, Replay `3`, Processor `1`), reset-before-data handshake holds on reconnect, and ONE slow WS subscriber receives isolated `scope: "subscriber_ws"` drop notices without bumping upstream `streamEpoch` or affecting healthy sibling WS subscribers (`C3-C`)
+  - Proves two **different** captures share a `PlaybackGroup` clock without sharing a file reader, seek affects only intended group members, and `CaptureStore` seek handles both `blocks_start` index and unindexed recording tails (`C2-C`, `C2-H`)
+- [ ] `uv run pytest backend/tests/visualization/test_welch_channel_mix.py` passes (`C2-B`, `C3-A`, `F02`, `F08`):
+  - Synthetic `10 Hz + 20 Hz` 256 Hz EEG recovers peaks within `±0.5 Hz`; `4×` unclipped float amplitude yields `16×` PSD power (`rtol = 1e-12`); flat/warming-up/gapped windows emit `null` + status without `NaN`
+  - Proves canonical `SharingKey` and `BaselineCacheKey`: two Welch requests differing ONLY in `channels`/`aggregationKind` or spectral parameters (`window_samples`/`hop_samples`/`detrend`/`version`) do NOT share; identical requests DO share; presentation-only changes do NOT duplicate processors (`C3-A`)
+  - Two opposite-phase channels explicitly prove `waveform_mix_mean` (`PSD(mean(channels)) ≈ 0`) differs from `spectral_power_mean` (`mean(PSD(channels)) > 0`) with distinct provenance (`C2-B`)
+- [ ] `uv run pytest backend/tests/visualization/test_experiment_store.py` passes (`C2-G`):
+  - CRUD, Duplicate Experiment (consistent logical ID remapping preserving internal sharing), JSON Export (`GET .../export`) & Import (`POST .../import`), cyclic-DAG rejection (`422`), newer-schema overwrite rejection (`409`), zero raw EEG stored, and `data/museboard.sqlite` mtime unchanged
 - [ ] OpenAPI schema test + `MUSEBOARD_ENABLE_VISUALIZATION=0` (`404` on viz routes, existing acquisition/capture tests unaffected) pass
-- [ ] Fresh-subagent code review against [`docs/CODE_STANDARDS.md`](../CODE_STANDARDS.md) completed; `npm run check:all` passes (`≥ 80%` Python coverage)
+- [ ] Fresh-subagent code review completed; `npm run check:all` passes (`≥ 80%` Python coverage)
 
-### Phase 2: Frontend API Client, Strict Decoder, Ref-Counted Stream/Playback Hub & Neutral Math Helpers
+### Phase 2: Frontend API Client, Decoder, `TransformBinder`, Lease Hub, Marker Channel & Resident GPU Pool
 
-Centralize visualization HTTP/WS calls in `frontend/src/api.ts`; add engine-independent `contracts.ts`, `decode.ts`, `math/scaling.ts`, `stream-manager.ts`, `playback-manager.ts`, `registry.ts`, and `instance-manager.ts`.
+Centralize HTTP/WS calls in `frontend/src/api.ts`; add `contracts.ts`, `decode.ts`, `math/scaling.ts`, `transform-binder.ts`, `stream-manager.ts`, `playback-manager.ts`, `marker-channel.ts`, `gpu-budget.ts`, `registry.ts`, and `instance-manager.ts`.
 
-- [ ] `vitest` covers `decode.ts` (validates all 4 `TypedSignalFrame` kinds, rejects `NaN`/`Infinity`/malformed frames with zero `any`) and `math/scaling.ts` (exact `4×` unclipped float linear ratio, explicit `±1 LSB` quantization tolerance for 8-bit helpers, `symlog` signed scaling with zero `NaN` for negative/zero inputs, accurate clip counts)
-- [ ] `vitest` covers `stream-manager.ts` & `playback-manager.ts`: ref-counted shared WS subscriptions, independent replay instances vs linked `PlaybackGroup`, incompatible-input structured rejection, and clean buffer reset on `ResetEvent`
-- [ ] `vitest` covers `instance-manager.ts` lifecycle FSM: `AbortSignal` mid-init cancellation, idempotent `dispose()`, `suspended_hidden` visibility pause, `paused_budget` GPU cap enforcement, `webglcontextlost`/`restored` handling, and throwing-plugin isolation
+- [ ] `vitest` covers `decode.ts` & `math/scaling.ts`: all 4 `TypedSignalFrame` kinds + `StreamEnvelope` (`data`/`status`/`reset`/`end`), rejection of `NaN`/`Infinity`, exact `4×` unclipped float linear scale, `±1 LSB` 8-bit quantization bound, and clamped `symlog` clipping above `ΔP_max` (`C2-B`)
+- [ ] `vitest` covers `transform-binder.ts`, `stream-manager.ts`, `playback-manager.ts`, and `marker-channel.ts` (`C2-A`, `C2-E`, `C2-H`, `C3-A`, `C3-B`, `C3-C`):
+  - Declarative `resolveSubscriptions` starting from zero active transforms for Live → Raw (`POST /leases`, zero Welch), Live → Spectrogram, two sources → Dual Delta (all 5 `deliverySlots`), and derived residual → another renderer
+  - **Stereo channel-projection test (`C3-A`):** bind `left = live.AF7` and `right = live.AF8` on the same live stream, switch ONLY `left` to `TP9`, and verify projected `left` delivers `TP9`, `onBindingsChange` updates `describeMapping()`, slot-scoped `ResetEvent` flushes only `left`, and `right` (`AF8`) continues uninterrupted
+  - **Unequal-epoch & drop-isolation test (`C3-C`):** independent slots at unequal valid `streamEpoch` values (`0` and `3`), common top-level `envelope.streamEpoch` decoding across `data`/`status`/`reset`/`end`, and subscriber-local drop isolation
+  - Single speed-conversion rule (no double multiplication) and `MarkerOverlayChannel` mapping existing `GET /api/captures/{id}/markers` through range bounds and `sync_offset_us`
+- [ ] `vitest` covers `gpu-budget.ts` & `instance-manager.ts` (`C2-D`, `C2-E`, `C3-D`):
+  - Resident-context lease acquired before `mount()`, `suspended_hidden` (resident, `render()` stopped, `ingest()` continues updating bounded rings) vs `evicted_budget` (`dispose()` + `WEBGL_lose_context`), repeatedly opening/hiding/activating more panes than `maxResidentWebGLContexts` never exceeds resident limit, close during `mount(AbortSignal)`, seek `A → B → A` via scoped `reset(ResetEvent)`, idempotent `dispose()`, and `webglcontextlost`/`restored`
+  - **Unique-sample ingest vs. render-tick test (`C3-D`):** deliver `256` samples as four `64`-sample batches across `60` RAF render ticks; assert the ingest ring contains **exactly `256` unique samples** (zero duplication), render cadence remains smooth, pause adds neither samples nor engine steps, stale live input (`> 5 s`) adds no samples and stops Butterchurn stepping, and hide/show (`suspended_hidden`) causes zero duplicated samples
 - [ ] Boundary grep checks pass: `0` matches for `fetch(|new WebSocket(` in `frontend/src/visualization/`, `0` matches for `\bany\b` in `frontend/src/visualization/`, `0` matches for `winamp` (case-insensitive) in `backend/` and `frontend/src/`
 - [ ] Fresh-subagent code review completed; `npm run check:all && npm run build` passes (`≥ 80%` frontend coverage)
 
-### Phase 3: Multi-Pane Workspace, Saved Experiments UX & Plugins 01, 03, 04, 05
+### Phase 3: Multi-Pane Workspace, Generic `SettingsDrawer`, Logical Saved Experiments & Plugins 01, 03, 04, 05
 
-Build Dockview workspace host, `PaneHeader`, `MappingInfoPopover` (`ⓘ`), `InputControls`, `PlaybackLoopBar`, `SettingsDrawer` (capability-driven), `ExperimentBar`, `PaneErrorBoundary`, `PlaceholderPane`, plus Plugins `01` (`raw-stream`), `03` (`scientific-waveform`), `04` (`scientific-spectrogram` with `Linear`/`dB` for nonnegative PSD + diverging `Linear Signed`/`Symlog` for signed spectral deltas), and `05` (`scientific-psd-bands`).
+Build Dockview host, `PaneHeader`, `MappingInfoPopover` (`ⓘ`), `InputControls`, `PlaybackLoopBar`, schema-driven `SettingsDrawer`, `ExperimentBar`, `PaneErrorBoundary`, `PlaceholderPane`, plus Plugins `01` (`raw-stream`), `03` (`scientific-waveform`), `04` (`scientific-spectrogram`), and `05` (`scientific-psd-bands`).
 
-- [ ] `vitest` covers **extension scenario**: registers a minimal test `VisualizationPluginDescriptor` via `registry.ts` only (zero workspace/contract edits) and renders frames inside a pane cleanly
-- [ ] `vitest` covers **experiment persistence & recovery**: duplicate-and-vary pane/experiment, save/reopen, unsupported `experimentSchemaVersion` read-only banner, missing recording `PlaceholderPane` + rebind, and removed plugin `PlaceholderPane` + switch to `raw-stream`
-- [ ] `vitest` covers **capability-driven UI & `ⓘ` popover**: strictly 1 line per mapping/caveat, RED styling for `severity: "caveat"`, reactive updates on input/config changes, and incompatibility banner on wrong payload kind
-- [ ] Playwright `e2e/visualization.spec.ts` passes against isolated backend + synthetic capture: opens `01 None (Raw)` + `03 Waveform` + `04 Spectrogram` + `05 PSD & 5-Band` simultaneously, runs two independent replay cursors on the same capture AND links two panes via a `PlaybackGroup`, switches a pane across live/replay/derived outputs, hides/restores a tab (`suspended_hidden`), saves & reopens an experiment, with **0 console errors**
+- [ ] `vitest` covers **extensibility & generic settings (`C2-A`)**: registers a fixture plugin with one custom editable setting (`windowMs`) via `registry.ts` only — editable and validated in `SettingsDrawer` with zero workspace/drawer edits
+- [ ] `vitest` covers **logical experiment save/stop/reopen/duplicate (`C2-G`)**: save experiment, tear down all runtime handles/leases/backend state, reopen reconstructing fresh runtime leases/keys with zero stale runtime IDs, duplicate preserving intended sharing, plus unsupported-version banner and `PlaceholderPane` recovery for missing capture or removed plugin
+- [ ] `vitest` covers **accepted `UD-01a` truthful UI & `ⓘ` popover**: zero custom dynamic-norm/smoothing/onset toggles in v1, strictly 1 concise line per item, RED caveats, `waveform_mix_mean` vs `spectral_power_mean` disclosure, and `IncompatibleInputError` banner
+- [ ] Playwright `e2e/visualization.spec.ts` passes against isolated backend + synthetic capture: opens `01 None (Raw)` + `03 Waveform` + `04 Spectrogram` + `05 PSD & 5-Band` simultaneously, runs independent cursors and linked `PlaybackGroup`, switches a pane across live/replay/derived outputs, tests hidden tab vs GPU budget eviction/reactivation, saves/reloads/duplicates an experiment — **0 unexpected console/page errors**
 - [ ] Fresh-subagent code review completed; `npm run check:all && npm run build && npm run e2e` passes
 
 ### Phase 4: `Butterchurn` Exploratory Engine & Preset Cycling (Plugin 02)
 
-Integrate stock `butterchurn` + `butterchurn-presets` using the Phase 0 verified integration path (primary Option A: `render({ audioLevels, elapsedTime })` inside plugin-local `plugins/butterchurn/adapter.ts`), preset Prev/Next/Search, and truthful read-only engine-internal AGC disclosure + RED caveats.
+Integrate stock `butterchurn@2.6.7` + `butterchurn-presets@2.4.7` using plugin-local `plugins/butterchurn/adapter.ts` (`1,024`-byte buffers, `128` warmup padding, pause stops `render()`, `supportsSeed: false`, read-only engine-internal AGC/FFT/unseeded disclosures).
 
-- [ ] `vitest` covers `ButterchurnPlugin` (`createInstance` isolation for 2 simultaneous instances with independent presets/settings/replay cursors, `renderStepSec` stepping, `AbortSignal` cancel, `webglcontextlost` recovery, `paused_budget` enforcement, and `describeMapping()` returning concise 1-line mappings + **RED caveats** for stock `longAvg` AGC, 8-bit quantization, and internal audio-bucket FFT)
-- [ ] `vitest` verifies `SettingsDrawer` NEVER renders a fake clickable `Dynamic Normalization: OFF` toggle on stock Butterchurn (`capabilities.supportsDynamicNormalizationToggle === false`) and instead renders the read-only engine-internal disclosure
-- [ ] Playwright `e2e/visualization.spec.ts` runs 2 independent `Butterchurn` instances (different presets + independent replay of the same capture) alongside `04 Spectrogram` and `01 None (Raw)`, triggers a simulated plugin throw in one pane and verifies sibling panes and acquisition stay healthy — **0 console errors**
+- [ ] `vitest` covers `ButterchurnPlugin` (`C2-D`, `C2-E`, `C2-F`): 2 isolated instances with independent presets/configs/replay cursors, full `1,024`-byte mono/L/R buffer population (`128`-padded during warmup/reset), **paused renderer invokes `visualizer.render()` zero times** (proving no `elapsedTime: 0` wall-clock advancement!), `AbortSignal` mount cancel, `evicted_budget` disposal + remount, `webglcontextlost` recovery, `SettingsDrawer` showing read-only stock-engine disclosures (zero fake AGC/seed controls), and concise RED `ⓘ` caveats
+- [ ] Playwright `e2e/visualization.spec.ts` runs 2 independent `Butterchurn` instances alongside `04 Spectrogram` and `01 None (Raw)`, plus a dedicated **fault-isolation scenario** that injects a deliberate plugin exception in one pane and asserts (a) the specific expected boundary error is caught and rendered in `PaneErrorBoundary`, (b) sibling panes and acquisition continue cleanly, and (c) **0 unexpected console/page errors** occur outside the asserted fault-injection boundary (`C2-H`)
 - [ ] Fresh-subagent code review completed; `npm run check:all && npm run build && npm run e2e` passes
 
 ### Phase 5: Dual-Input Delta Transform & Plugin 06, Blink Sync Anchors & Workbench Bridge Seam
 
 Implement `transforms/delta.py`, `sync_anchors.py`, `workbench_bridge.py`, and Plugin `06` (`scientific-dual-delta`), plus update [`docs/CAPABILITY-MAP.md`](../CAPABILITY-MAP.md) and [`docs/STATUS.md`](../STATUS.md).
 
-- [ ] `uv run pytest backend/tests/visualization/test_delta_and_sync.py` passes:
-  - Explicitly verifies **`PSD(B − A)` ≠ `PSD(B) − PSD(A)`** (different output IDs, payload kinds, units, and numeric values on out-of-phase synthetic sine waves!)
-  - Verifies `waveform_residual`, `signed_spectral_delta`, 5-band delta & `log2` ratio (`null` + `"zero_denominator"` on zero power), Pearson `ρ` (`null` + `"flat"` on flat input), and **hard clock gate** (`coherence` & `phaseDiffRad` valid under `shared_clock`, strictly `null` + `"blocked_independent_clocks"` for independent recordings even with blink-sync offset!)
-  - Verifies mismatched rates → `422`, unequal non-looping lengths → `"insufficient_data"`, gap masking, collision-safe keys for distinct `sync_offset_us`, and synthetic 3-blink `AF7`+`AF8` detection (`offset_us ≈ 500_000`, `409` on empty capture)
-- [ ] `vitest` & Playwright E2E cover Plugin `06` (`Slot A`/`Slot B` + `⇄` + blink-sync offset + locked/blocked phase readout on separate captures) AND **cross-pane reuse**: feeding `signed_spectral_delta` into `04 Spectrogram` (verifying diverging `Linear Signed`/`Symlog` mode, zero `NaN` on negative values!) and feeding `waveform_residual` into `02 Butterchurn` / `03 Waveform` — **0 console errors**
-- [ ] [`docs/CAPABILITY-MAP.md`](../CAPABILITY-MAP.md) and [`docs/STATUS.md`](../STATUS.md) updated with module tree, pinned upstream SHAs/versions, `ExternalWorkbenchBridge` seam, and removal order
+- [ ] `uv run pytest backend/tests/visualization/test_delta_and_sync.py` passes (`C2-B`, `C2-C`, `F02`, `F08`):
+  - Explicitly verifies **`PSD(B − A)` ≠ `PSD(B) − PSD(A)`** (distinct output IDs, kinds, units, and values on out-of-phase sines)
+  - Verifies coordinate-based pairing under delayed/reordered arrival (no mispairing; skew beyond `maxSkewSamples = 64` emits `"gapped"`), exact offset sign + `appliedSampleLag` + `subSampleResidualUs`, mismatched rates → `422`, non-looping unequal lengths → `"insufficient_data"`
+  - Verifies **Live-vs-Saved policy (`C2-C`)**: `waveform_residual` blocked (`"blocked_independent_streams"`), `signed_spectral_delta` works under both `fixed_range_mean` and `live_window_vs_replay_window` with distinct `inputWindowA`/`inputWindowB` coordinates
+  - Verifies **hard shared-clock gate**: `coherence` & `phaseDiffRad` valid under `shared_clock` only; strictly `null` + `"blocked_independent_clocks"` on separate recordings even with confirmed blink-sync offset; `null` + `"zero_denominator"` / `"flat"` with zero `NaN`/`Infinity`; synthetic 3-blink `AF7`+`AF8` detection (`offset_us ≈ 500_000`, `409` on empty capture)
+- [ ] `vitest` & Playwright E2E verify Plugin `06` receives all declared `deliverySlots` (`traceA`, `traceB`, `residual`, `spectralDelta`, `relational`) through `TransformBinder`, AND verify cross-pane reuse: `signed_spectral_delta` → `04 Spectrogram` (diverging `Linear Signed`/`Clamped Symlog`, zero `NaN` on negative values) and `waveform_residual` → `02 Butterchurn` / `03 Waveform` — **0 unexpected console/page errors**
+- [ ] [`docs/CAPABILITY-MAP.md`](../CAPABILITY-MAP.md) and [`docs/STATUS.md`](../STATUS.md) updated with module tree, pinned upstream SHAs/integrity hashes, `ExternalWorkbenchBridge` seam, and removal order
 - [ ] Whole-branch fresh-subagent strict code review completed; `npm run check:all && npm run build && npm run e2e` passes
 
 ### Phase 6: Optional Authorized Live MS-03 Hardware Acceptance *(Separate from Portable Gate)*
 
-- [ ] **Live (authorized hardware only):** With powered-on MS-03 headband via default OpenMuse/Bleak transport, run `01 None (Raw)` + `02 Butterchurn` + `04 Spectrogram` + `05 PSD & 5-Band` simultaneously, record a short labeled capture with a scripted triple-blink sync gesture, save the workspace as an Experiment, replay in `Loop ON` mode, verify `N13`/`N14` caveats remain visible, and confirm BLE acquisition/recording never drops or stalls during visualization switching, pausing, or closing.
+- [ ] **Live (authorized hardware only):** With powered-on MS-03 headband via default OpenMuse/Bleak transport, run `01 None (Raw)` + `02 Butterchurn` + `04 Spectrogram` + `05 PSD & 5-Band` simultaneously, record a short labeled capture with a scripted triple-blink sync gesture, save the workspace as an Experiment, reopen it in `Loop ON` mode, verify `N13`/`N14` caveats remain visible, and confirm BLE acquisition/recording never drops or stalls during visualization switching, eviction, or closing.
 
 ---
 
 ## Clean Deprecation & Removal Contract
 
-1. **Instant disable (zero edits):** Export `MUSEBOARD_ENABLE_VISUALIZATION=0` — backend skips mounting `backend/visualization/api.py`, `event_bus` hook, and `worker_pool`; frontend hides the Visualization Workspace tab. Any existing `visualization_experiments` SQLite table remains inert and untouched.
-2. **Deprecate one visualization plugin:** Delete `frontend/src/visualization/plugins/<plugin>/`, remove its single registration entry in `registry.ts`, and remove its npm package if unused. Saved experiments referencing the removed plugin render cleanly via `PlaceholderPane` with a "Switch Renderer" recovery action.
-3. **Full capability removal:** Delete `backend/visualization/`, `backend/tests/visualization/`, `frontend/src/visualization/`, `e2e/visualization.spec.ts`, the single optional `try/except` hook in `backend/acquisition/service.py`, the FastAPI router mount, the `App.tsx` tab mount, and the `docs/CAPABILITY-MAP.md` entry (optionally `DROP TABLE IF EXISTS visualization_experiments`). Existing SQLite `captures`, `markers`, `runs`, NDJSON recordings, and Activity Observation Reviews remain 100% intact.
+1. **Instant disable (zero edits):** Export `MUSEBOARD_ENABLE_VISUALIZATION=0` — backend skips mounting `backend/visualization/api.py`, `event_bus` hook, `leases`, and `worker_pool`; frontend hides the Visualization Workspace tab. Any existing `visualization_experiments` SQLite table remains inert and untouched.
+2. **Deprecate one visualization plugin:** Delete `frontend/src/visualization/plugins/<plugin>/`, remove its single `registry.ts` entry, and remove its npm package if unused. Saved experiments referencing the removed plugin render via `PlaceholderPane` with a "Switch Renderer" recovery action.
+3. **Full capability removal:** Delete `backend/visualization/`, `backend/tests/visualization/`, `frontend/src/visualization/`, `e2e/visualization.spec.ts`, the single optional `try/except` hook in `backend/acquisition/service.py`, the FastAPI router mount, the `App.tsx` tab mount, and the `docs/CAPABILITY-MAP.md` entry (optionally `DROP TABLE IF EXISTS visualization_experiments`; additive `blocks_start` SQLite index is harmless or droppable). Existing SQLite `captures`, `markers`, `runs`, NDJSON recordings, and Activity Observation Reviews remain 100% intact.
 
 ---
 
@@ -327,6 +374,7 @@ Implement `transforms/delta.py`, `sync_anchors.py`, `workbench_bridge.py`, and P
 
 All items below remain deferred and tracked in [`DEFERRED-EXPLORATION-PLAN.md`](DEFERRED-EXPLORATION-PLAN.md):
 
+- Custom adapter-side dynamic normalization, custom extra smoothing `τ`, and custom onset/beat trigger controls (**accepted `UD-01a` deferral**).
 - External desktop workbenches and LSL networking (`Bonsai-rx`, `Brainstorm`, `PlotJuggler 4`, `LSL` / `LabRecorder` / `XDF`, `TouchDesigner`, `projectM`, `VisPy`, `Timeflux`, `HoloViz Panel`, `OpenViBE`).
 - Additional creative plugins (`p5.js` sketches, `Webvs`) — cleanly addable later via `VisualizationPluginDescriptor` + 1 line in `registry.ts`.
 - Full visual node-graph pipeline editor or distributed streaming infrastructure.

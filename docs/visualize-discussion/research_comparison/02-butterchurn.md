@@ -1,62 +1,50 @@
 # 02 — Butterchurn (WebGL MilkDrop 2)
 
-> **Category:** Browser-native WebGL MilkDrop 2 visualizer  
-> **Primary upstream:** [jberg/butterchurn](https://github.com/jberg/butterchurn) + [jberg/butterchurn-presets](https://github.com/jberg/butterchurn-presets) (MIT)  
+> **Category:** Browser-native WebGL MilkDrop 2 visualizer
+> **Pinned upstream release (inspected `2026-11-30`, read-only HTTP):** [`butterchurn@2.6.7`](https://registry.npmjs.org/butterchurn/2.6.7) (`gitHead: d90f271be02969d8f16a3ed6b6960c971da6eff9`, tarball `butterchurn-2.6.7.tgz`, `sha512-BJiRA8L0L2+84uoG2SSfkp0kclBuN+vQKf217pK7pMlwEO2ZEg3MtO2/o+l8Qpr8Nbejg8tmL1ZHD1jmhiaaqg==`) + [`butterchurn-presets@2.4.7`](https://github.com/jberg/butterchurn-presets) (MIT)
 > **Runtime:** JavaScript / TypeScript + WebGL2 directly inside the browser (React/Vite/Node)
 
 ---
 
 ## 1. Overview & MuseBoard Fit
 
-**Butterchurn** is a MIT-licensed WebGL2 implementation of MilkDrop 2 written in JavaScript. It compiles MilkDrop presets (JSON-transpiled `.milk` files) into WebGL2 warp/composite shaders and runs at 60 FPS inside an HTML `<canvas>`.
+**Butterchurn** is a MIT-licensed WebGL2 implementation of MilkDrop 2 written in JavaScript. It compiles MilkDrop presets (JSON-transpiled `.milk` files) into WebGL2 warp/composite shaders and runs inside an HTML `<canvas>`.
 
-- **Best direct architectural fit for MuseBoard's frontend:** MuseBoard already has a React + TypeScript + Vite frontend (`frontend/`). Butterchurn installs via `npm`, mounts inside a standard `<canvas>`, supports **multiple simultaneous independent instances** (e.g., 4 panels in a Dockview workspace — one for Live EEG, one for Baseline, one for Delta, etc.), and exposes a tiny API (`createVisualizer`, `loadPreset`, `setRendererSize`, `render`).
-- **Key technical caveat to inspect before adopting:** By default, Butterchurn expects a Web Audio `AudioContext` + `AudioNode` via `connectAudio(node)`, and internally computes `bass`/`mid`/`treb` + `_att` levels inside `AudioLevels` / `AudioProcessor` using running averages (dynamic normalization).
-
----
-
-## 2. Music / Audio Capabilities Used by Butterchurn
-
-Butterchurn implements the MilkDrop 2 audio analysis contract on top of Web Audio `AnalyserNode` (in `src/audio/audioProcessor.js` and `src/audio/audioLevels.js`):
-
-| Capability / Music Feature | Exact Engine API / Internal Symbol | Domain | Expected Range / Format | Internal Dynamic Processing? |
-| :--- | :--- | :--- | :--- | :--- |
-| **Audio source hook** | `visualizer.connectAudio(audioNode)` → Web Audio `AnalyserNode` (`fftSize` typically 1024/2048) | Plumbing | Web Audio `AudioNode` (mono or stereo split via `ChannelSplitterNode`) | Runs Web Audio FFT (`getByteTimeDomainData`, `getByteFrequencyData`) |
-| **Time-domain waveform (mono, L, R)** | `timeByteArray`, `timeByteArrayL`, `timeByteArrayR` (`Uint8Array`, `numSamps = 512`) | Time domain | Unsigned bytes `[0..255]` centered at `128` (mapped to `[-1..1]` in shaders/waves) | Direct byte-quantized PCM from `AnalyserNode` |
-| **Frequency-domain spectrum** | `freqByteArray` / FFT magnitude texture | Frequency domain | Unsigned bytes `[0..255]` across FFT bins | Web Audio `AnalyserNode` applies `smoothingTimeConstant` (default `0.8` unless set to `0`) and dB clamping (`minDecibels`/`maxDecibels`) |
-| **Instantaneous sub-bands** | `bass`, `mid`, `treb` (in `AudioLevels.updateAudioLevels(fps, frame)`) | Sub-band energy | Float centered around `1.0` | **Yes — divided by running long-term average (`longAvg`)** |
-| **Attenuated (smoothed) sub-bands** | `bass_att`, `mid_att`, `treb_att` | Smoothed sub-band | Time-damped float centered around `1.0` | **Yes — exponential moving average + dynamic normalization** |
-| **Smooth / fast variants** | `bass_smooth`, `mid_smooth`, `treb_smooth` (preset/shader uniforms) | Smoothed sub-band | Float | **Yes — smoothed** |
-| **GPU audio texture (`sampler_main` / noise / audio tex)** | WebGL 2D texture packing PCM & FFT rows | GPU shader input | Normalized float `[0..1]` sampled by warp & composite GLSL shaders | Quantized to 8-bit unless custom float override is patched |
-| **Render loop & blending** | `visualizer.render(opts)`, `loadPreset(preset, blendTime)`, `setRendererSize(w, h)` | Timing / lifecycle | Frame delta, elapsed time, smooth preset crossfades | Deterministic if elapsed time & random seed are controlled |
+- **Best exploratory preset fit for MuseBoard's frontend:** MuseBoard already has a React + TypeScript + Vite frontend (`frontend/`). Butterchurn mounts inside a `<canvas>`, supports **multiple simultaneous independent instances** (governed by `GpuContextLeasePool`), and exposes a compact API (`createVisualizer`, `loadPreset`, `setRendererSize`, `render`).
+- **Source-verified caveats (`2026-11-30` @ `d90f271b`):** Even when bypassing Web Audio `connectAudio(node)` via `render({ audioLevels, elapsedTime })`, stock Butterchurn still executes its own internal FFT over **1,024-byte** waveform inputs, runs `AudioLevels.updateAudioLevels()` (`longAvg` dynamic normalization + `*_att` smoothing), treats `elapsedTime: 0` as a **wall-clock fallback**, advances preset time via an FPS estimate, and uses unseeded global **`Math.random()`** (`supportsSeed: false`).
 
 ---
 
-## 3. Internal Normalization, Smoothing & Stock Integration Audit (`F06`)
+## 2. Source-Audited Input & Engine Behavior (`butterchurn@2.6.7` @ `d90f271b`)
 
-In the `Branch · Branch` discussion, the key open engineering question was: *"Does Butterchurn expose a clean way to feed EEG data without Web Audio's 44.1 kHz assumptions and without hidden dynamic normalization?"*
+Distinguishing the **unused default Web Audio path** (`connectAudio(audioNode)`) from MuseBoard's **selected Option A path** (`render({ audioLevels: { timeByteArray, timeByteArrayL, timeByteArrayR }, elapsedTime })`):
 
-**Observed Upstream Reality (Inspected `2026-11-30`; latest stable npm `butterchurn@2.6.7`, prerelease lineage `3.0.0-beta.5`, `butterchurn-presets@2.4.7`):**
+| Engine Surface / Symbol (`2.6.7` @ `d90f271b`) | Used in MuseBoard Option A? | Exact Format / Source Behavior | Internal Dynamic / Non-Deterministic Behavior |
+| :--- | :---: | :--- | :--- |
+| **`connectAudio(audioNode)`** ([`visualizer.js`](https://github.com/jberg/butterchurn/blob/d90f271be02969d8f16a3ed6b6960c971da6eff9/src/visualizer.js)) | **No** *(bypassed; `null` context statically accommodated)* | Default Web Audio `AnalyserNode` hook (`fftSize = 1024`). Not used in Option A. | Web Audio hardware rate + `AnalyserNode` polling avoided when feeding `render({ audioLevels })`. |
+| **`audioLevels.timeByteArray`, `timeByteArrayL`, `timeByteArrayR`** ([`audioProcessor.js`](https://github.com/jberg/butterchurn/blob/d90f271be02969d8f16a3ed6b6960c971da6eff9/src/audio/audioProcessor.js)) | **Yes (Primary input)** | **`Uint8Array[1024]`** each (`[0..255]`, `128` = `0 µV`); internally derives 512 stereo display samples. Passing only 512 bytes leaves upper half stale — MuseBoard supplies full 1,024 bytes (`128`-padded during warmup/reset). | 8-bit quantization (`±0.5 LSB`); no Web Audio dB clamp on supplied bytes. |
+| **Internal FFT (`fft.timeToFrequencyDomain`)** | **Engine-internal (not injectable)** | Computed internally from supplied 1,024-byte `timeByteArray`. Backend Welch PSD (`freqByteArray`) is **NOT** injectable through stock public API. | Splits bins into fixed audio-oriented low/mid/high buckets (not calibrated EEG Hz). |
+| **Sub-bands `bass`, `mid`, `treb`, `*_att`, `vol`** ([`audioLevels.js`](https://github.com/jberg/butterchurn/blob/d90f271be02969d8f16a3ed6b6960c971da6eff9/src/audio/audioLevels.js)) | **Engine-internal (not injectable)** | Floats centered around `≈ 1.0` computed by `AudioLevels.updateAudioLevels()`. | **Always active in stock build:** running `longAvg` dynamic normalization + exponential `*_att` smoothing conceal absolute µV amplitude ratios. |
+| **`render({ audioLevels, elapsedTime })`** ([`renderer.js`](https://github.com/jberg/butterchurn/blob/d90f271be02969d8f16a3ed6b6960c971da6eff9/src/rendering/renderer.js)) | **Yes (Active only)** | Tests `if (elapsedTime)` — **`0` falls back to wall-clock time**! Advances internal time via FPS estimate rather than assigning signal timestamp. | **Pause fix:** MuseBoard **stops calling `render()` completely while paused** and passes strictly positive `elapsedTime > 0` while active. |
+| **Noise & preset equations** ([`noise.js`](https://github.com/jberg/butterchurn/blob/d90f271be02969d8f16a3ed6b6960c971da6eff9/src/noise/noise.js), [`presetEquationRunner.js`](https://github.com/jberg/butterchurn/blob/d90f271be02969d8f16a3ed6b6960c971da6eff9/src/equations/presetEquationRunner.js)) | **Engine-internal** | Calls global `Math.random()`; public factory/render API exposes **no seed parameter**. | **Unseeded (`supportsSeed: false`):** exploratory visuals are not seed-reproducible; do NOT monkey-patch global `Math.random`. |
 
-1. **Direct Waveform Injection (`render({ audioLevels, elapsedTime })`) — Recommended Primary Path (Option A):**
-   - Stock Butterchurn exposes `visualizer.render({ audioLevels: { timeByteArray, timeByteArrayL, timeByteArrayR }, elapsedTime })`, allowing MuseBoard to inject fixed-scaled 8-bit EEG waveforms and deterministic sample-stepped `elapsedTime` directly **without** connecting a live Web Audio `AudioNode` or running a 48 kHz `AudioWorkletNode`.
-   - Upstream `AudioProcessor` allocates `1,024` input samples (`fftSize = 1024`) and downsamples stereo waveforms to `512` (`numSamps = 512`). Exact array-length acceptance and `createVisualizer(null | ctx, canvas)` behavior on the pinned tarball are verified in **Phase 0** before freezing the plugin adapter.
-2. **Unavoidable Internal FFT & Dynamic Normalization Under the No-Major-Rewrite Policy:**
-   - **Important correction:** Even when calling `render({ audioLevels: { timeByteArray* }, elapsedTime })`, stock Butterchurn **still runs its own internal FFT (`fft.timeToFrequencyDomain`) and `AudioLevels.updateAudioLevels()`** (audio-frequency bucket splits, running `longAvg` dynamic normalization, and `*_att` attenuation). It is **NOT** a public injection point for calibrated backend Welch PSD (`freqByteArray`) or fixed non-AGC `bass`/`mid`/`treb` scalars.
-   - Because MuseBoard's user-established **No-Major-Rewrite Policy** prohibits forking or rewriting upstream internals for v1, MuseBoard keeps stock `butterchurn` unmodified, **does NOT render a misleading `Dynamic Normalization: OFF` toggle on Butterchurn panes**, and instead renders a read-only indicator (`Engine-internal AGC: Active (stock build)`) plus concise **RED** caveat lines inside `ⓘ`.
-3. **Fallback Path (Option C — Only if Phase 0 finds pinned `2.6.7` lacks working Option A):**
-   - A silent `AudioWorkletNode` → `connectAudio()` bridge (not connected to `audioContext.destination`), which adds Web Audio hardware-rate and `AnalyserNode` constraints and is used only if Option A fails Phase 0 verification.
+---
+
+## 3. Stock Integration Decision Under No-Major-Rewrite Policy (`F06`, `C2-F`, `UD-01a`)
+
+1. **Selected Option A (`render({ audioLevels, elapsedTime })`):** Feed fixed-scaled, full **1,024-byte** EEG waveforms (`128`-padded during warmup/after `reset(ResetEvent)`) directly inside plugin-local `frontend/src/visualization/plugins/butterchurn/adapter.ts`.
+2. **AudioContext vs. AudioWorklet nuance:** `visualizer.js` statically accommodates `null` `audioContext`. If Phase 0 browser smoke encounters a runtime issue with `null`, creating a silent unattached `AudioContext` is distinct from building an `AudioWorkletNode`; Option C (`AudioWorkletNode` → `connectAudio()`) is only a last-resort fallback if `render({ audioLevels })` itself fails runtime smoke.
+3. **Truthful Capability UI (`UD-01a` accepted):** Stock Butterchurn is kept unmodified under the No-Major-Rewrite Policy. MuseBoard **never** shows a fake `Dynamic Normalization: OFF` toggle or fake Restart Seed control on Butterchurn; `SettingsDrawer` displays read-only stock-engine disclosures and `ⓘ` renders concise **RED** caveats.
 
 ---
 
 ## 4. Muse EEG Integration Path (Engine-Independent Plugin Contract)
 
-Fits cleanly into MuseBoard's engine-independent `VisualizationPluginDescriptor` / `VisualizationRendererInstance` contract (`SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` v0.2):
+Fits cleanly into MuseBoard's engine-independent `VisualizationPluginDescriptor` / `VisualizationRendererInstance` contract (`SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` v0.4):
 
-- **Data transport:** Backend FastAPI streams engine-independent `TimeSeriesFrame` packets (`uV` @ `256 Hz`) over WebSocket through `frontend/src/api.ts` and `StreamManager`.
-- **Plugin-local adapter (`plugins/butterchurn/adapter.ts`):** Converts bound `Slot A (Left)` and `Slot B (Right)` `TimeSeriesFrame` channels using fixed linear gain (`V_ref`, default `100 µV`, DC detrend, clip counter, `±0.5 LSB` 8-bit quantization) into `timeByteArrayL`/`R`/`mono` and passes `renderClock.renderStepSec` as `elapsedTime`. Core MuseBoard contracts never carry Butterchurn byte arrays.
-- **Preset cycling:** `butterchurn-presets@2.4.7` provides hundreds of MilkDrop presets switchable via `loadPreset(preset, blendTime)`.
-- **Multi-instance lifecycle & WebGL budget:** Each pane calls `createInstance()` to own an isolated `<canvas>` + WebGL2 context governed by MuseBoard's configurable `maxActiveWebGLContexts` budget (measured on Intel macOS `12.7.6` in Phase 0), visibility-based suspension (`suspended_hidden`), `webglcontextlost`/`restored` handling, and idempotent `dispose()`.
+- **Data transport:** Backend streams engine-independent contiguous `TimeSeriesFrame` batches (`≤ 64` samples, `uV` @ `256 Hz`) inside `StreamEnvelope` over a lease-bound WebSocket (`frontend/src/api.ts` + `StreamManager`).
+- **Plugin-local adapter (`plugins/butterchurn/adapter.ts`):** Converts bound `left` / `right` `TimeSeriesFrame` slots via fixed `vRefUv` + detrend + clip counter into `Uint8Array[1024]` arrays (`128` warmup padding). Core MuseBoard contracts never carry Butterchurn byte arrays.
+- **Multi-instance lifecycle & resident GPU leases:** Each pane calls synchronous `createInstance()`, acquires `gpuContextsRequired: 1` from `GpuContextLeasePool` before cancellable `mount(container, signal)`, supports `suspended_hidden` vs `evicted_budget` (`dispose()` + `WEBGL_lose_context`), handles `webglcontextlost`/`restored`, and stops `render()` on pause.
 
 ---
 
@@ -65,7 +53,7 @@ Fits cleanly into MuseBoard's engine-independent `VisualizationPluginDescriptor`
 | Dimension | Assessment |
 | :--- | :--- |
 | **Preset ecosystem** | Excellent (hundreds of MilkDrop2 presets via `butterchurn-presets@2.4.7`, MIT) |
-| **MuseBoard React/TS integration** | **Best overall exploratory fit** — runs natively inside the browser via `render({ audioLevels, elapsedTime })` (Phase 0 verified) |
-| **Multi-window / parallel instances** | Strong (works inside `dockview-react@8.9.0` panels with visibility suspension and configurable GPU budget) |
-| **Initial dynamic-normalization policy compliance** | **Unavoidable engine-internal `longAvg` AGC & internal FFT in stock build** — accepted under No-Major-Rewrite Policy with truthful read-only UI disclosure + RED `ⓘ` caveats; scientific calibration is served by Plugins `01`, `03`, `04`, `05`, and `06` |
-| **Best role in MuseBoard** | **#1 Exploratory Preset Plugin** (paired with calibrated Scientific WebGL panes for exact µV and true EEG Hz) |
+| **MuseBoard React/TS integration** | **Best overall exploratory fit** — runs natively in-browser via `render({ audioLevels, elapsedTime })` (**planned Phase 0 runtime smoke** for Vite `8.3.1` / React `19.3.0` bundling and WebGL2 context stability) |
+| **Multi-window / parallel instances** | Strong (works inside `dockview-react@8.9.0` with resident `GpuContextLeasePool`, `suspended_hidden`, and `evicted_budget`) |
+| **Policy & reproducibility honesty** | Stock `2.6.7` has unavoidable internal FFT, `longAvg` AGC, FPS-estimated clock, and unseeded `Math.random()` (`supportsSeed: false`) — accepted under No-Major-Rewrite with read-only UI disclosures + RED `ⓘ` caveats; calibrated repeatable math is provided by Plugins `01`, `03`, `04`, `05`, and `06` |
+| **Best role in MuseBoard** | **#1 Exploratory Preset Plugin** (paired with calibrated Scientific WebGL panes for exact µV, true EEG Hz, and `Tier 1` repeatability) |

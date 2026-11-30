@@ -1,9 +1,9 @@
-# Signal Compatibility Adapter — Master Property Inventory & SDK Specification (Draft v0.2)
+# Signal Compatibility Adapter — Master Property Inventory & SDK Specification (Draft v0.4)
 
-> **Status:** Foundational SDK design specification (pre-implementation, revised for Codex Cycle 001 findings `F01–F10`).
+> **Status:** Foundational SDK design specification (pre-implementation, revised for Codex Cycle 003 findings `C3-A`–`C3-D` addressing remaining `F03`, `F04`, `F08`, `F10`; preserving resolved `F01`, `F02`, `F05`, `F06`, `F07`, and `F09` / accepted `UD-01a`).
 > **Core Principle:** *"First, inventory every signal property the engine exposes to its visualization presets. Then determine which properties have direct EEG equivalents, which require mechanical adaptation, and which have no meaningful equivalent. The deliverable is a **signal compatibility adapter**, not a collection of custom EEG visualizations."*
-> **Architecture Boundary (`F01`):** Core signal contracts (`TypedSignalFrame`, `SlotBinding`, `VisualizationPluginDescriptor`, `VisualizationRendererInstance`) are **strictly engine-independent**. Engine-specific quantization, stereo packing, and preset-driver shaping live inside each renderer's own adapter (e.g., `frontend/src/visualization/plugins/butterchurn/adapter.ts`), never forced onto raw or scientific renderers.
-> **Per-Visualization Specs (First Pass):** See [`first_pass_visualizations/README.md`](first_pass_visualizations/README.md) for individual property/calculation specs for all 6 first-pass visualizations and their cross-property mapping table.
+> **Architecture Boundary (`F01`, Resolved):** Core signal contracts (`TypedSignalFrame`, `StreamEnvelope`, `VisualizationPluginDescriptor`, `VisualizationRendererInstance`) are **strictly engine-independent**. Engine-specific quantization, stereo packing, and preset-driver shaping live inside each renderer's own adapter (e.g., `frontend/src/visualization/plugins/butterchurn/adapter.ts`), never leaked into core contracts.
+> **Per-Visualization Specs (First Pass):** See [`first_pass_visualizations/README.md`](first_pass_visualizations/README.md) for all 6 first-pass visualization specs and their cross-property mapping table.
 > **Naming Contract:** Strictly domain-neutral identifiers across all application code, types, routes, UI labels, and modules (zero `Winamp` naming in application surfaces).
 
 ---
@@ -15,84 +15,90 @@ Every signal property consumed by a visualization engine or transform is assigne
 | Class | Meaning | SDK Contract Rule | Default State |
 | :--- | :--- | :--- | :--- |
 | **`DIRECT`** | Direct 1:1 mathematical equivalent exists in Muse EEG (or deterministically in 256 Hz EEG DSP) with no semantic distortion. | Carried directly in typed calibrated frames (`µV`, `Hz`, `µV²/Hz`, `rad`, `s`) with explicit units, channel IDs, and validity status. | **Enabled** |
-| **`MECHANICAL`** | Mathematical equivalent exists, but units, amplitude scale, sample rate, channel layout, or frequency range differ between audio and EEG. | Applied with explicit, documented, inspectable parameters (fixed `V_ref` / `P_ref`, DC detrend, explicit channel/slot routing, true `0.5–100 Hz` Welch bin grids). Engine-specific byte quantization lives inside that engine's adapter. | **Enabled (explicit documented parameters)** |
-| **`NO_DIRECT_EQUIVALENT`** | Music-specific perceptual heuristic or dynamic distortion (e.g., running AGC `longAvg`, audio beat detection, extra smoothing `*_att`). | Never silently hidden. **If engine-internal and unavoidable in a stock build**, declare in `capabilities.engineInternalEffects`, render as **read-only** in UI controls (never an ineffective `OFF` toggle), and emit a concise **RED** caveat in `ⓘ`. **If custom adapter/transform-side**, keep isolated and subject to the reconciled scope in Section 2. | **Engine-internal: disclosed read-only · Adapter-side: OFF / deferred (`UD-01`)** |
-| **`ENGINE_INTERNAL`** | Rendering, geometry, feedback-buffer, or preset-memory variable (not a biosignal input). | Owned by each renderer instance. Deterministic replay steps `renderStepSec` from the playback clock and passes a saved PRNG seed where the engine supports seeding. | **Instance-managed** |
+| **`MECHANICAL`** | Mathematical equivalent exists, but units, amplitude scale, sample rate, channel layout, or frequency range differ between audio and EEG. | Applied with explicit, documented, inspectable parameters (fixed `V_ref` / `P_ref`, constant detrend, explicit channel/slot routing, true `0.5–100 Hz` Welch bin grids). Engine-specific byte quantization lives inside that engine's adapter. | **Enabled (explicit documented parameters)** |
+| **`NO_DIRECT_EQUIVALENT`** | Music-specific perceptual heuristic or dynamic distortion (e.g., running AGC `longAvg`, audio beat detection, extra smoothing `*_att`). | Never silently hidden. **Custom adapter-side controls are deferred from v1 per accepted `UD-01a`.** **Unavoidable stock-engine internal behavior** is declared in `capabilities.engineInternalEffects`, rendered as **read-only** in UI controls (never an ineffective `OFF` toggle), and disclosed as a concise **RED** caveat in `ⓘ`. | **Adapter-side: Deferred from v1 (`UD-01a`) · Stock-engine internal: Disclosed read-only** |
+| **`ENGINE_INTERNAL`** | Rendering, geometry, feedback-buffer, or preset-memory variable (not a biosignal input). | Owned by each renderer instance. Seeded replay is supported **only** when a renderer exposes an instance-isolated seed API (`capabilities.supportsSeed === true`). | **Instance-managed** |
 
 ---
 
-## 2. Progressive User Scope Reconciliation (`F09`)
+## 2. Binding First-Pass Scope (`F09`, Resolved via Accepted `UD-01a`)
 
-Tracing the progressive user clarifications chronologically (later user clarifications take precedence over earlier AI suggestions):
+Tracing user clarifications chronologically through Codex Cycle 002 (`2026-11-30`):
 
-| Source & Timestamp | User Clarification | Concrete Design Impact |
-| :--- | :--- | :--- |
-| **`Branch · Branch` export (`2026-11-30 05:34–05:44:46`)** | Prioritize *minimum necessary mathematical adaptation* (fixed scaling, unit conversion, channel routing) to reuse existing visualizers for visual pattern discovery and hypothesis formation — not neurological claims. | Fixed `V_ref` / `P_ref`, constant detrend, explicit channel/slot bindings, and calibrated scientific panes form the core v1 Mapping Layer. |
-| **`Branch · Branch` export (`2026-11-30 05:47:31`)** | Stated dynamic normalization ("when trying to map between sound and EEG worlds") should be initially out of scope / avoided until familiar with EEG; ChatGPT summarized deferring dynamic normalization, AGC, extra smoothing, and beat triggers. | Scientific panes and raw stream NEVER apply dynamic normalization; fixed scaling is the default everywhere. |
-| **Antigravity Session Request #5 (after `09:44`)** | Requested ability to toggle/adjust settings per pane ("such as enabling dynamic normalization or, if there's scaling being done"), loop saved runs, select `None (Raw Stream)`, select previous runs, and inspect concise mapping info via hover/click `ⓘ`. | Per-pane Settings Drawer exposes live adjustable Mapping Layer controls (`V_ref`, `P_ref`, detrend, frequency scale, loop/speed/range) plus reactive `ⓘ` mapping info. |
-| **Antigravity Session Request #8** | Established the **No-Major-Rewrite Policy**: do not fork or rewrite upstream visualizer internals unless a tweak is minor; keep stock engines even when they have critical caveats, and surface active caveats prominently in RED inside `ⓘ`. | Stock `butterchurn` is used unmodified; its unavoidable internal `AudioLevels` AGC (`longAvg`) and internal FFT are **disclosed honestly** rather than rewritten. |
-
-### Truthful Capability-Driven UI Rule (Eliminating Misleading Toggles)
-
-1. **Approved First-Pass Controls (Active in v1):** Fixed amplitude/power scaling (`V_ref`, `P_ref`), constant detrend (`ON`/`OFF`), frequency axis (`Linear`/`Log`), power scale (`Linear`/`dB` for nonnegative PSD; `Linear Signed`/`Symlog` for signed spectral deltas), channel/slot routing, and playback/loop/speed/range controls.
-2. **Unavoidable Stock-Engine Internal Processing (Read-Only Disclosure, Never a Fake Toggle):** When a renderer's `capabilities.supportsDynamicNormalizationToggle === false` and `capabilities.engineInternalEffects` includes `"stock_audio_levels_long_avg_agc"` (as in stock `butterchurn`), the UI **MUST NOT** render an interactive `Dynamic Normalization: OFF` toggle. Instead, it renders a read-only indicator (`Engine-internal AGC: Active (stock build)`) and emits a concise **RED** caveat row in `ⓘ`.
-3. **Explicit Open User Decision (`UD-01` — Adapter-Side Dynamic Normalization, Extra Smoothing `τ`, and Onset Triggers):**
-   - **Tension:** The `05:47:31` conversation deferred custom dynamic normalization, extra smoothing, and onset triggers; Session Request #5 later asked for toggleable dynamic normalization/settings. Meanwhile, raw/scientific panes intentionally forbid AGC and stock Butterchurn already performs internal AGC.
-   - **Recommended Default (`UD-01a`, smallest honest v1 scope):** Keep v1 controls strictly to **Mapping Layer** parameters (`V_ref`, `P_ref`, detrend, frequency/color scale, playback/loop) + read-only disclosure of stock-engine internal AGC; **defer custom adapter-side dynamic normalization, extra smoothing (`τ`), and onset triggers** to a post-v1 opt-in transform (where a future renderer with `supportsDynamicNormalizationToggle: true`, such as a `p5.js` sketch, can honor it truthfully).
-   - **Alternative (`UD-01b`):** Include an opt-in (`OFF` default) adapter-side `Dynamic Normalization` / `Smoothing τ` control **strictly** on plugins whose `capabilities` declare honest support (e.g., optional display bar smoothing on `05 PSD & 5-Band`, never on raw/waveform/stock-Butterchurn).
-   - *Awaiting explicit user confirmation before implementation; all contracts below model capabilities cleanly for either choice without inventing authorization.*
+1. **`Branch · Branch` (`2026-11-30 05:34–05:47:31`):** Established *minimum necessary mathematical adaptation* (fixed scaling, unit conversion, channel routing) and initially excluded custom dynamic normalization, AGC, extra smoothing, and beat triggers.
+2. **Antigravity Session Requests #5 & #8:** Requested per-pane adjustable settings, looping replay, `None (Raw Stream)`, previous-run selection, concise `ⓘ` mapping info, and the **No-Major-Rewrite Policy** (keep stock upstream libraries; disclose unavoidable engine caveats in RED).
+3. **Explicit User Decision Accepted in Cycle 002 (`2026-11-30`, `UD-01a` — Binding):** The user explicitly accepted **`UD-01a` ("Defer custom processing controls")**:
+   - **Included in v1 (Mapping Layer):** Fixed amplitude/power scaling (`V_ref`, `P_ref`, `±µV`, `±µV²/Hz`, `[minDb, maxDb]`, `symlog s₀`), constant detrend (`ON`/`OFF`), frequency axis (`Linear`/`Log`), explicit channel/slot routing, pre-FFT waveform mixing (`waveform_mix_mean`) vs. post-FFT spectral averaging (`spectral_power_mean`), and playback/loop/speed/range controls.
+   - **Deferred from v1 (`UD-01a`):** Custom adapter-side dynamic normalization, custom extra smoothing `τ`, and custom onset/beat trigger controls are **excluded from v1** (tracked in [`DEFERRED-EXPLORATION-PLAN.md`](DEFERRED-EXPLORATION-PLAN.md)).
+   - **Truthful Disclosure of Stock-Engine Internals:** On stock `butterchurn@2.6.7`, internal FFT bin bucketing, `AudioLevels.longAvg` dynamic normalization, and `*_att` smoothing are unavoidable in the unmodified package. The UI **NEVER** displays an interactive `Dynamic Normalization: OFF` toggle on Butterchurn; driven by `capabilities`, `SettingsDrawer` renders a read-only disclosure (`Engine-internal AGC & smoothing: Active (stock build)`) and `ⓘ` renders concise **RED** caveats.
 
 ---
 
-## 3. Upstream Input Audit: `Butterchurn` & Supporting Packages (`F06`)
+## 3. Upstream Source Audit: `butterchurn@2.6.7` & Supporting Packages (`F06`, `C2-F`)
 
-### 3.1 Observed Package Releases vs. Unverified Details (Inspected `2026-11-30`)
+### 3.1 Verified Source & Package Metadata (`2026-11-30`, Read-Only HTTP — No Packages Installed)
 
-| Package | Observed Release(s) | Observed Behavior (Source / Docs) | Unverified Details (Gated in Phase 0 Before Adapter Freeze) |
+| Package | Pinned Release & Immutable Evidence | Verified Source Behavior (Static / Metadata Inspection) | Remaining Runtime Execution Gate (Phase 0 Upon Approval) |
 | :--- | :--- | :--- | :--- |
-| **`butterchurn`** ([jberg/butterchurn](https://github.com/jberg/butterchurn), MIT) | `2.6.7` (npm `latest`); `3.0.0-beta.5` (prerelease lineage on GitHub) | Exposes `createVisualizer`, `loadPreset`, `setRendererSize`, `connectAudio(node)`, and `render({ audioLevels, elapsedTime })`. Passing external `{ timeByteArray, timeByteArrayL, timeByteArrayR }` skips live Web Audio `AnalyserNode` polling, **but stock Butterchurn still executes its internal FFT (`fft.timeToFrequencyDomain`) and `AudioLevels.updateAudioLevels()`** (audio-band splits + `longAvg` running AGC + `*_att` smoothing). Upstream `AudioProcessor` (`master` inspected in Cycle 001) allocates `1,024` input samples (`fftSize = 1024`) and downsamples stereo waveforms to `512` (`numSamps = 512`). **It is NOT a public injection point for backend Welch PSD (`freqByteArray`) or fixed non-AGC `bass`/`mid`/`treb`.** | Exact immutable commit SHA corresponding to npm `2.6.7` vs `3.0.0-beta.5`; whether `createVisualizer(null, canvas, opts)` succeeds without an `AudioContext` in `2.6.7`; exact byte-array length (`512` vs `1024`) accepted by `render({ audioLevels })` in the pinned tarball; ESM/CJS bundling under Vite `8.3.1` + React `19.3.0`. |
-| **`butterchurn-presets`** (MIT) | `2.4.7` (npm `latest`) | Exposes `getPresets()` returning hundreds of JSON-compiled MilkDrop2 presets consumed directly by `loadPreset(preset, blendTime)`. | Bundle size / lazy chunking behavior under Vite `8.3.1`. |
-| **`dockview-react`** (MIT) | `8.9.0` (npm `latest`) | Officially declares peer compatibility with React `16.8–19` (compatible with MuseBoard's React `^19.3.0`). Supports panel rendering modes (`onlyWhenVisible` vs `always`) and visibility events (`onDidVisibilityChange`). | Runtime WebGL canvas preservation vs. disposal interaction with `onlyWhenVisible` on Intel macOS `12.7.6`. |
-| **`webgl-plot`** (MIT) | `1.1.2` (npm `latest`) | Zero-dependency TypeScript WebGL line plotter (`WebglPlot`, `WebglLine`, `ColorRGBA`) using native `<canvas>` contexts. | Strict TypeScript `6.0.3` compilation (`tsc`, zero `any`) and explicit WebGL context-loss handling. |
+| **`butterchurn`** ([jberg/butterchurn](https://github.com/jberg/butterchurn), MIT) | npm **`2.6.7`** ([registry](https://registry.npmjs.org/butterchurn/2.6.7)) · `gitHead`: `d90f271be02969d8f16a3ed6b6960c971da6eff9` · tarball: [`butterchurn-2.6.7.tgz`](https://registry.npmjs.org/butterchurn/-/butterchurn-2.6.7.tgz) · integrity: `sha512-BJiRA8L0L2+84uoG2SSfkp0kclBuN+vQKf217pK7pMlwEO2ZEg3MtO2/o+l8Qpr8Nbejg8tmL1ZHD1jmhiaaqg==` | Verified in [published JS](https://unpkg.com/butterchurn@2.6.7/lib/butterchurn.js) & commit `d90f271b`: **(1) 1,024-byte input arrays:** [`audioProcessor.js`](https://github.com/jberg/butterchurn/blob/d90f271be02969d8f16a3ed6b6960c971da6eff9/src/audio/audioProcessor.js) allocates **1,024 bytes** each for `timeByteArray`, `timeByteArrayL`, `timeByteArrayR` and derives 512 stereo display samples internally (passing 512 bytes leaves the upper 512 bytes stale!). **(2) Null context:** [`visualizer.js`](https://github.com/jberg/butterchurn/blob/d90f271be02969d8f16a3ed6b6960c971da6eff9/src/visualizer.js) conditionally initializes Web Audio nodes when `audioContext` is non-null, statically accommodating `null`. **(3) Internal FFT & AGC unavoidable:** `render({ audioLevels, elapsedTime })` still executes internal FFT (`fft.timeToFrequencyDomain`) and `AudioLevels.updateAudioLevels()` (`longAvg` AGC + `*_att` smoothing + audio-frequency buckets); NOT a public injection point for backend Welch PSD or fixed `bass`/`mid`/`treb`. **(4) `elapsedTime: 0` wall-clock fallback:** [`renderer.js`](https://github.com/jberg/butterchurn/blob/d90f271be02969d8f16a3ed6b6960c971da6eff9/src/rendering/renderer.js) tests `if (elapsedTime)`, so **`0` falls back to wall-clock advancing**, and internal time advances via an FPS estimate rather than assigning the signal timestamp directly. **(5) No isolated PRNG seed:** [`noise.js`](https://github.com/jberg/butterchurn/blob/d90f271be02969d8f16a3ed6b6960c971da6eff9/src/noise/noise.js) and [`presetEquationRunner.js`](https://github.com/jberg/butterchurn/blob/d90f271be02969d8f16a3ed6b6960c971da6eff9/src/equations/presetEquationRunner.js) call global `Math.random()` with no public seed parameter. | Verify tarball integrity on install, Vite `8.3.1` + React `19.3.0` + TS `6.0.3` bundling, actual browser WebGL2 `createVisualizer(null \| silentAudioCtx, canvas)` runtime smoke, and target macOS `12.7.6` multi-context stability. |
+| **`butterchurn-presets`** (MIT) | npm **`2.4.7`** | `getPresets()` provides hundreds of JSON-transpiled MilkDrop2 presets for `loadPreset(preset, blendTime)`. | Bundle size & lazy chunking under Vite `8.3.1`. |
+| **`dockview-react`** (MIT) | npm **`8.9.0`** | Officially declares peer compatibility with React `16.8–19`; supports `onlyWhenVisible` / `always` and `onDidVisibilityChange`. | Runtime WebGL canvas residency vs. eviction interaction on macOS `12.7.6`. |
+| **`webgl-plot`** (MIT) | npm **`1.1.2`** | Zero-dependency TypeScript WebGL line plotter (`WebglPlot`, `WebglLine`, `ColorRGBA`). | Compilation under TypeScript `6.0.3` strict mode & WebGL context-loss smoke. |
 
-### 3.2 Butterchurn Integration Options Under the No-Major-Rewrite Policy
+### 3.2 Butterchurn Integration Decision Under No-Major-Rewrite Policy (`F06`, `C2-F`)
 
-| Option | Mechanism | Fork / Rewrite Required? | Honest Assessment & Decision |
-| :--- | :--- | :---: | :--- |
-| **Option A *(Recommended Primary v1)*** | Feed fixed-scaled EEG byte waveforms directly via stock `visualizer.render({ audioLevels: { timeByteArray, timeByteArrayL, timeByteArrayR }, elapsedTime })` inside `plugins/butterchurn/adapter.ts`. | **No** (stock npm package) | **Best v1 fit.** Avoids Web Audio `AudioContext` / `AudioWorkletNode` and browser audio-rate (`48 kHz`) resampling, steps `elapsedTime` deterministically from the playback/sample clock, and preserves No-Major-Rewrite. **Disclosed limits (RED in `ⓘ`):** internal FFT treats the 512/1024-sample EEG frame through Butterchurn's built-in bin splits (not calibrated EEG Hz), and internal `AudioLevels.longAvg` dynamic normalization + `*_att` smoothing remain active. |
-| **Option B *(Conditional Phase 0 Check Only)*** | Use an official, tiny non-invasive public option/hook if the pinned release tarball exposes one for bypassing `longAvg` or injecting precomputed bands. | Must be **No** (reject if patching internals is required) | Checked once during Phase 0 tarball inspection. **Assumed absent** based on current source evidence; if absent, **do not fork** — stay on Option A. |
-| **Option C *(Fallback Only)*** | Feed fixed-scaled EEG through a silent `AudioWorkletNode` → `connectAudio()` (not connected to `audioContext.destination`). | **No** (stock npm package) | **Fallback only** if Phase 0 discovers pinned `2.6.7` lacks `render({ audioLevels })` or crashes without `AudioContext`. Inferior to Option A because `AudioContext` imposes hardware audio sample-rate (`44.1/48 kHz`) and `AnalyserNode` dB-clamping constraints. |
+- **Selected Primary Path (Option A):** Feed full **1,024-byte** fixed-scaled EEG waveforms directly via `visualizer.render({ audioLevels: { timeByteArray, timeByteArrayL, timeByteArrayR }, elapsedTime })` inside plugin-local `frontend/src/visualization/plugins/butterchurn/adapter.ts`.
+  - **1,024-sample rolling buffer & warmup padding:** Maintain a 1,024-sample (`4.0 s` @ `256 Hz`) rolling buffer per slot. Before 1,024 contiguous samples are available (initial startup or after a `ResetEvent`), explicitly center-pad the unfilled prefix with byte **`128`** (`0 µV` neutral silence) so no stale tail bytes ever feed the internal FFT, and display `"warming_up"` until full.
+  - **Pause, stale-input & ingest/render rule (`C2-F`, `C3-D`):** `ingest(event)` appends each arriving unique batch into the 1,024-byte ring buffer **exactly once** (never on every RAF tick!). `render(tick)` draws at `maxFps` ONLY when active (`visible && !tick.paused && !tick.isStaleInput`), passing `elapsedTime = Math.max(1e-4, tick.hostDeltaSec)` (never multiplying by playback `speed` again, and never calling `visualizer.render(...)` with `elapsedTime: 0` when paused or stale!). Handle resizes via `setRendererSize(w, h)` without stepping animation time, and disclose honestly that stock Butterchurn advances preset time via its internal FPS estimate rather than exact sample-timestamp assignment.
+  - **Seed rule:** Set `capabilities.supportsSeed: false` on `butterchurn`. Never globally patch `Math.random` (which would couple independent panes) and never fork upstream to manufacture seed support.
+  - **AudioContext fallback distinction:** Statically `createVisualizer(null, canvas, opts)` is accommodated; if runtime smoke shows a browser quirk requiring an `AudioContext` instance, pass a silent unattached `AudioContext` (still using Option A `render({ audioLevels })` — NOT an `AudioWorkletNode`!). Reserve Option C (`AudioWorkletNode` → `connectAudio()`) strictly as last-resort fallback if `render({ audioLevels })` itself fails runtime smoke.
 
-### 3.3 Stock Butterchurn Input Property Inventory (Adapter-Local to Plugin `02`)
+### 3.3 Stock Butterchurn Adapter-Local Property Inventory (Plugin `02` Only)
 
-Because core MuseBoard contracts are engine-independent (`F01`), the properties below are **owned exclusively by `frontend/src/visualization/plugins/butterchurn/adapter.ts`** and NEVER leaked into core `TypedSignalFrame`:
+These properties exist **only inside `frontend/src/visualization/plugins/butterchurn/adapter.ts`** and NEVER appear in core `TypedSignalFrame`:
 
-| Adapter Property ID | Stock Butterchurn Symbol | Type & Expected Range | Class | Muse EEG Mapping (Option A) | Effective Runtime Behavior & Disclosure |
+| Adapter Property | Stock Butterchurn Symbol (`2.6.7` @ `d90f271b`) | Type & Exact Size | Class | Muse EEG Mapping (Option A) | Effective Runtime Behavior & Disclosure |
 | :--- | :--- | :--- | :---: | :--- | :--- |
-| `bc.waveform.mono` | `audioLevels.timeByteArray` | `Uint8Array[512]` *(or `1024` — verify Phase 0)*, `[0..255]` (`128` = `0 µV`) | **`MECHANICAL`** | Selected mono channel or `(Slot A + Slot B)/2` @ `256 Hz` | `byte = clamp(round(128 + ((uV - dc) / V_ref) * 127), 0, 255)` with fixed `V_ref` (default `100 µV`) + clip counter. Quantization error up to `±0.5 LSB` (`±V_ref / 254`). |
-| `bc.waveform.left` | `audioLevels.timeByteArrayL` | `Uint8Array[512]` *(verify Phase 0)*, `[0..255]` | **`MECHANICAL`** | `Slot A (Left)` bound `time_series` channel/source | Same fixed linear `V_ref` scaling + detrend + clip counter. |
-| `bc.waveform.right` | `audioLevels.timeByteArrayR` | `Uint8Array[512]` *(verify Phase 0)*, `[0..255]` | **`MECHANICAL`** | `Slot B (Right)` bound `time_series` channel/source | Same fixed linear `V_ref` scaling + detrend + clip counter. |
-| `bc.spectrum.internal_fft` | Internal `fft.timeToFrequencyDomain` (not injectable in stock API) | Internal FFT over supplied `timeByteArray` | **`MECHANICAL`** *(engine-internal)* | Driven indirectly by the 256 Hz EEG waveform supplied in `timeByteArray` | **Honest disclosure (RED caveat):** Stock Butterchurn runs its own internal FFT over the supplied buffer rather than consuming MuseBoard's calibrated backend Welch PSD; inspect true Hz peaks in Scientific PSD / Spectrogram panes. |
-| `bc.bands.internal_levels` | Internal `bass`, `mid`, `treb`, `bass_att`, `mid_att`, `treb_att`, `vol` (`AudioLevels`) | Internal floats centered around `≈ 1.0` | **`NO_DIRECT_EQUIVALENT`** *(stock `longAvg` + `*_att`)* | Derived internally by stock Butterchurn from its internal FFT buckets | **Honest disclosure (RED caveat + read-only UI):** Stock `AudioLevels` applies running `longAvg` dynamic normalization and `*_att` smoothing internally; conceals absolute µV amplitude ratios across runs. Never shown as an interactive `OFF` toggle. |
-| `bc.clock.elapsed_time` | `render({ elapsedTime })` → preset `time` | `float` (seconds) | **`MECHANICAL`** | Driven by `RenderClockState.renderStepSec` (sample-clock delta × speed; `0` when paused) | Decouples preset animation stepping from wall-clock jitter during replay. |
-| `bc.engine.internal_state` | `frame`, `fps`, `progress`, `q1..q32`, `reg00..reg99`, `sampler_*` GPU feedback | WebGL2 / preset state | **`ENGINE_INTERNAL`** | Host-managed per instance; cleared on source switch / loop reset when configured | Equivalent visual playback on the same browser/GPU stack; NOT cross-GPU bit-for-bit pixel identity (`F08`). |
+| `bc.waveform.mono` | `audioLevels.timeByteArray` | **`Uint8Array[1024]`**, `[0..255]` (`128` = `0 µV`) | **`MECHANICAL`** | `round((L + R) / 2)` (or mirrored mono) @ `256 Hz`, `4.0 s` window; center-padded `128` during warmup | `byte = clamp(round(128 + ((uV - dc) / V_ref) * 127), 0, 255)` + clip count; quantization error `≤ ±0.5 LSB` (`±V_ref / 254`). |
+| `bc.waveform.left` | `audioLevels.timeByteArrayL` | **`Uint8Array[1024]`**, `[0..255]` | **`MECHANICAL`** | `Slot A (Left)` `time_series` channel/source | Same fixed linear `V_ref` scaling + detrend + `128` warmup padding. |
+| `bc.waveform.right` | `audioLevels.timeByteArrayR` | **`Uint8Array[1024]`**, `[0..255]` | **`MECHANICAL`** | `Slot B (Right)` `time_series` channel/source | Same fixed linear `V_ref` scaling + detrend + `128` warmup padding. |
+| `bc.spectrum.internal_fft` | Internal `fft.timeToFrequencyDomain` | Internal FFT over 1,024-byte waveform | **`MECHANICAL`** *(engine-internal)* | Driven indirectly by supplied EEG waveform (backend Welch PSD is NOT injected) | **RED caveat in `ⓘ`:** Internal FFT uses audio-bucket splits; verify true Hz in Scientific PSD / Spectrogram panes. |
+| `bc.bands.internal_levels` | Internal `bass`, `mid`, `treb`, `*_att`, `vol` (`AudioLevels`) | Internal floats (`≈ 1.0` nominal) | **`NO_DIRECT_EQUIVALENT`** *(engine-internal)* | Computed internally by `AudioLevels.updateAudioLevels()` | **Read-only UI + RED caveat in `ⓘ`:** Running `longAvg` AGC & `*_att` smoothing always active in stock build; conceals absolute µV amplitude ratios. |
+| `bc.clock.step` | `render({ elapsedTime })` (only when unpaused & `> 0`) | `float > 0` | **`MECHANICAL`** *(approximate)* | Stopped when paused (no `render()` call); positive `deltaRecordingSec` when running | **RED caveat in `ⓘ`:** Stock engine estimates FPS internally rather than binding preset `time` strictly to sample timestamps. |
+| `bc.engine.random` | Global `Math.random()` (`noise.js`, `presetEquationRunner.js`) | Non-seeded PRNG | **`ENGINE_INTERNAL`** | `capabilities.supportsSeed: false` | **RED caveat in `ⓘ`:** Stock Butterchurn uses unseeded `Math.random()` — exploratory visuals are NOT seed-reproducible. |
 
 ---
 
-## 4. Engine-Independent Typed Signal Contract (`F01`, `F02`, `F03`, `F04`, `F05`, `F08`)
+## 4. Complete Engine-Independent Typed Signal & Plugin Contract (`F01–F05`, `F08`, `C2-A`–`C2-H`)
 
-This strict TypeScript contract (mirrored 1:1 by strict Pydantic v2 models with `FiniteFloat` and `extra="forbid"` in `backend/visualization/contracts.py`) is **neutral across all renderers** — zero Butterchurn byte arrays, zero `any`, zero `NaN`/`Infinity`.
+All core TypeScript types below are self-contained (zero dangling type references, zero `any`, zero Butterchurn symbols) and mirrored 1:1 by strict Pydantic v2 models (`FiniteFloat`, `extra="forbid"`) in `backend/visualization/contracts.py`.
 
-### 4.1 Explicit Clock Domains, Provenance & Transport-Drop Separation (`F05`, `F08`)
+### 4.1 Core Enums, Coordinates, Discontinuities & Wire Envelopes (`C2-B`, `C2-E`)
 
 ```typescript
+export type PropertyCompatibilityClass =
+  | "DIRECT"
+  | "MECHANICAL"
+  | "NO_DIRECT_EQUIVALENT"
+  | "ENGINE_INTERNAL";
+
 export type TimestampSource = "sample-relative" | "sdk-source";
+
+export type ElapsedOrigin = "capture_start" | "live_session_start";
 
 export type SourceDiscontinuityReason =
   | "none"
   | "channel_layout_change"
   | "sample_clock_discontinuity"
   | "host_arrival_gap";
+
+export type ResetReason =
+  | "seek"
+  | "loop_wrap"
+  | "source_switch"
+  | "config_change"
+  | "source_discontinuity"
+  | "viz_queue_drop";
 
 export type NumericValidityStatus =
   | "valid"
@@ -102,59 +108,75 @@ export type NumericValidityStatus =
   | "gapped"
   | "viz_queue_drop"
   | "zero_denominator"
-  | "blocked_independent_clocks";
+  | "blocked_independent_clocks"
+  | "blocked_independent_streams";
 
 export type AlignmentMode =
-  | "shared_clock"            // Same live run or same playback instance (simultaneous ADC clock)
-  | "linked_playback_offset"  // Two independent captures in a linked PlaybackGroup + explicit offset
+  | "shared_clock"            // Same live run_id or same capture_id (verified simultaneous ADC clock)
+  | "linked_playback_offset"  // Distinct captures coordinated by a PlaybackGroup + explicit sync_offset_us
   | "independent_streams";    // Unlinked streams (e.g., Live EEG vs Saved Baseline)
 
-/** Four distinct timing domains preserved explicitly on every frame (never conflated). */
-export interface FrameTiming {
-  /** Monotonic event sequence from acquisition or capture file. */
-  readonly sourceSequence: number;
-  /** Nominal sample-clock timestamp in microseconds (N13 caveat applies when sample-relative). */
-  readonly sampleTimestampUs: number;
-  readonly timestampSource: TimestampSource;
-  /** Host-observed capture-relative elapsed seconds (SampleRow.elapsed_seconds; preserves real gaps). */
-  readonly captureElapsedSec: number;
-  /** Non-null for replay sources; null for live acquisition streams. */
-  readonly replayClock: {
-    readonly playbackInstanceId: string;
-    readonly playbackGroupId: string | null;
-    readonly playbackPositionSec: number;
-    readonly loopEpoch: number; // Increments on every loop wrap; triggers window reset
-    readonly speed: number;
-    readonly renderStepSec: number; // 0 when paused
-  } | null;
-  /** Hardware/capture discontinuity (matches backend/analysis/spectral.py reasons). */
-  readonly sourceDiscontinuityReason: SourceDiscontinuityReason;
-  /** Duration of observed host arrival gap in seconds (0 when none). */
-  readonly sourceGapDurationSec: number;
-  /** Count of frames dropped by viz event_bus/WS backpressure since prior delivered frame (0 normally). */
-  readonly vizTransportDropCount: number;
-}
+export type ChannelAggregationKind =
+  | "single_channel"
+  | "multi_channel_independent"
+  | "pre_fft_waveform_mean"   // waveform_mix_mean -> PSD(mean(channels))
+  | "post_fft_power_mean";    // spectral_power_mean -> mean(PSD(channels))
 
 export interface DerivationProvenance {
-  readonly streamOutputKey: string; // Collision-safe content-addressed key (F03/F04)
-  readonly producerId: string;      // e.g., "source:live", "source:replay", "transform:welch_psd"
-  readonly producerVersion: string; // Semver, e.g., "1.0.0"
+  readonly streamOutputKey: string;
+  readonly producerId: string;       // e.g., "source:live", "source:replay", "transform:welch_psd"
+  readonly producerVersion: string;  // Semver
   readonly sourceRunId?: string;
   readonly captureId?: string;
   readonly inputOutputKeys: readonly string[];
   readonly paramsHash: string;
 }
+
+export interface ReplayPositionMeta {
+  readonly playbackInstanceId: string;
+  readonly playbackGroupId: string | null;
+  readonly playbackPositionSec: number;
+  readonly loopEpoch: number;
+  readonly speed: number;
+  readonly paused: boolean;
+}
+
+/** Window coordinate metadata for spectral and relational outputs (unambiguous across differing clocks). */
+export interface WindowCoordinate {
+  readonly startSequence: number;
+  readonly endSequence: number;
+  readonly startSampleTimestampUs: number;
+  readonly endSampleTimestampUs: number;
+  readonly timestampSource: TimestampSource;
+  readonly centerElapsedSec: number;
+  readonly elapsedOrigin: ElapsedOrigin;
+  readonly windowSampleCount: number;
+  readonly replay: ReplayPositionMeta | null;
+}
+
+export type ResetScope =
+  | { readonly kind: "stream"; readonly deliverySlotId: string; readonly streamOutputKey: string; readonly streamEpoch: number }
+  | { readonly kind: "pane_binding"; readonly paneBindingRevision: number; readonly deliverySlotId?: string }
+  | { readonly kind: "subscriber_ws"; readonly deliverySlotId: string; readonly subscriberDropCount: number };
+
+export interface ResetEvent {
+  readonly scope: ResetScope;
+  readonly reason: ResetReason;
+  readonly loopEpoch: number | null;
+  readonly playbackPositionSec: number | null;
+}
 ```
 
-### 4.2 Typed Discriminated Signal Payloads (`F02`)
+### 4.2 Contiguous-Batch `TimeSeriesFrame` & Typed Derived Payloads (`F02`, `C2-B`)
 
-Every payload carries explicit `kind`, units, channel identities, frequency/window coordinates, validity status, and provenance. **`PSD(B − A)` and `PSD(B) − PSD(A)` are distinct output types with distinct IDs** so they can never be silently conflated:
+**Contiguous-Batch Invariant (`C2-B`):** Every `TimeSeriesFrame` contains `1 <= N <= 64` strictly contiguous samples (`MAX_BATCH_SAMPLES = 64`). Any discontinuity (`channel_layout_change`, `sample_clock_discontinuity`, `host_arrival_gap > 1.0 s`, seek, loop wrap, or `vizTransportDropCount > 0`) **MUST** end the prior batch immediately before the break and begin a fresh batch whose index `0` is the first post-break sample with `discontinuityBeforeFirstSample` populated. Original per-sample coordinates (`sampleSequences`, `sampleTimestampsUs`, `elapsedSecs`) are preserved for every sample in the batch so batching NEVER alters numerical or marker timing. For live streams without an active capture recording, `elapsedSecs` uses `monotonic() - live_session_start` (`elapsedOrigin: "live_session_start"`).
 
 ```typescript
 export interface ChannelMeta {
-  readonly channelId: string; // e.g., "TP9", "AF7", "AF8", "TP10", "residual:AF8-AF7"
+  readonly channelId: string; // e.g., "TP9", "AF7", "mix:mean(TP9,AF7,AF8,TP10)", "residual:B-A"
   readonly label: string;
-  readonly units: "uV" | "G" | "dps" | "au"; // Initial v1 uses "uV"; future sensors extend cleanly
+  readonly units: "uV" | "G" | "dps" | "au";
+  readonly aggregationKind: ChannelAggregationKind;
 }
 
 export interface CanonicalBands {
@@ -165,39 +187,58 @@ export interface CanonicalBands {
   readonly gamma: number; // 30-100 Hz (uV^2)
 }
 
-/** 1. Calibrated time-domain samples (raw EEG or explicit time-domain waveform residual B - A). */
+/** 1. Contiguous calibrated time-series batch (raw EEG, pre-FFT waveform mix, or waveform residual B - A). */
 export interface TimeSeriesFrame {
   readonly schemaVersion: 1;
   readonly kind: "time_series";
   readonly domain: "raw_signal" | "waveform_residual";
-  readonly timing: FrameTiming;
+  /** Scoped strictly to this stream/transform (source streamEpoch or transform processorEpoch; C3-C). */
+  readonly streamEpoch: number;
   readonly provenance: DerivationProvenance;
-  readonly sampleRateHz: number; // e.g., 256
+  readonly sampleRateHz: number;
+  readonly timestampSource: TimestampSource;
+  readonly elapsedOrigin: ElapsedOrigin;
+  readonly replay: ReplayPositionMeta | null;
+  readonly discontinuityBeforeFirstSample: SourceDiscontinuityReason;
+  readonly gapDurationBeforeFirstSampleSec: number;
+  readonly vizTransportDropCountBeforeBatch: number;
   readonly channels: readonly ChannelMeta[];
-  /** Batched samples: samples[sampleIdx][channelIdx], all finite numbers (never NaN/Infinity). */
+  /** Per-sample original coordinates (all length N, 1 <= N <= 64; strictly contiguous). */
+  readonly sampleSequences: readonly number[];
+  readonly sampleTimestampsUs: readonly number[];
+  readonly elapsedSecs: readonly number[];
+  /** Batched finite values: samples[sampleIdx][channelIdx] (length N x C; never NaN/Infinity). */
   readonly samples: readonly (readonly number[])[];
-  readonly alignmentMode?: AlignmentMode;
-  readonly syncOffsetUs?: number;
+  /** Populated when domain === "waveform_residual". */
+  readonly residualMeta?: {
+    readonly alignmentMode: "shared_clock" | "linked_playback_offset";
+    readonly syncOffsetUs: number;
+    readonly appliedSampleLag: number;
+    readonly subSampleResidualUs: number;
+  };
 }
 
-/** Per-channel nonnegative Welch PSD entry (supports multi-channel spectra cleanly). */
+/** Per-channel nonnegative Welch PSD entry. */
 export interface ChannelSpectrum {
   readonly channelId: string;
+  readonly aggregationKind: ChannelAggregationKind; // Distinguishes PSD(mean(ch)) vs mean(PSD(ch))
   readonly status: NumericValidityStatus;
   readonly psdUv2PerHz: readonly number[] | null; // Strictly >= 0 when status === "valid"
   readonly bandsUv2: CanonicalBands | null;
-  readonly bandsRelative: CanonicalBands | null;  // Sums to <= 1.0 over 0.5-100 Hz; null if total <= eps
-  readonly centroidHz: number | null;             // null when flat / total <= eps
-  readonly spectralEntropy: number | null;        // [0..1]; null when flat / <2 bins
+  readonly bandsRelative: CanonicalBands | null;  // null if total 0.5-100 Hz power <= 1e-12 uV^2
+  readonly centroidHz: number | null;             // null when flat / total <= 1e-12
+  readonly spectralEntropy: number | null;        // [0..1]; null when flat / < 2 bins
   readonly dominantHz: number | null;
 }
 
-/** 2. Nonnegative per-channel Welch PSD (of raw channels OR explicitly tagged PSD(B - A)). */
+/** 2. Nonnegative per-channel Welch PSD (raw channels, pre-FFT mix, post-FFT mean, or PSD(B - A)). */
 export interface PsdSpectrumFrame {
   readonly schemaVersion: 1;
   readonly kind: "psd_spectrum";
   readonly inputDomain: "raw_signal" | "waveform_residual"; // Explicitly distinguishes PSD(x) vs PSD(B - A)
-  readonly timing: FrameTiming;
+  /** Scoped strictly to this transform instance's processorEpoch (C3-C). */
+  readonly streamEpoch: number;
+  readonly window: WindowCoordinate;
   readonly provenance: DerivationProvenance;
   readonly sampleRateHz: number;
   readonly windowSamples: number;
@@ -210,11 +251,15 @@ export interface PsdSpectrumFrame {
   readonly channels: readonly ChannelSpectrum[];
 }
 
-/** 3. Signed spectral difference PSD_B(f) - PSD_A(f) (distinct from PSD(B - A)!). */
+/** 3. Signed spectral difference PSD_B(f) - PSD_A(f) (strictly distinct from PSD(B - A)!). */
 export interface SignedSpectralDeltaFrame {
   readonly schemaVersion: 1;
   readonly kind: "signed_spectral_delta";
-  readonly timing: FrameTiming;
+  /** Scoped strictly to this delta transform's processorEpoch (C3-C). */
+  readonly streamEpoch: number;
+  readonly inputWindowA: WindowCoordinate; // Unambiguous coordinate for A (or fixed baseline range)
+  readonly inputWindowB: WindowCoordinate; // Unambiguous coordinate for B
+  readonly baselinePolicy?: "fixed_range_mean" | "live_window_vs_replay_window" | "paired_window";
   readonly provenance: DerivationProvenance;
   readonly labelA: string;
   readonly labelB: string;
@@ -223,34 +268,37 @@ export interface SignedSpectralDeltaFrame {
   readonly status: NumericValidityStatus;
   readonly units: "signed_uV^2/Hz";
   readonly frequenciesHz: readonly number[];
-  /** Signed difference PSD_B(f) - PSD_A(f); can be negative, zero, or positive! */
-  readonly psdDeltaUv2PerHz: readonly number[] | null;
+  readonly psdDeltaUv2PerHz: readonly number[] | null; // Signed: negative, zero, or positive
   readonly bandDeltaUv2: Readonly<Record<keyof CanonicalBands, number | null>> | null;
-  /** log2(B / A); null with zero_denominator status when either band power <= 1e-12 uV^2. */
   readonly bandLog2Ratio: Readonly<Record<keyof CanonicalBands, number | null>> | null;
   readonly bandLog2Status: Readonly<Record<keyof CanonicalBands, NumericValidityStatus>>;
   readonly deltaCentroidHz: number | null;
   readonly deltaEntropy: number | null;
 }
 
-/** 4. Binary relational metrics f(A, B) with explicit shared-clock gate for phase/coherence. */
+/** 4. Binary relational metrics f(A, B) with hard shared-clock gate for coherence & Hilbert phase. */
 export interface RelationalMetricsFrame {
   readonly schemaVersion: 1;
   readonly kind: "relational_metrics";
-  readonly timing: FrameTiming;
+  /** Scoped strictly to this delta transform's processorEpoch (C3-C). */
+  readonly streamEpoch: number;
+  readonly inputWindowA: WindowCoordinate;
+  readonly inputWindowB: WindowCoordinate;
   readonly provenance: DerivationProvenance;
   readonly labelA: string;
   readonly labelB: string;
   readonly alignmentMode: AlignmentMode;
   readonly syncOffsetUs: number | null;
+  readonly appliedSampleLag: number | null;
+  readonly subSampleResidualUs: number | null;
   readonly windowSamples: number;
-  readonly pearsonR: number | null; // [-1, +1] or null
+  readonly pearsonR: number | null;
   readonly pearsonStatus: NumericValidityStatus;
-  /** Coherence & Hilbert phase diff are GATED to null ("blocked_independent_clocks") unless shared_clock! */
+  /** Strictly null + "blocked_independent_clocks" unless alignmentMode === "shared_clock"! */
   readonly coherenceFrequenciesHz: readonly number[] | null;
-  readonly coherence: readonly number[] | null; // [0, 1] per bin or null
+  readonly coherence: readonly number[] | null;
   readonly coherenceStatus: NumericValidityStatus;
-  readonly phaseDiffRad: number | null; // [-pi, +pi] or null
+  readonly phaseDiffRad: number | null;
   readonly phaseStatus: NumericValidityStatus;
 }
 
@@ -261,47 +309,163 @@ export type TypedSignalFrame =
   | RelationalMetricsFrame;
 
 export type SignalPayloadKind = TypedSignalFrame["kind"];
+
+/**
+ * Explicit wire-level WebSocket transport envelope (WS /api/visualization/ws/{stream_output_key}).
+ * Common top-level `streamOutputKey` and `streamEpoch` appear on EVERY variant so decoding is uniform (C3-C).
+ * Subscriber-local WS backpressure drops use `scope: "subscriber_ws"` and NEVER bump upstream `streamEpoch`.
+ */
+export interface StreamEnvelopeHeader {
+  readonly streamOutputKey: string;
+  readonly streamEpoch: number;
+}
+
+export type StreamEnvelope =
+  | (StreamEnvelopeHeader & {
+      readonly envelopeType: "data";
+      readonly outputId: string;
+      readonly payload: TypedSignalFrame;
+    })
+  | (StreamEnvelopeHeader & {
+      readonly envelopeType: "status";
+      readonly outputId: string;
+      readonly scope: "upstream_stream" | "subscriber_ws";
+      readonly slotState: "warming_up" | "gapped" | "ended" | "paused" | "error";
+      readonly reason: NumericValidityStatus | string;
+      readonly processorDropCount: number;  // Upstream source/processor drops (shared scope)
+      readonly subscriberDropCount: number; // This WS connection's local drops only (isolated scope)
+      readonly detail?: string;
+    })
+  | (StreamEnvelopeHeader & {
+      readonly envelopeType: "reset";
+      readonly scope: "upstream_stream" | "subscriber_ws";
+      readonly reason: ResetReason;
+      readonly loopEpoch: number | null;
+      readonly playbackPositionSec: number | null;
+      readonly subscriberDropCount: number;
+    })
+  | (StreamEnvelopeHeader & {
+      readonly envelopeType: "end";
+      readonly reason: "capture_eof" | "live_session_ended" | "transform_closed";
+      readonly finalSequence: number | null;
+    });
 ```
 
-### 4.3 Edge-Case, Signed-Scaling & Tolerance Rules (`F02`, `F08`)
+### 4.3 Edge-Case, Signed-Symlog, Channel-Mix & Reproducibility Rules (`F02`, `F08`, `C2-B`, `C2-F`)
 
-1. **Zero `NaN` / `Infinity` Serialization:** Backend Pydantic models enforce `FiniteFloat` and frontend `decode.ts` rejects any non-finite number (`!Number.isFinite(v)`). Undefined calculations serialize as `null` paired with an explicit `NumericValidityStatus`:
-   - `bandLog2Ratio`: `null` + `"zero_denominator"` if `P_A <= 1e-12` or `P_B <= 1e-12`.
-   - `spectralEntropy` & `centroidHz`: `null` + `"flat"` if `sum(P) <= 1e-12` or `< 2` bins (defining `0 * ln(0) := 0` for individual zero bins when total `> 1e-12`).
-   - `pearsonR`: `null` + `"flat"` if `std(A) <= 1e-12` or `std(B) <= 1e-12`, or `"insufficient_data"` if `< windowSamples` un-gapped pairs.
-   - `coherence` & `phaseDiffRad`: **hard-gated** to `null` + `"blocked_independent_clocks"` whenever `alignmentMode !== "shared_clock"` (two separate recordings, even with confirmed blink-sync anchors, do NOT have shared-clock physiological phase validity!). Also `null` + `"flat"` if `P_AA <= 1e-12` or `P_BB <= 1e-12`, and `null` + `"gapped"` / `"viz_queue_drop"` if any discontinuity occurs inside the window.
-2. **Signed vs. Nonnegative Heatmap Scaling (`04 Spectrogram`):**
-   - For nonnegative `psd_spectrum`: linear `clamp(P / P_max, 0, 1)` OR calibrated dB `10 * log10(max(P, 1e-12) / P_ref)` mapped over fixed `[minDb, maxDb]`.
-   - For `signed_spectral_delta`: **never apply `log10(ΔP)`!** Use a diverging blue–neutral–red colormap centered at `0` with either **fixed linear signed scale** `clamp(ΔP / ΔP_max, -1, +1)` OR **symmetric log (`symlog`) scale**:
-     $$y = \operatorname{sign}(\Delta P) \cdot \frac{\log_{10}\!\left(1 + |\Delta P| / s_0\right)}{\log_{10}\!\left(1 + \Delta P_{\max} / s_0\right)} \in [-1, +1]$$
-     with explicit configurable linear threshold `s_0 > 0` (default `0.1 µV²/Hz`) and ceiling `ΔP_max > 0`.
-3. **Scaling, Power & Quantization Tolerances (`F08`):**
-   - Unclipped continuous linear scaling (`y = (x - dc) / V_ref`): multiplying an unclipped waveform by `4×` yields exact `4×` scaled float amplitude (within `float32`/`float64` tolerance `rtol = 1e-6` / `1e-12`) and **`16×` PSD power** ($P \propto A^2$).
-   - **8-bit integer quantization** (`Uint8Array [0..255]`, step size `V_ref / 127`): introduces up to `±0.5 LSB` (`±V_ref / 254`) rounding error per sample; tests assert `|actualByte - round(expectedByte)| <= 1` rather than impossible exact floating ratios for arbitrary inputs.
-4. **Three-Tier Reproducibility Guarantee (`F08`):**
-   - **Tier 1 — Repeatable Numerical DSP (Guaranteed):** Identical capture, transform version, params, and `loopEpoch` produce matching backend DSP numbers within `rtol = 1e-12, atol = 1e-12` on the same Python/SciPy environment.
-   - **Tier 2 — Equivalent Visual Playback (Supported):** Identical saved experiment manifest (capture, offsets, transform params, preset, seed, `renderStepSec`) reproduces equivalent visual trajectories on the same browser/GPU stack.
-   - **Tier 3 — Cross-GPU / Cross-Browser Bit-Exact Pixels (Explicitly NOT Guaranteed):** WebGL2 driver math and rasterization vary across GPUs/OS versions; never promise bit-for-bit cross-GPU pixel identity.
+1. **Zero `NaN` / `Infinity` Serialization:** Backend Pydantic models enforce `FiniteFloat` and frontend `decode.ts` rejects any non-finite value. Undefined values serialize as `null` + `NumericValidityStatus` (`"flat"`, `"warming_up"`, `"insufficient_data"`, `"gapped"`, `"viz_queue_drop"`, `"zero_denominator"`, `"blocked_independent_clocks"`, `"blocked_independent_streams"`). Never invent samples to fill unavailable data.
+2. **Pre-FFT Waveform Mix vs. Post-FFT Spectral Power Mean (`C2-B`):**
+   - `waveform_mix_mean` averages selected time-series channels **before** `welch_psd`, yielding **`PSD(mean(channels))`** (`aggregationKind: "pre_fft_waveform_mean"`, where opposite-phase signals cancel!).
+   - `spectral_power_mean` averages per-channel Welch PSD curves **after** `welch_psd`, yielding **`mean(PSD(channels))`** (`aggregationKind: "post_fft_power_mean"`, where opposite-phase signals preserve power!).
+   - Never use an ambiguous `MEAN_ALL` selector!
+3. **Signed vs. Nonnegative Spectrogram Scaling & Symlog Clipping (`C2-B`):**
+   - Nonnegative `psd_spectrum`: linear `clamp(P / P_max, 0, 1)` OR calibrated dB `10 * log10(max(P, 1e-12) / P_ref)` over fixed `[minDb, maxDb]`.
+   - Signed `signed_spectral_delta`: **never apply `log10(ΔP)`!** Diverging blue–neutral–red colormap centered at `0` using fixed **Linear Signed** `clamp(ΔP / ΔP_max, -1, +1)` OR **clamped Symmetric Log (`symlog`)**:
+     $$y = \operatorname{clamp}\!\left(\operatorname{sign}(\Delta P) \cdot \frac{\log_{10}(1 + |\Delta P| / s_0)}{\log_{10}(1 + \Delta P_{\max} / s_0)},\ -1,\ +1\right)$$
+     with `s_0 > 0` (default `0.1 µV²/Hz`), `ΔP_max > 0`, and explicit `clippedBinCount` tracking when `|ΔP| > ΔP_max`.
+4. **Scaling & Quantization Tolerances (`F08`):**
+   - Unclipped continuous floats: `4×` waveform amplitude yields exact `4×` linear amplitude (`rtol = 1e-6` float32 / `1e-12` float64) and **`16×` PSD power** ($P \propto A^2$).
+   - 8-bit quantization inside `plugins/butterchurn/adapter.ts`: rounding error up to `±0.5 LSB` (`±V_ref / 254`); tests assert `|actualByte - round(expectedByte)| <= 1`.
+5. **Corrected Three-Tier Reproducibility Guarantee (`F08`, `C2-F`):**
+   - **Tier 1 (Guaranteed):** Repeatable numerical backend DSP (`welch_psd`, `dual_delta`, `sync_anchors`) within `rtol = 1e-12, atol = 1e-12` on same host/SciPy, plus deterministic calibrated plots (`01 Raw`, `03 Waveform`, `04 Spectrogram`, `05 PSD & 5-Band`, `06 Dual Delta`) from a saved `ExperimentSpec` + recordings.
+   - **Tier 2 (Supported ONLY where `capabilities.supportsSeed === true`):** Seeded creative replay applies only to renderers exposing an instance-isolated seed API (e.g., future `p5.js` instance-mode `p.randomSeed()`). **Stock `butterchurn@2.6.7` declares `supportsSeed: false`** because `noise.js` / `presetEquationRunner.js` call unseeded `Math.random()`.
+   - **Tier 3 (Explicitly NOT guaranteed):** Cross-GPU / cross-browser bit-for-bit pixel identity.
 
-### 4.4 Engine-Independent Multi-Slot Plugin & Descriptor Contract (`F01`, `F03`, `F05`)
+### 4.4 Declarative Transform Wiring, Channel Projection, Scoped Epochs & Separated Ingest/Render Lifecycle (`C2-A`, `C2-E`, `C2-H`, `C3-A`–`C3-D`)
 
 ```typescript
-export interface InputSlotSpec {
-  readonly slotId: string; // e.g., "input", "left", "right", "slotA", "slotB"
+/** Declarative plugin-specific editable setting schema rendered generically by SettingsDrawer (C2-A). */
+export type ConfigFieldSpec =
+  | { readonly key: string; readonly label: string; readonly type: "number"; readonly min: number; readonly max: number; readonly step: number; readonly unit?: string }
+  | { readonly key: string; readonly label: string; readonly type: "boolean" }
+  | { readonly key: string; readonly label: string; readonly type: "enum"; readonly options: readonly { readonly value: string; readonly label: string }[] };
+
+/** Typed channel & aggregation selection preserved end-to-end across direct, transform & saved refs (C3-A). */
+export interface ChannelProjectionSpec {
+  readonly channels: readonly string[] | "ALL"; // Explicit channel IDs in order (never guessed by index!)
+  readonly aggregationKind: ChannelAggregationKind;
+}
+
+/** User-facing source picker slot (shown in InputControls). */
+export interface UserInputSlotSpec {
+  readonly slotId: string; // e.g., "signal", "left", "right", "slotA", "slotB"
   readonly label: string;
   readonly required: boolean;
   readonly acceptedKinds: readonly SignalPayloadKind[];
-  readonly acceptedUnits: readonly string[]; // e.g., ["uV"] or ["uV^2/Hz", "signed_uV^2/Hz"]
+  readonly acceptedUnits: readonly string[];
   readonly channelArity: "single" | "multi" | "any";
-  readonly quickCycleEligible: boolean; // true -> shows one-click ↻ cycle button
+  readonly quickCycleEligible: boolean;
 }
 
-export interface SlotBinding {
+/** Concrete typed stream slot delivered into VisualizationRendererInstance.ingest(event). */
+export interface DeliverySlotSpec {
+  readonly deliverySlotId: string;
+  readonly acceptedKinds: readonly SignalPayloadKind[];
+}
+
+export interface UserSlotBinding {
   readonly slotId: string;
-  /** Points to live stream, a specific PlaybackInstanceId, or a TransformInstanceKey. */
   readonly streamOutputKey: string;
-  readonly outputId: string; // e.g., "raw", "psd", "waveform_residual", "signed_spectral_delta"
-  readonly channelSelection: readonly string[] | "ALL" | "MEAN_ALL";
+  readonly outputId: string;
+  readonly payloadKind: SignalPayloadKind;
+  readonly units: string;
+  readonly projection: ChannelProjectionSpec; // Preserved verbatim into StreamSubscriptionRequest (C3-A)
+}
+
+/** Pure declarative subscription request resolved by TransformBinder (C2-A, C3-A, C3-B). */
+export type StreamSubscriptionRequest =
+  | {
+      readonly subscriptionId: string; // Pane-local idempotency ID (e.g., "slot:left"; C3-B)
+      readonly deliverySlotId: string;
+      readonly mode: "direct";
+      readonly streamOutputKey: string;
+      readonly outputId: string;
+      /** Validated server-side on POST /leases; projected client-side by StreamManager before ingest() (C3-A). */
+      readonly projection: ChannelProjectionSpec;
+    }
+  | {
+      readonly subscriptionId: string; // Pane-local idempotency ID (e.g., "tx:welch_psd"; C3-B)
+      readonly deliverySlotId: string;
+      readonly mode: "transform";
+      readonly transformId: string;
+      readonly transformVersion: string;
+      readonly inputBindings: Readonly<
+        Record<
+          string,
+          {
+            readonly streamOutputKey: string;
+            readonly outputId: string;
+            readonly projection: ChannelProjectionSpec; // Preserved into backend SharingKey! (C3-A)
+          }
+        >
+      >;
+      readonly params: Readonly<Record<string, unknown>>;
+      readonly outputId: string;
+      readonly outputProjection?: ChannelProjectionSpec;
+    };
+
+/** Resolved slot metadata delivered via onBindingsChange() so describeMapping() never guesses channels (C3-A). */
+export interface ResolvedSlotMeta {
+  readonly deliverySlotId: string;
+  readonly sourceLabel: string;
+  readonly streamOutputKey: string;
+  readonly outputId: string;
+  readonly projection: ChannelProjectionSpec;
+  readonly streamEpoch: number;
+}
+
+/** Marker overlay item mapped from existing GET /api/captures/{id}/markers (zero raw EEG values; C2-H). */
+export interface MarkerOverlayItem {
+  readonly id: string;
+  readonly captureId: string;
+  readonly kind: "point" | "range_start" | "range_end";
+  readonly label: string;
+  readonly tags: readonly string[];
+  readonly displayAtSeconds: number; // Mapped through range bounds & confirmed sync_offset_us
+  readonly originalAtSeconds: number;
+  readonly rangeId: string | null;
+  readonly revision: number;
+  readonly isSyncAnchor: boolean; // true when tags include "sync_anchor:blink_pulse"
 }
 
 export interface IncompatibleInputError {
@@ -317,25 +481,57 @@ export type SlotReadinessState =
   | "warming_up"
   | "ready"
   | "gapped"
+  | "paused"
   | "ended"
   | "incompatible"
   | "error";
 
-export interface SlotFrameBundle {
-  readonly frames: Readonly<Record<string, TypedSignalFrame | null>>;
-  readonly states: Readonly<Record<string, SlotReadinessState>>;
-  readonly errors: Readonly<Record<string, IncompatibleInputError | string | null>>;
+/**
+ * Delivered EXACTLY ONCE per arriving validated data/status envelope (never repeated per RAF tick; C3-D).
+ * Direct subscriptions deliver already-projected frames matching `projection.channels` (C3-A).
+ * Independent streams retain distinct per-slot `streamEpoch` values coexisting under `paneBindingRevision` (C3-C).
+ */
+export interface DataIngestEvent {
+  readonly paneBindingRevision: number;
+  readonly deliverySlotId: string;
+  readonly streamOutputKey: string;
+  readonly streamEpoch: number; // Scoped strictly to this deliverySlotId's stream/transform
+  readonly slotState: SlotReadinessState;
+  readonly frame: TypedSignalFrame | null; // Non-null on "data"; null on "status"/"end"/"incompatible"
+  readonly error: IncompatibleInputError | string | null;
+  readonly processorDropCount: number;
+  readonly subscriberDropCount: number;
+}
+
+/**
+ * Host-managed RAF draw tick throttled to pane `maxFps`; invoked ONLY when active (visible & resident)
+ * and `!paused` (C3-D). Never carries duplicate sample batches.
+ */
+export interface RenderTickState {
+  readonly paneBindingRevision: number;
+  readonly clockOwnerSlotId: string;
+  readonly hostTimestampMs: number;
+  readonly hostDeltaSec: number;
+  /** Elapsed recording delta since previous render tick (already incorporates backend replay speed; C2-E). */
+  readonly recordingDeltaSinceLastRenderSec: number;
+  readonly hasNewDataSinceLastRender: boolean;
+  /** True when live input has produced no new samples past MuseBoard's 5 s stale-input threshold (C3-D). */
+  readonly isStaleInput: boolean;
+  readonly staleDurationSec: number;
+  readonly paused: boolean;
+  readonly slotEpochs: Readonly<Record<string, number>>; // Independent current epoch per deliverySlotId (C3-C)
 }
 
 export interface RendererCapabilities {
   readonly gpuContextKind: "none" | "canvas2d" | "webgl" | "webgl2";
+  /** Number of resident WebGL contexts required before mount() (0 for raw/Canvas2D; C2-D). */
+  readonly gpuContextsRequired: number;
   readonly supportsFixedScaling: boolean;
   readonly supportsDetrend: boolean;
-  readonly supportsDynamicNormalizationToggle: boolean; // FALSE for stock Butterchurn!
-  readonly supportsSmoothingToggle: boolean;
+  readonly supportsDynamicNormalizationToggle: false; // Deferred in v1 per UD-01a
+  readonly supportsSmoothingToggle: false;            // Deferred in v1 per UD-01a
   readonly supportsPresetCatalog: boolean;
-  readonly supportsSeed: boolean;
-  /** Disclosed unavoidable stock-engine behaviors (rendered read-only + RED in ⓘ). */
+  readonly supportsSeed: boolean; // FALSE for stock butterchurn@2.6.7 (C2-F)
   readonly engineInternalEffects: readonly string[];
 }
 
@@ -346,95 +542,110 @@ export interface DriverMappingEntry {
   /** "caveat" renders in RED inside the (ⓘ) popover. */
   readonly severity: "normal" | "caveat";
   readonly compatibilityClass: PropertyCompatibilityClass;
-  readonly activeLayer: "mapping" | "engine_internal" | "policy_opt_in" | "telemetry";
-}
-
-export interface RenderClockState {
-  readonly renderStepSec: number; // Sample-aligned delta * speed (0 when paused)
-  readonly hostTimestampMs: number;
-  readonly paused: boolean;
-  readonly loopEpoch: number;
+  readonly activeLayer: "mapping" | "engine_internal" | "telemetry";
 }
 
 export interface VisualizationRendererInstance<TConfig> {
+  /** Cancellable async mount; called ONLY after GpuContextLeasePool grants gpuContextsRequired (C2-D/E). */
   mount(container: HTMLElement, signal: AbortSignal): Promise<void>;
-  onFrame(bundle: SlotFrameBundle, clock: RenderClockState): void;
+  /**
+   * Ingests ONE unique arriving data/status envelope into bounded buffers (zero GPU draw calls here; C3-D).
+   * Continues running while `suspended_hidden` so hidden resident panes stay current without duplicating samples.
+   */
+  ingest(event: DataIngestEvent): void;
+  /**
+   * Host-throttled RAF draw callback (maxFps); NOT called while `paused` or `suspended_hidden` (C3-D).
+   * Scientific renderers skip redundant redraws when `!tick.hasNewDataSinceLastRender && !dirty`.
+   */
+  render(tick: RenderTickState): void;
+  /** Scoped reset handler (flushes only affected deliverySlotId or full pane; C3-C). */
+  reset(event: ResetEvent): void;
+  /** Delivers updated slot/channel metadata whenever bindings or projections change (C3-A). */
+  onBindingsChange(meta: Readonly<Record<string, ResolvedSlotMeta | null>>, paneBindingRevision: number): void;
   onConfigChange(nextConfig: TConfig): void;
-  /** Called whenever bound sources/channels change; MUST flush internal ring/GPU buffers. */
-  onInputsChange(bindings: Readonly<Record<string, SlotBinding | null>>): void;
+  onMarkersChange?(markers: readonly MarkerOverlayItem[]): void;
   onVisibilityChange(visible: boolean): void;
   resize(width: number, height: number, dpr: number): void;
   describeMapping(): readonly DriverMappingEntry[];
-  /** Strictly idempotent cleanup (safe to invoke multiple times). */
+  /** Strictly idempotent; MUST release WebGL context / WEBGL_lose_context if owned (C2-D). */
   dispose(): void;
 }
 
 export interface VisualizationPluginDescriptor<TConfig> {
   readonly pluginId: string;
-  readonly pluginVersion: string; // Semver
+  readonly pluginVersion: string;
   readonly contractVersion: 1;
   readonly configSchemaVersion: 1;
   readonly displayName: string;
   readonly mode: "raw" | "exploratory" | "scientific";
-  readonly inputSlots: readonly InputSlotSpec[];
+  readonly userInputSlots: readonly UserInputSlotSpec[];
+  readonly deliverySlots: readonly DeliverySlotSpec[];
+  readonly configFields: readonly ConfigFieldSpec[]; // Rendered generically by SettingsDrawer (C2-A)
   readonly capabilities: RendererCapabilities;
   defaultConfig(): TConfig;
-  validateConfig(raw: unknown): TConfig; // Throws structured ConfigValidationError
+  validateConfig(raw: unknown): TConfig;
   migrateConfig?(fromVersion: number, raw: unknown): TConfig;
-  /** Factory guaranteeing every pane owns an isolated runtime instance. */
+  /** Pure declarative resolver preserving ChannelProjectionSpec into backend/direct subscriptions (C2-A, C3-A). */
+  resolveSubscriptions(
+    userBindings: Readonly<Record<string, UserSlotBinding | null>>,
+    config: TConfig,
+  ): readonly StreamSubscriptionRequest[];
+  /** Synchronous, resource-free factory; async/GPU setup occurs strictly inside mount(container, signal) (C2-E). */
   createInstance(init: {
     readonly paneId: string;
     readonly initialConfig: TConfig;
-    readonly initialBindings: Readonly<Record<string, SlotBinding | null>>;
     readonly onContextLost?: () => void;
     readonly onContextRestored?: () => void;
     readonly onFatalError?: (err: Error) => void;
-  }): Promise<VisualizationRendererInstance<TConfig>>;
+  }): VisualizationRendererInstance<TConfig>;
 }
 ```
 
 ---
 
-## 5. Cross-Engine Canonical SDK Property Matrix (Superset)
+## 5. Cross-Engine Canonical Property Matrix (Superset)
 
-This matrix shows how engine-independent typed payloads serve all 6 first-pass plugins and future plugins/workbenches without coupling core contracts to any one renderer:
-
-| Typed Payload / Property | Class | `01 None (Raw)` | `02 Butterchurn` (Stock Option A) | `03 Waveform` | `04 Spectrogram` | `05 PSD & 5-Band` | `06 Dual Delta` | Future `p5.js` / `VisPy` |
+| Typed Payload / Property | Class | `01 None (Raw)` | `02 Butterchurn` (`2.6.7` Option A) | `03 Waveform` | `04 Spectrogram` | `05 PSD & 5-Band` | `06 Dual Delta` | Future `p5.js` / `VisPy` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `time_series` (`raw_signal`, µV) | **`DIRECT`** | **Primary** | Adapter-local `Uint8Array` L/R via `render({ audioLevels })` | **Primary** | Upstream input | Upstream input | **Slot A & Slot B** | **Primary** |
-| `time_series` (`waveform_residual`, µV) | **`DIRECT`** | Selectable | Selectable as Slot A/B input | Selectable | Upstream → `PSD(B−A)` | Upstream → `PSD(B−A)` | **Primary output** | Selectable |
-| `psd_spectrum` (per-ch `0.5–100 Hz`, `µV²/Hz`) | **`DIRECT`** | — | *(Not injected in stock Option A; internal FFT used instead)* | — | **Primary** (`Linear`/`dB`) | **Primary** | Upstream input | **Primary** |
-| `signed_spectral_delta` (`PSD_B − PSD_A`, `±µV²/Hz`) | **`DIRECT`** | — | *(Rejected: incompatible with time-domain waveform slot)* | *(Rejected)* | **Primary diverging** (`Linear Signed`/`Symlog`) | **Selectable delta view** | **Primary output** | **Primary** |
-| `relational_metrics` (`ρ`, gated `C(f)`, gated `Δφ`) | **`DIRECT`** | — | — | — | — | — | **Primary output** | **Primary** |
-| `bandsUv2` / `centroidHz` / `spectralEntropy` | **`DIRECT`** | — | *(Internal audio bands only)* | — | Visible implicitly | **Primary** | Delta centroid & entropy | **Primary** |
-| `timing` (4 clock domains + gap + drop counts) | **`DIRECT`** | Readout | `renderStepSec` → `elapsedTime` | X-axis + gap break | X-axis + gap column | Window skip | Alignment + clock gate | Full timing |
-| `markers.user` & `markers.sync_blink` | **`DIRECT`** | Overlay | Optional badge | Vertical lines | Top ticks | Range summary | Confirmed `offset_us` | Overlay |
-| Fixed `V_ref` / `P_ref` & constant detrend | **`MECHANICAL`** | Display center only | Adapter `V_ref` & detrend | Fixed `±µV` + detrend | Fixed `P_max`/`dB`/`symlog` | Fixed Y-axis | Fixed `±µV`/`±µV²/Hz` | Configurable |
-| Dynamic normalization (AGC) | **`NO_DIRECT_EQUIVALENT`** | Never | **Stock engine-internal (read-only, RED caveat)** | Never | Never | Never | Never | Opt-in if supported (`UD-01`) |
+| `time_series` (`raw_signal`, µV, contiguous batch `≤ 64`) | **`DIRECT`** | **Primary** | Adapter-local `Uint8Array[1024]` L/R (`128` warmup pad) | **Primary** | Via `resolveSubscriptions` → `welch_psd` | Via `resolveSubscriptions` → `welch_psd` | **Slot A & Slot B** | **Primary** |
+| `time_series` (`waveform_residual`, µV) | **`DIRECT`** | Selectable | Selectable as Left/Right | Selectable | Via `welch_psd` → **`PSD(B−A)`** | Via `welch_psd` → **`PSD(B−A)`** | **Output `waveform_residual`** | Selectable |
+| `psd_spectrum` (per-ch `0.5–100 Hz`, `µV²/Hz`; pre-FFT mix vs post-FFT mean) | **`DIRECT`** | *(Rejected)* | *(Not injected; stock internal FFT runs on 1,024-byte waveform)* | *(Rejected)* | **Primary** (`Linear`/`dB`) | **Primary** | Shared upstream for `PSD_B − PSD_A` | **Primary** |
+| `signed_spectral_delta` (`PSD_B − PSD_A`, `±µV²/Hz`) | **`DIRECT`** | *(Rejected)* | *(Rejected)* | *(Rejected)* | **Primary diverging** (`Linear Signed`/`Clamped Symlog`) | **Selectable delta view** | **Output `signed_spectral_delta`** | **Primary** |
+| `relational_metrics` (`ρ`, shared-clock-gated `C(f)` & `Δφ`) | **`DIRECT`** | — | — | — | — | — | **Output `relational_metrics`** | **Primary** |
+| `StreamEnvelope` (`data`/`status`/`reset`/`end`) + scoped `streamEpoch` + `ingest()`/`render()` | **`DIRECT`** | Full handling | Drops stale slot epoch; ingests once/batch; stops `render()` on pause/stale | Breaks trace + `reset()` | Gap/drop columns + `reset()` | Status pill + `reset()` | Per-slot epochs + `reset()` | Full handling |
+| `MarkerOverlayItem[]` (from `GET /api/captures/{id}/markers`) | **`DIRECT`** | Overlay | Optional badge | Vertical lines & spans | Top ticks | Range summary scope | Confirmed `offset_us` | Overlay |
+| Fixed `V_ref`/`P_ref` & constant detrend (`UD-01a`) | **`MECHANICAL`** | Display center | Adapter `V_ref` & detrend | Fixed `±µV` + detrend | Fixed `P_max`/`dB`/`symlog s₀` | Fixed Y-axis | Fixed `±µV`/`±µV²/Hz` | Configurable |
+| Dynamic normalization / extra smoothing / onset triggers | **`NO_DIRECT_EQUIVALENT`** | Never | **Stock engine-internal (read-only + RED caveat)** | Never | Never | Never (`UD-01a` deferred) | Never | Deferred (`UD-01a`) |
+| Seeded creative replay (`supportsSeed`) | **`ENGINE_INTERNAL`** | N/A | **`false` (unseeded `Math.random()`, RED caveat)** | Deterministic (`Tier 1`) | Deterministic (`Tier 1`) | Deterministic (`Tier 1`) | Deterministic (`Tier 1`) | `true` where supported |
 
 ---
 
-## 6. Minimal Extension Example: Adding Another Renderer (`F01`)
+## 6. Minimal Extension Example: Adding Another Renderer With Custom Settings (`F01`, `C2-A`, `C3-A`, `C3-D`)
 
-To prove the common contract is engine-independent, adding a brand-new renderer (for example, `p5-phase-space` or a minimal synthetic test renderer `test-rms-meter`) requires touching **only 2 locations**:
+Adding a brand-new renderer with a custom editable setting (e.g., `fixture-rms-meter` with `windowMs: number`) requires touching **only 2 locations**:
 
-1. **Create `frontend/src/visualization/plugins/<new-plugin>/index.ts`** exporting a `VisualizationPluginDescriptor<MyConfig>`:
-   - Declare `pluginId`, `pluginVersion`, `contractVersion: 1`, `configSchemaVersion: 1`, `inputSlots` (e.g., 1 slot accepting `kind: "time_series"`, `units: ["uV"]`), `capabilities`, `defaultConfig()`, `validateConfig()`, and `createInstance()` returning an isolated `VisualizationRendererInstance<MyConfig>`.
+1. **Create `frontend/src/visualization/plugins/fixture-rms-meter/index.ts`** exporting a `VisualizationPluginDescriptor<{ readonly windowMs: number }>`:
+   - Declare `userInputSlots`, `deliverySlots`, `configFields: [{ key: "windowMs", label: "Window", type: "number", min: 50, max: 2000, step: 50, unit: "ms" }]`, `capabilities`, `resolveSubscriptions(...)` (preserving `userBindings[slot].projection` and pane-local `subscriptionId`), and synchronous `createInstance(...)` returning a `VisualizationRendererInstance` implementing:
+     - `mount(container, signal)` (cancellable),
+     - **`ingest(event: DataIngestEvent)`** (appends each arriving unique sample batch once into its bounded ring buffer — zero drawing here!),
+     - **`render(tick: RenderTickState)`** (draws from the ring buffer only when active and `!tick.paused`, skipping redundant redraws when `!tick.hasNewDataSinceLastRender`),
+     - `reset(event: ResetEvent)` (flushes only affected `deliverySlotId` or pane),
+     - `onBindingsChange(meta, paneBindingRevision)` (updates channel labels for `describeMapping()` without guessing indices),
+     - `onConfigChange`, and idempotent `dispose()`.
 2. **Add 1 lazy-import entry in `frontend/src/visualization/registry.ts`**:
    ```typescript
-   registerPlugin("test-rms-meter", () => import("./plugins/test-rms-meter"));
+   registerPlugin("fixture-rms-meter", () => import("./plugins/fixture-rms-meter"));
    ```
 
-**Files that require ZERO edits:** `contracts.ts`, `decode.ts`, `stream-manager.ts`, `instance-manager.ts`, `VisualizationWorkspace.tsx`, `PaneHeader.tsx`, `MappingInfoPopover.tsx`, `InputControls.tsx`, `backend/visualization/*`.
+**Files requiring ZERO edits:** `contracts.ts`, `decode.ts`, `transform-binder.ts`, `stream-manager.ts`, `instance-manager.ts`, `VisualizationWorkspace.tsx`, `SettingsDrawer.tsx`, `PaneHeader.tsx`, `MappingInfoPopover.tsx`, `InputControls.tsx`, `backend/visualization/*`.
 
 ---
 
-## 7. Phase 0 Upstream Pin & Verification Gate *(Before Freezing Butterchurn Adapter)*
+## 7. Phase 0 Opening Execution Gate *(Runtime Smoke Upon Implementation Approval)*
 
-> **No-Major-Rewrite Policy:** Do **not** fork or rewrite upstream visualization libraries for v1. Keep stock npm packages and disclose unavoidable engine caveats honestly as read-only capabilities + concise **RED** lines in `ⓘ`.
-> **Authorization Gate:** Installing packages or running a spike script is **not** part of this documentation-only review loop; Phase 0 executes only after explicit user authorization to begin implementation (or separate authorization for a bounded spike).
+Source pinning (`butterchurn@2.6.7` @ `d90f271be02969d8f16a3ed6b6960c971da6eff9`), 1,024-byte buffer size, `if (elapsedTime)` pause behavior, and `Math.random()` seed absence are already verified from published read-only sources (`C2-F`), so no separate pre-approval installation spike is mandatory. The following checks remain **future runtime execution gates** to run as the opening step of Phase 0 only after explicit user implementation approval:
 
-- [ ] **Pin exact releases & inspect Butterchurn tarball (`F06`):** Inspect `butterchurn@2.6.7` (and compare `3.0.0-beta.5` if needed) at an immutable commit SHA / npm integrity hash; verify `createVisualizer(null | ctx, canvas, opts)`, exact `render({ audioLevels: { timeByteArray, timeByteArrayL, timeByteArrayR }, elapsedTime })` array lengths (`512` vs `1024`), and confirm whether Option A works cleanly without `AudioContext` (falling back to Option C only if broken).
-- [ ] **Verify React 19 + Vite 8 + TypeScript 6 compatibility:** Confirm `butterchurn@2.6.7`, `butterchurn-presets@2.4.7`, `dockview-react@8.9.0`, and `webgl-plot@1.1.2` bundle cleanly under `npm run check:frontend && npm run build` with zero `any` and zero unmet peer-dependency errors.
-- [ ] **Measure WebGL context budget on target host (`macOS 12.7.6, Intel x86_64`):** Measure stable simultaneous WebGL2 pane capacity (e.g., 2 Butterchurn + 2 Scientific panes) and record the measured default `maxActiveWebGLContexts` cap rather than assuming an unverified hardware limit.
-- [ ] **Register capability provenance in [`docs/CAPABILITY-MAP.md`](../CAPABILITY-MAP.md)** once Phase 1 lands (pinned versions, upstream URLs, integration hooks, and removal order).
+- [ ] **Tarball integrity & toolchain smoke:** Install pinned `butterchurn@2.6.7` (verify `sha512-BJiRA8L0L2+84uoG2SSfkp0kclBuN+vQKf217pK7pMlwEO2ZEg3MtO2/o+l8Qpr8Nbejg8tmL1ZHD1jmhiaaqg==`), `butterchurn-presets@2.4.7`, `dockview-react@8.9.0`, and `webgl-plot@1.1.2`; verify `npm run check:frontend && npm run build` under Vite `8.3.1` + React `19.3.0` + TypeScript `6.0.3` with zero `any`.
+- [ ] **Browser runtime smoke for Butterchurn Option A:** Confirm `createVisualizer(null | silentAudioCtx, canvas, opts)` + `render({ audioLevels: { timeByteArray[1024], timeByteArrayL[1024], timeByteArrayR[1024] }, elapsedTime > 0 })` renders cleanly in Chromium, stops cleanly when paused (without calling `render()`), and recovers on `webglcontextlost`.
+- [ ] **Measure resident WebGL2 context budget on target host (`macOS 12.7.6, Intel x86_64`):** Measure stable simultaneous resident WebGL2 panes and calibrate default `maxResidentWebGLContexts`.
+- [ ] **Register provenance in [`docs/CAPABILITY-MAP.md`](../CAPABILITY-MAP.md)** once Phase 1 lands.
