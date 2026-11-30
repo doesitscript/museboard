@@ -30,14 +30,14 @@ These tools are **ready-made external applications** that complement MuseBoard w
 - **How to try later:** Load two exported MuseBoard CSV recordings directly into PlotJuggler 4 (or connect via WebSocket/LSL) to test ad-hoc mathematical overlays before coding new MuseBoard transformation plugins.
 
 ### 1.5 Other Early-Turn Frameworks (Reference Only)
-- **Timeflux:** Python YAML-graph streaming biosignal framework (useful design reference for MuseBoard's backend `signal_processing/pipeline.py`, not needed as a separate runtime).
+- **Timeflux:** Python YAML-graph streaming biosignal framework (useful design reference for MuseBoard's `backend/visualization/registry.py` transform pattern; a full visual/YAML node-graph pipeline editor remains deferred).
 - **HoloViz Panel & OpenViBE:** Redundant with MuseBoard's existing React frontend and heavier on macOS; keep as reference only.
 
 ---
 
 ## Section 2 — Alternative Creative & GPU Visualization Engines *(Mid-Conversation Turns 6–10)*
 
-If MuseBoard's initial **Butterchurn + Scientific WebGL** plugins prove valuable and you want additional visual vocabularies later, these engines plug into the exact same `VisualizationPlugin` contract or external WebSocket/LSL stream:
+If MuseBoard's initial **6 first-pass plugins (`None Raw` + `Butterchurn` + `Scientific WebGL`)** prove valuable and you want additional visual vocabularies later, these engines plug into the exact same engine-independent `VisualizationPluginDescriptor` / `VisualizationRendererInstance` contract (2-file extension: 1 plugin folder + 1 line in `registry.ts`) or external WebSocket/LSL stream:
 
 1. **[`p5.js` / Processing](research_comparison/05-processing-p5js.md)** *(Best #3 In-App Plugin Candidate)*:
    - Ideal for authoring **transparent, zero-AGC mathematical sketches** directly inspired by the `Branch · Branch` concepts ([`eeg-20-illustrative-visualization-concepts.png`](discussion/media/eeg-20-illustrative-visualization-concepts.png)):
@@ -46,7 +46,7 @@ If MuseBoard's initial **Butterchurn + Scientific WebGL** plugins prove valuable
      - *Signal complexity visualizer* (particle dispersion driven by spectral entropy)
      - *Baseline deviation visualizer* (visual event on baseline z-score deviation)
 2. **[`Winamp AVS / Webvs`](research_comparison/03-winamp-avs.md)**:
-   - Optional secondary browser WebGL plugin implementing Webvs's `AnalyserAdapter` on top of MuseBoard's `SignalFrame` for converted `.avs` SuperScope presets.
+   - Optional secondary browser WebGL plugin implementing Webvs's `AnalyserAdapter` on top of MuseBoard's `TypedSignalFrame` (`time_series` / `psd_spectrum`) for converted `.avs` SuperScope presets.
 3. **[`TouchDesigner`](research_comparison/04-touchdesigner.md)** *(External Desktop Sandbox)*:
    - Proprietary visual graphics environment with native `LSL In CHOP`, `WebSocket DAT`, and zero hidden AGC in core CHOPs. Verify macOS 12.7.6 x86_64 build compatibility before installing.
 4. **[`projectM / MilkDrop`](research_comparison/01-projectm-milkdrop.md)** & **[`VisPy`](research_comparison/06-vispy-and-scientific-webgl.md)**:
@@ -75,8 +75,8 @@ Pinned `OpenMuse.decode` in `.venv` already defines decoders for additional Muse
    - Extend MuseBoard's capture/review workflow to compute **Baseline vs. Baseline** (natural variability), **Experiment vs. Experiment** (reproducibility), and **Baseline vs. Experiment** (specificity) rankings across multi-trial sessions.
 2. **Full 4-Component Backend Plugin Ecosystem:**
    - Expand beyond `Transformation` + `Visualization` to add pluggable **Feature Extraction Plugins** (spectral entropy, phase-locking value, cross-frequency coupling, autocorrelation, phase space, blind source separation / ICA) and **Event Detection Plugins** (sustained temporal persistence like the Muse 5-second bird concept, threshold crossings, anomaly bursts — driving visual events, optional audio feedback, or automatic event tagging).
-3. **Opt-In Exploratory Signal Manipulations:**
-   - Explicitly opt-in (default-off) transforms: Dynamic Time Warping (DTW) / cross-correlation alignment branches, dynamic normalization / AGC mode for artistic comparison, and interactive alignment sliders (like [`eeg-02-comparison-sandbox.png`](discussion/media/eeg-02-comparison-sandbox.png)).
+3. **Opt-In Exploratory Signal Manipulations (see also `UD-01` in [`SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`](SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md#2-progressive-user-scope-reconciliation-f09)):**
+   - Explicitly opt-in transforms deferred from v1 under the recommended `UD-01a` default: custom adapter-side dynamic normalization / AGC (for future zero-AGC renderers like `p5.js`), custom extra smoothing `τ`, custom onset/burst triggers, Dynamic Time Warping (DTW) / cross-correlation alignment branches, and interactive warping sliders (like [`eeg-02-comparison-sandbox.png`](discussion/media/eeg-02-comparison-sandbox.png)).
 4. **Level-3 Downloadable External Plugins & EEG Foundation Models:**
    - Runtime UI import of third-party visualization plugins (with versioning and security isolation).
    - Plugging pretrained EEG foundation-model embeddings (connected to [`docs/brain-model-research/`](../brain-model-research/README.md)) into the exact same source-agnostic visualization ecosystem as another data source.

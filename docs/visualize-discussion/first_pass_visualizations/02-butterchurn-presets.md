@@ -1,76 +1,69 @@
 # First-Pass Visualization 02 — `Butterchurn Preset Engine` (Exploratory Presets)
 
-> **Plugin ID:** `butterchurn`  
-> **Mode:** `exploratory` (hundreds of switchable presets via `butterchurn-presets`, MIT)  
-> **Input Arity:** `multi` (`Slot A / Left` + `Slot B / Right` with swap `⇄`; supports binding both slots to one sensor for single-channel exploration)  
-> **Sources Supported:** Live Muse EEG, Looping Saved Recording, Labeled Marker Range, or Delta Stream  
+> **Plugin ID:** `butterchurn` (`pluginVersion: "1.0.0"`, `contractVersion: 1`, `configSchemaVersion: 1`)
+> **Mode:** `exploratory` (hundreds of switchable MilkDrop2 presets via stock `butterchurn@2.6.7` + `butterchurn-presets@2.4.7`, MIT — exact revision pinned in Phase 0)
+> **Input Slots:** 2 slots (`left`, `right`) — `acceptedKinds: ["time_series"]`, `acceptedUnits: ["uV"]`, `channelArity: "single"` (with swap `⇄`; both slots may bind to the same sensor/source for single-channel exploration)
+> **Sources Supported:** Live Muse EEG, independent or linked Capture Replay, or `waveform_residual` (`time_series`) from Dual Delta *(rejects `psd_spectrum` / `signed_spectral_delta` cleanly with `IncompatibleInputError`)*
 > **SDK Reference:** [`SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`](../SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md) · [`02-butterchurn.md`](../research_comparison/02-butterchurn.md)
 
 ---
 
 ## 1. Purpose & Uniqueness
 
-Provides **hundreds of switchable GPU-accelerated visual presets** inside MuseBoard's React UI from a single plugin contract. All presets share the exact same underlying MilkDrop2 input interface, so one compatibility adapter unlocks the entire preset library without authoring custom shaders per visual.
+Provides **hundreds of switchable GPU-accelerated visual presets** inside MuseBoard's React UI from a single stock plugin (`No-Major-Rewrite Policy`). All presets share Butterchurn's single MilkDrop2 WebGL2 runtime, so one plugin-local adapter (`plugins/butterchurn/adapter.ts`) unlocks the entire preset catalog without writing custom shaders per visual or polluting MuseBoard's engine-independent core contracts (`F01`).
 
-- **Why it has unique properties:** It is the only first-pass engine that consumes **8-bit normalized stereo waveform/FFT buffers (`0..255`), 3-band sub-band scalars (`bass`, `mid`, `treb`), optional time-attenuated scalars (`*_att`), GPU frame-feedback textures, and an opt-in dynamic-normalization / onset-trigger policy layer**.
+- **Why it has unique properties:** It is the only first-pass engine that consumes **adapter-local 8-bit quantized waveform arrays (`timeByteArray`, `timeByteArrayL`, `timeByteArrayR`), executes stock Butterchurn's internal FFT and `AudioLevels` (`bass`/`mid`/`treb`/`*_att`), and renders MilkDrop2 GPU warp/composite feedback shaders**.
 
 ---
 
-## 2. Core Calculations
+## 2. Verified Integration Path (`F06`) & Core Calculations
 
-| Step | Formula / Operation | Where Executed | Default State |
+**Primary Integration (Option A — verified in Phase 0 before adapter freeze):** Feed fixed-scaled EEG byte waveforms directly via stock `visualizer.render({ audioLevels: { timeByteArray, timeByteArrayL, timeByteArrayR }, elapsedTime })` inside `frontend/src/visualization/plugins/butterchurn/adapter.ts`.
+- **Why Option A:** Avoids Web Audio `AudioContext`/`AudioWorkletNode` and browser 48 kHz resampling, steps preset `elapsedTime` deterministically from `RenderClockState.renderStepSec`, and requires **zero fork/rewrite** of Butterchurn internals.
+- **Fallback (Option C — ONLY if Phase 0 finds pinned `2.6.7` lacks working `render({ audioLevels })`):** Lightweight silent `AudioWorkletNode` → `connectAudio()`, with the same internal caveats plus Web Audio rate/dB caveats.
+- **Important Correction (`F06`):** Stock Butterchurn does **NOT** expose a public API to inject calibrated backend Welch PSD (`freqByteArray`) or disable internal `AudioLevels.longAvg`. Do **not** claim calibrated backend spectral injection on stock Butterchurn!
+
+| Step | Formula / Operation | Where Executed | Effective Runtime Status |
 | :--- | :--- | :--- | :--- |
-| **Fixed linear waveform scaling** | $b[n] = \text{clamp}(\text{round}(128 + \frac{x[n] - \bar{x}}{V_{\text{ref}}} \cdot 127),\ 0,\ 255)$ across 512 samples (`2.0 s` @ `256 Hz`) | Frontend `compatibility/adapter.ts` | **ON** (`V_ref = 100 µV`, detrend `ON`) |
-| **True-Hz EEG FFT → bin mapping** | Backend computes sliding Hann Welch/FFT (`0.5–100 Hz`, µV²/Hz); adapter maps bins linearly or log-scaled into `freqByteArray[256]` ÷ fixed `P_ref` (bypasses Web Audio 44.1 kHz `AnalyserNode`!) | Backend `spectral_stream.py` + Frontend `adapter.ts` | **ON** (fixed `P_ref`, true EEG Hz) |
-| **3-band energy grouping** | `low` = $\int_{0.5}^{8} \text{PSD}\,df / P_{\text{ref,low}}$ (`Delta+Theta`), `mid` = $\int_{8}^{20} / P_{\text{ref,mid}}$ (`Alpha+LowBeta`), `high` = $\int_{20}^{100} / P_{\text{ref,high}}$ (`HighBeta+Gamma`) | Frontend `adapter.ts` (from backend PSD) | **ON** (fixed reference — preserves 4× amplitude differences) |
-| **Dynamic normalization (`longAvg`)** | Divides `low/mid/high` by sliding long-term running mean (`imm / longAvg`) | Frontend `compatibility/policy.ts` (overrides stock `AudioLevels`) | **`OFF` by default** (user-toggleable `ON` per pane) |
-| **Attenuated bands (`*_att`)** | First-order exponential decay $a_t = (1-\alpha)a_{t-1} + \alpha e_t$ with user-visible time constant `τ` | Frontend `compatibility/policy.ts` | **`OFF` (`τ = 0`, mirrors instantaneous)**; slider-adjustable |
-| **Onset trigger** | Threshold crossing on RMS or sub-band jump | Frontend `compatibility/policy.ts` | **`OFF` by default** |
-| **GPU warp & composite shaders** | Preset EEL per-frame/per-vertex equations + WebGL2 warp/comp shaders | Frontend WebGL2 (`butterchurn`) | Driven by selected preset + deterministic PRNG seed |
+| **Fixed linear waveform scaling (Adapter-Local)** | $b[n] = \text{clamp}(\text{round}(128 + \frac{x[n] - \bar{x}}{V_{\text{ref}}} \cdot 127),\ 0,\ 255)$ across latest `512` *(or `1024` — confirmed in Phase 0)* samples per slot; counts clipped samples (`\|x - \bar{x}\| > V_{\text{ref}}`). Quantization error `≤ ±0.5 LSB` (`±V_{\text{ref}}/254`). | Plugin-local `plugins/butterchurn/adapter.ts` | **User-adjustable** (`V_ref` default `100 µV`, Detrend `ON` default) |
+| **Mono mix derivation** | `timeByteArray[n] = round((timeByteArrayL[n] + timeByteArrayR[n]) / 2)` (or exact mirror if both slots share one sensor) | Plugin-local `adapter.ts` | Automatic from `Slot A` & `Slot B` |
+| **Internal FFT & 3-band levels (Stock Engine)** | Stock Butterchurn runs internal `fft.timeToFrequencyDomain` on the supplied `timeByteArray` and `AudioLevels.updateAudioLevels()` (`bass`/`mid`/`treb`, `*_att`, and running `longAvg` dynamic normalization) | Stock `butterchurn` internals (unmodified) | **Engine-internal — ALWAYS ACTIVE in stock build** (read-only UI disclosure + RED caveats in `ⓘ`; **NO fake OFF toggle!**) |
+| **Deterministic clock stepping** | Passes `elapsedTime = renderClock.renderStepSec` (`0` when paused); resets internal ring/preset state on `onInputsChange` / `ResetEvent` | `ButterchurnRendererInstance` | Equivalent visual trajectory on same browser/GPU stack; NOT cross-GPU bit-exact pixels (`F08`) |
+| **GPU warp & composite shaders** | Preset EEL equations + WebGL2 warp/comp shaders + feedback textures | Stock `butterchurn` WebGL2 | Governed by `maxActiveWebGLContexts` budget, `suspended_hidden`, and `webglcontextlost` recovery (`F05`) |
 
 ---
 
-## 3. Property Inventory Table
+## 3. Property Inventory Table & Capabilities (`F01`, `F06`, `F09`)
 
-| SDK Property ID | Butterchurn / Preset Symbol | Type & Range | Class | Layer | User-Adjustable Control |
-| :--- | :--- | :--- | :---: | :---: | :--- |
-| `waveform.mono` | `timeByteArray` (`512`) | `Uint8Array[512]` `[0..255]` | **`MECHANICAL`** | Mapping | `V_ref` slider, Detrend toggle, Clipping counter |
-| `waveform.left` | `timeByteArrayL` (`512`) | `Uint8Array[512]` `[0..255]` | **`MECHANICAL`** | Mapping | Multi-input `Slot A (Left)` selector (`TP9`/`AF7`/`AF8`/`TP10`/`Run A`) |
-| `waveform.right` | `timeByteArrayR` (`512`) | `Uint8Array[512]` `[0..255]` | **`MECHANICAL`** | Mapping | Multi-input `Slot B (Right)` selector + Swap (`⇄`) |
-| `spectrum.bins` | `freqByteArray` (`256`) | `Uint8Array[256]` `[0..255]` | **`MECHANICAL`** | Mapping | `P_ref` slider, `Linear / Log` frequency map |
-| `band.low` | `bass` | `float` (≈ `1.0` nominal) | **`MECHANICAL`** | Mapping | Band grouping preset (`Delta+Theta` default) + `P_ref` |
-| `band.mid` | `mid` | `float` (≈ `1.0` nominal) | **`MECHANICAL`** | Mapping | Band grouping preset (`Alpha+LowBeta` default) |
-| `band.high` | `treb` | `float` (≈ `1.0` nominal) | **`MECHANICAL`** | Mapping | Band grouping preset (`HighBeta+Gamma` default) |
-| `band.low_att` / `mid_att` / `high_att` | `bass_att`, `mid_att`, `treb_att` | `float` | **`NO_DIRECT_EQUIVALENT`** | Interpretation / Policy | **Smoothing `τ` slider** (default `0` = unsmoothed) |
-| `policy.dynamic_normalization` | `AudioLevels.longAvg` override | `boolean` | **`NO_DIRECT_EQUIVALENT`** | Interpretation / Policy | **Dynamic Normalization toggle** (`OFF` default, badge when `ON`) |
-| `event.onset_trigger` | Hard-cut / beat trigger | `boolean` | **`NO_DIRECT_EQUIVALENT`** | Interpretation / Policy | **Onset Trigger toggle** (`OFF` default) |
-| `clock.elapsed_sec` / `replay.prng_seed` | `time`, `frame`, `fps`, `progress`, seed | `float` / `int` | **`MECHANICAL` / `ENGINE_INTERNAL`** | Mapping / Host | Bound to sample clock + restart seed during Loop playback |
+Declared `capabilities`: `gpuContextKind: "webgl2"`, `supportsFixedScaling: true`, `supportsDetrend: true`, **`supportsDynamicNormalizationToggle: false`**, `supportsSmoothingToggle: false`, `supportsPresetCatalog: true`, `supportsSeed: true`, `engineInternalEffects: ["stock_internal_fft_audio_buckets", "stock_audio_levels_long_avg_agc", "stock_audio_levels_att_smoothing"]`.
+
+| Adapter / SDK Property | Engine Symbol | Type & Range | Class | Effective Control in Settings Drawer |
+| :--- | :--- | :--- | :---: | :--- |
+| `slot.left` (`time_series`, µV) | `audioLevels.timeByteArrayL` | `Uint8Array[512\|1024]` `[0..255]` | **`MECHANICAL`** | `Slot A (Left)` source/channel picker + `V_ref` slider + Detrend toggle + clip counter |
+| `slot.right` (`time_series`, µV) | `audioLevels.timeByteArrayR` | `Uint8Array[512\|1024]` `[0..255]` | **`MECHANICAL`** | `Slot B (Right)` source/channel picker + Swap (`⇄`) |
+| `bc.spectrum.internal_fft` | Internal `fft.timeToFrequencyDomain` | Internal FFT bins | **`MECHANICAL`** *(engine-internal)* | Read-only disclosure (use Scientific PSD/Spectrogram for true calibrated Hz) |
+| `bc.bands.internal_levels` | Internal `bass`, `mid`, `treb`, `*_att`, `longAvg` | Internal floats | **`NO_DIRECT_EQUIVALENT`** *(engine-internal)* | **Read-only status badge: `Engine-internal AGC & smoothing active (stock build)`** — never a fake `OFF` toggle |
+| `renderClock.renderStepSec` & `seed` | `render({ elapsedTime })`, preset PRNG | `float` / `uint32` | **`MECHANICAL` / `ENGINE_INTERNAL`** | Playback/Loop transport + Restart Seed (persisted in Saved Experiments) |
 
 ---
 
-## 4. Pragmatic Upstream Decision (No Major Rewrite) & Hover / Clickable `ⓘ` Mapping Info
+## 4. Hover / Clickable `ⓘ` Mapping Info (Strictly One Line per Item)
 
-- **v1 Decision:** Keep stock `butterchurn` + `butterchurn-presets` unmodified (do **not** fork or rewrite Butterchurn's internal `AudioLevels` / shader runtime). If a clean minor adapter can bypass `longAvg` without touching upstream internals, use it; otherwise feed our fixed-scaled EEG stream via a thin silent `AudioWorkletNode` bridge and disclose every active engine caveat in **RED** inside the `ⓘ` popover.
-- **Strictly one line per item** inside the `ⓘ` hover/click popover (standard rows for mappings, **RED** rows for active critical caveats):
+Standard rows show active mappings; **RED (`severity: "caveat"`)** rows honestly disclose every active stock-engine limitation:
 
 | Severity | Single-Line Popover Item |
 | :---: | :--- |
-| Normal | `Left / Right PCM → AF7 & AF8 (µV ÷ 100 µV fixed, Detrend ON)` |
-| Normal | `Spectrum (FFT) → 256 Hz EEG mapped across visualizer bins` |
-| Normal | `Low / Mid / High (bass, mid, treb) → Delta+Theta / Alpha+LowBeta / HighBeta+Gamma` |
-| Normal | `Preset Clock → Sample-relative clock (Loop ON, seeded PRNG)` |
-| **RED (`caveat`)** | `Engine dynamic normalization (longAvg) active — conceals absolute µV amplitude ratios` |
-| **RED (`caveat`)** | `8-bit quantized PCM/FFT input (0..255) — use Scientific panes for exact µV / Hz` |
-| **RED (`caveat`)** | `Audio-rate FFT mapping — verify true Hz peaks in Welch PSD or Spectrogram pane` |
-| **RED (`caveat`)** | `Contact quality unverified (N14) · Sample-relative clock (N13)` |
+| Normal | `Left / Right Input → AF7 & AF8 (µV ÷ 100 µV fixed, Detrend ON, 0 clips)` |
+| Normal | `Preset Clock → Playback step (Loop ON, seed #42, 60 fps cap)` |
+| **RED (`caveat`)** | `Stock engine AGC (longAvg) & smoothing always active — conceals µV amplitude ratios` |
+| **RED (`caveat`)** | `Stock internal FFT uses audio-bucket splits — verify true Hz in PSD or Spectrogram` |
+| **RED (`caveat`)** | `8-bit waveform quantization (0..255, ±0.5 LSB) — use Scientific panes for exact µV` |
+| **RED (`caveat`)** | `Contact quality unverified (N14) · Sample-relative clock uncalibrated (N13)` |
 
 ---
 
-## 5. Cross-Mapping to Other First-Pass Visualizations
+## 5. Multi-Instance Lifecycle, Cross-Mapping & Deprecation
 
-- **Waveform L/R** comes from the exact same `SignalFrame.valuesUv` displayed unscaled in [`01-none-raw-stream.md`](01-none-raw-stream.md) and calibrated in [`03-scientific-waveform.md`](03-scientific-waveform.md).
-- **Spectrum & 3-band (`bass`/`mid`/`treb`)** are direct reductions of the exact same `0.5–100 Hz` Welch PSD shown in full detail in [`05-scientific-psd-and-bands.md`](05-scientific-psd-and-bands.md) and across time in [`04-scientific-spectrogram.md`](04-scientific-spectrogram.md).
-- Can also consume the **residual/delta `sourceId`** emitted by [`06-dual-source-comparison-delta.md`](06-dual-source-comparison-delta.md) to visualize differences between two runs using any preset!
-
-## 6. Deprecation / Removal Boundary
-- Isolated under `frontend/src/visualization/plugins/butterchurn/`; remove that folder, its `registry.ts` registration, and `butterchurn` / `butterchurn-presets` from `package.json` to remove cleanly with zero effect on other visualizations or captures.
+- **Independent instances (`F01`, `F03`, `F05`):** Opening two `Butterchurn` panes invokes `createInstance()` twice, creating isolated WebGL2 canvases, independent preset selections, independent `V_ref`/slot configs, and independent replay cursors (or an opt-in linked `PlaybackGroup`). Hidden tabs suspend via `onVisibilityChange(false)`; exceeding `maxActiveWebGLContexts` enters `paused_budget` cleanly; `webglcontextlost` pauses and recovers cleanly; `dispose()` releases the WebGL context idempotently.
+- **Cross-mapping:** Consumes the exact same `TimeSeriesFrame` shown unmodified in [`01-none-raw-stream.md`](01-none-raw-stream.md) and calibrated in [`03-scientific-waveform.md`](03-scientific-waveform.md), and can also visualize the `waveform_residual` (`B − A`) output of [`06-dual-source-comparison-delta.md`](06-dual-source-comparison-delta.md).
+- **Deprecation / removal:** Isolated strictly under `frontend/src/visualization/plugins/butterchurn/` (including its private `adapter.ts`). Deleting that folder, its single `registry.ts` entry, and `butterchurn`/`butterchurn-presets` leaves all other plugins, contracts, and captures untouched (saved experiments referencing `butterchurn` fall back to `PlaceholderPane`).

@@ -60,35 +60,27 @@ Starting from the Muse headband outward, where does every available Muse data st
 
 ---
 
-## 4. Compatibility Layer & Proof-of-Concept Checklist
+## 4. Compatibility Layer & Proof-of-Concept Checklist *(Superseded for Execution by [`../IMPLEMENTATION-PLAN.md`](../IMPLEMENTATION-PLAN.md))*
 
-Actionable checklist aligned with MuseBoard's existing architecture (`backend/` FastAPI + Python/uv + SQLite; `frontend/` React + TypeScript + Vite) and the `Branch · Branch` minimum-necessary-adaptation policy:
+> **Alignment Note (`2026-11-30` Cycle 001 Revision):** This research checklist is preserved for traceability alongside the revised [`../IMPLEMENTATION-PLAN.md`](../IMPLEMENTATION-PLAN.md) and [`../SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`](../SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md) (Draft v0.2). Authoritative contracts, APIs, error rules, and planned behavioral acceptance gates live in `IMPLEMENTATION-PLAN.md`.
 
-### Phase 0 — Engine Input Audit *(Before Writing UI Code)*
-- [ ] **Audit Butterchurn's `AudioProcessor` & `AudioLevels` source:** Confirm exact minimal shim needed to inject MuseBoard's `Float32Array` waveform + 256 Hz FFT spectrum and override `longAvg` dynamic normalization with a fixed reference scale.
-- [ ] **Verify WebGL context budget on target Mac (`macOS 12.7.6, Intel x86_64`):** Confirm 4 simultaneous `<canvas>` instances (e.g., 2 Butterchurn + 2 Scientific WebGL) render smoothly without dropping MuseBoard's BLE acquisition frames.
-- [ ] **Decide initial window manager library:** Evaluate **Dockview** (recommended in `Winamp Comp`) for resizable, dockable, multi-instance visualization panels inside `frontend/`.
+### Phase 0 — Upstream Release Pin & Butterchurn Input Gate *(Before Freezing Plugin 02 Adapter)*
+- [ ] **Verify pinned `butterchurn@2.6.7` (vs `3.0.0-beta.5`) Option A:** Confirm `createVisualizer` + `render({ audioLevels: { timeByteArray, timeByteArrayL, timeByteArrayR }, elapsedTime })` array lengths (`512` vs `1024`) and React `19.3` / Vite `8.3` bundling under the **No-Major-Rewrite Policy** (stock Butterchurn runs internal FFT & `AudioLevels.longAvg` — disclose read-only + RED in `ⓘ`; do NOT fork internals or claim calibrated backend PSD injection).
+- [ ] **Measure WebGL2 context budget on target Mac (`macOS 12.7.6, Intel x86_64`):** Measure safe simultaneous WebGL2 panes and calibrate `maxActiveWebGLContexts`.
+- [ ] **Verify `dockview-react@8.9.0` & `webgl-plot@1.1.2`:** Confirm panel visibility suspension (`onDidVisibilityChange`), strict TypeScript (`tsc`, zero `any`), and Vite build.
 
-### Phase 1 — Shared Signal Contract & Non-Destructive Stream (`Mapping Layer` Foundation)
-- [ ] **Define shared `SignalFrame` contract** (Python Pydantic + TypeScript interface): `timestamp_us`, `timestamp_source`, `sample_rate_hz` (`256`), `units` (`"uV"`), `channels` (`["TP9", "AF7", "AF8", "TP10"]`), raw `samples`, optional `spectrum` (true Hz axis + µV²/Hz), optional `bands` (Delta/Theta/Alpha/Beta/Gamma), and `source_id` (`"live-eeg"`, `"recording:<id>"`, `"baseline"`, `"delta"`).
-- [ ] **Preserve raw data untouched:** Ensure visualization consumers read from an in-process pub/sub event bus (`backend/streaming/event_bus.py`) and can **never** mutate stored SQLite/recording samples or interrupt `backend/acquisition/` BLE collection.
-- [ ] **Deterministic replay source:** Implement a replay stream provider that plays any saved MuseBoard recording through the exact same `SignalFrame` WebSocket stream as live EEG, driven by sample index rather than jittery wall clock.
+### Phase 1 — Engine-Independent Typed Signal Contract & Non-Blocking Runtime
+- [ ] **Define engine-independent `TypedSignalFrame` contracts** (`time_series`, per-channel `psd_spectrum`, `signed_spectral_delta`, `relational_metrics`) with all 4 clock domains (`FrameTiming`), `FiniteFloat` (zero `NaN`/`Infinity`), and explicit `PSD(B − A)` vs. `PSD(B) − PSD(A)` separation.
+- [ ] **Preserve raw data & isolate acquisition:** Single `try/except` O(1) non-blocking enqueue hook in `AcquisitionService._observe()`, off-loop `ThreadPoolExecutor` for DSP, distinct `vizTransportDropCount` forcing DSP window flush, and SQLite `visualization_experiments` persistence separate from personal raw recordings.
+- [ ] **Independent & linked replay (`PlaybackInstance` vs. `PlaybackGroup`):** Indexed block seek (`O(log B)` SQLite lookup + `≤ 256`-row scan) + `loopEpoch` resets.
 
-### Phase 2 — Compatibility Adapter Policy (`Include` vs. `Defer`)
-- [ ] **Include — Fixed amplitude scaling:** Configurable fixed `V_ref` (e.g., `100 µV` → `1.0`) with explicit clipping counter/indicator (no silent saturation).
-- [ ] **Include — Numerical unit conversion:** Documented conversion from raw µV and µV²/Hz into visualizer normalized ranges (`[-1, 1]` / `[0, 1]` / `[0..255]`).
-- [ ] **Include — Explicit channel routing:** User-visible channel selector (`AF7/AF8`, `TP9/TP10`, hemisphere pairs, single channel, or residual delta) recorded in workspace config.
-- [ ] **Include — True EEG frequency-bin mapping:** Compute 256 Hz Hann-windowed FFT/Welch spectrum in backend (reusing `backend/analysis/spectral.py` patterns) and map `0.5–100 Hz` cleanly into visualizer spectrum bins & 3-band / 5-band drivers.
-- [ ] **Defer — Dynamic normalization & AGC:** Explicitly disabled/bypassed by default so a 4× EEG amplitude difference (`10 µV` vs. `40 µV`) remains visually 4×.
-- [ ] **Defer — Automatic beat detection, artificial frequency emphasis, and extra smoothing:** Set beat triggers to `false` initially; document any smoothing inherited from a preset's own equations.
-- [ ] **Defer — Automatic artifact removal (tag instead):** Do not silently strip blinks/motion; plan to wire `OpenMuse` `ACCGYRO` (52 Hz) and saturation flags as visible artifact overlays rather than deleting samples.
+### Phase 2 — Mapping Layer & Scope Reconciliation (`UD-01`)
+- [ ] **Include — Fixed scaling, unit conversion, channel/slot routing & true `0.5–100 Hz` Welch PSD:** Exact `4×` amplitude → `4×` linear float amplitude / `16×` PSD power on unclipped floats; `±0.5 LSB` (`±1 LSB` bound) documented on 8-bit adapter buffers; diverging `Linear Signed`/`Symlog` heatmap scaling for `signed_spectral_delta`.
+- [ ] **Reconcile `UD-01` — Dynamic normalization, extra smoothing & onset triggers:** Scientific/raw panes NEVER apply AGC; stock Butterchurn's internal `longAvg` is disclosed read-only + RED in `ⓘ`; custom adapter-side dynamic normalization, smoothing, and onset triggers are recommended deferred in v1 pending user confirmation (`UD-01`).
+- [ ] **Hard clock gate on coherence/phase:** Restrict coherence and Hilbert phase difference to `shared_clock` pairs only (`null` + `"blocked_independent_clocks"` on independent recordings even with blink-sync alignment).
 
-### Phase 3 — Dual-Engine Validation (`Exploratory Mode` + `Scientific Mode`)
-- [ ] **Plugin 1 — Butterchurn (`Exploratory Mode`):** Implement `ButterchurnPlugin` conforming to `VisualizationPlugin` (`initialize`, `update`, `resize`, `dispose`) with preset cycling (`butterchurn-presets`), fixed-scale `AudioLevels` adapter, and optional explicit toggle for stock dynamic normalization.
-- [ ] **Plugin 2 — Scientific WebGL (`Scientific Mode`):** Implement a calibrated multichannel waveform + scrolling spectrogram plugin (`webgl-plot` + WebGL2 texture shader) using the **same** `VisualizationPlugin` contract — proving the plugin host is not coupled to Butterchurn.
-- [ ] **Plugin 3 (Optional) — Transparent Creative Sketches (`p5.js`):** Implement 2–4 zero-AGC mathematical visualizers (Phase space, Radial spectral persistence, Inter-electrode coherence lines, Spectral entropy particles).
-
-### Phase 4 — Multi-Instance & Reproducibility Closeout
-- [ ] **Simultaneous instances:** Run at least 3–4 independent instances at once (e.g., `Live EEG → Butterchurn`, `Live EEG → Scientific Spectrogram`, `Baseline → Waveform`, `Delta → Butterchurn`).
-- [ ] **Reproducibility manifest:** Persist recording ID, transformation versions, fixed scaling factor `V_ref`, channel map, engine ID, preset ID, and PRNG seed so any interesting visual pattern can be replayed bit-for-bit and traced straight back to raw µV and true Hz.
-- [ ] **Expand Muse sensors (Optional follow-up):** Wire `OpenMuse.decode`'s already-available `ACCGYRO` (52 Hz, for movement artifact tagging) and `OPTICS` (64 Hz, for PPG heart-rate / fNIRS slow dynamics) into `SignalFrame` as separate typed streams.
+### Phase 3–5 — Six First-Pass Plugins, Saved Experiments & Multi-Instance Isolation
+- [ ] **Deliver all 6 first-pass visualizations** via `VisualizationPluginDescriptor` + `createInstance()` factory: `01 None (Raw)`, `02 Butterchurn`, `03 Waveform`, `04 Spectrogram`, `05 PSD & 5-Band`, `06 Dual Delta`.
+- [ ] **Saved Experiments (`ExperimentSpec` v1):** Save/reopen, Duplicate & Vary, unsupported-version read-only banner, missing-recording & removed-plugin `PlaceholderPane` recovery.
+- [ ] **Honest 3-tier reproducibility:** Guaranteed numerical backend DSP repeatability (`rtol = 1e-12`), supported equivalent visual trajectory on same browser/GPU stack via manifest + `renderStepSec` + seed, explicitly NOT claiming cross-GPU bit-for-bit pixel identity.
+- [ ] **Expand Muse sensors (Deferred):** Wire `OpenMuse.decode`'s `ACCGYRO` (52 Hz) and `OPTICS` (64 Hz) in a future pass (`DEFERRED-EXPLORATION-PLAN.md`).
