@@ -71,8 +71,8 @@ Starting from the Muse headband outward, where does every available Muse data st
 
 ### Phase 1 — Engine-Independent Typed Signal Contract, Leases & Bounded Worker Pool
 - [ ] **Define engine-independent `TypedSignalFrame` & `StreamEnvelope` contracts** (`time_series` contiguous `≤ 64` batches with per-sample coords, per-channel `psd_spectrum` distinguishing `waveform_mix_mean` vs `spectral_power_mean`, `signed_spectral_delta`, `relational_metrics`), `FiniteFloat` (zero `NaN`/`Infinity`), and explicit `PSD(B − A)` vs. `PSD(B) − PSD(A)` separation.
-- [ ] **Isolate acquisition & bound DSP:** Single `try/except` O(1) non-blocking enqueue hook in `AcquisitionService._observe()`, bounded per-processor admission mailboxes (`max_pending = 4`, `1 in-flight`, global cap `32`) + obsolete-generation discard, single-owner `ResourceLeaseManager` (`lease_id`), and logical SQLite `visualization_experiments` persistence (zero raw EEG).
-- [ ] **Coordinated `PlaybackGroup` clock + member readers:** Host-elapsed sparse block assistance + additive `blocks_start` SQLite index + unindexed-tail fallback + `ResetEvent` generation bumps.
+- [ ] **Isolate acquisition & bound DSP:** Single `try/except` O(1) non-blocking enqueue hook in `AcquisitionService._observe()`, bounded per-processor admission mailboxes (`max_pending = 4`, `1 in-flight`, global cap `32`) + obsolete-epoch discard, single-owner `ResourceLeaseManager` (`lease_id` w/ `subscription_key` + `acquisition_token`), and logical SQLite `visualization_experiments` persistence (zero raw EEG).
+- [ ] **Coordinated `PlaybackGroup` clock + member readers:** Host-elapsed sparse block assistance + additive `blocks_start` SQLite index + unindexed-tail fallback + scoped `ResetEvent` `streamEpoch` bumps.
 
 ### Phase 2 — Mapping Layer & Accepted `UD-01a` Scope
 - [ ] **Include — Fixed scaling, detrend, channel/slot routing & true `0.5–100 Hz` Welch PSD:** Exact `4×` amplitude → `4×` linear float amplitude / `16×` PSD power on unclipped floats; `±0.5 LSB` (`±1 LSB` bound) documented on 8-bit Butterchurn adapter buffers; diverging `Linear Signed` / **Clamped Symlog** for `signed_spectral_delta`.

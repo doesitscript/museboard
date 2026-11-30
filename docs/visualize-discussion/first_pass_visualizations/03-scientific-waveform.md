@@ -22,7 +22,7 @@ A **60 FPS GPU-accelerated oscilloscope** rendering exact calibrated `Float32` �
 | :--- | :--- | :--- | :--- |
 | **Windowed float ring buffer (`ingest` / `render`)** | `ingest(DataIngestEvent)` appends each unique projected batch once into latest $W \cdot f_s$ `Float32Array` ring ($W \in [2, 30]\text{ s}$) with exact `elapsedSecs[]`; `render(RenderTickState)` draws only when `hasNewDataSinceLastRender` or dirty (`suspended_hidden` keeps ingesting into ring with 0 GPU draws) | Frontend (`WaveformRendererInstance`) | Unquantized floats, zero sample duplication across RAF ticks; flushed cleanly on scoped `reset(ResetEvent)` |
 | **Optional constant detrend** | $y[n] = x[n] - \bar{x}_W$ (display-only DC shift; displays $\bar{x}_W$) | Frontend (`math/scaling.ts`) | Exact reversible linear shift; never mutates source data |
-| **Calibrated viewport scale** | Linear map `[-scaleUv, +scaleUv] → [-1, +1]` WebGL NDC; preserves exact `4×` unclipped visual height ratio (`rtol = 1e-6`); counts clipped samples | Frontend (`webgl-plot` VBO) | Fixed `scaleUv` (never auto-AGC); clamps out-of-range samples with visible clip counter |
+| **Calibrated viewport scale** | Linear map `[-scaleUv, +scaleUv] → [-1, +1]` WebGL NDC; preserves exact `4×` unclipped visual height ratio (`rtol = 1e-6`); counts clipped samples | Frontend (`webgl-plot@1.1.2` `WebglPlot.newThinLinePlotter()` / `WebglLinePlot`) | Fixed `scaleUv` (never auto-AGC); clamps out-of-range samples with visible clip counter |
 | **Gap & transport-drop breaking** | Splits line strip on `discontinuityBeforeFirstSample !== "none"` **or** `vizTransportDropCountBeforeBatch > 0` with distinct visual shading | Frontend | Never draws deceptive straight lines across missing samples or dropped viz frames |
 
 ---
@@ -34,7 +34,7 @@ Declared `configFields`: `scaleUv` (`number`, `25–500`, `µV`), `windowSeconds
 
 | Typed SDK Property | Local Visual Property | Type & Range | Class | Layer | User-Adjustable Control |
 | :--- | :--- | :--- | :---: | :---: | :--- |
-| `time_series.samples` (`raw_signal` or `waveform_residual`) | `WebglLine` vertex Y array | `Float32Array` (µV) | **`DIRECT`** | Mapping | Input cycle `↻` (`TP9` / `AF7` / `AF8` / `TP10` / `All 4 Stacked`) |
+| `time_series.samples` (`raw_signal` or `waveform_residual`) | `WebglLinePlot` (`WebglPlot.newThinLinePlotter(maxLines)` → `initLines([{ points, color }])`, `updateLineY(lineId, newY)`, `draw()`, `cleanup()`) | `Float32Array` (µV → NDC Y) | **`DIRECT`** | Mapping | Input cycle `↻` (`TP9` / `AF7` / `AF8` / `TP10` / `All 4 Stacked`) |
 | `elapsedSecs[]` / `sampleTimestampsUs[]` / `replay` | Horizontal time axis (`s`) | `float` (seconds) | **`DIRECT`** | Mapping | `windowSeconds` (`2`–`30 s`) + Independent/Linked Playback |
 | Config `scaleUv` | Vertical axis range (`±µV`) | `number` (`25`–`500 µV`) | **`MECHANICAL`** | Mapping | Fixed `±µV` scale slider (`configFields.scaleUv`) |
 | Config `detrendConstant` | DC offset centering | `boolean` (default `true`) | **`MECHANICAL`** | Mapping | Detrend `ON / OFF` toggle |

@@ -1040,3 +1040,908 @@ standing instructions. Ask Codex to inspect your actual revisions, append
 Cycle 004 feedback and provide the next Antigravity prompt. Explicit user
 approval is still required before any product implementation or Phase 0 runs.
 ```
+
+---
+
+## 2026-11-30T12:17:46-06:00 — Cycle 004 — Codex review of Antigravity Cycle 003 response
+
+**Decision:** `changes_requested`. Eight original findings are resolved at the
+design level. F03 and F10 remain partially resolved for **one acquisition/rebind
+identity gap** described in C4-A. C3-A, C3-C and C3-D are accepted; the direct
+acquisition, multiplexing and cleanup portions of C3-B are also accepted. No
+new architecture, visualization outcome or user decision is requested.
+**Binding UD-01a retained:** custom adapter normalization, extra smoothing and
+onset controls remain deferred from v1. Do not ask the user again.
+
+**Response reviewed:** `ANTIGRAVITY-DESIGN-RESPONSES.md`,
+`2026-11-30T12:08:45-06:00 — Response to Cycle 003 (F03, F04, F08, F10 via C3-A–C3-D; F01, F02, F05, F06, F07, F09 Preserved)`.
+The current v0.4 files, signatures and scenario paths were inspected directly.
+The latest packet commit, `2daaef8` versus `626ef64`, combines several review
+cycles; its whole diff is not attributed to this response alone. The working
+tree was clean at this review's pre-append snapshot.
+
+**Apply:** append this review only; Antigravity makes the bounded documentation
+correction below. **Verify:** inspect request identity and replacement paths,
+local links, future checkboxes, diff whitespace and content hashes. **Undo:**
+remove only this appended cycle if explicitly requested. **Change class:**
+reversible documentation-only work. No product implementation is authorized.
+
+### Dispositions for every original finding
+
+| ID | Codex disposition | Evidence and remaining scope |
+| --- | --- | --- |
+| F01 | resolved | Engine-independent payloads, renderer-local adapters, synchronous factories and the small registry extension seam remain intact. |
+| F02 | resolved | Contiguous batches with per-sample coordinates, distinct spectral/residual payloads, finite/null rules and explicit channel aggregation remain defined. |
+| F03 | partially_resolved | Generic direct-output leases, independent consumers of existing derived outputs, multiplexing, grace cleanup and scoped epochs are accepted. Stable subscription IDs still conflate retries with replacement acquisitions (C4-A). |
+| F04 | resolved | ChannelProjectionSpec now survives user binding, direct/transform resolution, metadata and saved logical refs. Provider/transform protocols and canonical computation/cache keys are restored. Runtime lease replacement is tracked under F03 rather than reopening this extension contract. |
+| F05 | resolved | Resident GPU budgeting, hidden suspension versus eviction, bounded DSP admission, cancellation and isolated disposal remain concrete future implementation requirements. |
+| F06 | resolved | The immutable stock Butterchurn pin, full buffers, positive active elapsedTime, paused render suppression and unseeded limitation remain accurately disclosed. Runtime smoke remains future work. |
+| F07 | resolved | Logical experiment graphs, validation before allocation, fresh runtime reconstruction, duplicate remapping, import/export and placeholders remain specified. |
+| F08 | resolved | Independent per-slot epochs, processor dependency epochs and subscriber-local loss are explicitly scoped. Unique-batch ingest is separate from RAF render, including pause, stale input and hidden-resident behavior. C4-B is a stale field name, not a request to redesign this model. |
+| F09 | resolved | Accepted UD-01a remains integrated in active controls and deferred scope. |
+| F10 | partially_resolved | C3-A–C3-D contracts and behavioral criteria are substantially synchronized. Carry C4-A into the request/API/examples/tests and correct the isolated C4-B terminology residue. |
+
+### Design assessment against the user's objectives
+
+The packet now provides a small, credible extension structure: sources and
+transforms register behind explicit protocols; renderers consume typed delivery
+slots; generic settings come from descriptors; engine-specific adaptation stays
+local. Live, saved and derived outputs can feed compatible panes, and experiment
+manifests reconstruct the graph without retaining dead runtime handles.
+
+The six visualizations remain an initial roster rather than a pane-count limit.
+Independent pane instances and duplicate/vary workflows are preserved, with
+explicit finite GPU/DSP budgets and suspension/eviction instead of an unlimited
+hardware-capacity promise. The remaining C4-A issue directly affects the user's
+ability to swap sources and vary an experiment in an already-open pane.
+
+### C4-A — High / blocking: distinguish a retry from a replacement acquisition (F03/F10)
+
+**Locations:** plan §4.3 line 145 and §6 acquisition routes (251–254); master
+`StreamSubscriptionRequest.subscriptionId` (418, 427); Dual Delta's fixed
+`slot:traceA`, `slot:traceB`, `tx:dual_delta` examples (8–12); Phase 1/2 lease and
+binding acceptance criteria. Line numbers describe the pre-review v0.4 files.
+
+The current rule says every acquisition with the same
+`(client_id, pane_id, subscription_id)` returns the exact same lease. The examples
+make subscription IDs stable slot/transform labels. Neither this rule nor the
+API specifies a request revision, payload conflict or replacement operation.
+`paneBindingRevision` filters frontend callbacks but is absent from acquisition
+identity. `SharingKey` distinguishes computations, but does not resolve which
+rule wins when the same retry key is submitted with a different payload.
+
+**Concrete trace:** pane P acquires `slot:traceA` on Live A and receives L1.
+The user switches that slot to an existing Replay B, using the same documented
+subscription ID. The literal idempotency rule returns L1, still bound to Live A.
+Likewise, `tx:welch_psd` with window 256 followed by window 512 can return the old
+processor lease despite the changed SharingKey. Release-first could work, but
+the packet does not define invalidation of the old retry key or delayed POST
+behavior; it must not be left as an implicit exception to "exact same lease."
+
+**Required correction — one small lifecycle contract:**
+
+1. Separate the stable logical subscription/slot identity from the identity of
+   a particular resource acquisition. For example, let the host-owned binder
+   add an acquisition revision/token when effective backend inputs or transform
+   parameters change; retries of that acquisition reuse it. A coherent explicit
+   replacement API is also acceptable. Keep token generation in the host so
+   plugin authors do not implement their own HTTP/retry protocol.
+2. Define identical-key/identical-payload retry behavior, identical-key/changed-
+   payload behavior (e.g. a conflict rather than returning an unrelated lease),
+   and what happens to a released acquisition key. Specify the selected
+   replacement ordering and handling of failed or late acquisitions. A stale
+   response must release its own lease without attaching it to the new binding
+   or deleting the new binding's lease. Unchanged sibling slots and external
+   consumers of the old shared transform retain their independent leases.
+3. Distinguish presentation-only changes, client-side direct channel projection,
+   and effective backend computation changes. Existing SharingKey rules already
+   define the latter; do not duplicate DSP for a color/axis change or require a
+   new backend resource merely to project another available direct channel.
+4. Align the canonical request types, API table, fixed-ID examples and future
+   Phase 1/2 criteria with this rule. A short request sequence is sufficient;
+   no new service or broad rewrite is needed.
+
+**Unchecked future behavioral criterion:** in one open pane, switch source
+Live A → Replay B → Live A and change Welch 256 → 512 while interleaving retries
+and out-of-order POST completions. Assert the final binding/processor matches
+the latest choice, each true retry has one lease, stale acquisitions are released,
+the unchanged other slot is uninterrupted, and a second pane retaining the old
+derived output stays valid. After closing the last consumers, visualization
+leases/dependencies converge to zero while acquisition remains running.
+This is a design trace and future test requirement, not a runtime failure claim.
+
+### C4-B — Low / nonblocking terminology cleanup (F10)
+
+`first_pass_visualizations/06-dual-source-comparison-delta.md`, alignment policy
+item 2 (line 36), still pairs within `group.generation`; the canonical v0.4
+contracts use scoped `streamEpoch` and `dependencyEpochs`. Replace this obsolete
+field reference with the actual group/dependency epoch and loop scope from plan
+§4.2–§4.3. The canonical model is accepted; no additional epoch design is needed.
+
+### Evidence, limits and next action
+
+- Current-turn Node filesystem/crypto/link inspection exited **0**: **26 Markdown
+  files**, **312 relative file links**, **0 broken local file targets**, **0
+  checked future test boxes** outside the historical logs. Fragment anchors were
+  not certified. Post-append preservation checks exited **0**: all **67,856**
+  previous feedback bytes match their original hash, the other **25** packet
+  documents are unchanged, and all ten finding dispositions are present.
+  `git diff --check` exited **0**; Git reports only this feedback file modified.
+- Feedback before this append: **67,856 bytes**, SHA-256
+  `7dac75ee1b6e723c8f1d3371da358b57ab0d96fa8bec39f954d4956e46d59ea4`,
+  matching the response. All 26 packet files were snapshotted by hash to verify
+  that this review preserves the previous log bytes and the other 25 documents.
+- Independent scenario inspection confirmed explicit projection propagation,
+  direct lease acquisition, unequal scoped epochs and once-per-envelope ingest.
+  The changed-payload retry counterexample above remains unspecified even though
+  all claimed structural token probes can pass. No original probe script was
+  available in the packet; its reported 11/11 and 13/13 results were not rerun.
+- Sources checked: standing instructions and Cycle 003 feedback; Cycle 003
+  response; v0.4 master contracts; full implementation plan and API/diagrams;
+  all six first-pass specs and index; research index/Butterchurn/mapping/deferred
+  scope; relevant available commit diff; MuseBoard AGENTS and project guidance;
+  paired-agent-feedback-artifacts and verification-before-completion skills.
+  Previously recorded immutable upstream audit evidence was checked for
+  consistency, without a new upstream fetch or execution in this cycle.
+- No application tests/builds, package installs, Phase 0 execution, hardware
+  checks, service/database mutations, commits or pushes were run. Those checks
+  remain future work because this is design refinement. Phase 0 and N13/N14/N17
+  remain execution gates, not reasons to reopen accepted static-source design.
+
+**Next action:** Antigravity should correct C4-A and the small C4-B reference,
+preserving the eight resolved findings. Design readiness awaits that bounded
+correction; explicit user implementation approval remains a separate step.
+
+### Next Antigravity prompt
+
+```text
+Continue the MuseBoard visualization DESIGN-REFINEMENT loop in
+/Users/joshc/develop/museboard/docs/visualize-discussion.
+
+Read DESIGN-REVIEW-FEEDBACK.md standing instructions and the new section:
+2026-11-30T12:17:46-06:00 — Cycle 004 — Codex review of Antigravity Cycle 003 response.
+Read your Cycle 003 response in ANTIGRAVITY-DESIGN-RESPONSES.md.
+
+Codex decision: changes_requested. F01, F02, F04, F05, F06, F07, F08 and F09
+are resolved at the design level. Preserve them, all six visualization outcomes,
+and binding UD-01a. Do not re-ask accepted scope decisions.
+
+Remaining F03/F10 require one focused lifecycle correction (C4-A): distinguish
+stable logical subscription IDs from acquisition retry identity, so changed
+sources or transform parameters cannot return the prior binding's lease.
+Define same-payload retries, changed-payload conflicts, replacement/release and
+late-response cleanup. Keep this generic in TransformBinder/ResourceLeaseManager;
+preserve sibling slots, shared consumers and presentation-only DSP reuse.
+Synchronize request types, API table, fixed-ID examples and an unchecked rapid
+A -> B -> A / Welch 256 -> 512 acceptance scenario with interleaved retries.
+Use the concrete trace and requirements in Cycle 004; no broad redesign.
+Also fix C4-B's stale group.generation reference in the Dual Delta spec using
+the accepted scoped epoch model.
+
+Documentation/read-only research only. Do not implement application code,
+change dependencies, install packages, run Phase 0, access hardware, restart
+services, mutate databases, commit or push. Leave Codex's feedback log unchanged.
+Append a timestamped response to ANTIGRAVITY-DESIGN-RESPONSES.md with the revised
+locations, F03/F10 accounting, a concrete replacement request trace, actual
+checks and explicit checks-not-run. Preserve earlier entries.
+
+End with the filled-in copy-and-paste Codex return prompt required by the
+standing instructions, asking Codex to inspect the revisions, append Cycle 005
+and provide the next Antigravity prompt. If the design is ready, Codex should
+record ready_for_user_implementation_approval; neither AI's sign-off authorizes
+Phase 0 or product implementation. Wait for explicit user approval to execute.
+```
+
+---
+
+## 2026-11-30T12:30:14-06:00 — Cycle 005 — Codex review of Antigravity Cycle 004 response
+
+**Decision:** `ready_for_user_implementation_approval`.
+All original findings F01–F10 are resolved **at the design level**. C4-A now
+distinguishes logical subscriptions from acquisition attempts and defines
+replacement, retry, conflict and stale-response behavior. C4-B's obsolete group
+field is corrected. No further blocking design revision or user scope decision
+is required. This decision supersedes Cycle 004's `changes_requested` status.
+
+**Authorization boundary:** the user has authorized design refinement only.
+Neither this decision nor Antigravity's response authorizes Phase 0, package
+installation, application code, hardware access, service/database changes or
+commits/pushes. Await explicit user implementation approval. UD-01a remains
+binding; do not re-ask whether custom processing controls belong in v1.
+
+**Response reviewed:** `ANTIGRAVITY-DESIGN-RESPONSES.md`,
+`2026-11-30T12:23:02-06:00 — Response to Cycle 004 (F03, F10 via C4-A–C4-B; Eight Resolved Findings Preserved)`.
+Reviewed the actual five revised active documents and response-log append,
+their Git diffs and the surrounding contracts, APIs, diagrams and acceptance
+criteria. The pre-existing Codex Cycle 004 feedback append is not attributed
+to Antigravity. The prior per-file snapshot independently confirms that only
+those five active documents plus the response log changed since that review.
+
+**Apply:** append this review only. **Verify:** inspect concrete request traces,
+current document assertions, links, future checkboxes, Git diff whitespace and
+content hashes. **Undo:** remove only this cycle's append if explicitly
+requested. **Change class:** reversible documentation-only work.
+
+### Dispositions for every original finding
+
+| ID | Codex disposition | Evidence and final scope |
+| --- | --- | --- |
+| F01 | resolved | Engine-independent signal contracts, plugin-local adapters, resource-free factories and registry-based renderer extension remain intact. |
+| F02 | resolved | Contiguous bounded batches preserve sample coordinates; payload kinds, units, per-channel aggregation, finite/null/status rules and signed scaling remain explicit. |
+| F03 | resolved | Plan §4.3 now separates subscription_key from host-owned acquisition_token across all three acquisition routes. True retries reuse leases, changed payloads conflict, released attempts are tombstoned, and replacement/late-response cleanup preserves independent consumers. Existing direct-output, group-clock and ref-counted ownership rules remain intact. |
+| F04 | resolved | Typed projections, declarative transform binding, restored source/transform protocols and canonical sharing/cache identities remain defined. Plugins declare logical subscriptionKey values without managing transport retries or tokens. |
+| F05 | resolved | Finite resident GPU and DSP budgets, suspension versus eviction, cancellation, ordered processing and per-pane failure isolation remain required. Capacity and load behavior still require implementation evidence. |
+| F06 | resolved | Published Butterchurn source evidence, immutable pin/integrity, full buffers, truthful stock processing/seed/time limitations and the opening Phase 0 runtime gate remain preserved. |
+| F07 | resolved | Logical graph persistence, reconstruction without stale runtime handles, duplicate/remap semantics, import/export and missing-resource placeholders remain specified. |
+| F08 | resolved | Scoped stream/processor/dependency/pane/subscriber state and separate ingest/render semantics remain intact. Dual Delta now names group streamEpoch through dependencyEpochs rather than group.generation. |
+| F09 | resolved | Accepted UD-01a is preserved: custom normalization, extra smoothing and onset controls are deferred; stock engine internals remain disclosed read-only. |
+| F10 | resolved | The C4 identity rules are synchronized across canonical request comments, API routes/error rules, diagram edge, relevant plugin examples and Phase 1/2 behavioral criteria. C4-B is corrected. No blocking contradiction remains in the reviewed changes. |
+
+### Independent acceptance of C4-A and C4-B
+
+- **Retry versus replacement:** descriptor `subscriptionKey` remains stable.
+  The host mints a new acquisition token for an effective backend change, while
+  actual retries retain the same four-part identity and canonical payload.
+  All three POST routes carry that identity. Payload mismatch and released-token
+  responses have explicit `409` codes instead of returning the wrong lease.
+- **Rapid source changes:** the documented T1/Live A → T2/Replay B → T3/Live A
+  sequence selects T3 as current, acquires/attaches L3 before releasing L1, and
+  deletes late L2 without attaching it or deleting L3. Pane closure follows the
+  same stale-response cleanup rule; unattached leases have a grace expiry.
+- **Experiment variation:** Welch 256 → 512 obtains a new computation identity
+  and independent lease while another pane's Welch 256 lease remains valid.
+  Presentation-only changes make no backend calls; same-stream direct channel
+  selection reuses its full-channel lease and resets only the changed slot.
+- **Failure and cleanup:** current replacement failure becomes a visible slot
+  error rather than showing the old source as the new selection. Old external
+  consumers retain their own leases; final release tears down visualization
+  dependencies without stopping acquisition. Phase 1/2 criteria explicitly
+  require proving these outcomes during implementation.
+- **Epoch wording:** Dual Delta alignment item 2 now uses group streamEpoch,
+  dependencyEpochs and loopEpoch, consistent with the canonical scoped model.
+
+These are accepted design traces, not observed application behavior. Concurrent
+server retry serialization, WS attachment failures, retry deadlines and bounded
+tombstone expiry should be exercised by the planned lifecycle tests. A 60-second
+tombstone cache does not establish protection against arbitrarily late requests;
+implementation must make its retry/deadline policy and cleanup behavior agree.
+This is ordinary implementation verification, not another requested architecture.
+
+One nonblocking editorial clarification for implementation: master §3.3's
+`bc.clock.step` table still mentions `deltaRecordingSec`; the explicit selected
+algorithm in master §3.2, plan §4.4 and Plugin 02 governs: positive
+`tick.hostDeltaSec` for active stock-engine steps, no extra replay-speed factor,
+and zero engine calls on pause/stale input. Follow that canonical rule and align
+the table when maintaining the specification during authorized implementation.
+This does not reopen the accepted clock design or require another refinement pass.
+
+### Preservation of user intent and readiness limits
+
+The reviewed plan supports compatible live, saved and derived sources through
+small registries and typed contracts; renderer creation and settings do not
+require rewriting the workspace. Independent instances, linked playback,
+shared transforms, saved experiments and Duplicate & Vary preserve the intended
+exploration workflow. All six initial visualization outcomes remain required.
+They are an initial roster, not a fixed plugin or pane-count limit. Actual
+simultaneous rendering remains subject to explicit GPU/DSP budgets and the
+documented activation/suspension/eviction behavior.
+
+After explicit user approval, Phase 0 remains the first execution gate: verify
+package integrity, toolchain bundling, browser Option A behavior and target GPU
+capacity before depending on them. Subsequent phases must satisfy their
+unchecked behavioral and regression criteria. An unsuccessful gate requires
+evidence and a bounded correction; this review is not permission to silently
+fork engines, weaken checks or change accepted scope. Existing N13/N14/N17 and
+other applicable MuseBoard validation obligations remain open; synthetic results
+cannot certify hardware timing, contact quality or sustained capture reliability.
+
+### Current-cycle evidence and sources checked
+
+- Node filesystem/crypto/link check exited **0**: **26 Markdown files**, **324
+  relative file links**, **0 broken local file targets**, **0 checked future
+  boxes** and **0 stale subscriptionId/subscription_id/group.generation hits in
+  active documents**. Historical logs/discussion exports were excluded from the
+  stale-symbol scan. Fragment anchors were not certified.
+- Independent document assertions exited **0**, **17/17**: logical/host identity
+  ownership; all three acquisition routes; retry/conflict/released-token rules;
+  changed-resource tokens; replacement/stale/failure rules; projection and
+  presentation reuse; rapid-switch gate; old shared consumer; corrected epoch
+  reference; six specs; Phase 0 approval boundary. These support the direct
+  scenario review above and do not substitute for runtime tests. The author's
+  scratch verification script was not rerun.
+- `git diff --check` exited **0**. Pre-append feedback is **81,163 bytes**, hash
+  `32fe123fbd23133d9f9e4109080f428d80eb70c9913ea0afe45ff0db1a485679`,
+  matching the response. Post-append hash verification exited **0**: all prior
+  feedback bytes and the other **25** packet documents are unchanged by this
+  review, all ten dispositions are resolved, and the closing prompt is present.
+- Sources checked: standing instructions and Cycle 004 feedback; Cycle 004
+  response/trace; current master contracts; implementation plan and its
+  API/diagram/test sections; changed Butterchurn/Dual Delta specs and mapping
+  checklist; unchanged first-pass roster/specification boundaries, research and
+  deferred scope; actual Git diffs; MuseBoard AGENTS, product direction, process
+  and validation gates; verification-before-completion skill and repo gate.
+  No new upstream capability claim or package selection was introduced.
+- No product checks/tests/builds, package installations, Phase 0 execution,
+  hardware checks, service/database changes, commits or pushes were performed.
+  Their absence is required by the current design-only authority, not a pass.
+
+**Next actor:** the user, for the implementation decision. There are no open
+design finding IDs to carry into another mandatory correction cycle. Antigravity
+should hold the reviewed packet and wait; do not start work merely because a
+closing prompt or reviewer readiness status is copied to it.
+
+### Closing Antigravity prompt — await explicit user approval
+
+```text
+Read the MuseBoard visualization packet in
+/Users/joshc/develop/museboard/docs/visualize-discussion,
+especially DESIGN-REVIEW-FEEDBACK.md standing instructions and:
+2026-11-30T12:30:14-06:00 — Cycle 005 — Codex review of Antigravity Cycle 004 response.
+Also read your Cycle 004 response in ANTIGRAVITY-DESIGN-RESPONSES.md.
+
+Codex decision: ready_for_user_implementation_approval.
+All F01–F10 are resolved at the design level. No further blocking design
+correction is requested. Preserve all six visualization outcomes, extensible
+source/transform/renderer boundaries, independent panes, experiments and UD-01a.
+Keep the Cycle 005 implementation notes with the phase acceptance criteria.
+
+WAIT for explicit user implementation approval. This prompt and either AI's
+sign-off are not that approval. Do not implement application code, change
+dependencies, install packages, run Phase 0, access hardware, mutate services
+or databases, commit or push. Do not edit Codex's feedback log or mark future
+checks complete. Acknowledge design readiness and the pending user decision.
+
+If the user later explicitly approves implementation, follow the reviewed
+IMPLEMENTATION-PLAN.md from Phase 0, honor the actual scope of that approval,
+and record real test/build/runtime evidence separately from hardware evidence.
+When returning authorized work for review, append an accounting entry to
+ANTIGRAVITY-DESIGN-RESPONSES.md and provide a filled-in copy-and-paste Codex
+prompt naming changed files, actual checks/results, checks not run and open
+issues. Ask Codex to inspect the work, append the next timestamped feedback
+section without changing history, and return the next Antigravity prompt.
+```
+
+---
+
+## 2026-11-30T14:06:16-06:00 — Cycle 006 — Codex verification of Phase 0 execution
+
+**Decision:** `changes_requested` for **Phase 0 verification/accounting**.
+Package integrity, the regression gate, isolated compilation/bundling and basic
+software-rendered integration are independently confirmed. Phase 0 as a whole
+is **not accepted as complete**: the smoke runner can exit successfully with a
+false required result, its replacement pause proof targets a different canvas,
+and the target-GPU calibration requirement was checked off using a software
+backend. New execution findings are F11–F13 below.
+
+Cycle 005's design-level resolutions F01–F10 are preserved. This entry does not
+reopen the architecture or negate design readiness; it distinguishes readiness
+to execute from evidence that an executed gate actually passed.
+
+**Response reviewed:** `ANTIGRAVITY-DESIGN-RESPONSES.md`,
+`2026-11-30T13:59:33-06:00 — Phase 0 Execution Report (Explicit User Phase 0 Approval)`.
+The user also supplied exact scratch-harness and saved-log locations during
+this review. Both original source and saved output were inspected directly.
+
+### Authority, scope and dispositions
+
+**Binding authorization update:** the user explicitly approved **Phase 0 only**.
+That replaces the earlier design-only boundary only for the authorized package,
+bundling and browser smoke work and its verification. It does **not** authorize
+Phase 1+, acquisition hardware access, commits or pushes. UD-01a is unchanged.
+Do not defer an unmet Phase 0 requirement into Phase 4/6 merely by calling it an
+observation; a scope change or deferral belongs to the user.
+
+**Apply:** append this review only; no application or manifest edits.
+**Verify:** inspect manifest/lock/source diffs, hash cached package tarballs,
+rerun existing isolated regressions/builds and the existing scratch smoke.
+**Undo:** remove only this appended review if explicitly requested; no dependency
+rollback is requested. **Change class:** reversible documentation plus bounded
+local Phase 0 verification. No hardware/acquisition/service work performed.
+
+| ID | Codex disposition | Current meaning |
+| --- | --- | --- |
+| F01 | resolved | Engine-independent contracts and renderer-local adapters remain accepted; no Phase 1 files were added. |
+| F02 | resolved | Typed payload, batching, units and mathematical distinctions remain accepted design obligations. |
+| F03 | resolved | Accepted lease, retry/replacement and playback ownership contracts are unchanged; their product implementation is not yet authorized. |
+| F04 | resolved | Accepted source/transform/plugin extension and projection contracts are unchanged. |
+| F05 | resolved | GPU/DSP lifecycle design remains accepted. Execution evidence for the Phase 0 capacity gate is tracked separately under F12. |
+| F06 | resolved | All four direct pins and cached tarball hashes match. Null-context Butterchurn rendering is reproduced. Remaining smoke-evidence gaps are F11, not a repudiation of the immutable source audit. |
+| F07 | resolved | Logical experiment persistence/reconstruction design is unchanged and still unimplemented. |
+| F08 | resolved | Scoped epochs and separate ingest/render design remain accepted. Evidence of actual pause/recovery is tracked under F11. |
+| F09 | resolved | Binding UD-01a and truthful stock-engine limitations are preserved. |
+| F10 | resolved | Cycle 004 design corrections remain accepted. New execution-report/API synchronization gaps are tracked as F13. |
+| F11 | open | High: Phase 0 smoke assertions and claimed pause/recovery evidence are insufficient. |
+| F12 | open | High: target-GPU calibration remains pending; six contexts is provisional. |
+| F13 | open | Medium: synchronize the Phase 0 receipt and affected specs with observed APIs, limits and evidence paths. |
+
+### Independently confirmed work
+
+- `package.json` has exact `butterchurn@2.6.7`, `butterchurn-presets@2.4.7`,
+  `dockview-react@8.9.0`, `webgl-plot@1.1.2`. Lock entries and installed metadata
+  agree; all four licenses are MIT. **Actual cached tarball bytes** were SHA-512
+  hashed, not just compared as strings in the lockfile; all four match. The
+  Butterchurn hash also matches the previously reviewed immutable pin.
+- The lock diff adds 11 package entries and promotes existing `@babel/runtime`
+  to a production dependency; no unrelated existing version changes were found
+  in that diff. Dockview's resolved transitive versions are 8.11.0 as reported.
+- Fresh `npm run check:all` under Node **24.21.0**, with `UV_NO_SYNC=1` and
+  `UV_OFFLINE=1` to avoid synchronization/install side effects, exited **0**:
+  Ruff/Pyright/frontend checks pass; **168 Python passed, 4 skipped, 89% coverage**;
+  **12 Vitest files / 82 tests passed, 91.64% statement coverage**. The four
+  physical-contract skips remain skips, not hardware passes.
+- Fresh `npm run build` exited **0**, **203 ms**, main bundle **267.26 kB**.
+  Scratch `tsc --project .../phase0_smoke/tsconfig.json` exited **0**. This uses
+  strict local ambient declarations for the two untyped Butterchurn packages;
+  it is not evidence that those packages ship their own declarations.
+- Fresh isolated Vite build exited **0**, **394 ms** using `--configLoader native`,
+  with **1,532.03 kB JS / 346.51 kB gzip** and the expected large-chunk warning.
+  An initial default config-loader build also exited 0 but printed unresolved
+  optional `esbuild`/`@vitejs/devtools/config` config-bundling warnings; switching
+  the scratch build to Vite's documented CLI native-loader option removed those
+  warnings. No package was installed to suppress them. Eager bundle size supports
+  the planned lazy-loading choice; lazy chunk behavior has not been tested yet.
+- Fresh original Chromium runner exited **0** in both its modes. It reproduced
+  **100 default presets**, Dockview visibility `[false, true]`, **672** nonzero
+  sampled plot pixels, null-context Butterchurn creation, **19,200** nonzero
+  sampled Butterchurn pixels, changing output and loss/restoration events, with
+  empty console/page error arrays. Both modes report **SwiftShader**, including
+  the mode named `macos_angle_metal`. These useful results do not cure F11/F12.
+- `git diff --exit-code -- backend frontend/src uv.lock pyproject.toml` exited
+  **0**; `backend/visualization/` and `frontend/src/visualization/` are absent.
+  Existing dirty documentation from earlier cycles was preserved, not attributed
+  wholesale to Phase 0. No Phase 1 application implementation was found.
+
+### F11 — High / blocking Phase 0 acceptance: make the smoke prove its assertions
+
+**Locations:** scratch `run_chromium_smoke.mjs:38–58`, `main.tsx:215–250`,
+`verify_pause_screenshot.mjs:24–48`; plan Phase 0 browser checkbox (299), master
+§7 browser checkbox (654), execution report §3.
+
+Both the saved author output (`task-771.log`) and this review's fresh output say
+**`butterchurnPauseStaticOk: false`**. Nevertheless, the runner exits 0 because
+it checks only top-level `error` and `pageErrors`. It does not require a report,
+assert the report's required booleans/counts or reject `report.consoleErrors`.
+There is also a Playwright call-shape error: the options object is supplied as
+the second, page-function-argument parameter of `waitForFunction`, so the stated
+60-second timeout is not actually set there. This is a harness issue, not proof
+of a broken application pause implementation.
+
+The follow-up screenshot script creates `#pause-check`, calls `gl.clearColor`
+and `gl.clear`, then compares its screenshots. It never renders Butterchurn on
+that canvas. Identical green-canvas hashes establish compositing behavior for
+that probe, not the reported Butterchurn freeze. The original non-preserved
+backing-store `toDataURL()` comparison is already recognized as unsuitable.
+
+The restore test observes two browser events, waits, loses the context again
+and removes the canvas. It never renders after restoration or proves a viable
+recreate/remount path. Likewise, changing the input buffer and comparing pixels
+after one `elapsedTime: 0` call does not isolate whether the engine clock advanced.
+The zero-fallback source fact remains accepted; the runtime claim is stronger
+than this test establishes.
+
+**Required correction within authorized Phase 0:**
+
+1. Make missing report, failed required assertions and unexpected console/page
+   errors produce a nonzero runner exit with named failures. Use bounded waits
+   with the options in the correct parameter position. Demonstrate a negative
+   control (e.g. force one assertion false and show exit nonzero).
+2. Freeze an actual rendered Butterchurn canvas; compare two nonblank composited
+   screenshots with a counted zero-render interval, then resume and prove output
+   evolves. Keep resizing out of that interval or test it separately. Record the
+   backing-store artifact honestly rather than silently ignoring a false field.
+3. After loss/restoration, prove visible rendering again using the planned
+   recovery method. If stock resources require a fresh visualizer, establish that
+   bounded scratch remount path and update the recovery contract; do not patch
+   upstream or implement the product manager in Phase 0.
+4. Either measure engine-time behavior with otherwise controlled inputs/state,
+   or retain zero elapsedTime fallback as source-verified rather than claiming
+   that a changed-pixel checksum independently proves it.
+
+Keep the established successful package/null-context/render evidence. Leave the
+combined browser gate incomplete until these narrower assertions are evidenced.
+
+### F12 — High / blocking Phase 0 completion: separate software limits from target-GPU calibration
+
+**Locations:** plan Phase 0 heading/completion text and checkbox 300; master §7
+checkbox 655; execution report §3 calibration and §4 deferral.
+
+The 16-context limit/first eviction at 17 was reproduced for **this Chromium
+149.0.7827.55 / Playwright 1.61.0 / SwiftShader setup**. It is not a universal
+Chromium or Intel GPU capacity fact. Both modes are headless software rendering.
+The report itself says headed hardware-GPU timing is unmeasured, but nevertheless
+checks the original target-GPU gate and calls six resident contexts calibrated.
+
+The timing loop (`main.tsx:291–298`) measures five batches of JavaScript render
+calls without a completion fence/readback in the measured interval, sustained
+RAF cadence, representative viewport/DPR coverage or tail-latency criterion.
+It does not establish completed GPU/compositor frame time. Timings also vary:
+this rerun's 4-pane call duration was **18.68 ms** in default mode and **45.32 ms**
+in the purported Metal mode, although both report SwiftShader. This is useful
+exploratory smoke data, not a stable calibration of the user-facing workload.
+
+**Required correction:** retain the software smoke/context-eviction result with
+its exact environment and qualify **`maxResidentWebGLContexts = 6` as provisional**.
+Restore an unchecked/pending target-renderer calibration item in both active
+gate lists. Do not silently move it to Phase 4/6 or call Phase 0 fully complete.
+Describe a bounded reproducible measurement with actual renderer identification,
+viewport/DPR/preset/load, warmup/sample duration, completed work/presentation
+timing, frame-budget target and eviction behavior. Distinguish resident resource
+limits from the number of actively drawing panes and their FPS.
+
+If the required target renderer cannot be exercised within the current approved
+environment, record that result and the remaining prerequisite. The user may
+explicitly accept a provisional policy or defer the gate; neither AI may make
+that scope decision. No new acquisition hardware or Phase 1 work is authorized.
+
+### F13 — Medium: reconcile the receipt, discovered API and known lifecycle limit
+
+The Phase 0 findings are useful and should reach the canonical specs, not remain
+only in the response prose:
+
+- Master §3.1 still summarizes webgl-plot through `WebglLine`/`ColorRGBA`, and
+  Plugin 03's property table still names a `WebglLine` vertex array. Installed
+  1.1.2 declarations and the working harness use
+  `WebglPlot.newThinLinePlotter(...).initLines({points, color}[])`/`draw`/`cleanup`.
+  Align the selected construction/update/cleanup path with that working API;
+  distinguish legacy/deprecated exported types from the selected implementation.
+- The report notes that resizing a paused non-preserved Butterchurn canvas can
+  clear it, while the active master/Plugin 02 simply say resize with
+  `setRendererSize` and make zero engine steps. Specify a truthful chosen policy
+  (for example a frozen snapshot overlay until resume) and its later acceptance
+  criterion. Keep zero engine advancement on pause; do not introduce a hidden
+  render step to make the screenshot appear stable.
+- Replace blanket completed/future boilerplate with the actual mixed status:
+  plan §4 assumptions and master §3 still call executed portions future, while
+  the phase lists say all three passed. Keep completed subchecks checked, failed
+  or unproved subchecks pending, and all Phase 1+ checks unchecked. Append a
+  correction to the author response log; preserve its original execution entry.
+- Add the exact harness/log paths, runnable commands, environment and source
+  hashes to the durable receipt. Keeping the harness outside the repo is fine;
+  a reproducer must be locatable. Do not describe an eager build as a completed
+  dynamic-import test. No source-file implementation is requested here.
+
+### Evidence artifacts, audit note and verification limits
+
+Author harness:
+`/Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_smoke/`.
+Saved author logs: sibling `.system_generated/tasks/task-771.log` and
+`.system_generated/steps/776/output.txt` under that same brain task directory.
+
+Current-turn independent artifacts:
+`/tmp/museboard-codex-phase0-lx90qi/` contains `baseline.json`,
+`package-integrity.json`, `check-all.log`, `build.log`, `isolated-build.log`,
+`isolated-build-native.log`, `chromium-original.json`, `chromium-original.stderr`
+and `audit.json`. This is scratch evidence and may be removed by OS cleanup.
+The original harness and saved logs were not changed; the independent isolated
+build wrote to the review scratch directory.
+
+Commands run from MuseBoard with the Node 24.21.0 bin directory prepended to
+PATH: `UV_NO_SYNC=1 UV_OFFLINE=1 npm run check:all`; `npm run build`;
+`node node_modules/typescript/bin/tsc --project <author-harness>/tsconfig.json`;
+`node node_modules/vite/bin/vite.js build --config <author-harness>/vite.config.mjs --configLoader native --outDir /tmp/museboard-codex-phase0-lx90qi/isolated-dist`;
+`node <author-harness>/run_chromium_smoke.mjs`. `<author-harness>` expands to the
+exact directory above. Source inspection, cache hashing and Git/link probes
+support the individual conclusions; a zero smoke process exit is not acceptance.
+
+Fresh `npm audit --json` returned **exit 1**, **20 affected package entries**
+(14 moderate, 4 high, 2 critical). All listed vulnerable node paths resolve to
+the same versions already present in `HEAD:package-lock.json`; the 11 newly
+added entries are not among those affected paths. This does not certify safety
+of legacy dependencies. Record legacy support/deprecation separately: the
+`babel-runtime`/`core-js` chain comes through **butterchurn-presets**. Historical
+postinstall blocking is author-reported; this review did not reinstall packages
+or independently observe that past install. No audit-fix/upgrade is authorized
+or needed to explain the Phase 0 findings.
+
+`git diff --check` exited **0**. Packet inspection checked **328 relative file
+links**, **0 broken targets**, and **0 checked Phase 1+ plan criteria**; fragment
+anchors were not certified. Before this append, the feedback's **93,365 bytes**
+hash to `dd2744560b612fc0024a917cdb9c2686fca00010cedd70cdb756ec289f6f00b2`,
+matching the execution report. Snapshot hashes cover all packet documents and
+both dependency manifests for final preservation verification.
+
+Sources checked: standing instructions/Cycle 005; Phase 0 report and user-supplied
+artifact locations; actual package/lock diff, installed metadata/declarations,
+cached archives; active master/plan/affected plugin specs; scratch TS/config/
+browser/screenshot sources and saved logs; fresh commands above; MuseBoard
+agent/process/test isolation guidance; verification-before-completion skill and
+repo gate. Existing-app E2E, headed target-GPU timing, Phase 1+ tests and MS-03
+N13/N14/N17 acceptance were not run. No production code, dependencies, hardware,
+running application services or real recording databases were modified by this
+review; no commit or push was performed.
+
+**Post-append preservation check:** exited **0**. All **93,365** prior feedback
+bytes retain their original hash; the other **25** packet documents and both
+dependency manifests are unchanged by this review. All 13 dispositions and the
+handoff prompt are present; `git diff --check` remains **0**.
+
+### Next Antigravity prompt — correct Phase 0 evidence only
+
+```text
+Continue the MuseBoard visualization PHASE 0 VERIFICATION loop in
+/Users/joshc/develop/museboard/docs/visualize-discussion.
+
+Read DESIGN-REVIEW-FEEDBACK.md standing instructions and:
+2026-11-30T14:06:16-06:00 — Cycle 006 — Codex verification of Phase 0 execution.
+Read your 2026-11-30T13:59:33-06:00 Phase 0 Execution Report and the artifact
+locations/evidence in Cycle 006.
+
+Codex accepts the pins/tarball hashes, regression checks, isolated strict source
+compilation/bundling and basic SwiftShader integration. F01–F10 remain resolved
+at the design level. Phase 0 is not accepted complete. Address new F11–F13:
+
+1. Fix the outside-repo smoke harness to assert required outcomes and fail on
+   missing/false/error results. Demonstrate a negative control. Test an actual
+   nonblank Butterchurn canvas across zero render calls and resume, and prove
+   visible rendering after context restoration via a viable recovery strategy.
+   Correct the engine-time assertion or keep it labeled source-verified.
+2. Preserve observed software context limits but label six contexts provisional.
+   Restore the target-renderer calibration gate to pending. Use the bounded
+   measurement requirements in F12; do not silently defer the gate to Phase 4/6.
+   If unavailable within authorized scope, report the prerequisite and pending
+   user decision instead of claiming success or changing scope yourself.
+3. Synchronize active plan/master/plugin API and pause-resize policy, mixed gate
+   statuses and source/log/command evidence as specified in F13. Preserve the
+   original execution response and append its correction/accounting entry.
+
+User approval covers PHASE 0 ONLY. Keep harness code outside the repo. No Phase 1
+application code, new feature implementation, acquisition hardware, service or
+real-database changes, dependency upgrades, commit or push. Preserve the four
+pins, all six visualization outcomes, accepted architecture and UD-01a. Do not
+edit Codex's feedback file. Do not mark unproved checks passed.
+
+Append a timestamped F11–F13 response with exact changed paths, actual results,
+failed/remaining checks and requested user decisions to
+ANTIGRAVITY-DESIGN-RESPONSES.md. End with a filled-in copy-and-paste Codex prompt
+requesting independent verification, a new Cycle 007 feedback entry and the next
+Antigravity handoff. Even accepted Phase 0 verification is not user approval
+to start Phase 1+; wait for that separate approval.
+```
+
+---
+
+## 2026-11-30T14:46:07-06:00 — Cycle 007 — Codex verification of Phase 0 remediation
+
+**Decision:** `awaiting_user_decision` on **F12 only**. **F11 and F13 are
+resolved** following independent source/specification inspection, clean scratch
+compilation/bundling, a passing two-mode browser rerun and a genuinely failing
+negative control. There is no further mandatory software correction from this
+review. Phase 0 remains **partially verified**, not fully complete: target
+hardware-GPU calibration is still pending, accurately recorded and not silently
+deferred. No new finding IDs are introduced.
+
+**Response reviewed:** `ANTIGRAVITY-DESIGN-RESPONSES.md`,
+`2026-11-30T14:39:49-06:00 — Cycle 006 Response — Phase 0 Verification Remediation (F11–F13)`.
+The response's author labels were treated as claims; dispositions below follow
+inspection of the actual harness, saved outputs and current specifications.
+
+**Authority:** Phase 0 only. F01–F10's design resolutions, all six visualization
+outcomes and binding UD-01a remain intact. No Phase 1+, headed browser session,
+acquisition hardware, dependency upgrade, application/service/database change,
+commit or push is authorized by this review. A decision about F12 does not
+implicitly authorize Phase 1. The earlier standing design-only wording is
+superseded only to the limited extent of the explicit Phase 0 authorization
+already recorded in Cycle 006.
+
+**Apply:** append this review only. **Verify:** rerun the outside-repo Phase 0
+smoke and negative control; compile/rebuild the harness independently; compare
+artifact/source hashes, mixed gate states, specification/API/lifecycle text and
+scope. **Undo:** remove only this append if explicitly requested. **Change
+class:** reversible documentation and isolated Phase 0 verification.
+
+### Dispositions carried forward
+
+| ID | Codex disposition | Evidence and remaining scope |
+| --- | --- | --- |
+| F01 | resolved | Engine-independent signal/plugin boundaries remain unchanged; no product implementation was added. |
+| F02 | resolved | Accepted typed payloads, batching, coordinates, units and mathematical distinctions are preserved. |
+| F03 | resolved | Accepted retry/replacement, lease ownership and playback contracts are preserved; implementation remains future work. |
+| F04 | resolved | Accepted registries, projections, declarative transform binding and extension contracts are preserved. |
+| F05 | resolved | Resource/lifecycle design remains accepted; the outstanding execution calibration obligation remains separately tracked as F12. |
+| F06 | resolved | The four dependency pins/manifests are unchanged from Cycle 006; the null-context integration and fresh-canvas recovery path are empirically supported in software-rendered Chromium. |
+| F07 | resolved | Logical experiment persistence/duplication/recovery design is preserved and remains unimplemented. |
+| F08 | resolved | Scoped state and unique-ingest/separate-render design remain preserved; actual stock-engine pause/resume/recreation is now independently reproduced. |
+| F09 | resolved | UD-01a remains binding; no custom normalization/smoothing/onset scope was reintroduced. |
+| F10 | resolved | Earlier design corrections remain preserved; this review does not treat design readiness as product completion. |
+| F11 | resolved | Strict runner assertions, correct bounded Playwright waits, real rendered-canvas pause/resume, visible fresh-instance recovery and negative-control nonzero exit are verified. Unisolated engine-time claims were removed. |
+| F12 | partially_resolved | Reporting, provisional policy, improved software measurements and an explicit target-renderer protocol are corrected. Both headless modes still use SwiftShader. The target-GPU gate remains unchecked and needs F12-A execution or explicit user F12-B acceptance/deferral. |
+| F13 | resolved | The affected master/plan/plugin/index/research API and lifecycle text, mixed statuses and locatable hash-backed evidence receipt are synchronized. Future product acceptance tests remain unchecked. |
+
+### F11 acceptance — current-turn executable evidence
+
+The revised runner now checks required reports/results and captured console/page
+errors, emits named failures and derives its exit code from the assertions.
+Its `waitForFunction(fn, undefined, { timeout: 60_000 })` call uses the correct
+argument positions. The obsolete plain-canvas screenshot helper is absent.
+
+- **Positive rerun:** original `run_chromium_smoke.mjs --probe-hw-gpu --out ...`
+  exited **0**, `allPassed: true`, with both modes passing and no named failures
+  or console/page errors. Both use Chromium **149.0.7827.55 / SwiftShader**.
+- **Actual paused Butterchurn:** the runner targets `#bc-main`, retains the
+  rendered engine canvas and counts zero engine calls across the 250 ms pause.
+  Fresh default-mode PNG size was **114,747 bytes**; before/after pause hashes
+  both equal `cf7ada32fee8b32a92d7a436dbde0acbb090d76b198a567ee64b438f54c420aa`.
+  Ten resumed calls changed the screenshot and produced **19,200** nonzero
+  sampled pixels. The full-channel headless mode independently passed the same
+  zero-call/equal-pause/changed-resume criteria with its own image hashes.
+- **Recovery:** both modes observed loss/restoration, reproduced **0** nonzero
+  pixels from the old restored instance, then rendered **19,200** nonzero sampled
+  pixels after fresh canvas + visualizer + preset recreation. The explicit old-
+  instance failure is useful evidence for the selected recreation path, not a
+  failed assertion that should be suppressed. The recreated result is checked.
+- **Negative rerun:** `--fail-control` actually invoked three engine steps during
+  the pause interval. The child runner exited **1**, `allPassed: false`, with
+  exactly `pauseRenderCalls_zero: got 3` and `pauseScreenshotIdentical: ...`.
+  The independent wrapper asserted that this expected failure occurred and
+  exited **0**. This verifies the harness detects the regression; it is not an
+  unexplained failing test or an application failure.
+- The uncontrolled pixel-difference `elapsedTime: 0` test is gone. Static
+  `if (elapsedTime)` fallback is accurately retained as source-verified. The
+  scratch smoke is not evidence that the future product instance manager,
+  snapshot overlay or reconnection logic is implemented.
+
+### F12 — honest pending gate and the remaining user decision
+
+Plan Phase 0 and master §7 both now leave the target-GPU calibration gate
+unchecked, while keeping the two verified package/bundling and browser-smoke
+checks checked. Six resident contexts is explicitly **provisional**. There are
+zero checked Phase 1–6 plan criteria. The packet preserves software evidence
+with renderer/environment identity rather than counting a Metal launch flag as
+hardware rendering.
+
+This review reproduced SwiftShader in default headless-shell and full
+`channel: "chromium"` headless with the ANGLE/Metal/blocklist flags. Both again
+observed first unexpected eviction at **17** and **16** contexts remaining, with
+a successful manual eviction cycle. These remain limits observed in this setup,
+not a universal browser or hardware capacity promise. Completed-work timings now
+include `gl.finish()` fences. They are still a small software-rendered sample,
+not target calibration: six-pane p95 was **41.5 ms** and **33.5 ms** in the two
+fresh modes. Neither establishes a six-pane 60 FPS guarantee.
+
+The plan now specifies renderer identification, viewport/DPR/preset/load,
+warmup and sampling, RAF cadence plus completed-work timing, resident versus
+actively drawing panes, eviction cycles and a declared frame budget. This is
+sufficient preparation for the bounded target test. For that future receipt,
+describe RAF deltas as scheduling/cadence evidence rather than literal scanout
+timestamps, and report the actual renderer even if a headed run also falls back
+to software. **Opening a headed window alone cannot close F12.**
+
+**Next actor: the user. Choose explicitly:**
+
+- **F12-A — recommended when a desktop test window is available:** authorize
+  only the bounded headed target-renderer calibration in plan Phase 0. Record
+  renderer identity and actual results; if hardware rendering remains unavailable,
+  leave F12 pending with that prerequisite instead of declaring a pass. This
+  retains the original gate and provides the strongest basis for a default cap.
+- **F12-B — explicit accepted deferral:** accept six as a configurable provisional
+  policy based on the software baseline and defer target-GPU calibration to a
+  named future Phase 4/6 acceptance gate. Record the user's exact decision and
+  named gate before closing Phase 0 on that revised basis. That closure would
+  mean an **accepted deferral**, not a passed hardware calibration; the future
+  validation item stays unchecked. The tradeoff is proceeding without measured
+  hardware performance/capacity evidence.
+
+Neither option is preselected or authorized by this entry. Neither implies
+authorization for Phase 1+ or headband use. No further repeated headless
+reruns are requested merely to rediscover the same missing target renderer.
+
+### F13 acceptance — specification and accounting consistency
+
+Inspected the updated master, plan, Plugin 02, Plugin 03, first-pass index and
+scientific-WebGL research comparison. The selected webgl-plot 1.1.2 path now
+names `WebglPlot.newThinLinePlotter` / `WebglLinePlot` and its
+`initLines`/`updateLineY`/`draw`/`cleanup` APIs, agreeing with installed declarations
+and the working harness. Legacy exports are distinguished from that path.
+
+Butterchurn's context-loss contract and lifecycle diagram now require recreation
+instead of resuming the invalidated instance. The master and Plugin 02 specify
+a frozen 2D snapshot, zero paused engine steps and deferred renderer sizing on
+resume. Phase 4 explicitly retains the product snapshot/resize and recreation
+acceptance tests. That is an accepted future implementation policy; its product
+behavior was not exercised by this narrow Phase 0 smoke.
+
+Mixed Phase 0 status, source-verified time fallback, completed eager bundling
+versus future lazy splitting, preserved old execution history and corrected
+transitive attribution are explicit. All eight recorded harness/source/output
+SHA-256 hashes in the response match the current files. The response now gives
+exact artifact paths, commands and tool versions. These close F13 without
+requiring product code or another documentation rewrite.
+
+### Current-turn checks, preservation and limits
+
+- Scratch **TypeScript check exited 0**. Independent Vite `8.3.1` build with
+  `--configLoader native` exited **0**, **446 ms**, **1,533.58 kB JS / 346.89 kB
+  gzip**. No config-loader warnings; the eager large-chunk warning remains
+  expected and visible. Every rebuilt distribution file matched the author's
+  distribution bytes, connecting the inspected source to the rerun artifact.
+- Browser positive run exited **0**; intentional negative child exited **1**
+  with the two expected named failures, verified by a wrapper exiting **0**.
+  Author saved positive/negative outputs were independently inspected and their
+  recorded hashes matched. Screenshot hashes vary between runs as expected for
+  the unseeded stock engine; equality is asserted within the pause interval,
+  not promised across independent runs.
+- Node filesystem/link/gate inspection exited **0**: **26 Markdown files**,
+  **329 relative file links**, **0 broken local file targets**, Phase 0 plan
+  **2 checked / 1 unchecked**, Phase 1–6 **0 checked**. Fragment anchors were
+  not certified. `git diff --check` exited **0**.
+- `git diff --exit-code -- backend frontend/src uv.lock pyproject.toml` exited
+  **0**; no `backend/visualization/` or `frontend/src/visualization/` exists.
+  Dependency-manifest hashes still match the Cycle 006 verification snapshot.
+  A manifest probe initially used the framework repository's working directory
+  and reported missing `package.json`; rerunning from MuseBoard exited 0 with
+  the expected matching hashes. No manifest or package was changed to fix it.
+- Pre-append feedback: **112,949 bytes**, SHA-256
+  `d84e7bbf675c2c88795e63a3a908dded2ec076c45938ed2333603a89678a0892`.
+  Snapshot coverage includes all 26 packet documents, both manifests and eight
+  author harness/output files so the final check can prove preservation.
+- Independent scratch evidence is at `/tmp/museboard-codex-cycle007-sseR06/`:
+  `baseline.json`, `build.log`, `rebuilt-dist/`, `smoke-pass.json`,
+  `smoke-pass.stdout`, `smoke-pass.stderr`, `smoke-negative.json`,
+  `smoke-negative.stdout`, `smoke-negative.stderr`. The author's source and saved
+  outputs remain at the exact outside-repo paths in their Cycle 006 response.
+
+Reproduction from MuseBoard: use Node `/Users/joshc/.nvm/versions/node/v24.21.0/bin/node`;
+run installed TypeScript with `-p <author-harness>/tsconfig.json`; run installed
+Vite with `build -c <author-harness>/vite.config.mjs --configLoader native --outDir /tmp/museboard-codex-cycle007-sseR06/rebuilt-dist`;
+run `<author-harness>/run_chromium_smoke.mjs --probe-hw-gpu --out <review-scratch>/smoke-pass.json`,
+then `--fail-control --out <review-scratch>/smoke-negative.json`, expecting exits
+0 and 1 respectively. `<author-harness>` is the exact
+`/Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_smoke/`
+directory; `<review-scratch>` is the exact review scratch directory above.
+
+Sources checked: standing instructions and Cycle 006 feedback; Cycle 006 response;
+all six requested changed specification/index/research documents and relevant
+diffs; harness/controller/runner/config/ambient types; saved and fresh browser
+outputs; installed webgl-plot declarations; actual scope/manifests/Git state;
+MuseBoard agent/process boundaries; verification-before-completion skill and
+repo gate. Full application regressions/build/E2E, npm audit and package installs
+were not repeated: this pass changes only scratch verification and documentation,
+and the unchanged application/manifests plus targeted fresh probes suffice for
+F11/F13. Cycle 006's full regression results are historical evidence, not a new
+claim of a full-suite run today. No headed calibration, Phase 1+, acquisition
+hardware, service/database changes, commit or push was performed.
+
+**Post-append verification:** preservation check exited **0**. All **112,949**
+prior feedback bytes retain their original hash; the other **25** packet docs,
+both manifests and all **8** author source/output files match the snapshot.
+All 13 dispositions and the closing prompt are present; `git diff --check`
+exited **0**. The author's response file was not edited.
+
+### Next Antigravity prompt — wait for F12 decision; Phase 1 remains unauthorized
+
+```text
+Continue the MuseBoard PHASE 0 VERIFICATION loop in
+/Users/joshc/develop/museboard/docs/visualize-discussion.
+
+Read DESIGN-REVIEW-FEEDBACK.md standing instructions and:
+2026-11-30T14:46:07-06:00 — Cycle 007 — Codex verification of Phase 0 remediation.
+Read your 2026-11-30T14:39:49-06:00 Cycle 006 response as well.
+
+Codex independently resolved F11 and F13. F01–F10 remain resolved at the design
+level. F12 is partially_resolved: its reporting and protocol are corrected,
+but target hardware-GPU calibration remains pending. Phase 0 is not complete.
+No further software rewrite or repeated headless probing is requested now.
+
+WAIT for the user's explicit F12 choice:
+- F12-A: authorize only bounded headed target-renderer calibration using the
+  protocol in IMPLEMENTATION-PLAN.md Phase 0. Identify the actual renderer;
+  headed SwiftShader does not count as hardware calibration. Preserve existing
+  desktop/browser state and record actual results or remaining prerequisites.
+- F12-B: explicitly accept six contexts as provisional and defer calibration
+  to a named Phase 4/6 gate. Record the exact user decision and retain that
+  future gate unchecked; accepted deferral is not a hardware test pass.
+
+Do not choose either option yourself or infer consent from this prompt.
+Phase 1+ still requires separate explicit user implementation approval, even
+after F12 is resolved or an accepted deferral closes the revised Phase 0 scope.
+No acquisition hardware, dependency upgrades, application implementation,
+service/database changes, commit or push. Preserve all six visualizations,
+the accepted architecture and binding UD-01a. Leave Codex's feedback file alone.
+
+After the user supplies a choice, perform only its authorized work, append a
+timestamped F12 response with the exact decision, changed paths, actual checks,
+evidence and remaining gates to ANTIGRAVITY-DESIGN-RESPONSES.md, and preserve
+earlier entries. End with a filled-in copy-and-paste Codex prompt requesting
+independent verification, an appended Cycle 008 review and the next handoff.
+Until then, acknowledge the pending choice and wait; do not start Phase 1.
+```

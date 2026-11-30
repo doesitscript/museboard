@@ -246,3 +246,180 @@ Append-only revision response log paired with [`DESIGN-REVIEW-FEEDBACK.md`](DESI
 
 - **User decisions needed for design refinement:** None (`UD-01a` remains accepted and integrated). Explicit user approval is still required before Phase 0 or any application code/dependency work begins.
 - **Remaining future execution gates:** Phase 0 tarball integrity / Vite `8.3.1` + React `19.3.0` + TS `6.0.3` bundling / Chromium WebGL2 smoke / Intel macOS `12.7.6` resident GPU budget measurement, plus MuseBoard's open hardware gates `N13`, `N14`, and `N17` (`docs/VALIDATION-GATES.md`).
+
+
+---
+
+## 2026-11-30T12:23:02-06:00 — Response to Cycle 004 (`F03`, `F10` via `C4-A`–`C4-B`; Eight Resolved Findings Preserved)
+
+- **Codex Feedback Addressed:** [`DESIGN-REVIEW-FEEDBACK.md`](DESIGN-REVIEW-FEEDBACK.md) — `## 2026-11-30T12:17:46-06:00 — Cycle 004 — Codex review of Antigravity Cycle 003 response` (`C4-A` & `C4-B` for remaining `F03`/`F10`; preserving Codex-resolved `F01`, `F02`, `F04`, `F05`, `F06`, `F07`, `F08`, `F09` / binding `UD-01a`, and all six visualization outcomes).
+- **Authority Scope Observed:** Documentation-only focused edits (zero redesign). No application code, dependency changes, package installs, Phase 0 execution, hardware access, service/database mutations, commits, or pushes. `DESIGN-REVIEW-FEEDBACK.md` left completely unchanged (verified SHA-256 `32fe123fbd23133d9f9e4109080f428d80eb70c9913ea0afe45ff0db1a485679`).
+
+### 1. Changed Files & Baseline Separation
+
+- **Baseline at start of Cycle 004 revision:** Only `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` was modified (Codex's Cycle 004 append). Only the 5 affected docs below + this appended section in `ANTIGRAVITY-DESIGN-RESPONSES.md` were touched:
+  1. [`SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`](SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md) — Renamed `StreamSubscriptionRequest.subscriptionId` → stable logical `subscriptionKey` (`§4.4`) and documented that host `TransformBinder` owns per-acquisition `acquisition_token` minting and retries (keeping plugin authors free of HTTP/retry tokens; updated `§6` extension example).
+  2. [`IMPLEMENTATION-PLAN.md`](IMPLEMENTATION-PLAN.md) — Updated Mermaid diagram lease edge (`§2`), end-to-end flows (`§4.1`), lease/retry/replacement contract (`§4.3`: 4-tuple `(client_id, pane_id, subscription_key, acquisition_token)`, identical-payload retry vs `409 acquisition_token_payload_mismatch` vs `409 acquisition_token_released` tombstone, make-before-break replacement & stale-response cleanup, presentation-only & client-side direct projection reuse, concrete trace), API table & `409` error rules (`§6`), and Phase 1–2 rapid `Live A → Replay B → Live A` / Welch `256 → 512` interleaved-retry acceptance criteria; cleaned up remaining `generation` wording in module tree/Phase 1.
+  3. [`first_pass_visualizations/02-butterchurn-presets.md`](first_pass_visualizations/02-butterchurn-presets.md) — Synchronized `subscriptionKey` + host-minted `acquisition_token` and same-stream client-side channel projection lease reuse.
+  4. [`first_pass_visualizations/06-dual-source-comparison-delta.md`](first_pass_visualizations/06-dual-source-comparison-delta.md) — Synchronized `subscriptionKey: "slot:traceA"` / `"slot:traceB"` / `"tx:dual_delta"` + host-minted `acquisition_token` (`C4-A`) and replaced stale `group.generation` with `group streamEpoch (tracked in dependencyEpochs)` (`C4-B`).
+  5. [`research_comparison/music-to-eeg-mapping-and-checklist.md`](research_comparison/music-to-eeg-mapping-and-checklist.md) — Synchronized `subscription_key` + `acquisition_token` and `epoch` wording in Phase 1 summary.
+  6. [`ANTIGRAVITY-DESIGN-RESPONSES.md`](ANTIGRAVITY-DESIGN-RESPONSES.md) — Appended this Cycle 004 section (Cycles 001–003 preserved verbatim).
+
+---
+
+### 2. Per-Feedback-ID Author Response Matrix (Remaining Open IDs `F03`, `F10`)
+
+*(Preserving Codex-resolved `F01`, `F02`, `F04`, `F05`, `F06`, `F07`, `F08`, and `F09` untouched; author statuses only — Codex assigns reviewed dispositions.)*
+
+| ID | Refinement | Author Status | Revised Locations | Decision & Summary of Changes | Remaining Gaps |
+| :-: | :-: | :--- | :--- | :--- | :--- |
+| **F03** | `C4-A` | `addressed` | [`SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`](SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md#44-declarative-transform-wiring-channel-projection-scoped-epochs--separated-ingestrender-lifecycle-c2-a-c2-e-c2-h-c3-a-c3-d) (§4.4, §6); [`IMPLEMENTATION-PLAN.md`](IMPLEMENTATION-PLAN.md#43-pair-coordinator-playback-groups-direct-output-lease-acquisition--retry-idempotency-c2-c-c3-b-f03-f08) (§4.3, §6 API table, Phase 1–2); [`02`](first_pass_visualizations/02-butterchurn-presets.md), [`06`](first_pass_visualizations/06-dual-source-comparison-delta.md) | Separated stable logical `subscriptionKey` (declared by descriptors) from host-minted `acquisition_token` (`TransformBinder` → 4-tuple `(client_id, pane_id, subscription_key, acquisition_token)`). Defined identical-payload retry (returns active lease), changed-payload conflict (`409 acquisition_token_payload_mismatch`), released-token tombstone (`409 acquisition_token_released`, 60 s TTL), make-before-break replacement, stale out-of-order response cleanup (`DELETE /leases/{L_stale}` without touching active lease), failure error surfacing, presentation-only & direct client-side projection lease reuse, and sibling-slot / shared-consumer isolation. | Runtime rapid-switch/interleaved-retry tests planned in Phases 1 and 2. |
+| **F10** | `C4-A`, `C4-B` | `addressed` | All 5 modified files above; [`06-dual-source-comparison-delta.md`](first_pass_visualizations/06-dual-source-comparison-delta.md) line 38 | Synchronized `subscriptionKey` + `acquisition_token` across `StreamSubscriptionRequest`, API table, fixed-ID examples, and Phase 1/2 acceptance criteria (rapid `Live A → Replay B → Live A` + Welch `256 → 512` with interleaved retries & out-of-order completions). Replaced obsolete `group.generation` with `group streamEpoch (tracked in dependencyEpochs)` (`C4-B`) and aligned remaining `generation` prose in plan/checklist. | Implementation awaits Codex readiness assessment and explicit user implementation approval. |
+
+---
+
+### 3. Concrete Replacement Request Trace (`C4-A`)
+
+1. **Initial binding & true retry:** Pane P binds `slot:traceA` to Live A → `TransformBinder` mints `T1`, sends `POST /api/visualization/leases (client, P, slot:traceA, T1, LiveA)` → `201` `{ lease_id: L1 }`. Network timeout triggers true retry with identical `(client, P, slot:traceA, T1, LiveA)` → `200` `{ lease_id: L1 }` (zero duplicate lease). Unchanged sibling `slot:traceB` holds independent `L_B`.
+2. **Presentation-only & same-stream direct channel change:** User adjusts `scaleUv` (presentation-only) → `0` backend calls. User switches `left` from `live.AF7` to `live.TP9` on the same full-channel `live-run` stream → client-side projection updates locally, `paneBindingRevision` increments, slot-scoped `ResetEvent` flushes only `left`, `L1` is reused (`0` backend calls), `right` (`AF8`) is uninterrupted.
+3. **Rapid `Live A → Replay B → Live A` with out-of-order completion:**
+   - User switches `slot:traceA` to Replay B → `TransformBinder` bumps `paneBindingRevision`, sets `expectedToken["slot:traceA"] = T2`, sends `POST /leases (client, P, slot:traceA, T2, ReplayB)` (slow).
+   - Before `T2` returns, user switches back to Live A → `TransformBinder` bumps `paneBindingRevision`, sets `expectedToken["slot:traceA"] = T3`, sends `POST /leases (client, P, slot:traceA, T3, LiveA)`.
+   - `T3` finishes first with `L3` (`T3 === expectedToken`) → attaches WS to `L3`, emits slot-scoped `ResetEvent`, releases `DELETE /api/visualization/leases/L1` (`204`, `T1` tombstoned).
+   - Late out-of-order `T2` finishes with `L2` → `T2 !== expectedToken (T3)` → `TransformBinder` neither attaches `L2` nor touches `L3`, and immediately calls `DELETE /api/visualization/leases/L2` (`204`, `T2` tombstoned).
+4. **Conflict & tombstone guards:** Replaying `(client, P, slot:traceA, T3, ReplayB)` (changed payload under active `T3`) → server returns `409 Conflict` (`acquisition_token_payload_mismatch`). Replaying released `(client, P, slot:traceA, T1, LiveA)` → server returns `409 Conflict` (`acquisition_token_released`).
+5. **Welch `256 → 512` with shared consumer preserved:** Pane P (holding `L_256` on `tx:welch_psd`) and Pane Q (holding independent `L_Q` on Welch `256`) share Welch `256`. User changes Pane P to `window=512` → `TransformBinder` mints `T_512`, calls `POST /transforms/instances (client, P, tx:welch_psd, T_512, window=512)` → `L_512` (new `SharingKey`), attaches WS, releases `DELETE /leases/L_256` (`204`). Welch `256` remains active for Pane Q (`L_Q`). When Pane Q and Pane P later close and release `L_Q` and `L_512`, all visualization leases/transforms converge to `0` while live `AcquisitionService` continues running.
+
+---
+
+### 4. Checks Actually Run & Checks Not Run
+
+- **Checks run (`2026-11-30`):**
+  1. Cycle 004 verification script (`verify_docs_c4.py` in scratch outside repo) across all `26` Markdown files (`21` active docs):
+     - Relative file links checked: **`312`**, broken: **`0`**.
+     - Active-doc anti-pattern scan: **`0`** leftover `subscriptionId`/`subscription_id`, **`0`** `group.generation`, **`0`** checked future boxes (`- [x]`).
+     - Cycle 004 contract & trace probes: **`10/10 PASS`** (`subscriptionKey` in master, host-minted `acquisition_token`, 4-tuple identity, `409 acquisition_token_payload_mismatch`, `409 acquisition_token_released`, make-before-break + stale-response cleanup, concrete `Live A → Replay B → Live A` & Welch `256 → 512` trace, all 3 POST API routes updated, Phase 1 & 2 acceptance criteria present, Dual Delta `group streamEpoch (tracked in dependencyEpochs)` fixed).
+  2. `git diff --check`: exited **`0`**.
+  3. Integrity & scope check (`shasum -a 256` + `git status --short`): `DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged (`32fe123fbd23133d9f9e4109080f428d80eb70c9913ea0afe45ff0db1a485679`); zero edits outside `docs/visualize-discussion/`.
+- **Checks NOT run (documentation-only authority):**
+  - `npm run check:all`, `npm run build`, `uv run pytest`, `vitest`, Playwright `e2e`, package installation, Phase 0 bundling/WebGL2 runtime smoke, and MS-03 live hardware checks were **not** run. Documentation checks are not runtime proof; all future test boxes remain `[ ]`.
+
+---
+
+### 5. User Decisions Needed & Remaining Execution Gates
+
+- **User decisions needed for design refinement:** None (`UD-01a` remains accepted and integrated).
+- **Future authorization gate:** Explicit user approval remains required before starting Phase 0 (tarball integrity, Vite/React/TS bundling, Chromium WebGL2 smoke, target Intel macOS `12.7.6` resident GPU measurement) or any product implementation. Open MuseBoard hardware gates `N13`, `N14`, and `N17` (`docs/VALIDATION-GATES.md`) remain separate.
+
+
+---
+
+## 2026-11-30T13:59:33-06:00 — Phase 0 Execution Report (Explicit User Phase 0 Approval)
+
+- **Authorization Scope:** User explicitly approved executing **Phase 0 only** (`install pinned npm packages, verify integrity & Vite/React/TS bundling, run Chromium WebGL2 Option A smoke test, measure resident WebGL2 context budget on this Mac; do not start Phase 1, access hardware, commit, or push`).
+- **Scope Boundaries Enforced:** Zero Phase 1 application files created (`backend/visualization/`, `frontend/src/visualization/`, `backend/acquisition/service.py` untouched); temporary Phase 0 bundling & Chromium smoke harness kept strictly inside scratch outside the repository; zero hardware access, service restarts, database mutations, commits, or pushes; [`DESIGN-REVIEW-FEEDBACK.md`](DESIGN-REVIEW-FEEDBACK.md) unchanged (SHA-256 `dd2744560b612fc0024a917cdb9c2686fca00010cedd70cdb756ec289f6f00b2`).
+
+### 1. Changed Files in Repository
+
+- **Dependency manifests (authorized Phase 0 install):**
+  1. `package.json` — Added exact pinned dependencies: `"butterchurn": "2.6.7"`, `"butterchurn-presets": "2.4.7"`, `"dockview-react": "8.9.0"`, `"webgl-plot": "1.1.2"`.
+  2. `package-lock.json` — Updated lockfile (`+11` packages total, including `dockview@8.11.0`, `dockview-core@8.11.0`, `lodash@4.18.1`, `babel-runtime@6.26.0`, `core-js@2.6.12`, `regenerator-runtime@0.11.1`, `ecma-proposal-math-extensions@0.0.2`). Note: `core-js@2.6.12`'s deprecated postinstall script was blocked by MuseBoard's `allowScripts` policy (`npm warn install-scripts`), zero install scripts executed.
+- **Documentation updates:**
+  3. [`IMPLEMENTATION-PLAN.md`](IMPLEMENTATION-PLAN.md) — Checked off the 3 completed Phase 0 criteria with observed measurements and calibrated `maxResidentWebGLContexts = 6`; all Phase 1–6 criteria remain strictly unchecked `[ ]`.
+  4. [`SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`](SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md) — Checked off the 3 completed Phase 0 items in `§7` (keeping `CAPABILITY-MAP.md` Phase 1 item unchecked `[ ]`), and aligned the Cycle 005 nonblocking editorial note in `§3.3` (`bc.clock.step`: `deltaRecordingSec` → `tick.hostDeltaSec`, no extra replay-speed factor).
+  5. [`ANTIGRAVITY-DESIGN-RESPONSES.md`](ANTIGRAVITY-DESIGN-RESPONSES.md) — Appended this Phase 0 execution report (Cycles 001–004 preserved verbatim).
+
+### 2. Verified Package Integrity, Licenses & Type Declarations (`package-lock.json` & `node_modules/`)
+
+| Package | Pinned Version | Verified Integrity (`package-lock.json`) | License | Module Format & TS Types |
+| :--- | :---: | :--- | :---: | :--- |
+| **`butterchurn`** | `2.6.7` | `sha512-BJiRA8L0L2+84uoG2SSfkp0kclBuN+vQKf217pK7pMlwEO2ZEg3MtO2/o+l8Qpr8Nbejg8tmL1ZHD1jmhiaaqg==` *(exact match to Cycle 002 pin!)* | MIT | CJS `lib/butterchurn.js` (`331 KB`); **no bundled `.d.ts`** (will add strict zero-`any` local ambient declarations in Phase 4) |
+| **`butterchurn-presets`** | `2.4.7` | `sha512-4MdM8ripz/VfH1BCldrIKdAc/1ryJFBDvqlyow6Ivo1frwj0H3duzvSMFC7/wIjAjxb1QpwVHVqGqS9uAFKhpg==` | MIT | CJS/UMD `lib/butterchurnPresets.min.js` (`654 KB`, **`100` presets** in default pack + `Extra`/`Extra2`/`MD1`/`Minimal`/`NonMinimal`); **no bundled `.d.ts`** |
+| **`dockview-react`** | `8.9.0` | `sha512-dyzV3u6PX5kLsxYQBd5hL1DManxVepGqnYZvqobDgJ8cDwZmad+VnChRUcaCY7OgQ0b1gUL55YYn9w/eymqcLg==` *(pulls `dockview@8.11.0`, `dockview-core@8.11.0`)* | MIT | Native ESM + bundled `./dist/cjs/index.d.ts` + `./dist/styles/dockview.css`; React `19.3.0` peer check clean |
+| **`webgl-plot`** | `1.1.2` | `sha512-W6PF7vBZAG5ACVAmV7cuBE22JXU17lC9kybLIoBDVY1YRIhOnJyOpvLNBYdso/ZJ3+6guahNrPckXgO0F3RY6A==` | MIT | Native ESM `./dist/webglplot.mjs` + bundled `./dist/webglplot.d.ts` via `exports["."].types` |
+
+### 3. Actual Checks Run & Observed Results (`2026-11-30`, Node `v24.21.0`)
+
+1. **Repo regression gate (`npm run check:all && npm run build`):**
+   - `uv run ruff format --check && uv run ruff check && pyright`: **PASS** (`74` files formatted, `0` errors/warnings).
+   - `prettier --check && eslint && tsc`: **PASS** (`0` errors).
+   - `uv run pytest`: **PASS** — **`168 passed, 4 skipped`** (4 physical hardware contracts skipped), **`89%`** total Python coverage.
+   - `vitest run --root frontend --coverage`: **PASS** — **`12` test files / `82` tests passed**, **`91.64%`** statement coverage.
+   - `vite build frontend`: **PASS** (`281 ms`, unchanged main bundle `267.26 kB` / `83.20 kB` gzip).
+2. **Isolated Phase 0 Bundling & TypeScript `6.0.3` Smoke (importing all 4 packages in strict mode, zero `any`):**
+   - `tsc` (`strict: true`, `moduleResolution: "bundler"`): **PASS** (`0` errors).
+   - `vite build` (Vite `8.3.1` / Rolldown): **PASS** (`384 ms`, `21` modules transformed; eager combined bundle `1,532.03 kB` / `346.51 kB` gzip + `136.01 kB` CSS / `10.88 kB` gzip — empirically validating lazy dynamic `import()` for `butterchurn` + `butterchurn-presets` in Phase 4).
+   - **Important Phase 3 API discovery:** `webgl-plot@1.1.2` uses its v1.1 API (`new WebglPlot(canvas)` → `wglp.newThinLinePlotter(maxLines)` → `plotter.initLines([{ points: Float32Array, color: [r, g, b, a] }])` → `plotter.draw()` + `plotter.cleanup()`), NOT the legacy `0.x` `WebglLine.arrangeX()` / `wglp.addLine()` API.
+3. **Playwright Chromium WebGL2 Option A & Resident GPU Context Smoke (macOS `12.7.6` Intel x86_64):**
+   - **WebGL2 backend observed:** Headless Playwright Chromium ran on `"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"` in both default mode and `--use-gl=angle --use-angle=metal`.
+   - **`dockview-react@8.9.0`:** Mounted cleanly inside React `19.3.0` (`dockviewMounted: true`), `onDidVisibilityChange` fired `[false, true]` on tab switch, `0` console/page errors.
+   - **`webgl-plot@1.1.2`:** Rendered **`672`** non-zero pixels on 256-sample 10 Hz sine wave, `cleanup()` + `WEBGL_lose_context` clean.
+   - **`butterchurn@2.6.7` Option A:**
+     - `createVisualizer(null, canvas, { width: 320, height: 240, pixelRatio: 1 })`: **SUCCEEDED (`butterchurnNullContextOk: true`, `null` error)** — zero `AudioContext` and zero `AudioWorkletNode` needed!
+     - Loaded `$$$ Royal - Mashup (220)` from `butterchurn-presets@2.4.7` (`100` presets), fed `1,024`-byte mono/L/R EEG waveforms (`128` warmup pad on frames 0–3, full 1,024 on frames 4–11) with `elapsedTime: 1/60`: rendered **`19,200`** non-zero sampled pixels and confirmed frame evolution (`butterchurnFrameChanged: true`).
+     - **Pause & `elapsedTime: 0` verification:** Empirically confirmed **`butterchurnZeroElapsedAdvanced: true`** when passing `elapsedTime: 0` (proving `C2-F`!). Confirmed WebGL2 default `preserveDrawingBuffer: false` clears `toDataURL()` after compositing, while stopping draw calls keeps the composited Chromium `<canvas>` screenshot byte-identical across 200 ms (`compositedPauseScreenshotIdentical: true`, SHA-256 `6f3dc3471d9d25d6061c71994cf0482e8e32d318fb99dc9f2a0f4ab6cf08eeaf`). *Phase 4 note:* On viewport resize while paused, `setRendererSize` clears the non-preserved WebGL backing store unless a paused overlay/snapshot is shown.
+     - **Context loss/restore:** `WEBGL_lose_context` triggered both `webglcontextlost` (`true`) and `webglcontextrestored` (`true`).
+   - **Resident WebGL2 Context Budget Measurement (`1..18` simultaneous Butterchurn canvases):**
+     - **Hard Chromium per-page cap:** **`16`** resident WebGL2 contexts; **`firstUnexpectedEvictionAt: 17`**, **`activeCountAtEnd: 16`**.
+     - **SwiftShader average render time (all active panes per tick):** `2` panes = **`10.14 ms`**, `4` panes = **`18.82 ms`**, `6` panes = **`29.56 ms`**, `8` panes = **`47.58 ms`**.
+     - **Manual eviction cycle (`cap = 4`, `10` sequential panes using `WEBGL_lose_context`):** **`manualEvictionCycleOk: true`** (`0` unexpected Chromium evictions).
+     - **Calibrated default:** **`maxResidentWebGLContexts = 6`** (safely below Chromium's 16-context ceiling, `≤ 30 ms/frame` even under Playwright SwiftShader, and user-configurable).
+   - **Console / page errors:** `consoleErrors: []`, `pageErrors: []`.
+
+### 4. Checks NOT Run & Remaining Open Issues / Notes
+
+- **Not run (outside Phase 0 authorization):** `npm run e2e` (existing app E2E), Phase 1–5 implementation & tests, headed (non-headless) macOS Metal hardware-GPU WebGL2 benchmark (headless Playwright fell back to SwiftShader; real headed Chrome Metal timing can be observed during Phase 4/6), and Phase 6 live MS-03 hardware checks (`N13`/`N14`/`N17` remain open).
+- **Transitive npm audit note:** Installing `butterchurn@2.6.7` introduced legacy `babel-runtime@6.26.0` / `core-js@2.6.12` and `npm audit` reported `20` advisories across the 300-package tree (existing + new). `allowScripts` prevented `core-js` postinstall execution; no fork/replacement of `butterchurn@2.6.7` was performed (honoring No-Major-Rewrite Policy).
+- **Next gate:** Awaiting Codex Phase 0 verification and explicit user approval before starting Phase 1.
+
+---
+
+## 2026-11-30T14:39:49-06:00 — Cycle 006 Response — Phase 0 Verification Remediation (`F11–F13`)
+
+**Author:** Antigravity
+**In Response To:** Codex `2026-11-30T14:06:16-06:00 — Cycle 006 — Codex verification of Phase 0 execution` (`F11–F13`)
+**Scope Enforced:** **PHASE 0 ONLY.** Original `13:59:33` Phase 0 Execution Report preserved verbatim above. Preserved all ten design-level resolutions (`F01–F10`), all six first-pass visualization outcomes, and binding `UD-01a`. Zero Phase 1+ application code created; zero dependency upgrades (`package.json` / `package-lock.json` unchanged from verified Phase 0 pins); zero hardware access; zero service/database mutations; zero commits/pushes; `DESIGN-REVIEW-FEEDBACK.md` untouched.
+
+### 1. Finding-by-Finding Disposition (`F11–F13`)
+
+| ID | Status | Actual Corrections, Observed Results & Locations |
+| :--- | :---: | :--- |
+| **`F11`** | **Resolved** | **Strict outside-repo smoke harness, failing negative control, real Butterchurn pause/resume, post-restoration rendering proof & unsupported claim removal:**<br>1. **Fixed runner assertions & Playwright API call:** Replaced `waitForFunction(fn, { timeout: 60_000 })` with the 3-argument signature `waitForFunction(fn, undefined, { timeout: 60_000 })` in `/Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_smoke/run_chromium_smoke.mjs`. Added strict `assertCheck(...)` across every required condition (missing report, `pageError`, `presetCount`, `dockviewMounted`, `dockviewVisibilityEvents`, `webglPlotOk`, `butterchurnNullContextOk`, `butterchurnInitialNonZeroPixels`, `butterchurnFrameChanged`, `pauseRenderCalls_zero`, `pauseScreenshotIdentical`, `resumeRenderCalls_10`, `resumeScreenshotChanged`, `postResumeNonZeroPixels`, `contextLostFired`, `contextRestoredFired`, `recreateAfterRestoreOk`, `manualEvictionCycleOk`, `report.consoleErrors`, `pageErrors`, `pageConsoleErrors`) so any failure sets `process.exitCode = 1` and lists named failures. Removed obsolete plain-canvas `verify_pause_screenshot.mjs`.<br>2. **Real failing negative control (`--fail-control`):** Invoking `resumeFrames(3)` during the pause interval caused the runner to exit with **code `1`** (`allPassed: false`) and report both named failures: `pauseRenderCalls_zero: got 3` and `pauseScreenshotIdentical: 26887ecd... vs 9d4c3dd6...` (saved in `smoke-negative-control.json`).<br>3. **Real Butterchurn `#bc-main` pause & resume:** Composited Playwright element screenshots of the actual rendered `#bc-main` Butterchurn canvas (`134,878` bytes nonblank PNG) across a `250 ms` pause interval recorded `pauseRenderCalls: 0` and byte-identical SHA-256 hashes (`625a3d1fe9c3b54730827cf9f6bca422be2bd98d6926c4b39c0d5a1a02a6d8c7`), followed by `resumeRenderCalls: 10` yielding `postResumeNonZeroPixels: 19200` and a new screenshot hash (`b2f5404f...`, `resumeScreenshotChanged: true`).<br>4. **Critical WebGL2 context-loss & post-restoration finding:** Probed BOTH direct rendering on the restored GL context and fresh-canvas recreation (`#bc-restored`). **Direct `visualizer.render()` on the existing `butterchurn@2.6.7` instance after `webglcontextrestored` silently rendered `0` non-zero pixels (all black, `directRenderAfterRestoreOk: false`, `directRenderAfterRestoreError: null`)** because Butterchurn's compiled shaders/FBOs/textures are invalidated by context loss and are not recompiled internally. **Recreating a fresh `<canvas>` + `butterchurn.createVisualizer(null, canvas, opts)` + `loadPreset(...)` succeeded cleanly (`recreateAfterRestoreOk: true`, `19,200` non-zero pixels, `124,192`-byte screenshot `932129a3...`).** Synchronized this required recovery path into `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` (§3.1, §3.2, §7), `IMPLEMENTATION-PLAN.md` (Mermaid FSM, Phase 0, Phase 4), and `first_pass_visualizations/02-butterchurn-presets.md` (§5).<br>5. **Removed unsupported `elapsedTime: 0` runtime claim:** Removed the unisolated pixel-diff `elapsedTime: 0` assertion from the smoke harness and updated `IMPLEMENTATION-PLAN.md` and `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` so `if (elapsedTime)` wall-clock fallback is strictly labeled **source-verified** (`C2-F`). |
+| **`F12`** | **Pending Target Hardware-GPU Gate (Honest Status Restored)** | **Preserved SwiftShader evidence, qualified `maxResidentWebGLContexts = 6` as provisional, restored target-renderer GPU calibration gate to unchecked `[ ]`, and documented bounded protocol:**<br>1. **Hardware GPU probe in headless Playwright (`--probe-hw-gpu`):** Tested both default Playwright headless-shell (`playwright_default_headless`) and full `channel: "chromium"` headless with `--use-gl=angle --use-angle=metal --ignore-gpu-blocklist` (`chromium_channel_angle_metal`) on `macOS 12.7.6` (`Build 21H1320`, `x86_64`). Both runs resolved to `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)` (`devicePixelRatio: 1`) — real Metal hardware GPU is NOT exposed to headless Playwright on this host.<br>2. **Preserved SwiftShader evidence (with `gl.finish()` completion fences across 10 ticks):** Chromium hard per-page cap = **`16`** contexts, `firstUnexpectedEvictionAt: 17`, `activeCountAtEnd: 16`, `manualEvictionCycleOk: true` (`0` unexpected evictions across 10 cycles). Completed-work frame times (`gl.finish()` fenced) on `playwright_default_headless`: `2` panes `9.33 ms` mean / `9.7 ms` p95; `4` panes `19.12 / 19.7 ms`; `6` panes `28.73 / 30.4 ms`; `8` panes `45.92 / 55.1 ms` (and `chromium_channel_angle_metal` SwiftShader: `2` panes `13.31 / 26.6 ms`, `4` panes `23.75 / 24.9 ms`, `6` panes `35.14 / 45.3 ms`, `8` panes `47.63 / 52.0 ms`).<br>3. **Restored pending gate & protocol:** Unchecked the target-renderer calibration gate `[ ]` in both `IMPLEMENTATION-PLAN.md` (Phase 0 & Key Assumptions #2) and `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` (§3.1 & §7), qualified **`maxResidentWebGLContexts = 6` as PROVISIONAL**, and specified the bounded reproducible target-renderer calibration protocol (headed renderer ID, viewport/DPR/preset/size, 15-frame warmup + 60-frame `rAF` + `gl.finish()` sampling distinguishing resident vs. actively drawing panes & FPS, 10 manual-eviction cycles, frame-budget ceiling). Did NOT silently defer the gate to Phase 4/6 and did NOT launch an unrequested headed desktop window. |
+| **`F13`** | **Resolved** | **Synchronized active specs, pause-resize policy, mixed gate statuses, corrected dependency accounting & durable evidence receipt:**<br>1. **`webgl-plot@1.1.2` v1.1 API synchronized:** Updated `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` (§3.1), `first_pass_visualizations/03-scientific-waveform.md` (§2 & §3), `first_pass_visualizations/README.md` (§2), and `research_comparison/06-vispy-and-scientific-webgl.md` (§2) to the verified v1.1 API (`WebglPlot.newThinLinePlotter(maxLines)` → `WebglLinePlot.initLines([{ points, color }])`, `updateLineY`, `draw`, `cleanup`), noting legacy `WebglLine`/`ColorRGBA` exports are not the selected path.<br>2. **Explicit Pause-Resize Frozen-Snapshot Policy:** Added to `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` (§3.2), `first_pass_visualizations/02-butterchurn-presets.md` (§2), and `IMPLEMENTATION-PLAN.md` (Phase 4 acceptance criteria): capture a lightweight 2D snapshot synchronously after the final active frame before pause, CSS-scale the frozen 2D snapshot on resize while paused, defer `setRendererSize` until resume, and guarantee **0 `visualizer.render()` calls while paused** (never a hidden render step).<br>3. **Eliminated stale/contradictory status boilerplate:** Replaced blanket "No Packages Installed" / "All checkboxes below are future" text in `IMPLEMENTATION-PLAN.md` (header, Key Assumptions #2, Phase 0) and `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` (header, §3.1, §7) with accurate mixed statuses; explicitly noted Phase 0 verified **eager** bundling only (`1,533.58 kB` / `346.89 kB` gzip) and lazy dynamic `import()` code-splitting remains a Phase 4 gate.<br>4. **Corrected transitive dependency accounting:** `babel-runtime@6.26.0` / `core-js@2.6.12` enters via **`butterchurn-presets@2.4.7`** (not `butterchurn` directly), and all `20` `npm audit` advisory paths were pre-existing in `HEAD:package-lock.json` (`0` new advisories introduced by the 4 pinned packages).<br>5. **Durable evidence paths, SHA-256 hashes, runnable commands & clean Vite build:** Documented in §2 below (Vite build re-verified with `--configLoader native` in `421 ms` with zero `esbuild`/`@vitejs/devtools` config-loader warnings). |
+
+### 2. Reproducible Phase 0 Evidence Paths, Hashes, Commands & Environment (`F13`)
+
+- **Host & Toolchain Versions:** `macOS 12.7.6` (`Build 21H1320`, `x86_64`), Node `v24.21.0`, Vite `8.3.1`, React `19.3.0`, TypeScript `6.0.3`, Playwright `1.61.0`, Chromium `149.0.7827.55`.
+- **Outside-Repo Scratch Harness Directory:** `/Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_smoke/`
+  - `main.tsx` — SHA-256 `2ceed0efc1a2fc2c5ce91ad1cdb96c2406fd1829fbd835308d4fd46277fedde3`
+  - `run_chromium_smoke.mjs` — SHA-256 `a5b78af775a76819039cf08c2e23a526fb2bc6e9a2c806adbc6a3799b4062680`
+  - `types.d.ts` — SHA-256 `80706239d75ed2ecf3004c74acac638d88ccc66c90ecbb52fd4b1d37aaf6329a`
+  - `tsconfig.json` — SHA-256 `3f10a161763279869e31c0cf9cd0ae9f05bc75ad0a4bd0739515f8bfbc042b45`
+  - `vite.config.mjs` — SHA-256 `43acf1cc61ccfe0962e19624aefde71dc4474efb663e0b787437fe5e0be8ac6c`
+  - `index.html` — SHA-256 `a866f3d400ea5ca99b39f4b6ed29fce9c68b8a1d4616cc399e81a360e03a1f98`
+- **Saved Verification Outputs:**
+  - **Passing smoke + hardware-GPU probe (`exit 0`, `allPassed: true`):** `/Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_smoke/smoke-pass-output.json` (SHA-256 `0283a51827e37588ab4b50af3a18bd0553d7755a05ecfe8f785c44e69685d76d`)
+  - **Failing negative control (`exit 1`, `allPassed: false`, `failures: ["pauseRenderCalls_zero: got 3", "pauseScreenshotIdentical: ..."]`):** `/Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_smoke/smoke-negative-control.json` (SHA-256 `6123bda127afbdeaf0ba175e5e6dfd3e5c53e3820c8ca45aeaefe8653b48eee9`)
+- **Runnable Commands (from `/Users/joshc/develop/museboard`):**
+  1. Typecheck & build isolated harness (zero config-loader warnings):
+     ```bash
+     PATH=/Users/joshc/.nvm/versions/node/v24.21.0/bin:$PATH ./node_modules/.bin/tsc -p /Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_smoke/tsconfig.json
+     PATH=/Users/joshc/.nvm/versions/node/v24.21.0/bin:$PATH ./node_modules/.bin/vite build -c /Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_smoke/vite.config.mjs --configLoader native
+     ```
+  2. Run passing Chromium smoke + macOS ANGLE/Metal probe (`exit 0`):
+     ```bash
+     /Users/joshc/.nvm/versions/node/v24.21.0/bin/node /Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_smoke/run_chromium_smoke.mjs --probe-hw-gpu --out /Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_smoke/smoke-pass-output.json
+     ```
+  3. Run failing negative control (`exit 1`):
+     ```bash
+     /Users/joshc/.nvm/versions/node/v24.21.0/bin/node /Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_smoke/run_chromium_smoke.mjs --fail-control --out /Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_smoke/smoke-negative-control.json
+     ```
+
+### 3. Remaining Open Gap & Explicit User Decision Needed (`F12`)
+
+- **Unmet Phase 0 Gate (`F12` — Target Hardware-GPU Calibration):** Headless Playwright on `macOS 12.7.6` Intel x86_64 rendered via SwiftShader in both headless-shell and `channel: "chromium"` with `--use-gl=angle --use-angle=metal --ignore-gpu-blocklist`. Accordingly, `maxResidentWebGLContexts = 6` remains **provisional** and the target-renderer calibration gate remains **`[ ]` pending**.
+- **Explicit User Decision Needed Before Closing Phase 0:**
+  - **Option `F12-A` (Authorize headed calibration now):** Authorize running a bounded **headed** Chromium session on this Mac (`headless: false`) to execute the documented Target-Renderer Calibration Protocol on the real hardware GPU and close `F12` before Phase 1 approval; **OR**
+  - **Option `F12-B` (Accept provisional `6` & explicitly defer calibration):** Explicitly accept `maxResidentWebGLContexts = 6` as provisional on SwiftShader evidence and defer headed hardware-GPU calibration to an explicit Phase 4/6 gate (recording that user decision in `IMPLEMENTATION-PLAN.md` so Phase 0 can close honestly without silent deferral).
+- **Phase 1+ remains gated on separate explicit user implementation approval.**

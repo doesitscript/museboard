@@ -24,9 +24,13 @@
     "browsers:install": "playwright install chromium"
   },
   "dependencies": {
+    "butterchurn": "2.6.7",
+    "butterchurn-presets": "2.4.7",
+    "dockview-react": "8.9.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-router": "^8.4.0"
+    "react-router": "^8.4.0",
+    "webgl-plot": "1.1.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
