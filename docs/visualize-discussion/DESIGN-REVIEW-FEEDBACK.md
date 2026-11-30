@@ -1945,3 +1945,218 @@ earlier entries. End with a filled-in copy-and-paste Codex prompt requesting
 independent verification, an appended Cycle 008 review and the next handoff.
 Until then, acknowledge the pending choice and wait; do not start Phase 1.
 ```
+
+---
+
+## 2026-11-30T15:11:57-06:00 — Cycle 008 — Codex verification of F12-A target-GPU calibration
+
+**Decision:** `ready_for_user_implementation_approval`.
+**F12 is resolved; Phase 0 is accepted as complete within its approved scope.**
+All findings F01–F13 are resolved. This supersedes Cycle 007's pending F12 user
+decision: the user chose **F12-A**, the headed test used actual Intel graphics,
+and an independent headed rerun reproduced the material findings. No further
+mandatory Phase 0 correction or scope decision remains.
+
+**Plain-language outcome:** the graphics test is finished. Six graphics-heavy
+panels can be kept loaded under the tested conditions; two drawing panels ran
+at about 60 FPS, while six drawing together ran at about 35 FPS. That supports
+the configurable initial resident-context limit of six, with the performance
+limits below. The visualization workspace itself has not been implemented.
+
+**Authority:** the explicit user F12-A choice covers only bounded Phase 0 headed
+calibration and its verification. It does not approve Phase 1+, acquisition
+hardware, dependency upgrades, application/service/database changes, commits or
+pushes. **Wait for separate explicit user implementation approval.** UD-01a and
+all six visualization outcomes remain binding. Completion of Phase 0 is not
+completion of the full implementation plan or its future acceptance gates.
+
+**Response reviewed:** `ANTIGRAVITY-DESIGN-RESPONSES.md`,
+`2026-11-30T15:06:46-06:00 — Cycle 007 Response — User-Authorized F12-A Headed Target-Renderer Calibration`.
+Inspected the dedicated source/config/runner, saved JSON and hashes, all three
+current repository diffs, and the revised master/plan gate descriptions.
+
+**Apply:** append this review only. **Verify:** one bounded independent headed
+calibration using the author's ephemeral runner, strict scratch typecheck and
+independent build, source/output hash checks, gate/link/scope checks and final
+preservation checks. **Undo:** remove only this appended review if explicitly
+requested. **Change class:** reversible documentation and approved isolated
+Phase 0 verification. Only the test browser was launched/closed; existing user
+browser profiles/windows were not targeted.
+
+### Dispositions for every finding
+
+| ID | Codex disposition | Evidence and scope retained |
+| --- | --- | --- |
+| F01 | resolved | Engine-independent signal/plugin contracts and local engine adapters remain accepted. |
+| F02 | resolved | Accepted typed payloads, units, per-sample coordinates, batching and mathematical distinctions remain unchanged. |
+| F03 | resolved | Accepted lease, retry/replacement, shared-consumer and playback ownership contracts remain unchanged and await implementation. |
+| F04 | resolved | Accepted source/transform/plugin registries, projection and declarative extension paths remain unchanged. |
+| F05 | resolved | Accepted GPU/DSP budgeting, suspension/eviction and fault-isolation design remains intact; the Phase 0 resident-context policy now has scoped hardware evidence. |
+| F06 | resolved | Previously verified pins, immutable upstream audit, package integrity, basic bundling and truthful stock-engine limitations remain preserved. |
+| F07 | resolved | Logical saved-experiment reconstruction, duplication and recovery design remains accepted and unimplemented. |
+| F08 | resolved | Scoped epochs and distinct ingest/render contracts remain accepted; calibrated performance does not change clock semantics. |
+| F09 | resolved | Binding UD-01a remains integrated; custom normalization, extra smoothing and onset controls stay deferred. |
+| F10 | resolved | Earlier design corrections and future behavioral criteria remain intact. This review does not certify future product behavior. |
+| F11 | resolved | Cycle 007's verified real-canvas pause/resume, assertion negative control and fresh-instance recovery evidence is preserved; all eight reviewed smoke source/output hashes are unchanged. |
+| F12 | resolved | User-authorized headed calibration and an independent rerun both identify the Intel Iris Pro hardware renderer, produce nonzero output, measure active/mixed profiles and prove bounded manual eviction. The six-resident default is accepted within the measured workload, not as a universal FPS guarantee. |
+| F13 | resolved | API/lifecycle/accounting corrections remain preserved. Current plan/master record all three executed Phase 0 checks while keeping Phase 1–6 and capability-map registration future work. |
+
+### Independent F12-A acceptance evidence
+
+The calibration is a dedicated outside-repo harness, separate from the earlier
+smoke. Its runner uses `headless: false` with a new Playwright browser/context;
+the `finally` blocks close that browser and the temporary loopback server.
+It does not attach to an existing user profile or acquisition service.
+
+**Fresh headed rerun:** exited **0**, `hardwareCalibrationAchieved: true`,
+`failures: []`, with empty application-console, browser-console and page-error
+arrays. The actual renderer was:
+
+`ANGLE (Intel Inc., Intel Iris Pro OpenGL Engine, OpenGL 4.1)`
+
+This is hardware rendering through the observed OpenGL/ANGLE path; no assumption
+that a Metal flag selected hardware was needed. Conditions matched the receipt:
+Chromium **149.0.7827.55**, viewport **1280×800**, **DPR 1**, **320×240** canvases,
+`$$$ Royal - Mashup (220)`, synthetic 1,024-byte inputs, **15 warmup + 60 sampled
+frames** per profile. Active canvases produced nonzero sampled pixels, and all
+profiles had zero unexpected context losses.
+
+| Fresh profile: resident / drawing | Completed-work mean / p95 / p99 (ms) | Average RAF cadence (FPS) |
+| --- | --- | --- |
+| 2 / 2 | 11.09 / 13.2 / 13.5 | 60.0 |
+| 4 / 4 | 19.43 / 20.2 / 22.5 | 50.7 |
+| 6 / 6 | 28.66 / 29.2 / 31.5 | 35.0 |
+| 8 / 8 | 38.30 / 39.3 / 42.4 | 26.1 |
+| 6 / 2 (4 hidden resident) | 11.21 / 12.8 / 14.1 | 60.0 |
+| 8 / 2 (6 hidden resident) | 10.53 / 13.0 / 13.4 | 60.0 |
+
+`gl.finish()` fences delimit completed work; RAF deltas establish callback
+scheduling/cadence rather than literal screen scanout. The six-drawing profile
+meets the selected **33.33 ms completed-work p95** budget in both runs, while
+two drawing panels meet **16.67 ms**. Cadence has variation: six-drawing RAF p95
+was **33.7 ms** in this rerun. These are observed averages/percentiles, not a
+promise that every frame meets its deadline.
+
+The same fresh run observed first automatic loss at **17** attempted contexts,
+**16** remaining, and **10 manual eviction/recreation cycles at cap 6** with
+zero unexpected losses and nonzero output after every recreation. This agrees
+with the saved author receipt and supports a six-context resident budget with
+headroom in this particular browser/driver environment.
+
+### Limits that remain implementation obligations
+
+The calibrated value is an initial **resident-resource policy**, not a global
+limit of six logical panes, six plugins or six experiments. Arbitrary pane
+creation, swappable sources and the six initial visualization outcomes remain
+as designed; actual GPU residency/drawing is managed within the budget.
+
+The measurement covers one preset, small DPR-1 canvases and a short synthetic
+load. It does not certify larger/Retina canvases, every preset, a mixed final
+workspace, long-duration resource stability, or the future application's own
+CPU/DSP/render overhead. Six simultaneous heavy panes did not sustain 60 FPS;
+the planned configurable 30/15 FPS options and visibility suspension remain
+relevant. The product implementation must preserve those controls and verify
+its own lifecycle/performance criteria. No new pre-implementation design cycle
+is required merely to expand this bounded calibration into those future tests.
+
+Hardware acquisition/contact/timing gates N13/N14/N17 and other applicable
+MuseBoard validation obligations remain separate and open. Graphics hardware
+evidence does not certify EEG accuracy, electrode contact or sustained capture.
+
+### Current-turn checks and preservation
+
+- All **seven** recorded calibration source/config/output SHA-256 hashes match
+  the response. All **eight** reviewed Cycle 007 `phase0_smoke/` source/output
+  hashes still match their prior snapshot. The original saved outputs were
+  read, not overwritten by this review.
+- Fresh scratch TypeScript check exited **0**. Vite `8.3.1` build with
+  `--configLoader native` exited **0**, **179 ms**, **848.94 kB JS / 170.29 kB
+  gzip**. There were no config-loader warnings; the eager chunk-size warning
+  remains visible and expected. Every independently rebuilt distribution file
+  matched the author's existing distribution bytes.
+- A fresh Node scope/gate/link check exited **0**: **329 relative file links**,
+  **0 broken local file targets**; plan Phase 0 **3 checked / 0 pending**;
+  Phase 1–6 **0 checked**, and no `backend/visualization/` or
+  `frontend/src/visualization/` directories. Master §7's capability-map item
+  remains unchecked for Phase 1. Fragment anchors were not certified.
+- `git diff --exit-code -- backend frontend/src package.json package-lock.json uv.lock pyproject.toml`
+  exited **0**. The only pre-review repository changes were the two active
+  specification documents and the append to Antigravity's response log.
+  `git diff --check` exited **0**. No Phase 1 code or dependency changes were
+  introduced by the calibration work or this review.
+- Before this append, feedback was **129,891 bytes**, SHA-256
+  `574f82ebf3885d47b1a809f06a06eb43678a432407b9fb5616793b5270e53184`.
+  A 43-file snapshot covers all packet documents/manifests and the 15 original
+  calibration/smoke source/output files for final preservation verification.
+
+Independent evidence directory: `/tmp/museboard-codex-cycle008-5QDnBZ/` contains
+`baseline.json`, `headed-rerun.json`, `headed-rerun.stdout`,
+`headed-rerun.stderr`, `build.log` and `rebuilt-dist/`.
+The original calibration source/output path is
+`/Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_gpu_calibration/`.
+Commands used Node `/Users/joshc/.nvm/versions/node/v24.21.0/bin/node` with
+the author's `run_headed_gpu_calibration.mjs --out /tmp/museboard-codex-cycle008-5QDnBZ/headed-rerun.json`,
+installed TypeScript `-p <calibration-dir>/tsconfig.json`, and installed Vite
+`build -c <calibration-dir>/vite.config.mjs --configLoader native --outDir /tmp/museboard-codex-cycle008-5QDnBZ/rebuilt-dist`.
+`<calibration-dir>` is the exact directory above.
+
+Sources checked: standing instructions and Cycle 007 feedback; the new F12-A
+response/receipt; all current diffs; calibration/controller/runner/config/types;
+saved and fresh headed output; revised master and plan; prior smoke/hash
+evidence; actual repository boundaries; verification-before-completion skill
+and repo gate. Full application regressions, existing-app E2E, earlier smoke
+negative controls and npm audit were not repeated because application code,
+dependencies and those verified smoke files are unchanged. Their earlier
+results remain historical evidence, not fresh full-suite claims. No acquisition
+hardware, Phase 1+, service/database mutation, dependency install, commit or push
+was performed.
+
+**Next actor:** the user, for separate implementation approval. There are no
+remaining open feedback IDs. No further headed run, scope choice or software
+correction is required before that decision. Preserve the measured limits and
+all future acceptance gates when implementation is authorized.
+
+**Post-append verification:** preservation check exited **0**. All **129,891**
+prior feedback bytes retain their original hash. The other **25** packet docs,
+both manifests and all **15** original calibration/smoke source/output files are
+unchanged by this review. All 13 dispositions are resolved and the closing
+prompt is present. `git diff --check` exited **0**; Antigravity's response file
+was not edited.
+
+### Closing Antigravity prompt — Phase 0 accepted; await implementation approval
+
+```text
+Continue the MuseBoard visualization review loop in
+/Users/joshc/develop/museboard/docs/visualize-discussion.
+
+Read DESIGN-REVIEW-FEEDBACK.md standing instructions and:
+2026-11-30T15:11:57-06:00 — Cycle 008 — Codex verification of F12-A target-GPU calibration.
+Also read your 2026-11-30T15:06:46-06:00 F12-A response.
+
+Codex independently resolved F12 and accepted Phase 0 as complete within its
+approved scope. All F01–F13 are resolved. Decision:
+ready_for_user_implementation_approval. No further Phase 0 correction or
+calibration run is requested. The test used the Mac's Intel graphics; preserve
+the scoped six-resident policy and the distinction between loaded and actively
+drawing panes. Six heavy drawing panes did not sustain 60 FPS.
+
+WAIT for separate explicit user approval before Phase 1 or any later product
+implementation. This prompt, Phase 0 completion and either AI's sign-off are
+not that approval. Acknowledge that the graphics test is finished and the next
+step is the user's implementation decision. Do not start application code,
+install/upgrade dependencies, access acquisition hardware, mutate services or
+real databases, commit or push. Leave Codex's feedback log unchanged.
+
+Preserve all six visualization outcomes, source/transform/renderer flexibility,
+independent panes and experiments, binding UD-01a, the measured performance
+limits, and all unchecked Phase 1–6 acceptance gates.
+
+If the user later authorizes implementation, honor the exact phase scope of
+that approval, follow IMPLEMENTATION-PLAN.md and required checks/reviews, and
+record actual evidence separately from unrun/hardware obligations. Append an
+accounting entry to ANTIGRAVITY-DESIGN-RESPONSES.md and end with a filled-in
+copy-and-paste Codex prompt identifying changed files, checks/results, remaining
+issues and user decisions. Ask Codex to independently inspect the work, append
+the next timestamped feedback section and provide the next Antigravity prompt.
+Until approval arrives, wait; do not infer authorization for Phase 1+.
+```

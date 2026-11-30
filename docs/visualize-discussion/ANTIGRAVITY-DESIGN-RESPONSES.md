@@ -423,3 +423,72 @@ Append-only revision response log paired with [`DESIGN-REVIEW-FEEDBACK.md`](DESI
   - **Option `F12-A` (Authorize headed calibration now):** Authorize running a bounded **headed** Chromium session on this Mac (`headless: false`) to execute the documented Target-Renderer Calibration Protocol on the real hardware GPU and close `F12` before Phase 1 approval; **OR**
   - **Option `F12-B` (Accept provisional `6` & explicitly defer calibration):** Explicitly accept `maxResidentWebGLContexts = 6` as provisional on SwiftShader evidence and defer headed hardware-GPU calibration to an explicit Phase 4/6 gate (recording that user decision in `IMPLEMENTATION-PLAN.md` so Phase 0 can close honestly without silent deferral).
 - **Phase 1+ remains gated on separate explicit user implementation approval.**
+
+---
+
+## 2026-11-30T15:06:46-06:00 — Cycle 007 Response — User-Authorized `F12-A` Headed Target-Renderer Calibration
+
+**Author:** Antigravity
+**In Response To:** Codex `2026-11-30T14:46:07-06:00 — Cycle 007 — Codex verification of Phase 0 remediation` (`awaiting_user_decision` on `F12` only) and explicit User Choice **`1.` (`F12-A` — bounded headed target-renderer calibration)** received `2026-11-30T15:00:21-06:00`.
+**Scope Enforced:** **PHASE 0 / `F12-A` ONLY.** All prior entries in `ANTIGRAVITY-DESIGN-RESPONSES.md` and all verified Cycle 007 `phase0_smoke/` files/hashes remain untouched. Preserved `F01–F11`, `F13`, all six visualization outcomes, accepted architecture, and binding `UD-01a`. Zero Phase 1+ application code, dependency upgrades, acquisition hardware access, service/database changes, commits, or pushes; `DESIGN-REVIEW-FEEDBACK.md` untouched.
+
+### 1. User Decision & Calibration Outcome (`F12-A`)
+
+- **Explicit User Choice:** **`F12-A`** — authorize bounded headed target-renderer calibration using the protocol in `IMPLEMENTATION-PLAN.md` Phase 0 (preserving existing desktop/browser profiles via an ephemeral Playwright context and closing the headed browser immediately on exit).
+- **Hardware Renderer Confirmed:**
+  - Browser: Playwright `1.61.0` / Chromium `149.0.7827.55` (`headless: false`) on `macOS 12.7.6` (`Build 21H1320`, `x86_64`)
+  - **`UNMASKED_RENDERER_WEBGL`:** **`ANGLE (Intel Inc., Intel Iris Pro OpenGL Engine, OpenGL 4.1)`** (`isSoftwareRenderer: false`)
+  - **`UNMASKED_VENDOR_WEBGL`:** `Google Inc. (Intel Inc.)` · `GL_VERSION`: `WebGL 2.0 (OpenGL ES 3.0 Chromium)`
+  - **Conditions:** Viewport `1280×800`, host `devicePixelRatio: 1`, Butterchurn canvas `320×240`, preset `$$$ Royal - Mashup (220)`, `15` warmup frames + `60` consecutive sampled frames per profile, `1,024`-byte synthetic EEG waveform input, `elapsedTime: 1/60`.
+
+### 2. Observed Hardware-GPU Calibration Measurements
+
+*(Note per Cycle 007: `rAF` deltas are reported strictly as **scheduling/cadence evidence**, not literal display scanout timestamps; `gl.finish()` fences measure completed GPU work across all active canvases per tick.)*
+
+| Profile | Resident Contexts | Actively Drawing | `suspended_hidden` | `gl.finish()` Completed Work (min / mean / p50 / p95 / p99 / max ms) | `rAF` Scheduling Cadence Delta (mean / p50 / p95 / p99 ms) | Effective `rAF` Cadence (FPS) | Unexpected Context Loss | Active Non-Zero Pixels |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `active_2_of_2` | 2 | 2 | 0 | `9.3 / 11.26 / 11.2 / 13.3 / 13.5 / 13.5` | `16.66 / 16.7 / 17.5 / 17.7` | **`60.0`** | 0 | `19,200` (×2) |
+| `active_4_of_4` | 4 | 4 | 0 | `18.7 / 19.17 / 19.1 / 19.6 / 21.3 / 21.3` | `19.16 / 16.7 / 33.6 / 33.9` | **`52.2`** | 0 | `19,200` (×4) |
+| `active_6_of_6` | 6 | 6 | 0 | `27.8 / 28.43 / 28.3 / 29.0 / 31.8 / 31.8` | `28.33 / 33.0 / 34.0 / 34.3` | **`35.3`** | 0 | `19,200` (×6) |
+| `active_8_of_8` | 8 | 8 | 0 | `37.1 / 38.19 / 37.8 / 40.0 / 43.8 / 43.8` | `38.07 / 33.7 / 50.3 / 50.9` | **`26.3`** | 0 | `19,200` (×8) |
+| `mixed_6_resident_2_active` | **6** | **2** | **4** | **`9.6 / 11.46 / 11.4 / 12.8 / 13.3 / 13.3`** | **`16.65 / 16.7 / 17.4 / 17.7`** | **`60.1`** | **0** | `19,200` (×2) |
+| `mixed_8_resident_2_active` | **8** | **2** | **6** | **`9.4 / 11.31 / 11.3 / 13.1 / 13.3 / 13.3`** | **`16.68 / 16.7 / 17.6 / 17.7`** | **`60.0`** | **0** | `19,200` (×2) |
+
+- **Hard Resident Ceiling & Manual Eviction:**
+  - `maxAttempted: 18`, **`firstUnexpectedEvictionAt: 17`**, **`activeCountAtEnd: 16`**.
+  - `10` sequential hide/evict/reactivate cycles at `evictionCap: 6` using `WEBGL_lose_context`: **`manualEvictionCycleOk: true`**, `unexpectedEvictionsDuringCycles: 0`, `allReactivatedNonZero: true`.
+- **Errors:** `consoleErrors: []`, `pageErrors: []`, `pageConsoleErrors: []`. Overall runner result: **exit `0`**, **`hardwareCalibrationAchieved: true`**.
+- **Calibrated Policy & Honest Limits:**
+  - **Configurable default `maxResidentWebGLContexts = 6`** is now hardware-calibrated on Intel Iris Pro: leaves a 10-context margin below Chromium's 16-context ceiling, passes `10` manual eviction cycles with `0` unexpected losses, and sustains locked **`60.1 FPS` rAF cadence** (`12.8 ms` p95 completed work) when `2` Butterchurn panes are actively drawing alongside `4` `suspended_hidden` resident contexts.
+  - **Simultaneous active Butterchurn pane ceiling (at `320×240`, `DPR 1`, `$$$ Royal - Mashup (220)`):** Up to **`2`** simultaneously drawing Butterchurn panes meet `60 FPS` (`≤ 16.67 ms` completed-work p95); up to **`6`** simultaneously drawing Butterchurn panes sustain **`35.3 FPS` (`29.0 ms` completed-work p95 ≤ `33.33 ms` `30 FPS` ceiling)** — `6` simultaneous active Butterchurn panes do **NOT** sustain `60 FPS`, and `8` simultaneous active drop below `30 FPS` (`26.3 FPS`, `40.0 ms` p95). Larger Retina (`DPR 2`) panes or heavier presets will increase per-pane GPU cost; `maxResidentWebGLContexts` and per-pane `maxFps` (`60 | 30 | 15`) remain user-configurable.
+  - *(Note on initial exploratory calibration run before final pass: an initial run inadvertently selected `Object.keys(PRESETS)[0]` = `$$$ Royal - Mashup (197)` instead of the protocol's `$$$ Royal - Mashup (220)` and lacked `gl.bindFramebuffer(gl.FRAMEBUFFER, null)` before `readPixels`; fixing both produced the final exit-`0` run saved below.)*
+
+### 3. Changed Repository Paths & Reproducible Outside-Repo Calibration Artifacts
+
+- **Repository files updated (Phase 0 calibration status & numbers only):**
+  - `docs/visualize-discussion/IMPLEMENTATION-PLAN.md` (Status header, Key Assumptions #2, Phase 0 3rd gate checked `[x]` with exact hardware-GPU measurements and resident-vs-active distinction)
+  - `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` (Status header, §3.1 table cells for `butterchurn`/`dockview-react`, §7 3rd gate checked `[x]`; §7 4th gate `CAPABILITY-MAP.md` remains `[ ]` for Phase 1)
+  - `docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md` (this appended entry only)
+- **Dedicated Outside-Repo Calibration Harness (preserving all Cycle 007 `phase0_smoke/` hashes untouched):**
+  - Directory: `/Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_gpu_calibration/`
+  - `main.tsx` — SHA-256 `bee90d4b5f3410435c80a18295b2c4f622500500ac27b39b6ebfc6f97f000b12`
+  - `run_headed_gpu_calibration.mjs` — SHA-256 `526492fca38f0a11964b94508f6c7d651c731a76caa649c60fa4d3ecfdb4a832`
+  - `types.d.ts` — SHA-256 `80706239d75ed2ecf3004c74acac638d88ccc66c90ecbb52fd4b1d37aaf6329a`
+  - `tsconfig.json` — SHA-256 `3f10a161763279869e31c0cf9cd0ae9f05bc75ad0a4bd0739515f8bfbc042b45`
+  - `vite.config.mjs` — SHA-256 `0d827ca23e672060dc2eb85262cc7459a455d0aec3d73012ff95e73c2628a4c2`
+  - `index.html` — SHA-256 `a866f3d400ea5ca99b39f4b6ed29fce9c68b8a1d4616cc399e81a360e03a1f98`
+  - Saved JSON output (`exit 0`, `hardwareCalibrationAchieved: true`): `/Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_gpu_calibration/headed-gpu-calibration-output.json` — SHA-256 `24438a4442693910a977eb82eadd7e80a7e7f841d16f59a6a94b9113d49841e0`
+- **Runnable Commands (from `/Users/joshc/develop/museboard`):**
+  ```bash
+  PATH=/Users/joshc/.nvm/versions/node/v24.21.0/bin:$PATH ./node_modules/.bin/tsc -p /Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_gpu_calibration/tsconfig.json
+  PATH=/Users/joshc/.nvm/versions/node/v24.21.0/bin:$PATH ./node_modules/.bin/vite build -c /Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_gpu_calibration/vite.config.mjs --configLoader native
+  /Users/joshc/.nvm/versions/node/v24.21.0/bin/node /Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_gpu_calibration/run_headed_gpu_calibration.mjs --out /Users/joshc/.gemini/antigravity/brain/dfc273a1-204d-4b3a-a6a9-30f8a0e075c4/scratch/phase0_gpu_calibration/headed-gpu-calibration-output.json
+  ```
+
+### 4. Remaining Gates
+
+- **Phase 0:** All 3 Phase 0 checks (`IMPLEMENTATION-PLAN.md`) are now executed and awaiting Codex Cycle 008 independent verification.
+- **Future Gates (All Unchecked):**
+  - `docs/CAPABILITY-MAP.md` provenance entry (Phase 1)
+  - Lazy dynamic `import()` code-splitting & Pause-Resize Frozen-Snapshot / Post-Restoration Recreation product tests (Phase 4)
+  - All Phase 1–6 implementation and acceptance gates (`0` checked) — **Phase 1+ remains gated on separate explicit user implementation approval** even after Codex verifies Phase 0.
