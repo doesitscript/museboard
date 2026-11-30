@@ -1,12 +1,11 @@
 /** Explicit session recovery control; first-party source and limits in useSessionRecovery. */
 import { useEffect } from "react";
-import type { LabApi, Run } from "../api";
+import type { AcquisitionApi, Run } from "../api";
 import { useSessionRecovery } from "./useSessionRecovery";
 
 export default function SessionRecovery(
   props: Readonly<{
-    client: LabApi;
-    caseId: string;
+    client: AcquisitionApi;
     deviceId: string;
     disabled: boolean;
     onRestore: (run: Run) => void;

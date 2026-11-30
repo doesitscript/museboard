@@ -11,9 +11,6 @@ test("saves and reopens a labeled range with four waveforms and 10/20 Hz synthet
   request,
 }) => {
   await page.goto("/");
-  await page
-    .getByLabel("Vendor SDK comparison target")
-    .selectOption("macos-8.0.9");
   await page.getByRole("button", { name: "Scan", exact: true }).click();
   await expect(
     page.getByRole("option", { name: "Fixture Muse observation review" }),

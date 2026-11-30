@@ -1,23 +1,20 @@
 /**
- * First-party composition: acquisition events, readiness and activity capture.
+ * First-party composition: acquisition events, runtime readiness and activity capture.
  * Related backend/frontend files and origins: docs/CAPABILITY-MAP.md.
  */
 import { useEffect, useState } from "react";
-import type { Device, LabApi, LabCaseView, Run } from "./api";
+import type { AcquisitionApi, Device, Run, RuntimeView } from "./api";
 import DevicePanel from "./DevicePanel";
 import SessionStatus from "./SessionStatus";
 import type { RecordingStatus } from "./session-status";
 import CapturePanel from "./CapturePanel";
 import EegPanel from "./EegPanel";
-import LabResults from "./LabResults";
+import RuntimeStatus from "./RuntimeStatus";
 import { useAcquisitionView } from "./acquisition/useAcquisitionView";
 import SessionRecovery from "./recovery/SessionRecovery";
 
-// First-party readiness refresh reuses catalog checks; no BLE or session reset.
-// Run/meaning: docs/NATIVE-EXAMPLES.md. Acquisition and selection are preserved.
-export default function App({ client }: Readonly<{ client: LabApi }>) {
-  const [cases, setCases] = useState<LabCaseView[]>([]);
-  const [selected, setSelected] = useState("");
+export default function App({ client }: Readonly<{ client: AcquisitionApi }>) {
+  const [runtime, setRuntime] = useState<RuntimeView | null>(null);
   const [devices, setDevices] = useState<Device[]>([]);
   const [device, setDeviceState] = useState(
     () => window.sessionStorage.getItem("museboard.lastDevice") ?? "",
@@ -52,19 +49,13 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
   useEffect(() => {
     let alive = true;
     void Promise.all([
-      client.catalog(),
+      client.runtime(),
       client.runs(),
       client.currentSession?.() ?? Promise.resolve(null),
     ])
-      .then(([items, history, current]) => {
+      .then(([status, history, current]) => {
         if (!alive) return;
-        setCases(items);
-        setSelected(
-          current?.case_id ??
-            items.find((item) => item.id === "macos-8.0.5")?.id ??
-            items.at(0)?.id ??
-            "",
-        );
+        setRuntime(status);
         setRuns(history);
         if (current) {
           adoptRun(current);
@@ -93,7 +84,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
 
   function scan() {
     void action(async () => {
-      const found = await client.scan(selected);
+      const found = await client.scan();
       setDevices(found);
       setDevice(found[0]?.id ?? "");
       setNotice(
@@ -106,7 +97,7 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
 
   function connect() {
     void action(async () => {
-      const started = await client.start(selected, device);
+      const started = await client.start(device);
       adoptRun(started);
     });
   }
@@ -121,13 +112,12 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
   }
 
   function restoreRun(restored: Run) {
-    setSelected(restored.case_id);
     adoptRun(restored);
   }
 
   function refreshChecks() {
     void action(async () => {
-      setCases(await client.catalog());
+      setRuntime(await client.runtime());
     });
   }
 
@@ -152,17 +142,11 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
         </p>
       )}
       <DevicePanel
-        cases={cases}
-        selected={selected}
+        runtime={runtime}
         devices={devices}
         device={device}
         busy={busy || recoveryBusy}
         active={run !== null}
-        onCase={(id) => {
-          setSelected(id);
-          setDevices([]);
-          setDevice("");
-        }}
         onDevice={setDevice}
         onScan={scan}
         onConnect={connect}
@@ -170,7 +154,6 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
       />
       <SessionRecovery
         client={client}
-        caseId={selected}
         deviceId={device}
         disabled={busy}
         onRestore={restoreRun}
@@ -186,14 +169,13 @@ export default function App({ client }: Readonly<{ client: LabApi }>) {
           onRecordingStatus={setRecordingStatus}
         />
       )}
-      <LabResults
-        cases={cases}
+      <RuntimeStatus
+        runtime={runtime}
         runs={runs}
-        selected={selected}
         refreshing={busy}
         onRefresh={refreshChecks}
       />
-      <SdkLogs owner={streamOwner} logs={logs} />
+      <ConnectionLogs owner={streamOwner} logs={logs} />
     </main>
   );
 }
@@ -217,19 +199,28 @@ function PageHeader({ state }: Readonly<{ state: string }>) {
   );
 }
 
-function SdkLogs({
+function ownerSource(owner: Run | null): string | null {
+  if (!owner) return null;
+  if (!owner.transport) return owner.sdk_version;
+  return owner.transport_version
+    ? `${owner.transport} ${owner.transport_version}`
+    : owner.transport;
+}
+
+function ConnectionLogs({
   owner,
   logs,
 }: Readonly<{ owner: Run | null; logs: string[] }>) {
+  const source = ownerSource(owner);
   return (
-    <section className="panel" aria-label="SDK logs">
-      <h2>SDK logs</h2>
-      {owner && (
+    <section className="panel" aria-label="Connection logs">
+      <h2>Connection logs</h2>
+      {owner && source && (
         <p className="muted">
-          SDK {owner.sdk_version} · Run {owner.id}
+          {source} · Run {owner.id}
         </p>
       )}
-      <pre>{logs.length ? logs.join("\n") : "No SDK messages yet."}</pre>
+      <pre>{logs.length ? logs.join("\n") : "No connection messages yet."}</pre>
     </section>
   );
 }

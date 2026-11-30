@@ -17,8 +17,8 @@ from urllib.parse import urlparse
 import httpx
 import websockets
 
-from backend.labs.protocol import EegEvent, EventDecoder, ProtocolError
-from backend.labs.store import Run
+from backend.acquisition.protocol import EegEvent, EventDecoder, ProtocolError
+from backend.acquisition.store import Run
 
 NO_PROGRESS_SECONDS = 10
 MAX_SECONDS = 86400
@@ -113,24 +113,20 @@ async def monitor(url: str, run: Run, seconds: float) -> Progress:
     return progress
 
 
-async def exercise(
-    url: str, case: str, seconds: float, *, hardware: bool
-) -> dict[str, object]:
+async def exercise(url: str, seconds: float, *, hardware: bool) -> dict[str, object]:
     async with httpx.AsyncClient(base_url=url, timeout=160) as client:
         # Inspect the advertised transport before scanning: mock mode must not
         # accidentally touch hardware on a normal developer server.
-        catalog = await client.get("/api/labs")
-        catalog.raise_for_status()
-        cases = catalog.json()
-        selected = next(item for item in cases if item["id"] == case)
-        advertised = selected["acquisition"].get("transport")
+        runtime_response = await client.get("/api/runtime")
+        runtime_response.raise_for_status()
+        advertised = runtime_response.json().get("transport")
         if (not hardware and advertised != "scripted") or (
             hardware and advertised != "openmuse"
         ):
             raise ProtocolError(
                 "N10 mode does not match the server transport; no scan was started."
             )
-        devices = await client.post(f"/api/labs/{case}/scan")
+        devices = await client.post("/api/devices/scan")
         devices.raise_for_status()
         candidates = devices.json()
         if len(candidates) != 1:
@@ -138,7 +134,7 @@ async def exercise(
                 "N10 needs exactly one Muse candidate; resolve device selection first."
             )
         response = await client.post(
-            "/api/sessions", json={"case_id": case, "device_id": candidates[0]["id"]}
+            "/api/sessions", json={"device_id": candidates[0]["id"]}
         )
         response.raise_for_status()
         run = Run.model_validate(response.json())
@@ -177,7 +173,6 @@ async def exercise(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", type=local_url, default="http://127.0.0.1:8010")
-    parser.add_argument("--case-id", default="macos-8.0.5")
     parser.add_argument("--seconds", type=float, default=600)
     parser.add_argument("--allow-hardware", action="store_true")
     parser.add_argument(
@@ -189,9 +184,7 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     try:
         result = asyncio.run(
-            exercise(
-                args.base_url, args.case_id, args.seconds, hardware=args.allow_hardware
-            )
+            exercise(args.base_url, args.seconds, hardware=args.allow_hardware)
         )
     except Exception as error:
         # Exceptions from network/decoders can embed sensor payloads. Preserve

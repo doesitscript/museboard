@@ -19,6 +19,8 @@ from time import monotonic
 from typing import Literal
 from uuid import uuid4
 
+from backend.acquisition.protocol import EegEvent
+from backend.acquisition.store import Run
 from backend.capture.marker_context import signal_context
 from backend.capture.models import (
     Capture,
@@ -31,8 +33,6 @@ from backend.capture.models import (
 from backend.capture.samples import read_samples
 from backend.capture.store import CaptureStore
 from backend.capture.writer import INDEX_BLOCK_SIZE, SampleWriter
-from backend.labs.protocol import EegEvent
-from backend.labs.store import Run
 
 MARKER_LIMIT = 10000
 

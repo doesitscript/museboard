@@ -31,11 +31,11 @@ Do not infer a database schema, features or headband compatibility from vendor e
 
 ## Project boundaries
 
-- `frontend/`: React lab interface. `backend/`: local service and persistence.
-- `lab/`: vendor examples; preserve them independently of first-party application code.
-- `docs/from-drive/` and `docs/from-sdk-archives/`: vendor references. Read only
-  the version/platform needed for the task.
-- Original PDFs and downloaded SDK binary packages belong on the public share.
+- `frontend/`: React dashboard interface. `backend/`: local FastAPI service (`acquisition/`, `capture/`, `analysis/`, `validation/`).
+- `experiments/`: isolated first-party/upstream diagnostic experiments (not dashboard transports).
+- `native/macos/`: optional LibMuse Swift helper for explicit `MUSEBOARD_TRANSPORT=libmuse` work.
+- Original Muse SDK archives, vendor example dumps, PDFs, and installers belong on the homelab public share (`\\HOM-LAB-HVH-01\public\apps\muse-sdk\downloads`), not duplicated inside the repo. Do not reintroduce a multi-SDK `lab/` mirror or `config/labs.json` matrix.
+- `docs/from-drive/`: lightweight vendor release notes and converted MuseLab guides (clean kebab-case paths).
 - Never copy real credentials or personal biosignal data into prompts, logs or Git.
 - Hardware access, SDK runtime installation, model calls and deployment require
   authorization that includes that work.
@@ -79,7 +79,7 @@ acceptance separate. Check active recording state before edits that reload the A
 For every added capability or upstream adaptation, use a recognizable module/file
 family; include a nearby comment/docstring naming related work and its origin
 (URL plus pinned revision when external). Add a short individual run/verification
-entry in `lab/experiments/README.md` or the relevant capability guide, with switch,
+entry in `experiments/README.md` or the relevant capability guide, with switch,
 rollback and implemented-versus-proposed status. Do not imply a reviewed reference
 was copied or an experiment was promoted into the default runtime.
 

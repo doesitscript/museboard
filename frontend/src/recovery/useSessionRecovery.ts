@@ -3,16 +3,14 @@
  * Source/run: docs/dashboard/BOOKMARK-CONTINUITY-DESIGN.md. No auto recording.
  */
 import { useRef, useState } from "react";
-import type { LabApi, Run } from "../api";
+import type { AcquisitionApi, Run } from "../api";
 
 export function useSessionRecovery({
   client,
-  caseId,
   deviceId,
   onRestore,
 }: Readonly<{
-  client: LabApi;
-  caseId: string;
+  client: AcquisitionApi;
   deviceId: string;
   onRestore: (run: Run) => void;
 }>) {
@@ -41,12 +39,12 @@ export function useSessionRecovery({
         throw new Error(
           "Scan and select your headband before reconnecting. No live session remains.",
         );
-      const devices = await client.scan(caseId);
+      const devices = await client.scan();
       if (!devices.some((item) => item.id === deviceId))
         throw new Error(
           "The selected headband was not found. Keep it powered on nearby, then retry.",
         );
-      const started = await client.start(caseId, deviceId);
+      const started = await client.start(deviceId);
       if (started.status !== "running" && started.status !== "queued")
         throw new Error(
           started.message ?? "The headband connection did not start.",

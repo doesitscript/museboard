@@ -1,18 +1,15 @@
 /**
- * Readiness report / Athena acquisition: first-party connection and vendor-target controls.
- * Related: App, LabResults, api.ts catalog and backend/labs/runtime.py.
- * Selection semantics/source map: docs/CAPABILITY-MAP.md#readiness-report.
+ * Athena acquisition: first-party headband discovery and connection controls.
+ * Related: App, RuntimeStatus, api.ts and backend/acquisition/runtime.py.
  */
-import type { Device, LabCaseView } from "./api";
+import type { Device, RuntimeView } from "./api";
 
 interface Props {
-  cases: LabCaseView[];
-  selected: string;
+  runtime: RuntimeView | null;
   devices: Device[];
   device: string;
   busy: boolean;
   active: boolean;
-  onCase: (id: string) => void;
   onDevice: (id: string) => void;
   onScan: () => void;
   onConnect: () => void;
@@ -20,38 +17,18 @@ interface Props {
 }
 
 export default function DevicePanel(props: Readonly<Props>) {
-  const selected = props.cases.find((item) => item.id === props.selected);
+  const runtime = props.runtime;
   return (
     <section aria-label="Device controls" className="panel controls">
       <div className="section-title">
         <h2>Device controls</h2>
-        <label>
-          Vendor SDK comparison target
-          <select
-            value={props.selected}
-            disabled={props.active || props.busy}
-            onChange={(event) => {
-              props.onCase(event.target.value);
-            }}
-          >
-            {props.cases.map((item) => (
-              <option key={item.id} value={item.id}>
-                SDK {item.sdk_version}
-              </option>
-            ))}
-          </select>
-        </label>
       </div>
-      <p className="muted">
-        With OpenMuse, this selects vendor example checks, not the connection
-        library. In LibMuse mode it also selects the vendor library version.
-      </p>
-      <AcquisitionSummary acquisition={selected?.acquisition} />
-      {selected?.acquisition.status === "blocked" && (
+      <AcquisitionSummary runtime={runtime} />
+      {runtime?.status === "blocked" && (
         <div className="blocker">
           <strong>Acquisition prerequisites needed</strong>
           <ul>
-            {selected.acquisition.reasons.map((reason) => (
+            {runtime.reasons.map((reason) => (
               <li key={reason}>{reason}</li>
             ))}
           </ul>
@@ -59,11 +36,7 @@ export default function DevicePanel(props: Readonly<Props>) {
       )}
       <div className="row">
         <button
-          disabled={
-            props.busy ||
-            props.active ||
-            selected?.acquisition.status !== "ready"
-          }
+          disabled={props.busy || props.active || runtime?.status !== "ready"}
           onClick={props.onScan}
         >
           Scan
@@ -103,14 +76,14 @@ export default function DevicePanel(props: Readonly<Props>) {
 }
 
 function AcquisitionSummary({
-  acquisition,
-}: Readonly<{ acquisition: LabCaseView["acquisition"] | undefined }>) {
+  runtime,
+}: Readonly<{ runtime: RuntimeView | null }>) {
   return (
     <div className="acquisition-summary">
-      <strong>{acquisitionLabel(acquisition?.transport)}</strong>
-      {acquisition?.notes && (
+      <strong>{acquisitionLabel(runtime?.transport)}</strong>
+      {runtime?.notes && (
         <ul className="muted">
-          {acquisition.notes.map((note) => (
+          {runtime.notes.map((note) => (
             <li key={note}>{note}</li>
           ))}
         </ul>

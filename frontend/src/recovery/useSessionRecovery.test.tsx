@@ -1,36 +1,41 @@
 // TODO N18: verify this synthetic API/session recovery flow with the physical MS-03.
 import { act, renderHook, waitFor, cleanup } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { LabApi, Run } from "../api";
+import type { AcquisitionApi, Run } from "../api";
 import { useSessionRecovery } from "./useSessionRecovery";
 
 afterEach(cleanup);
 const run: Run = {
   id: "existing",
-  case_id: "macos-8.0.5",
-  sdk_version: "8.0.5",
+  sdk_version: "0.1.8",
   kind: "session",
   status: "running",
   packet_count: 1,
   message: null,
   artifact_path: null,
+  transport: "openmuse",
+  transport_version: "0.1.8",
 };
 function fixture(current: Run | null = null) {
   const scan = vi
-    .fn<LabApi["scan"]>()
+    .fn<AcquisitionApi["scan"]>()
     .mockResolvedValue([{ id: "known", name: "Muse" }]);
-  const start = vi.fn<LabApi["start"]>().mockResolvedValue(run);
-  const client: LabApi = {
-    catalog: () => Promise.resolve([]),
+  const start = vi.fn<AcquisitionApi["start"]>().mockResolvedValue(run);
+  const client: AcquisitionApi = {
+    runtime: () =>
+      Promise.resolve({
+        status: "ready",
+        reasons: [],
+        transport: "openmuse",
+        transport_version: "0.1.8",
+      }),
     runs: () => Promise.resolve([]),
     scan,
     start,
     stop: () => Promise.resolve(run),
-    prepare: () => Promise.resolve(""),
-    build: () => Promise.resolve(run),
     subscribe: () => () => undefined,
     currentSession: vi
-      .fn<NonNullable<LabApi["currentSession"]>>()
+      .fn<NonNullable<AcquisitionApi["currentSession"]>>()
       .mockResolvedValue(current),
   };
   const onRestore = vi.fn<(session: Run) => void>();
@@ -40,7 +45,7 @@ function fixture(current: Run | null = null) {
 it("reattaches an existing backend session without scanning, restarting or recording", async () => {
   const f = fixture(run);
   const { result } = renderHook(() =>
-    useSessionRecovery({ ...f, caseId: run.case_id, deviceId: "known" }),
+    useSessionRecovery({ ...f, deviceId: "known" }),
   );
   await act(async () => {
     await result.current.recover();
@@ -52,12 +57,12 @@ it("reattaches an existing backend session without scanning, restarting or recor
 it("rediscovers the selected identity before making a fresh connection", async () => {
   const f = fixture();
   const { result } = renderHook(() =>
-    useSessionRecovery({ ...f, caseId: run.case_id, deviceId: "known" }),
+    useSessionRecovery({ ...f, deviceId: "known" }),
   );
   await act(async () => {
     await result.current.recover();
   });
-  expect(f.start).toHaveBeenCalledWith(run.case_id, "known");
+  expect(f.start).toHaveBeenCalledWith("known");
   expect(result.current.notice).toContain("Recording has not been restarted");
 });
 it("does not guess a device, or start a session when the backend cannot be queried", async () => {
@@ -66,7 +71,7 @@ it("does not guess a device, or start a session when the backend cannot be queri
     .spyOn(f.client, "currentSession")
     .mockRejectedValue(new Error("Backend unavailable"));
   const { result } = renderHook(() =>
-    useSessionRecovery({ ...f, caseId: run.case_id, deviceId: "known" }),
+    useSessionRecovery({ ...f, deviceId: "known" }),
   );
   await act(async () => {
     await result.current.recover();
@@ -84,8 +89,7 @@ it("does not guess a device, or start a session when the backend cannot be queri
 it("requires explicit selection with no known identity and coalesces concurrent clicks", async () => {
   const f = fixture();
   const { result, rerender } = renderHook(
-    ({ deviceId }) =>
-      useSessionRecovery({ ...f, caseId: run.case_id, deviceId }),
+    ({ deviceId }) => useSessionRecovery({ ...f, deviceId }),
     { initialProps: { deviceId: "" } },
   );
   await act(async () => {

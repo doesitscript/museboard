@@ -1,7 +1,6 @@
 /**
- * Readiness report: first-party explanations shared with LabResults history.
+ * Runtime status: first-party explanations shared with RuntimeStatus history.
  * Keep wording aligned with runtime.py checks and service.py run outcomes.
- * Contract/source map: docs/CAPABILITY-MAP.md#readiness-report.
  */
 export default function RunLegend() {
   return (
@@ -19,12 +18,11 @@ export default function RunLegend() {
         Cancelled means it was stopped early.
       </p>
       <p>
-        Transport is the software that received and decoded this run's headband
-        data. Its saved name/version helps compare recording failures or changes
-        between libraries. The vendor target selects an official SDK example for
-        comparison; OpenMuse uses its own decoder independently. In LibMuse
-        mode, that selection also chooses the actual vendor library version.
-        Unrecorded or unavailable means the value was not saved, not zero.
+        Transport is the software that received and decoded this run&apos;s
+        headband data (OpenMuse by default, or LibMuse when explicitly enabled).
+        Its saved name and version help compare recording behavior across
+        updates. Unrecorded or unavailable means the value was not saved, not
+        zero.
       </p>
     </aside>
   );

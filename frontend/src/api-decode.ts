@@ -1,5 +1,5 @@
 /** Runtime validation: network data is unknown until its contract is checked. */
-import type { Device, LabCaseView, NativeEvent, Run } from "./api";
+import type { Device, NativeEvent, Run, RuntimeView } from "./api";
 
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -31,40 +31,20 @@ export function array<T>(value: unknown, decode: (item: unknown) => T): T[] {
   if (!Array.isArray(value)) return invalid();
   return value.map((item: unknown) => decode(item));
 }
-export function lab(value: unknown): LabCaseView {
+export function runtime(value: unknown): RuntimeView {
   if (
     !object(value) ||
-    typeof value.id !== "string" ||
-    typeof value.sdk_version !== "string" ||
-    typeof value.minimum_macos !== "string" ||
-    !object(value.preflight) ||
-    !object(value.acquisition)
-  )
-    return invalid();
-  const p = readiness(value.preflight);
-  const a = readiness(value.acquisition);
-  return {
-    id: value.id,
-    sdk_version: value.sdk_version,
-    minimum_macos: value.minimum_macos,
-    preflight: p,
-    acquisition: { ...a, ...acquisitionMetadata(value.acquisition) },
-  };
-}
-function readiness(value: Record<string, unknown>): LabCaseView["preflight"] {
-  if (
     (value.status !== "ready" && value.status !== "blocked") ||
-    !strings(value.reasons)
+    !strings(value.reasons) ||
+    typeof value.transport !== "string"
   )
     return invalid();
-  return { status: value.status, reasons: value.reasons };
-}
-function acquisitionMetadata(value: Record<string, unknown>) {
-  const transport = optionalString(value.transport);
   const transport_version = optionalNullableString(value.transport_version);
   if (value.notes !== undefined && !strings(value.notes)) return invalid();
   return {
-    ...(transport === undefined ? {} : { transport }),
+    status: value.status,
+    reasons: value.reasons,
+    transport: value.transport,
     ...(transport_version === undefined ? {} : { transport_version }),
     ...(strings(value.notes) ? { notes: value.notes } : {}),
   };
@@ -90,7 +70,6 @@ export function run(value: unknown): Run {
   if (
     !object(value) ||
     typeof value.id !== "string" ||
-    typeof value.case_id !== "string" ||
     typeof value.sdk_version !== "string" ||
     (value.kind !== "session" && value.kind !== "build") ||
     !nonNegativeInteger(value.packet_count) ||
@@ -98,12 +77,13 @@ export function run(value: unknown): Run {
     !nullableString(value.artifact_path)
   )
     return invalid();
+  const case_id = optionalNullableString(value.case_id);
   const transport = optionalNullableString(value.transport);
   const transport_version = optionalNullableString(value.transport_version);
   return {
     id: value.id,
-    case_id: value.case_id,
     sdk_version: value.sdk_version,
+    ...(case_id === undefined ? {} : { case_id }),
     kind: value.kind,
     status: runStatus(value.status),
     packet_count: value.packet_count,
@@ -152,10 +132,6 @@ export function backendError(value: unknown): string | null {
   return object(value) && typeof value.detail === "string"
     ? value.detail
     : null;
-}
-export function prepared(value: unknown): string {
-  if (!object(value) || typeof value.root !== "string") return invalid();
-  return "Prepared verified SDK inputs";
 }
 export function event(value: unknown): NativeEvent {
   if (

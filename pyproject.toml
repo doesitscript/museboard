@@ -1,7 +1,7 @@
 [project]
 name = "museboard"
 version = "0.1.0"
-description = "MuseBoard foundation; application implementation pending"
+description = "MuseBoard local EEG acquisition, recording, and review"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "bleak==3.1.0",

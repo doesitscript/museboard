@@ -3,8 +3,8 @@
 Capability: optional OpenMuse reconnect.
 Source: https://github.com/DominiqueMakowski/OpenMuse/pull/25
 Revision/correction hashes:
-lab/experiments/openmuse-reconnect/source-manifest.json.
-Run/help/limits: lab/experiments/README.md. No upstream launcher implementation copied.
+experiments/openmuse-reconnect/source-manifest.json.
+Run/help/limits: experiments/README.md. No upstream launcher implementation copied.
 """
 
 import argparse
@@ -20,9 +20,9 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from backend.labs.platforms.hardware_lease import hardware_lease
-from backend.labs.protocol import ProtocolError
-from backend.labs.runtime import OPENMUSE_COMMIT, openmuse_available
+from backend.acquisition.platforms.hardware_lease import hardware_lease
+from backend.acquisition.protocol import ProtocolError
+from backend.acquisition.runtime import OPENMUSE_COMMIT, openmuse_available
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -87,7 +87,7 @@ def prepare_launch(
     source_commit = OPENMUSE_COMMIT
     if variant == "reconnect":
         source = root / ".work/diagnostics/OpenMuse-reconnect"
-        manifest = root / "lab/experiments/openmuse-reconnect/source-manifest.json"
+        manifest = root / "experiments/openmuse-reconnect/source-manifest.json"
         try:
             snapshot = Snapshot.model_validate_json(manifest.read_text())
             if (

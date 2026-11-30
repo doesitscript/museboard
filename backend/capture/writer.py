@@ -14,7 +14,7 @@ from threading import Event, Lock, Thread
 from time import monotonic
 from typing import TextIO
 
-from backend.labs.protocol import EegEvent
+from backend.acquisition.protocol import EegEvent
 
 INDEX_BLOCK_SIZE = 256
 

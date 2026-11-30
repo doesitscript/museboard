@@ -15,6 +15,7 @@ from tempfile import NamedTemporaryFile
 
 from pydantic import ValidationError
 
+from backend.acquisition.protocol import MAX_EVENT_BYTES
 from backend.analysis.models import (
     MAX_CHANNELS,
     MAX_SELECTED_SAMPLES,
@@ -25,7 +26,6 @@ from backend.analysis.spectral import WindowAnalysis
 from backend.capture.manager import CaptureManager
 from backend.capture.models import Capture, CaptureError, Marker
 from backend.capture.samples import SampleRow
-from backend.labs.protocol import MAX_EVENT_BYTES
 
 CAPTURE_ID = re.compile(r"[0-9a-f]{32}")
 REPORT_ID = re.compile(r"[0-9a-f]{64}")

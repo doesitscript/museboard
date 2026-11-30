@@ -5,9 +5,9 @@ from collections.abc import Callable
 
 from fastapi.testclient import TestClient
 
+from backend.acquisition.api import create_app
 from backend.capture.manager import CaptureManager
 from backend.capture.models import Capture
-from backend.labs.api import create_app
 
 
 def test_reviews_reopen_after_service_restart_without_mutating_the_source(

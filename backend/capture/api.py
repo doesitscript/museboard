@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.acquisition.service import AcquisitionService
 from backend.capture.manager import CaptureManager
 from backend.capture.models import (
     Capture,
@@ -20,23 +21,24 @@ from backend.capture.models import (
     MarkerUpdate,
 )
 from backend.capture.samples import chunk_rows
-from backend.labs.service import LabService
 
 router = APIRouter(prefix="/api/captures")
 
 
-def service(request: Request) -> LabService:
-    current = request.app.state.lab_service
-    if not isinstance(current, LabService):
+def service(request: Request) -> AcquisitionService:
+    current = request.app.state.acquisition_service
+    if not isinstance(current, AcquisitionService):
         raise RuntimeError("Capture service is unavailable.")
     return current
 
 
-def manager(current: Annotated[LabService, Depends(service)]) -> CaptureManager:
+def manager(
+    current: Annotated[AcquisitionService, Depends(service)],
+) -> CaptureManager:
     return current.captures
 
 
-Service = Annotated[LabService, Depends(service)]
+Service = Annotated[AcquisitionService, Depends(service)]
 Manager = Annotated[CaptureManager, Depends(manager)]
 
 

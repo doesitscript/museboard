@@ -1,5 +1,5 @@
 /**
- * Shared first-party HTTP/WebSocket boundary: acquisition, readiness and activity capture.
+ * Shared first-party HTTP/WebSocket boundary: acquisition, runtime status and activity capture.
  * Capture methods use capture-types/capture-decode and backend/capture/api.py.
  * Related modules, origins and replacement boundaries: docs/CAPABILITY-MAP.md.
  */
@@ -12,18 +12,12 @@ const API_ROOT = "/api";
 const SESSIONS = "/sessions";
 
 /** Typed boundary shared with the local backend. */
-export interface LabCaseView {
-  id: string;
-  sdk_version: string;
-  minimum_macos: string;
-  preflight: { status: "ready" | "blocked"; reasons: string[] };
-  acquisition: {
-    status: "ready" | "blocked";
-    reasons: string[];
-    transport?: string;
-    transport_version?: string | null;
-    notes?: string[];
-  };
+export interface RuntimeView {
+  status: "ready" | "blocked";
+  reasons: string[];
+  transport: string;
+  transport_version?: string | null;
+  notes?: string[];
 }
 export interface Device {
   id: string;
@@ -31,8 +25,8 @@ export interface Device {
 }
 export interface Run {
   id: string;
-  case_id: string;
   sdk_version: string;
+  case_id?: string | null;
   kind: "session" | "build";
   status: "queued" | "running" | "passed" | "failed" | "blocked" | "cancelled";
   packet_count: number;
@@ -66,16 +60,14 @@ export type NativeEvent =
       sdk_version: string;
       devices: Device[];
     };
-export interface LabApi {
+export interface AcquisitionApi {
   capture?: CaptureApi;
   currentSession?: () => Promise<Run | null>;
-  catalog(): Promise<LabCaseView[]>;
-  scan(caseId: string): Promise<Device[]>;
-  start(caseId: string, deviceId: string): Promise<Run>;
+  runtime(): Promise<RuntimeView>;
+  scan(): Promise<Device[]>;
+  start(deviceId: string): Promise<Run>;
   stop(runId: string): Promise<Run>;
   runs(): Promise<Run[]>;
-  prepare(caseId: string): Promise<string>;
-  build(caseId: string): Promise<Run>;
   subscribe(
     runId: string,
     onEvent: (event: NativeEvent) => void,
@@ -94,7 +86,7 @@ export interface EventSocket {
 export function createHTTPApi(
   fetcher: typeof fetch = fetch,
   socketFactory: (url: string) => EventSocket = (url) => new WebSocket(url),
-): LabApi {
+): AcquisitionApi {
   async function request(
     path: string,
     method = "GET",
@@ -117,7 +109,6 @@ export function createHTTPApi(
       );
     return value;
   }
-  const casePath = (id: string) => `/labs/${encodeURIComponent(id)}`;
   const sessionPath = (id: string) => `${SESSIONS}/${encodeURIComponent(id)}`;
   const capturePath = (id: string) => `/captures/${encodeURIComponent(id)}`;
   return {
@@ -125,8 +116,6 @@ export function createHTTPApi(
       const current = await request(`${SESSIONS}/current`);
       return current === null ? null : decode.run(current);
     },
-    // Activity capture boundary: keep routes aligned with backend/capture/api.py
-    // and response validation in capture-decode.ts when replacing either side.
     capture: {
       reviews: createReviewApi(fetcher),
       list: async () =>
@@ -163,26 +152,18 @@ export function createHTTPApi(
       rangeExport: (id, rangeId) =>
         `${API_ROOT}${capturePath(id)}/ranges/${encodeURIComponent(rangeId)}.csv`,
     },
-    catalog: async () => decode.array(await request("/labs"), decode.lab),
-    scan: async (id) =>
-      decode.array(
-        await request(`${casePath(id)}/scan`, "POST"),
-        decode.device,
-      ),
-    start: async (caseId, deviceId) =>
+    runtime: async () => decode.runtime(await request("/runtime")),
+    scan: async () =>
+      decode.array(await request("/devices/scan", "POST"), decode.device),
+    start: async (deviceId) =>
       decode.run(
         await request(SESSIONS, "POST", {
-          case_id: caseId,
           device_id: deviceId,
         }),
       ),
     stop: async (id) =>
       decode.run(await request(`${sessionPath(id)}/stop`, "POST")),
     runs: async () => decode.array(await request("/runs"), decode.run),
-    prepare: async (id) =>
-      decode.prepared(await request(`${casePath(id)}/prepare`, "POST")),
-    build: async (id) =>
-      decode.run(await request(`${casePath(id)}/build`, "POST")),
     subscribe: (id, onEvent, onError, onEnd) => {
       const url = new URL(
         `${API_ROOT}${sessionPath(id)}/events`,

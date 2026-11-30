@@ -18,7 +18,8 @@
     "test:python": "uv run pytest",
     "test:frontend": "vitest run --root frontend --coverage",
     "e2e": "playwright test e2e",
-    "verify:macos": "npm run check:all && npm run e2e && uv run python -m backend.labs.acceptance",
+    "verify": "npm run check:all && npm run e2e",
+    "verify:macos": "npm run check:all && npm run e2e",
     "hooks:install": "lefthook install",
     "browsers:install": "playwright install chromium"
   },

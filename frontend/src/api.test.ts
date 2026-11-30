@@ -9,33 +9,30 @@ function response(value: unknown, status = 200) {
 }
 const run = {
   id: "r1",
-  case_id: "macos-8.0.5",
-  sdk_version: "8.0.5",
+  sdk_version: "0.1.8",
   kind: "session",
   status: "passed",
   packet_count: 2,
   message: null,
   artifact_path: null,
+  transport: "openmuse",
+  transport_version: "0.1.8",
 };
 
 describe("backend transport", () => {
-  it("decodes a native catalog without inventing readiness", async () => {
+  it("decodes runtime readiness without inventing availability", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
-      response([
-        {
-          id: "macos-8.0.9",
-          sdk_version: "8.0.9",
-          minimum_macos: "13.5",
-          preflight: { status: "blocked", reasons: ["Full Xcode required"] },
-          acquisition: {
-            status: "blocked",
-            reasons: ["Native input unavailable"],
-          },
-        },
-      ]),
+      response({
+        status: "blocked",
+        reasons: ["OpenMuse dependency missing"],
+        transport: "openmuse",
+        transport_version: null,
+        notes: [],
+      }),
     );
-    const rows = await createHTTPApi(fetcher).catalog();
-    expect(rows[0]?.preflight.reasons).toEqual(["Full Xcode required"]);
+    const status = await createHTTPApi(fetcher).runtime();
+    expect(status.status).toBe("blocked");
+    expect(status.reasons).toEqual(["OpenMuse dependency missing"]);
   });
   it("reports structured backend errors", async () => {
     const fetcher = vi
@@ -43,7 +40,7 @@ describe("backend transport", () => {
       .mockResolvedValue(
         response({ detail: "Native helper unavailable" }, 409),
       );
-    await expect(createHTTPApi(fetcher).scan("macos-8.0.5")).rejects.toThrow(
+    await expect(createHTTPApi(fetcher).scan()).rejects.toThrow(
       "Native helper unavailable",
     );
   });
@@ -53,7 +50,7 @@ describe("backend transport", () => {
       .mockResolvedValue(
         new Response("Internal Server Error", { status: 500 }),
       );
-    await expect(createHTTPApi(fetcher).catalog()).rejects.toThrow(
+    await expect(createHTTPApi(fetcher).runtime()).rejects.toThrow(
       "Backend returned HTTP 500",
     );
   });
@@ -62,56 +59,30 @@ describe("backend transport", () => {
       .fn<typeof fetch>()
       .mockImplementation(() => Promise.resolve(response(run)));
     const api = createHTTPApi(fetcher);
-    expect((await api.start("macos-8.0.5", "ms-03")).id).toBe("r1");
+    expect((await api.start("ms-03")).id).toBe("r1");
     expect(fetcher.mock.calls[0]?.[1]?.body).toBe(
-      JSON.stringify({ case_id: "macos-8.0.5", device_id: "ms-03" }),
+      JSON.stringify({ device_id: "ms-03" }),
     );
     expect((await api.stop("r1")).status).toBe("passed");
   });
-  it("decodes devices and stored history", async () => {
+  it("decodes devices and stored history including legacy case_id rows", async () => {
     const fetcher = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(response([{ id: "ms-03", name: "Muse" }]))
-      .mockResolvedValueOnce(response([run]));
+      .mockResolvedValueOnce(
+        response([{ ...run, case_id: "macos-8.0.5", sdk_version: "8.0.5" }]),
+      );
     const api = createHTTPApi(fetcher);
-    expect(await api.scan("macos-8.0.5")).toEqual([
-      { id: "ms-03", name: "Muse" },
-    ]);
-    expect((await api.runs())[0]?.packet_count).toBe(2);
-  });
-  it("does not describe a failed native build as a pass", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
-      response({
-        ...run,
-        kind: "build",
-        status: "failed",
-        message: "Compiler failed",
-      }),
-    );
-    const result = await createHTTPApi(fetcher).build("macos-8.0.5");
-    expect(result).toMatchObject({
-      kind: "build",
-      status: "failed",
-      message: "Compiler failed",
-    });
-  });
-  it("decodes prepared inputs and a successful build result", async () => {
-    const fetcher = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(response({ root: "/private/work" }))
-      .mockResolvedValueOnce(response({ ...run, kind: "build" }));
-    const api = createHTTPApi(fetcher);
-    expect(await api.prepare("macos-8.0.5")).toContain("Prepared");
-    expect(await api.build("macos-8.0.5")).toMatchObject({
-      kind: "build",
-      status: "passed",
-    });
+    expect(await api.scan()).toEqual([{ id: "ms-03", name: "Muse" }]);
+    const history = await api.runs();
+    expect(history[0]?.packet_count).toBe(2);
+    expect(history[0]?.case_id).toBe("macos-8.0.5");
   });
   it("rejects malformed data at the HTTP boundary", async () => {
     const fetcher = vi
       .fn<typeof fetch>()
       .mockResolvedValue(response({ wrong: "shape" }));
-    await expect(createHTTPApi(fetcher).catalog()).rejects.toThrow("Invalid");
+    await expect(createHTTPApi(fetcher).runtime()).rejects.toThrow("Invalid");
   });
 });
 
@@ -133,7 +104,7 @@ describe("native WebSocket transport", () => {
       [expect.stringMatching(/^ws:\/\/.*\/api\/sessions\/run%2F1\/events$/)],
     ]);
 
-    const base = { schema_version: 1, sequence: 0, sdk_version: "8.0.5" };
+    const base = { schema_version: 1, sequence: 0, sdk_version: "0.1.8" };
     const eeg = {
       type: "eeg",
       timestamp_us: 7,
@@ -157,7 +128,7 @@ describe("native WebSocket transport", () => {
       ...eeg,
       timestamp_source: "sdk-source",
       sequence: 0,
-      sdk_version: "8.0.5",
+      sdk_version: "0.1.8",
     });
     expect(error).toHaveBeenCalledTimes(3);
     expect(error).toHaveBeenLastCalledWith("Invalid backend response");

@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
+from backend.acquisition.protocol import EegEvent
 from backend.capture.manager import CaptureManager
 from backend.capture.models import Capture
 from backend.capture.samples import SampleRow
-from backend.labs.protocol import EegEvent
 
 CHANNELS = ("TP9", "AF7", "AF8", "TP10")
 

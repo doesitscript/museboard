@@ -12,9 +12,6 @@ test("restores an open recording without duplicate owners and reconnects without
     if (r.method() === "POST" && r.url().endsWith("/api/sessions")) starts += 1;
   });
   await page.goto("/");
-  await page
-    .getByLabel("Vendor SDK comparison target")
-    .selectOption("macos-8.0.9");
   await page.getByRole("button", { name: "Scan", exact: true }).click();
   await page
     .getByRole("combobox", { name: "Headband", exact: true })

@@ -2,7 +2,7 @@
 
 import uvicorn
 
-from backend.labs.api import create_app
+from backend.acquisition.api import create_app
 
 app = create_app()
 

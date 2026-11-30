@@ -3,13 +3,13 @@
  * Source: docs/CAPABILITY-MAP.md#athena-acquisition. No recording pipeline here.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { LabApi, NativeEvent, Run } from "../api";
+import type { AcquisitionApi, NativeEvent, Run } from "../api";
 import { DISPLAY_SAMPLE_LIMIT } from "../EegPanel";
 
 type Sample = Extract<NativeEvent, { type: "eeg" }>;
 const MAX_LOGS = 200;
 export function useAcquisitionView(
-  client: LabApi,
+  client: AcquisitionApi,
   setError: (error: string) => void,
   setRuns: (runs: Run[]) => void,
 ) {
@@ -46,7 +46,7 @@ export function useAcquisitionView(
           event.sdk_version !== run.sdk_version ||
           event.sequence <= lastSequence.current
         ) {
-          setError("Unexpected SDK version or event ordering");
+          setError("Unexpected runtime version or event ordering");
           return;
         }
         lastSequence.current = event.sequence;

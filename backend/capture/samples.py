@@ -10,8 +10,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, FiniteFloat, ValidationError
 
+from backend.acquisition.protocol import MAX_EVENT_BYTES, EegEvent
 from backend.capture.models import CaptureError
-from backend.labs.protocol import MAX_EVENT_BYTES, EegEvent
 
 
 class SampleRow(BaseModel):

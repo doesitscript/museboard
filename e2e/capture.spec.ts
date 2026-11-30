@@ -20,9 +20,6 @@ test("captures a range, tags and corrects a point, and reopens exact exports", a
   });
   await expect(bandStatus).toContainText("Disconnected");
   await expect(recordingStatus).toContainText("Not recording");
-  await page
-    .getByLabel("Vendor SDK comparison target")
-    .selectOption("macos-8.0.9");
   await page.getByRole("button", { name: "Scan", exact: true }).click();
   await page
     .getByRole("combobox", { name: "Headband", exact: true })

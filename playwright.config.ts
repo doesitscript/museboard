@@ -10,8 +10,8 @@ export default defineConfig({
   use: { baseURL: frontend },
   webServer: [
     {
-      command: "uv run python -m backend.tests.labs.e2e_server",
-      url: `${backend}/api/labs`,
+      command: "uv run python -m backend.tests.acquisition.e2e_server",
+      url: `${backend}/api/runtime`,
       reuseExistingServer: false,
       gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
     },

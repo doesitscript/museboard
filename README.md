@@ -1,96 +1,45 @@
 # MuseBoard
 
-[Upcoming foundation work](UPCOMING_FIXES.md).
+Local EEG acquisition, opt-in recording with editable point/range markers, and offline observation review for Muse S Athena (`MS-03`).
 
-[Development foundation](docs/FOUNDATION-IMPORT.md) · [Agent instructions](AGENTS.md) · [Setup and checks](docs/PROCESS.md)
+[Development foundation](docs/FOUNDATION-IMPORT.md) · [Agent instructions](AGENTS.md) · [Setup and checks](docs/PROCESS.md) · [Capability/source map](docs/CAPABILITY-MAP.md) · [Resource index](RESOURCE-INDEX.md)
 
-[Resource index — documentation, examples, public packages and original sources](RESOURCE-INDEX.md).
+## Quick start
 
-[Capability/source map](docs/CAPABILITY-MAP.md): related code, upstream origins,
-individual run examples and boundaries to preserve when replacing a feature.
+Start with `nvm use`, `uv sync --locked`, `npm ci`, and `npm run dev`; open <http://127.0.0.1:5173>.
 
-[PDFs converted to Markdown with extracted media](docs/PDF-MARKDOWN.md).
+- **Default acquisition:** pinned **OpenMuse 0.1.8 + Bleak 3.1.0** (`MUSEBOARD_TRANSPORT=openmuse`). Requires neither Xcode nor vendor SDK archives.
+- **Optional native LibMuse bridge:** set `MUSEBOARD_TRANSPORT=libmuse` and `MUSEBOARD_SDK_ROOT` pointing to the homelab share's `downloads/` folder (supports `8.0.5` on macOS 12.3+ and `8.0.9` on macOS 13.5+ via `MUSEBOARD_SDK_VERSION`). See [native/macos/README.md](native/macos/README.md) and [docs/LABS.md](docs/LABS.md).
+- **Local storage:** SQLite metadata lives in ignored `data/museboard.sqlite`; raw recordings and offline review reports live in ignored `recordings/`.
 
-MuseBoard uses the Muse SDK. The SDK downloads, documentation and bundled
-example projects were sourced from:
+### Verification commands
 
-<https://drive.google.com/drive/folders/1ID35qK7zCvRXmQTFsbDgmPkVGhnPeCxa>
+```bash
+npm run check:all   # ruff, pyright, prettier, eslint, tsc, pytest, vitest
+npm run e2e         # Playwright browser integration tests (synthetic fixture)
+npm run verify      # check:all + e2e
+```
 
-Snapshot date: 2026-11-21. Downloaded 46 of 47 listed files
-(2,658,135,062 bytes), covering SDK releases 7.0.13, 7.1.1, 7.2.2,
-8.0.0, 8.0.5 and 8.0.9; MuseLab releases 1.9.5, 1.9.6 and 1.10.0;
-two MuseDirect/MuseLab demo videos; guides and release notes.
+## Architecture
 
-- [Documentation](docs/README.md): mirrored lightweight documentation and media, with public-share references for PDFs.
-- [Example projects](lab/README.md): 2,697 files and package notes from all SDK archives.
-- [Download manifest](docs/download-manifest.json): per-file original URLs, sizes and SHA-256 hashes.
+- `backend/acquisition/` — headband discovery, session lifecycle, OpenMuse/Bleak worker, optional LibMuse bridge, and runtime readiness (`/api/runtime`, `/api/devices/scan`, `/api/sessions`, `/api/runs`).
+- `backend/capture/` — opt-in local EEG recording, editable point/range markers, sparse indexing, and streaming CSV exports (`/api/captures`).
+- `backend/analysis/` — offline observation review and spectral summaries (`/api/captures/{id}/reviews`).
+- `backend/validation/` — service soak (`n10.py`), Xcode readiness checks, and isolated CLI experiment launcher (`experiments.py`).
+- `frontend/` — React + TypeScript dashboard (`DevicePanel`, `EegPanel`, `CapturePanel`, `RuntimeStatus`, `ConnectionLogs`).
+- `native/macos/` — optional Swift `MuseBridge` helper for LibMuse investigations.
+- `experiments/` — isolated upstream CLI experiments (`experiments/openmuse-reconnect/`).
 
-## Run the lab application
+## Vendor SDK archives (off-repo share)
 
-See [setup and commands](docs/LABS.md), [implementation evidence](docs/PLAN-VERIFICATION.md) and
-[remaining native adapter work](native/macos/README.md). Start with `nvm use`,
-`uv sync --locked`, `npm ci` and `npm run dev`; open http://127.0.0.1:5173.
-Set `MUSEBOARD_SDK_ROOT` as described in the setup guide to prepare samples.
-The local UI/API and portable tests run on macOS 12.7.6. Real MS-03 acquisition
-defaults to pinned OpenMuse/Bleak; original SDK acceptance remains incomplete.
-Original sample builds/native tests need full Xcode; 8.0.9 needs macOS 13.5+.
+Original Muse SDK archives (7.0.13 through 8.0.9), PDFs, installers, and demo recordings are archived on the homelab public share rather than duplicated inside this repository:
 
-[Recommended acquisition path and annotated file tree](docs/bluetooth/recommendation.md) ·
-[Optional scenarios and remaining validation](docs/testing/scenarios/README.md).
+- SMB share: `\\HOM-LAB-HVH-01\public\apps\muse-sdk\downloads`
+- Controller Mac mount: `/Users/joshc/HomelabSMB/hvh-01-public/apps/muse-sdk/downloads`
+- Source Drive URL & SHA-256 provenance: [RESOURCE-INDEX.md](RESOURCE-INDEX.md), [docs/download-manifest.json](docs/download-manifest.json), and [docs/PDF-ORIGINALS.md](docs/PDF-ORIGINALS.md).
 
-[Bluetooth work and method comparison](docs/bluetooth/README.md) records the
-working OpenMuse/muse-lsl live diagnostics and remaining SDK investigations.
+## Guides and research
 
-## Lab software share
-
-The original downloads are organized under
-`\\HOM-LAB-HVH-01\public\apps\muse-sdk\downloads`.
-From the controller Mac: `/Users/joshc/HomelabSMB/hvh-01-public/apps/muse-sdk`.
-The share's README identifies this MuseBoard project as the SDK consumer and
-records the original Drive URL. It also contains a documentation ZIP; the original SDK archives contain the examples.
-
-SDK binaries and installers are stored on the share. The local `docs/` and
-`lab/` directories hold reference material and vendor examples. No SDK or
-MuseLab installer has been executed, and the examples have not been built or run.
-Original vendor licenses are preserved alongside the documentation and examples.
-
-## Unavailable source item
-
-The folder lists 47 files; 46 could be downloaded. Google has disabled
-viewer downloads for this item, so it is linked here rather than included:
-
-- [Muse SDK _ RDK/Muse SDK/Muse SDK - Release notes](https://drive.google.com/uc?id=1plVibL6z-0FJo2Dh8ftmSb2un36CqbCI)
-
-> Sorry, the owner hasn't given you permission to download this file.
-
-The owner or an editor must enable downloads or supply a downloadable copy.
-The SDK archives and the separately shared `release-note.md` files are included.
-
-## Community and documentation
-
-- [Muse headband community — r/museheadband](https://www.reddit.com/r/museheadband/).
-- [Readable SDK overview](docs/overview/muse-sdk-overview.md) and [community/support index](docs/COMMUNITY.md).
-
-## Storage policy and original sources
-
-Original PDFs are stored **only on the public share**. [PDF paths, source URLs and re-download instructions](docs/PDF-ORIGINALS.md).
-Markdown, HTML, licenses, release notes, manifests and extracted media are mirrored in both documentation trees. Example source/text files are mirrored in `lab/`.
-
-- `from-drive/`: lightweight local documents/release notes; original PDFs are referenced through the PDF catalog.
-- `from-sdk-archives/`: SDK documentation, Markdown manuals, vendor READMEs and licenses.
-- `documentation-manifest.json`: mirrored vendor-file provenance, sizes and hashes; relocated PDF provenance is in `share-only-pdf-provenance.json`.
-- `download-manifest.json`: original download URLs, SDK archive hashes and unavailable items.
-
-## Source control
-
-Private repository: <https://github.com/doesitscript/museboard>.
-Documentation, extracted media and example text/source are versioned. Bundled
-vendor binaries remain on the public share/local disk, excluded by
-`lab/.gitignore`. Local environments and the generated staging transport
-manifest are ignored.
-
-[Capability proposals](proposal.markdown) · [Community research](docs/COMMUNITY.md) · [Optional reconnect experiment](lab/experiments/openmuse-reconnect/README.md)
-[Recording and markers](docs/ACTIVITY-CAPTURE.md) — collect labeled snippets, correct timestamps and export data for offline analysis.
-
-[Activity recording, presets and saved signal review](docs/observations/README.md) ·
-[Bedroom BCI study and workflow maps](docs/studies/bedroom-bci/README.md).
+- [Recommended acquisition path](docs/bluetooth/recommendation.md) · [Bluetooth investigations](docs/bluetooth/README.md) · [Validation scenarios](docs/testing/scenarios/README.md)
+- [Recording and markers](docs/ACTIVITY-CAPTURE.md) · [Observation review](docs/observations/README.md) · [Bedroom BCI study](docs/studies/bedroom-bci/README.md)
+- [Optional reconnect experiment](experiments/openmuse-reconnect/README.md) · [Capability proposals](proposal.markdown) · [Community index](docs/COMMUNITY.md)
