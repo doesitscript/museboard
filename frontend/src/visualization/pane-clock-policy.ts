@@ -19,75 +19,37 @@ import type {
   WorkspacePaneModel,
 } from "./experiment-serializer";
 
-export interface DeclaredSlotRef {
-  readonly slotId: string;
-  readonly label: string;
-}
+import type {
+  DeclaredSlotRef,
+  EffectiveSlotWindow,
+  PaneClockPlan,
+  SameCaptureSyncWindow,
+  SlotLineageInfo,
+  UpstreamBranchConstraint,
+} from "./pane-clock-types";
 
-export interface UpstreamBranchConstraint {
-  readonly captureId: string | null;
-  readonly streamKey: string | null;
-  readonly startSec: number | null;
-  readonly endSec: number | null;
-  readonly speed: number | null;
-  readonly loop: boolean | null;
-  readonly offsetSec: number;
-}
-
-export interface SlotLineageInfo {
-  readonly slotId: string;
-  readonly label: string;
-  readonly sourceValue: string;
-  readonly channelModeId: string;
-  readonly kind: "live" | "capture" | "derived";
-  readonly originatingCaptureIds: readonly string[];
-  readonly branches: readonly UpstreamBranchConstraint[];
-  readonly lineageSteps: readonly string[];
-  readonly selectedStartSec: number | null;
-  readonly selectedEndSec: number | null;
-  readonly speed: number;
-  readonly loop: boolean;
-  readonly groupId: string | null;
-  readonly memberOffsetSec: number;
-  readonly logicalSourceId: string | null;
-  readonly hasExplicitSecondary: boolean;
-  readonly timingUnmappable: boolean;
-}
-
-export interface EffectiveSlotWindow {
-  readonly startSeconds: number | undefined;
-  readonly endSeconds: number | null | undefined;
-  readonly speed: number;
-  readonly loop: boolean;
-  readonly groupId: string | null;
-  readonly memberOffsetSec: number | undefined;
-}
-
-export interface SameCaptureSyncWindow {
-  readonly captureId: string;
-  readonly commonStartSec: number;
-  readonly commonEndSec: number | null;
-  readonly slotIds: readonly string[];
-}
-
-export interface PaneClockPlan {
-  readonly compatible: boolean;
-  readonly error: IncompatibleInputError | null;
-  readonly uniformSpeed: number;
-  readonly uniqueCaptureIds: readonly string[];
-  readonly isCrossRecording: boolean;
-  readonly lineageBySlot: Readonly<Record<string, SlotLineageInfo>>;
-  readonly effectiveBySlot: Readonly<Record<string, EffectiveSlotWindow>>;
-  readonly sameCaptureSync: Readonly<Record<string, SameCaptureSyncWindow>>;
-}
+export type {
+  DeclaredSlotRef,
+  EffectiveSlotWindow,
+  PaneClockPlan,
+  SameCaptureSyncWindow,
+  SlotLineageInfo,
+  UpstreamBranchConstraint,
+} from "./pane-clock-types";
 
 interface DerivedWalk {
   readonly captureIds: string[];
   readonly steps: string[];
   readonly branches: UpstreamBranchConstraint[];
+  readonly hasUnknownBranch: boolean;
 }
 
-const EMPTY_WALK: DerivedWalk = { captureIds: [], steps: [], branches: [] };
+const EMPTY_WALK: DerivedWalk = {
+  captureIds: [],
+  steps: [],
+  branches: [],
+  hasUnknownBranch: false,
+};
 
 function captureDurationOf(
   captureId: string,
@@ -113,6 +75,7 @@ function mergeDerivedWalk(base: DerivedWalk, up: DerivedWalk): DerivedWalk {
     captureIds,
     steps: [...base.steps, ...up.steps],
     branches: [...base.branches, ...up.branches],
+    hasUnknownBranch: base.hasUnknownBranch || up.hasUnknownBranch,
   };
 }
 
@@ -130,6 +93,7 @@ function leafWalkFromOutput(out: ActiveOutputInventory): DerivedWalk {
     captureIds: out.capture_id ? [out.capture_id] : [],
     steps: [out.capture_id ? `capture:${out.capture_id}` : out.label],
     branches: [branch],
+    hasUnknownBranch: false,
   };
 }
 
@@ -143,22 +107,34 @@ function walkInventoryDerived(
   const out = inventory?.active_outputs.find(
     (o) => o.stream_output_key === streamKey,
   );
-  if (!out) return { ...EMPTY_WALK, steps: [streamKey] };
+  if (!out) {
+    return { ...EMPTY_WALK, steps: [streamKey], hasUnknownBranch: true };
+  }
   if (out.resource_kind !== "transform") return leafWalkFromOutput(out);
   const txStep = `${out.transform_id ?? "transform"}${formatParamsBrief(out.transform_params ?? {})}`;
-  let acc: DerivedWalk = { captureIds: [], steps: [txStep], branches: [] };
-  for (const binding of Object.values(out.input_bindings ?? {})) {
+  const inputList = Object.values(out.input_bindings ?? {});
+  let acc: DerivedWalk = {
+    captureIds: [],
+    steps: [txStep],
+    branches: [],
+    hasUnknownBranch: false,
+  };
+  for (const binding of inputList) {
     acc = mergeDerivedWalk(
       acc,
       walkInventoryDerived(binding.stream_output_key, inventory, visited),
     );
   }
-  if (acc.branches.length === 0 && out.capture_id) {
+  if (inputList.length === 0 && out.capture_id) {
     return {
       captureIds: [out.capture_id],
       steps: acc.steps,
       branches: [leafWalkFromOutput(out).branches[0]],
+      hasUnknownBranch: false,
     };
+  }
+  if (inputList.length === 0) {
+    return { ...acc, hasUnknownBranch: true };
   }
   return acc;
 }
@@ -191,7 +167,7 @@ function walkGraphSnapshot(graph: LogicalTransformGraphSnapshot): DerivedWalk {
       });
     }
   }
-  return { captureIds, steps, branches };
+  return { captureIds, steps, branches, hasUnknownBranch: false };
 }
 
 function defaultSecondarySelection(
@@ -288,7 +264,8 @@ function buildDerivedSlotLineage(
     memberOffsetSec: first?.offsetSec ?? raw.memberOffsetSec,
     logicalSourceId: raw.logicalSourceId,
     hasExplicitSecondary: raw.hasExplicitSecondary,
-    timingUnmappable: resolved.branches.length === 0,
+    timingUnmappable:
+      resolved.branches.length === 0 || resolved.hasUnknownBranch,
   };
 }
 
@@ -497,6 +474,25 @@ function buildEffectiveBySlot(
   return out;
 }
 
+function checkUnmappableDerived(
+  infos: readonly SlotLineageInfo[],
+): IncompatibleInputError | null {
+  const unmappable = infos.find(
+    (info) =>
+      info.kind === "derived" &&
+      info.timingUnmappable &&
+      (info.branches.length > 0 || infos.length > 1),
+  );
+  if (!unmappable) return null;
+  return {
+    code: "unmappable_upstream_timing",
+    slotId: unmappable.slotId,
+    expected: "complete upstream capture/timing metadata for every branch",
+    actual: unmappable.lineageSteps.join(" ← ") || unmappable.sourceValue,
+    message: `${unmappable.label} has missing or unmappable upstream timing metadata (${unmappable.lineageSteps.join(" ← ")}); synchronization and playback rate cannot be verified.`,
+  };
+}
+
 /**
  * Evaluate UD-02 clock compatibility and effective runtime windows across all
  * declared user input slots (`N >= 1`) and all contributing upstream branches.
@@ -516,7 +512,8 @@ export function evaluatePaneClockPlan(
 
   const byCapture = collectCaptureConstraints(infos);
   const uniqueCaptureIds = [...byCapture.keys()];
-  const rateError = checkUniformRate(byCapture);
+  const unmappableError = checkUnmappableDerived(infos);
+  const rateError = unmappableError ?? checkUniformRate(byCapture);
   const syncResult = rateError
     ? { error: rateError, sameCaptureSync: {} }
     : resolveSameCaptureSyncs(byCapture, inventory);

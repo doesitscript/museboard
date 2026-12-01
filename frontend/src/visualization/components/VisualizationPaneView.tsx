@@ -224,10 +224,13 @@ function buildPrimarySourceChangePatch(
 
 function resolveCaptureDuration(
   sourceValue: string,
+  primaryCaptureId: string | undefined,
   inventory: VisualizationSourcesInventory | null,
 ): number {
-  if (!sourceValue.startsWith("capture:")) return 10;
-  const capId = sourceValue.slice("capture:".length);
+  const capId = sourceValue.startsWith("capture:")
+    ? sourceValue.slice("capture:".length)
+    : primaryCaptureId;
+  if (!capId) return 10;
   return (
     inventory?.captures.find((c) => c.capture_id === capId)?.elapsed_seconds ??
     10
@@ -240,6 +243,30 @@ function resolvePaneStatusLabel(
 ): string {
   if (pane.missingCaptureId || pane.missingPluginId) return "placeholder";
   return snapshot?.state ?? "mounting";
+}
+
+function deriveTransportMeta(
+  pane: WorkspacePaneModel,
+  descriptor: VisualizationPluginDescriptor | null,
+  clockPlan: ReturnType<typeof useVisualizationPane>["clockPlan"],
+  inventory: VisualizationSourcesInventory | null,
+): { readonly isCaptureSource: boolean; readonly captureDuration: number } {
+  const primarySlotId = descriptor?.userInputSlots.at(0)?.slotId ?? "signal";
+  const primaryLineage = clockPlan.lineageBySlot[primarySlotId] as
+    (typeof clockPlan.lineageBySlot)[string] | undefined;
+  const primaryCaptureId =
+    primaryLineage?.originatingCaptureIds.at(0) ??
+    clockPlan.uniqueCaptureIds.at(0);
+  return {
+    isCaptureSource:
+      pane.sourceValue.startsWith("capture:") ||
+      clockPlan.uniqueCaptureIds.length > 0,
+    captureDuration: resolveCaptureDuration(
+      pane.sourceValue,
+      primaryCaptureId,
+      inventory,
+    ),
+  };
 }
 
 export function VisualizationPaneView(
@@ -255,6 +282,7 @@ export function VisualizationPaneView(
     snapshot,
     incompatibleError,
     setIncompatibleError,
+    clockPlan,
     mappingEntries,
     traceDetails,
     positionSec,
@@ -263,10 +291,9 @@ export function VisualizationPaneView(
     reloadPane,
   } = useVisualizationPane(props);
 
-  const isCaptureSource = pane.sourceValue.startsWith("capture:");
-  const captureDuration = useMemo(
-    () => resolveCaptureDuration(pane.sourceValue, inventory),
-    [inventory, pane.sourceValue],
+  const { isCaptureSource, captureDuration } = useMemo(
+    () => deriveTransportMeta(pane, descriptor, clockPlan, inventory),
+    [clockPlan, descriptor, inventory, pane],
   );
   const { allowPowerMean, effectiveChannelMode } = deriveChannelPolicy(
     descriptor,

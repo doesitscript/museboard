@@ -26,14 +26,44 @@ import {
 } from "../pane-traceability";
 import type { PlaybackManager } from "../playback-manager";
 
+/**
+ * Convert a desired capture-time coordinate to the backend replay/group command
+ * coordinate (`at_seconds`). Both `CaptureReplayInstance.apply_control` and
+ * `sync_from_group` add `member_offset_sec` once to `at_seconds`, so the
+ * frontend subtracts `memberOffsetSec` exactly once at dispatch (C17-B).
+ */
+export function captureToBackendCommandSec(
+  desiredCaptureSec: number,
+  memberOffsetSec: number,
+): number {
+  return Math.max(0, desiredCaptureSec - memberOffsetSec);
+}
+
 function computeSecondarySeekAt(
-  secOrigin: number,
+  secOriginCap: number,
   secEnd: number | null | undefined,
   seekDelta: number,
 ): number {
-  const rawAt = Math.max(secOrigin, secOrigin + seekDelta);
-  if (secEnd !== undefined && secEnd !== null) return Math.min(secEnd, rawAt);
-  return rawAt;
+  const rawCap = Math.max(secOriginCap, secOriginCap + seekDelta);
+  if (secEnd !== undefined && secEnd !== null) return Math.min(secEnd, rawCap);
+  return rawCap;
+}
+
+function buildPrimaryExtras(
+  pane: WorkspacePaneModel,
+  primarySlotId: string,
+  clockPlan: PaneClockPlan,
+  action: "play" | "pause" | "restart" | "seek",
+  extras: { at_seconds?: number; speed?: number; loop?: boolean },
+) {
+  if (action !== "seek" || extras.at_seconds === undefined) return extras;
+  const eff = clockPlan.effectiveBySlot[primarySlotId] as
+    PaneClockPlan["effectiveBySlot"][string] | undefined;
+  const offset = eff?.memberOffsetSec ?? pane.memberOffsetSec ?? 0;
+  return {
+    ...extras,
+    at_seconds: captureToBackendCommandSec(extras.at_seconds, offset),
+  };
 }
 
 function buildSecondaryExtras(
@@ -47,27 +77,24 @@ function buildSecondaryExtras(
   const secSel = pane.secondarySlots?.[slotId];
   const eff = clockPlan.effectiveBySlot[slotId] as
     PaneClockPlan["effectiveBySlot"][string] | undefined;
-  const origin =
-    (eff?.startSeconds ?? secSel?.startSeconds ?? 0) +
-    (eff?.memberOffsetSec ?? secSel?.memberOffsetSec ?? 0);
+  const originCap = eff?.startSeconds ?? secSel?.startSeconds ?? 0;
+  const offset = eff?.memberOffsetSec ?? secSel?.memberOffsetSec ?? 0;
   const end = eff?.endSeconds ?? secSel?.endSeconds;
+  const desiredSecCap = computeSecondarySeekAt(originCap, end, seekDelta);
   return {
     ...extras,
-    at_seconds: computeSecondarySeekAt(origin, end, seekDelta),
+    at_seconds: captureToBackendCommandSec(desiredSecCap, offset),
   };
 }
 
-function computePrimaryOrigin(
+function computePrimaryOriginCap(
   pane: WorkspacePaneModel,
   primarySlotId: string,
   clockPlan: PaneClockPlan,
 ): number {
   const primaryEff = clockPlan.effectiveBySlot[primarySlotId] as
     PaneClockPlan["effectiveBySlot"][string] | undefined;
-  return (
-    (primaryEff?.startSeconds ?? pane.startSeconds ?? 0) +
-    (primaryEff?.memberOffsetSec ?? pane.memberOffsetSec ?? 0)
-  );
+  return primaryEff?.startSeconds ?? pane.startSeconds ?? 0;
 }
 
 export function dispatchReplayControl(opts: {
@@ -99,16 +126,25 @@ export function dispatchReplayControl(opts: {
   if (opts.replayId) {
     const primaryTarget = opts.pane.groupId ?? opts.replayId;
     sentTargets.add(primaryTarget);
-    send(primaryTarget, opts.extras);
+    send(
+      primaryTarget,
+      buildPrimaryExtras(
+        opts.pane,
+        opts.primarySlotId,
+        opts.clockPlan,
+        opts.action,
+        opts.extras,
+      ),
+    );
   }
-  const primaryOrigin = computePrimaryOrigin(
+  const primaryOriginCap = computePrimaryOriginCap(
     opts.pane,
     opts.primarySlotId,
     opts.clockPlan,
   );
   const seekDelta =
     opts.action === "seek" && opts.extras.at_seconds !== undefined
-      ? opts.extras.at_seconds - primaryOrigin
+      ? opts.extras.at_seconds - primaryOriginCap
       : null;
 
   for (const [slotId, pbId] of Object.entries(opts.secondaryReplayIds)) {

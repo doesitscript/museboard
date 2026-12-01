@@ -267,6 +267,9 @@ function buildBindingKeys(
       pane.startSeconds ?? null,
       pane.endSeconds ?? null,
       pane.groupId ?? null,
+      pane.memberOffsetSec ?? null,
+      pane.speed,
+      pane.loop,
       secondarySlotsSig,
     ]),
     bindingSyncKey: JSON.stringify([
@@ -480,6 +483,7 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
     snapshot,
     incompatibleError,
     setIncompatibleError,
+    clockPlan,
     mappingEntries: combinedMappingEntries,
     traceDetails,
     positionSec,

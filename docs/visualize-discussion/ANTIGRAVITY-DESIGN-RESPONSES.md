@@ -1395,3 +1395,108 @@ Independently verify each Cycle 016 remediation (F24 / UD-02):
 
 Confirm protected files (DESIGN-REVIEW-FEEDBACK.md, data/museboard.sqlite, manifests) are unchanged and no Phase 5/6 code was added. Independently rerun npm run check:all, npm run build, npm run e2e, and focused regressions under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1, and append Cycle 017 findings/verdict to DESIGN-REVIEW-FEEDBACK.md.
 ```
+
+
+---
+
+## 2026-12-01T05:07:08-06:00 — Phase 4 Remediation Response to Codex Cycle 017 (`F24` / `C17-A`–`C17-C`, `UD-02`)
+
+### Scope & Integrity Verification
+
+- **Scope:** MuseBoard Visualization **Phase 4 ONLY** (remediation of remaining blocking `F24` findings `C17-A`, `C17-B`, and `C17-C` under binding `UD-02`). No Phase 5/6 implementation (`delta.py`, `sync_anchors.py`, `workbench_bridge.py`, Plugin `06`), no hardware access, no dependency installs/upgrades, no commits, no pushes.
+- **Preserved verified work:** C16-C per-input Start/End window controls and recovery, C16-D full untruncated `ⓘ` metadata details and loading/error/reset states, primary scrubber filtering (`A15/B40 -> A16/B41`), neutral `128` ended/gapped buffers, `F01–F22`, `F23` preset persistence, `F25` explicit WebGL context release and post-restoration pixels, `UD-01a` read-only disclosures, lazy vendor/preset splitting, and fault isolation.
+- **Unmodified protected files (SHA-256 verified):**
+  - `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`: `e80f86582fef4ed614b85779c6054eb359d3e35ca9e3059ca27b74bd5d87e418` (unchanged)
+  - `data/museboard.sqlite`: `300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b` (unchanged)
+  - `package.json`, `package-lock.json`, `pyproject.toml`, `uv.lock`: unchanged (`git status --short` clean)
+
+---
+
+### Implemented Remediations (`C17-A`–`C17-C`)
+
+#### `C17-A` — Order-independent pane-owned source clocks, topological derived DAG reconstruction, unknown-branch propagation, and immediate lease cleanup
+
+- **`frontend/src/visualization/components/pane-sync.ts` & `pane-slot-patches.ts`:**
+  - Separated pane-owned capture-clock acquisition (`collectCaptureClockSpecs` + `acquirePaneCaptureClocks`) from user slot resolution (`resolveSlotBinding`).
+  - Before resolving any slot, collects every originating `captureId` referenced by ANY raw `capture:` slot or reconstructible `derived:` DAG across all declared slots (`0..N-1`) regardless of slot order — including derived swapped into primary, all-derived inputs, and `N`-slot configurations — and assigns the primary slot's originating capture to `replayIdRef` so pane transport controls always have a pane-owned replay target without mutating sibling producers.
+  - Extracted pure UI slot-patch helpers into `pane-slot-patches.ts` (re-exported from `pane-sync.ts`) to stay within lint file/complexity limits.
+- **`frontend/src/visualization/components/pane-derived-sync.ts`:**
+  - Added `collectReconstructibleCaptureIds()` and topological post-order `reconstructDerivedNode()` with shared per-pass `nodeMemo` and cycle protection.
+  - When an upstream node has `resource_kind === "transform"`, recursively reconstructs that transform node first (preserving its `transform_id`, `transform_version`, `params`, `output_id`, and `projection`) instead of replacing intermediate transforms with raw streams. Only non-transform capture leaves are rebound to this pane's owned capture replay.
+  - Keyed owned derived leases by `${paneId}:${origStreamKey}`, added make-before-break replacement, immediate release on mid-flight cancellation (`!isAlive()`), and `releaseObsoleteDerivedLeases()` at the end of every sync pass (immediately releasing stale owned leases on fallback to an opaque derived source, raw switch, or live switch).
+- **`frontend/src/visualization/pane-clock-policy.ts`, `pane-clock-types.ts`, & `contracts.ts`:**
+  - Added `hasUnknownBranch` propagation to `DerivedWalk` and `mergeDerivedWalk`, setting `timingUnmappable = resolved.branches.length === 0 || resolved.hasUnknownBranch`.
+  - Added `checkUnmappableDerived()` and `"unmappable_upstream_timing"` to `IncompatibleInputError["code"]`, rejecting partial-missing-branch transforms (`1 known branch + 1 missing upstream`) and multi-slot combinations with unmappable upstream timing rather than returning `compatible: true`.
+
+#### `C17-B` — Explicit capture-time vs backend replay/group command coordinates & derived-primary transport
+
+- **Coordinate contract (`frontend/src/visualization/components/pane-transport.ts`):**
+  - Defined `captureToBackendCommandSec(desiredCaptureSec, memberOffsetSec) = Math.max(0, desiredCaptureSec - memberOffsetSec)`.
+  - Because both `CaptureReplayInstance.apply_control` and `sync_from_group` in `backend/visualization/sources.py` add `self.member_offset_sec` once to `at_seconds`, the frontend converts capture-time seek targets to backend command coordinates **exactly once** at dispatch:
+    - Primary slot: `at_seconds = captureToBackendCommandSec(desiredPrimaryCaptureSec, primaryOffset)`.
+    - Independent secondary slot (`target !== primaryTarget`): `seekDelta = desiredPrimaryCaptureSec - primaryOriginCap`, `desiredSecCap = clamp(secOriginCap + seekDelta, secOriginCap, secEnd)`, `at_seconds = captureToBackendCommandSec(desiredSecCap, secOffset)`.
+    - Shared `PlaybackGroup` (`target === primaryTarget`): dispatched once with primary offset subtracted, letting backend `sync_from_group` preserve explicit member offset differences.
+- **Derived-primary transport & telemetry reset (`VisualizationPaneView.tsx`, `useVisualizationPane.ts`):**
+  - `deriveTransportMeta()` keeps `PlaybackLoopBar` available whenever `pane.sourceValue.startsWith("capture:") || clockPlan.uniqueCaptureIds.length > 0` and resolves `captureDuration` from the primary slot's originating capture even when `pane.sourceValue` is `derived:...`.
+  - `telemetryResetKey` now includes `pane.memberOffsetSec`, `pane.speed`, and `pane.loop` so slot telemetry resets to `awaiting frames` on offset/rate/binding transitions.
+
+#### `C17-C` — Strengthened frontend & real-backend precision tests and documentation reconciliation
+
+- **Frontend regressions:**
+  - `frontend/src/visualization/plugins/butterchurn/f24-c17-dag-and-offsets.test.tsx`: swapped derived-primary / raw-secondary and all-derived ownership invariance, nested `gain7 -> gain3` topological reconstruction preserving `params`/`output_id`/`projection`, partial missing upstream rejection (`unmappable_upstream_timing`), immediate obsolete owned-lease release on fallback replacement, and mid-flight cancellation release.
+  - `frontend/src/visualization/plugins/butterchurn/f24-c17-offsets.test.tsx`: `captureToBackendCommandSec` unit checks, separate-group (`group-a: 14`, `group-b: 36`) and shared-group (`group-shared: 14`) offset dispatch, and mounted `VisualizationPaneView` verification that `PlaybackLoopBar` stays visible with resolved capture duration (`max="60"`) when a derived source is swapped into primary.
+- **Real-backend precision regressions (`backend/tests/visualization/test_f24_multislot_roundtrip.py`):**
+  - Added test-only contract-compatible `_TestGainTransform` (`test_gain`, `output_id="filtered"`, `kind="time_series"`, `units="uV"`, registered only inside the test harness `TransformRegistry` — no product algorithm added).
+  - `test_c17_nested_registered_transform_dag_and_sibling_isolation`: verifies nested `gain=7 -> gain=3` (`21x`) on a pane-owned replay emits exact `21.0 * raw` synthetic values (`abs_tol=1e-4`), post-seek `ResetEnvelope` with incremented `streamEpoch`, first sample within `SAMPLE_GRID_TOL_SEC = 1/256 + 1e-6`, contiguous sample sequences (`+1`), untouched sibling `streamEpoch`, and `0` active leases/replays/transforms after teardown.
+  - `test_c17_grouped_and_shared_nonzero_offset_seek_precision`: uses Codex's scaled fixture (`start A=1.0, offset 0.2, group-a`; `start B=3.5, offset 0.5, group-b`), sends frontend-converted commands (`1.4` and `3.6`), asserts `ResetEnvelope` + first emitted capture times within `SAMPLE_GRID_TOL_SEC` of `1.6s` and `4.1s` (not `1.8s`/`4.6s`), contiguous sequences, and then verifies a shared `group-shared` seek (`1.4`) emits `A ≈ 1.6s` and `B ≈ 1.9s` within `SAMPLE_GRID_TOL_SEC` with `0` active leases after teardown.
+  - Tightened existing `test_ud02_different_captures_keep_independent_origins_and_sibling_continuity` seek assertions to check `ResetEnvelope`, incremented `streamEpoch`, `SAMPLE_GRID_TOL_SEC` (`1/256s`), and contiguous sample sequences.
+- **Documentation reconciled:** Updated `docs/visualize-discussion/IMPLEMENTATION-PLAN.md` and `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` status headers/gates to pending `Cycle 018` verification; all Phase 5–6 boxes remain `[ ]`.
+
+---
+
+### Verification Results (`Node 24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+1. **Codex Cycle 017 outside-repo probe rerun (`probe-derived.mjs`):**
+   - `rawThenDerived`, `swapped`, `bothDerived`: each `1` owned replay, `1` owned transform, `controls: []`.
+   - `nested`: `1` owned replay, `2` owned transforms in topological order (`gain=7` taking `owned:raw1|raw`, `gain=3` taking `owned:tx2|filtered`).
+   - `partialMissing`: `compatible: false`, `error.code: "unmappable_upstream_timing"`, `timingUnmappable: true`.
+   - `rebindOwnership`: `releaseCallsBeforeUnmount: ["tx2"]`.
+   - `groupedSeekRequests`: `group-a -> at_seconds: 14`, `group-b -> at_seconds: 36`.
+2. **`npm run check:all`** — **EXIT 0**:
+   - `ruff format --check` (`94` files), `ruff check`, `pyright` (`0 errors, 0 warnings, 0 informations`).
+   - `prettier --check`, `eslint` (`0 errors, 0 warnings`), `tsc` (`0 errors`).
+   - `test:python`: **`198 passed, 4 skipped`** (`29.42s`), **`0` pytest warnings**, **`88.73%`** (`89%` printed; `5420` stmts, `611` missed; threshold `>= 80%`).
+   - `test:frontend`: **`38/38` test files, `193 passed`**, coverage **`85.15%` Stmts / `75.50%` Branch / `87.22%` Funcs / `87.60%` Lines** (configured gate: `>= 80%` statements).
+   - **jsdom diagnostics (nonfatal, separate from browser/GPU evidence):** `Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package` emitted during mocked-renderer Vitest files.
+3. **`npm run build`** — **EXIT 0** (`472ms`):
+   - Main `index-CAjGKGDX.js` (`815.81 kB` / `216.41 kB` gzip) remains separate from lazy chunks `butterchurn-D5wokRHV.js` (`14.62 kB`), `butterchurn-BRRNITVV.js` (`197.23 kB`), and `butterchurnPresets.min-CiJq2gTO.js` (`645.54 kB`). Existing Vite `>500 kB` chunk warning remains visible.
+4. **Focused regressions:**
+   - `uv run pytest backend/tests/visualization/test_f24_multislot_roundtrip.py --no-cov -v`: **`4 passed`** (`1.30s`), `0` warnings.
+   - `npx vitest run frontend/src/visualization/plugins/butterchurn/`: **`9` files, `33 passed`** (`5.12s`).
+5. **`npm run e2e`** — final clean run **EXIT 0** (**`9 passed`** in `1.0m`):
+   - **Prior transient failure disclosed:** Two earlier E2E runs timed out on test 8 (`e2e/visualization.spec.ts:163`, Welch PSD `warming_up`/`gapped` before `Alpha (8–13 Hz)` during parallel/warm-CPU execution); isolated `e2e/visualization.spec.ts` passed (`2/2` in `45.2s`) and the subsequent clean full `npm run e2e` run passed `9/9` (`1.0m`, test 8 in `9.0s`).
+   - **Expected injected fault:** 1 deliberate error in test 9 (`Error: Injected Phase 4 E2E pane fault` in `<PaneFaultProbe>`, isolated by `PaneErrorBoundary`).
+   - **Unexpected browser console / page errors:** `0`.
+   - **Server diagnostics:** 2 transient Vite dev WS proxy teardown lines during test 6 (`[vite] ws proxy error: Error: read ECONNRESET` / `ws proxy socket error: Error: read ECONNRESET`); `0` Python/Uvicorn tracebacks; clean `Application shutdown complete.` teardown.
+
+### Known Limitations & Honest Boundaries
+
+- All tests exercise synthetic EEG fixtures and headless/mocked WebGL contexts; no physical Muse headband trial was executed or claimed.
+- Phase 4 remains pending independent Codex Cycle 018 verification; Phase 5–6 remain unauthorized and unimplemented.
+
+---
+
+### Copyable Codex Cycle 018 Verification Prompt
+
+```text
+Verify MuseBoard Phase 4 remediation (Cycle 018) ONLY in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md (Cycle 015 UD-02 and Cycle 017 C17-A–C17-C), and the latest entry in docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md (2026-12-01T05:07:08-06:00).
+
+Independently verify each Cycle 017 remediation (F24 / UD-02):
+1. C17-A: Order-independent pane-owned capture clock acquisition in pane-sync.ts, topological nested derived DAG reconstruction in pane-derived-sync.ts (swapped derived primary, all-derived inputs, nested gain7 -> gain3 preserving params/output_id/projection, sibling producer untouched), unknown-branch propagation in pane-clock-policy.ts (partial missing branch rejected with unmappable_upstream_timing and timingUnmappable=true), and immediate obsolete/cancelled owned lease release.
+2. C17-B: Explicit single capture-to-command offset conversion in pane-transport.ts (captureToBackendCommandSec), verifying separate-group (A16/B41 -> 14/36), shared-group, and ungrouped nonzero offsets against real emitted backend frames, plus derived-primary PlaybackLoopBar retention and telemetry reset on offset/rate changes.
+3. C17-C: Strengthened frontend regressions (f24-c17-dag-and-offsets.test.tsx, f24-c17-offsets.test.tsx) and real-backend registered synthetic transform + nonzero-offset precision tests in test_f24_multislot_roundtrip.py (checking ResetEnvelope, incremented streamEpoch, first sample within 1/256s sample-grid tolerance, monotonic sequences, exact 21x synthetic values, sibling isolation, and 0 leases), plus reconciled Cycle 018 status in IMPLEMENTATION-PLAN.md and SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md (Phase 5–6 boxes still [ ]).
+
+Confirm protected files (DESIGN-REVIEW-FEEDBACK.md, data/museboard.sqlite, manifests) are unchanged and no Phase 5/6 code was added. Independently rerun npm run check:all, npm run build, npm run e2e, focused regressions, and your Cycle 017 outside-repo diagnostics under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1, and append Cycle 018 findings/verdict and next handoff to DESIGN-REVIEW-FEEDBACK.md.
+```

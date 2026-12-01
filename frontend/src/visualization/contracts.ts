@@ -385,6 +385,7 @@ export interface IncompatibleInputError {
     | "incompatible_playback_rate"
     | "incompatible_same_capture_windows"
     | "incompatible_same_capture_offset"
+    | "unmappable_upstream_timing"
     | "missing_channel";
   readonly slotId: string;
   readonly expected: string;
