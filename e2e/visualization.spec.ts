@@ -8,27 +8,55 @@ async function seedSyntheticCapture(
   const session = await request.post("/api/sessions", {
     data: { device_id: "fixture-observations" },
   });
-  expect(session.status()).toBe(201);
+  expect(
+    session.status(),
+    `POST /api/sessions unexpected status ${String(session.status())}: ${await session.text()}`,
+  ).toBe(201);
   const runId = ((await session.json()) as { id: string }).id;
-  const started = await request.post("/api/captures", {
-    data: { run_id: runId, mode: "continuous" },
-  });
-  expect(started.status()).toBe(201);
-  const captureId = ((await started.json()) as { id: string }).id;
-  await expect
-    .poll(
-      async () =>
-        (
-          (await (await request.get(`/api/captures/${captureId}`)).json()) as {
-            sample_count: number;
-          }
-        ).sample_count,
-      { timeout: 10000 },
-    )
-    .toBeGreaterThan(512);
-  await request.post(`/api/captures/${captureId}/stop`);
-  await request.post(`/api/sessions/${runId}/stop`);
-  return captureId;
+  let captureId: string | null = null;
+  try {
+    // F21: Wait for the asynchronous fixture session to connect and emit packets
+    // before requesting capture creation (prevents 409 not-connected race).
+    await expect
+      .poll(
+        async () => {
+          const runResp = await request.get(`/api/runs/${runId}`);
+          if (runResp.status() !== 200) return 0;
+          return ((await runResp.json()) as { packet_count: number })
+            .packet_count;
+        },
+        { timeout: 10000 },
+      )
+      .toBeGreaterThan(0);
+
+    const started = await request.post("/api/captures", {
+      data: { run_id: runId, mode: "continuous" },
+    });
+    expect(
+      started.status(),
+      `POST /api/captures unexpected status ${String(started.status())}: ${await started.text()}`,
+    ).toBe(201);
+    captureId = ((await started.json()) as { id: string }).id;
+    await expect
+      .poll(
+        async () => {
+          const capResp = await request.get(`/api/captures/${captureId ?? ""}`);
+          if (capResp.status() !== 200) return 0;
+          return ((await capResp.json()) as { sample_count: number })
+            .sample_count;
+        },
+        { timeout: 10000 },
+      )
+      .toBeGreaterThan(768);
+    return captureId;
+  } finally {
+    if (captureId !== null) {
+      await request
+        .post(`/api/captures/${captureId}/stop`)
+        .catch(() => undefined);
+    }
+    await request.post(`/api/sessions/${runId}/stop`).catch(() => undefined);
+  }
 }
 
 test("Visualization workspace opens plugins 01, 03, 04, 05, replays capture independently and linked, switches sources, triggers GPU eviction/reactivation, and saves/loads/duplicates experiments with 0 console errors", async ({

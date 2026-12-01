@@ -187,25 +187,19 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
     if (!descriptor) return undefined;
     const guard = { alive: true };
     const isAlive = () => guard.alive;
-    const activeDesc = descriptor;
-    const currentPane = paneRef.current;
-
-    const syncBindings = () =>
-      syncPaneBindings({
-        descriptor: activeDesc,
-        pane: currentPane,
-        binder: binderRef.current,
-        inventory: inventoryRef.current,
-        playbackManager,
-        markerChannel,
-        instanceManager,
-        replayIdRef,
-        isAlive,
-        setIncompatibleError,
-        setMappingEntries,
-      });
-
-    void syncBindings().catch((reason: unknown) => {
+    void syncPaneBindings({
+      descriptor,
+      pane: paneRef.current,
+      binder: binderRef.current,
+      inventory: inventoryRef.current,
+      playbackManager,
+      markerChannel,
+      instanceManager,
+      replayIdRef,
+      isAlive,
+      setIncompatibleError,
+      setMappingEntries,
+    }).catch((reason: unknown) => {
       if (isAlive()) {
         setIncompatibleError(
           reason instanceof Error ? reason.message : "Failed to bind source",
@@ -224,6 +218,9 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
     pane.sourceValue,
     pane.channelModeId,
     pane.groupId,
+    pane.startSeconds,
+    pane.endSeconds,
+    pane.memberOffsetSec,
     configSig,
     liveRunId,
     derivedReady,

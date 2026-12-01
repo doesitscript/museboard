@@ -1,14 +1,9 @@
 /**
  * Logical ExperimentSpec serializer and pure reconstructor (C2-G, H7, F16).
- *
- * Persists validated logical sources, playback groups, and full transform DAG
- * topology + normalized parameters from active runtime bindings (never `{}` or
- * collapsed raw sources).
  */
 
 import { CHANNEL_MODE_PRESETS } from "./channel-modes";
 import type {
-  ActiveOutputInventory,
   ChannelProjectionSpec,
   ExperimentPaneSpec,
   ExperimentRecord,
@@ -19,14 +14,18 @@ import type {
   LogicalTransformSpec,
   VisualizationSourcesInventory,
 } from "./contracts";
+import {
+  ensureLogicalSource,
+  ensureLogicalTransform,
+  findActiveOutput,
+  importGraphSnapshot,
+  recordGroupMember,
+  type BuildAccum,
+  type LogicalTransformGraphSnapshot,
+} from "./experiment-serializer-helpers";
 import { getLoadedPlugin, hasPlugin } from "./registry";
 
-export interface LogicalTransformGraphSnapshot {
-  readonly logicalSources: readonly LogicalSourceSpec[];
-  readonly logicalTransforms: readonly LogicalTransformSpec[];
-  readonly targetTransformId: string;
-  readonly outputId: string;
-}
+export type { LogicalTransformGraphSnapshot } from "./experiment-serializer-helpers";
 
 export interface WorkspacePaneModel {
   readonly paneId: string;
@@ -38,6 +37,9 @@ export interface WorkspacePaneModel {
   readonly loop: boolean;
   readonly speed: number;
   readonly groupId: string | null;
+  readonly startSeconds?: number | null;
+  readonly endSeconds?: number | null;
+  readonly memberOffsetSec?: number;
   readonly missingCaptureId?: string | null;
   readonly missingPluginId?: string | null;
   readonly logicalTransformGraph?: LogicalTransformGraphSnapshot | null;
@@ -61,172 +63,15 @@ function modeIdFromProjection(
   return "ALL";
 }
 
-interface BuildAccum {
-  readonly logicalSources: LogicalSourceSpec[];
-  readonly logicalTransforms: LogicalTransformSpec[];
-  readonly sourceIdByKey: Map<string, string>;
-  readonly transformIdByStreamKey: Map<string, string>;
-  readonly groupMembers: Map<
-    string,
-    { loop: boolean; speed: number; sourceIds: Set<string> }
-  >;
-  readonly inventory: VisualizationSourcesInventory | null;
-}
-
-function ensureLogicalSource(
-  acc: BuildAccum,
+function buildCaptureSourceKey(
+  pane: WorkspacePaneModel,
   captureId: string | null,
 ): string {
-  const key = captureId ? `capture:${captureId}` : "live";
-  const existing = acc.sourceIdByKey.get(key);
-  if (existing) return existing;
-  const logicalId = `src-${String(acc.logicalSources.length + 1)}`;
-  acc.sourceIdByKey.set(key, logicalId);
-  acc.logicalSources.push({
-    logicalId,
-    kind: captureId ? "capture" : "live",
-    captureId,
-  });
-  return logicalId;
-}
-
-function findActiveOutput(
-  inventory: VisualizationSourcesInventory | null,
-  streamKey: string,
-): ActiveOutputInventory | undefined {
-  return inventory?.active_outputs.find(
-    (o) => o.stream_output_key === streamKey,
-  );
-}
-
-function resolveUpstreamInputRef(
-  streamKey: string,
-  outputId: string,
-  projection: ChannelProjectionSpec,
-  acc: BuildAccum,
-  visiting: Set<string>,
-): LogicalInputRef {
-  const upstream = findActiveOutput(acc.inventory, streamKey);
-  if (upstream?.resource_kind === "transform" && !visiting.has(streamKey)) {
-    const upstreamTxId = ensureLogicalTransform(
-      streamKey,
-      upstream,
-      projection,
-      acc,
-      visiting,
-    );
-    return {
-      refKind: "transform",
-      logicalId: upstreamTxId,
-      outputId,
-      projection,
-    };
+  if (!captureId) return "live";
+  if (pane.startSeconds !== undefined || pane.endSeconds !== undefined) {
+    return `pane:${pane.paneId}:capture:${captureId}`;
   }
-  const captureId = upstream?.capture_id ?? null;
-  const logicalSourceId = ensureLogicalSource(acc, captureId);
-  return {
-    refKind: "source",
-    logicalId: logicalSourceId,
-    outputId,
-    projection,
-  };
-}
-
-function ensureLogicalTransform(
-  streamKey: string,
-  activeOut: ActiveOutputInventory | undefined,
-  fallbackProjection: ChannelProjectionSpec,
-  acc: BuildAccum,
-  visiting: Set<string>,
-): string {
-  const existing = acc.transformIdByStreamKey.get(streamKey);
-  if (existing) return existing;
-
-  visiting.add(streamKey);
-  const inputRefs: Record<string, LogicalInputRef> = {};
-  const bindings = activeOut?.input_bindings;
-  if (bindings && Object.keys(bindings).length > 0) {
-    for (const [slotId, binding] of Object.entries(bindings)) {
-      inputRefs[slotId] = resolveUpstreamInputRef(
-        binding.stream_output_key,
-        binding.output_id,
-        binding.projection,
-        acc,
-        visiting,
-      );
-    }
-  } else {
-    const backingSrcId = ensureLogicalSource(
-      acc,
-      activeOut?.capture_id ?? null,
-    );
-    inputRefs.signal = {
-      refKind: "source",
-      logicalId: backingSrcId,
-      outputId: "raw",
-      projection: fallbackProjection,
-    };
-  }
-  visiting.delete(streamKey);
-
-  const txLogicalId = `tx-${String(acc.logicalTransforms.length + 1)}`;
-  acc.transformIdByStreamKey.set(streamKey, txLogicalId);
-  acc.logicalTransforms.push({
-    logicalTransformId: txLogicalId,
-    transformId: activeOut?.transform_id ?? "welch_psd",
-    transformVersion: activeOut?.transform_version ?? "1.0.0",
-    params: activeOut?.transform_params
-      ? { ...activeOut.transform_params }
-      : {},
-    inputRefs,
-  });
-  return txLogicalId;
-}
-
-function importGraphSnapshot(
-  snapshot: LogicalTransformGraphSnapshot,
-  acc: BuildAccum,
-): string {
-  const srcMap = new Map<string, string>();
-  for (const src of snapshot.logicalSources) {
-    srcMap.set(
-      src.logicalId,
-      ensureLogicalSource(
-        acc,
-        src.kind === "capture" ? (src.captureId ?? null) : null,
-      ),
-    );
-  }
-  const txMap = new Map<string, string>();
-  for (const tx of snapshot.logicalTransforms) {
-    const cacheKey = `snapshot:${tx.logicalTransformId}:${JSON.stringify(tx.params)}`;
-    const existing = acc.transformIdByStreamKey.get(cacheKey);
-    if (existing) {
-      txMap.set(tx.logicalTransformId, existing);
-      continue;
-    }
-    const remappedInputs: Record<string, LogicalInputRef> = {};
-    for (const [slotId, ref] of Object.entries(tx.inputRefs)) {
-      remappedInputs[slotId] = {
-        ...ref,
-        logicalId:
-          ref.refKind === "source"
-            ? (srcMap.get(ref.logicalId) ?? ref.logicalId)
-            : (txMap.get(ref.logicalId) ?? ref.logicalId),
-      };
-    }
-    const nextId = `tx-${String(acc.logicalTransforms.length + 1)}`;
-    acc.transformIdByStreamKey.set(cacheKey, nextId);
-    txMap.set(tx.logicalTransformId, nextId);
-    acc.logicalTransforms.push({
-      logicalTransformId: nextId,
-      transformId: tx.transformId,
-      transformVersion: tx.transformVersion,
-      params: { ...tx.params },
-      inputRefs: remappedInputs,
-    });
-  }
-  return txMap.get(snapshot.targetTransformId) ?? snapshot.targetTransformId;
+  return `capture:${captureId}:${pane.groupId ?? "indep"}:${String(pane.memberOffsetSec ?? 0)}:${String(pane.loop)}:${String(pane.speed)}`;
 }
 
 function serializePaneInputRef(
@@ -266,15 +111,21 @@ function serializePaneInputRef(
   const captureId = pane.sourceValue.startsWith("capture:")
     ? pane.sourceValue.slice("capture:".length)
     : null;
-  const logicalSourceId = ensureLogicalSource(acc, captureId);
+  const logicalSourceId = ensureLogicalSource(acc, {
+    sourceKey: buildCaptureSourceKey(pane, captureId),
+    captureId,
+    startSeconds: pane.startSeconds ?? null,
+    endSeconds: pane.endSeconds ?? null,
+    loop: captureId ? pane.loop : null,
+    speed: captureId ? pane.speed : null,
+  });
   if (captureId && pane.groupId) {
-    const existingGroup = acc.groupMembers.get(pane.groupId) ?? {
-      loop: pane.loop,
-      speed: pane.speed,
-      sourceIds: new Set<string>(),
-    };
-    existingGroup.sourceIds.add(logicalSourceId);
-    acc.groupMembers.set(pane.groupId, existingGroup);
+    recordGroupMember(
+      acc,
+      pane.groupId,
+      { logicalSourceId, memberOffsetSec: pane.memberOffsetSec ?? 0 },
+      { loop: pane.loop, speed: pane.speed },
+    );
   }
   return {
     refKind: "source",
@@ -316,6 +167,12 @@ export function buildExperimentSpec(
       localPlayback: {
         loop: pane.loop,
         speed: pane.speed,
+        ...(pane.startSeconds !== undefined && pane.startSeconds !== null
+          ? { startSeconds: pane.startSeconds }
+          : {}),
+        ...(pane.endSeconds !== undefined && pane.endSeconds !== null
+          ? { endSeconds: pane.endSeconds }
+          : {}),
         logicalGroupId: pane.sourceValue.startsWith("capture:")
           ? pane.groupId
           : null,
@@ -329,10 +186,7 @@ export function buildExperimentSpec(
     logicalGroupId,
     loop: info.loop,
     speed: info.speed,
-    members: [...info.sourceIds].map((logicalSourceId) => ({
-      logicalSourceId,
-      memberOffsetSec: 0,
-    })),
+    members: [...info.membersBySourceId.values()],
   }));
 
   return {
@@ -371,77 +225,136 @@ function collectReachableCaptures(
   return caps;
 }
 
+interface ReconstructCtx {
+  readonly spec: ExperimentSpec;
+  readonly sourceById: ReadonlyMap<string, LogicalSourceSpec>;
+  readonly transformById: ReadonlyMap<string, LogicalTransformSpec>;
+  readonly memberOffsetBySource: ReadonlyMap<string, number>;
+  readonly availableCaptures: ReadonlySet<string>;
+  readonly missingSet: ReadonlySet<string>;
+  readonly inventoryPresent: boolean;
+  readonly resolvedTransformKeys?: ReadonlyMap<string, string>;
+  readonly resolvedGroupIds?: ReadonlyMap<string, string>;
+}
+
+function resolveReconstructedSource(
+  pane: ExperimentPaneSpec,
+  ref: LogicalInputRef | null | undefined,
+  ctx: ReconstructCtx,
+) {
+  let sourceValue = "live";
+  let logicalTransformGraph: LogicalTransformGraphSnapshot | null = null;
+  let startSeconds = pane.localPlayback.startSeconds;
+  let endSeconds = pane.localPlayback.endSeconds;
+  let memberOffsetSec: number | undefined;
+
+  if (ref?.refKind === "transform") {
+    const runtimeKey =
+      ctx.resolvedTransformKeys?.get(ref.logicalId) ??
+      `logical:${ref.logicalId}`;
+    sourceValue = `derived:${runtimeKey}|${ref.outputId}`;
+    logicalTransformGraph = {
+      logicalSources: ctx.spec.logicalSources,
+      logicalPlaybackGroups: ctx.spec.logicalPlaybackGroups,
+      logicalTransforms: ctx.spec.logicalTransforms,
+      targetTransformId: ref.logicalId,
+      outputId: ref.outputId,
+    };
+  } else if (ref?.refKind === "source") {
+    const src = ctx.sourceById.get(ref.logicalId);
+    if (src?.kind === "capture" && src.captureId) {
+      sourceValue = `capture:${src.captureId}`;
+      startSeconds = src.startSeconds ?? startSeconds;
+      endSeconds = src.endSeconds ?? endSeconds;
+      memberOffsetSec = ctx.memberOffsetBySource.get(src.logicalId);
+    }
+  }
+  return {
+    sourceValue,
+    logicalTransformGraph,
+    startSeconds,
+    endSeconds,
+    memberOffsetSec,
+  };
+}
+
+function reconstructOnePane(
+  pane: ExperimentPaneSpec,
+  ctx: ReconstructCtx,
+): WorkspacePaneModel {
+  const ref = pane.userSlotRefs.signal ?? Object.values(pane.userSlotRefs)[0];
+  const reachableCaps = collectReachableCaptures(
+    ref,
+    ctx.sourceById,
+    ctx.transformById,
+  );
+  const missingCap =
+    reachableCaps.find(
+      (cid) =>
+        ctx.missingSet.has(cid) ||
+        (ctx.inventoryPresent && !ctx.availableCaptures.has(cid)),
+    ) ?? null;
+
+  const resolved = resolveReconstructedSource(pane, ref, ctx);
+  const rawGroupId = pane.localPlayback.logicalGroupId ?? null;
+  const mappedGroupId = rawGroupId
+    ? (ctx.resolvedGroupIds?.get(rawGroupId) ?? rawGroupId)
+    : null;
+
+  return {
+    paneId: pane.paneId,
+    title: pane.title,
+    pluginId: pane.pluginId,
+    pluginConfig: { ...pane.pluginConfig },
+    sourceValue: resolved.sourceValue,
+    channelModeId: ref
+      ? modeIdFromProjection(
+          ref.projection.channels,
+          ref.projection.aggregationKind,
+        )
+      : "ALL",
+    loop: pane.localPlayback.loop,
+    speed: pane.localPlayback.speed,
+    groupId: mappedGroupId,
+    startSeconds: resolved.startSeconds,
+    endSeconds: resolved.endSeconds,
+    memberOffsetSec: resolved.memberOffsetSec,
+    missingCaptureId: missingCap,
+    missingPluginId: hasPlugin(pane.pluginId) ? null : pane.pluginId,
+    logicalTransformGraph: resolved.logicalTransformGraph,
+  };
+}
+
 export function reconstructPanesFromExperiment(
   record: ExperimentRecord,
   inventory: VisualizationSourcesInventory | null,
   resolvedTransformKeys?: ReadonlyMap<string, string>,
+  resolvedGroupIds?: ReadonlyMap<string, string>,
 ): readonly WorkspacePaneModel[] {
   if (record.unsupportedSchemaVersion || !record.spec) {
     return [];
   }
   const spec = record.spec;
-  const sourceById = new Map(
-    spec.logicalSources.map((src) => [src.logicalId, src]),
-  );
-  const transformById = new Map(
-    spec.logicalTransforms.map((tx) => [tx.logicalTransformId, tx]),
-  );
-  const availableCaptures = new Set(
-    (inventory?.captures ?? []).map((c) => c.capture_id),
-  );
-  const missingSet = new Set(record.missingCaptureIds);
-
-  return spec.panes.map((pane) => {
-    const ref = pane.userSlotRefs.signal ?? Object.values(pane.userSlotRefs)[0];
-    const reachableCaps = collectReachableCaptures(
-      ref,
-      sourceById,
-      transformById,
-    );
-    const missingCap =
-      reachableCaps.find(
-        (cid) =>
-          missingSet.has(cid) ||
-          (inventory !== null && !availableCaptures.has(cid)),
-      ) ?? null;
-
-    let sourceValue = "live";
-    let logicalTransformGraph: LogicalTransformGraphSnapshot | null = null;
-    if (ref?.refKind === "transform") {
-      const runtimeKey =
-        resolvedTransformKeys?.get(ref.logicalId) ?? `logical:${ref.logicalId}`;
-      sourceValue = `derived:${runtimeKey}|${ref.outputId}`;
-      logicalTransformGraph = {
-        logicalSources: spec.logicalSources,
-        logicalTransforms: spec.logicalTransforms,
-        targetTransformId: ref.logicalId,
-        outputId: ref.outputId,
-      };
-    } else if (ref?.refKind === "source") {
-      const src = sourceById.get(ref.logicalId);
-      if (src?.kind === "capture" && src.captureId) {
-        sourceValue = `capture:${src.captureId}`;
-      }
+  const memberOffsetBySource = new Map<string, number>();
+  for (const grp of spec.logicalPlaybackGroups) {
+    for (const m of grp.members) {
+      memberOffsetBySource.set(m.logicalSourceId, m.memberOffsetSec);
     }
-
-    return {
-      paneId: pane.paneId,
-      title: pane.title,
-      pluginId: pane.pluginId,
-      pluginConfig: { ...pane.pluginConfig },
-      sourceValue,
-      channelModeId: ref
-        ? modeIdFromProjection(
-            ref.projection.channels,
-            ref.projection.aggregationKind,
-          )
-        : "ALL",
-      loop: pane.localPlayback.loop,
-      speed: pane.localPlayback.speed,
-      groupId: pane.localPlayback.logicalGroupId ?? null,
-      missingCaptureId: missingCap,
-      missingPluginId: hasPlugin(pane.pluginId) ? null : pane.pluginId,
-      logicalTransformGraph,
-    };
-  });
+  }
+  const ctx: ReconstructCtx = {
+    spec,
+    sourceById: new Map(spec.logicalSources.map((src) => [src.logicalId, src])),
+    transformById: new Map(
+      spec.logicalTransforms.map((tx) => [tx.logicalTransformId, tx]),
+    ),
+    memberOffsetBySource,
+    availableCaptures: new Set(
+      (inventory?.captures ?? []).map((c) => c.capture_id),
+    ),
+    missingSet: new Set(record.missingCaptureIds),
+    inventoryPresent: inventory !== null,
+    resolvedTransformKeys,
+    resolvedGroupIds,
+  };
+  return spec.panes.map((pane) => reconstructOnePane(pane, ctx));
 }

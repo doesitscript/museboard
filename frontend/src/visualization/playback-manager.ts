@@ -22,6 +22,8 @@ export interface ManagedReplay {
   readonly subscriptionKey: string;
   readonly paneId: string;
   readonly memberOffsetSec: number;
+  readonly startSeconds: number;
+  readonly endSeconds: number | null;
   streamEpoch: number;
   paused: boolean;
   loop: boolean;
@@ -134,6 +136,8 @@ export class PlaybackManager {
       subscriptionKey: params.subscriptionKey,
       paneId: params.paneId,
       memberOffsetSec,
+      startSeconds: params.startSeconds ?? 0,
+      endSeconds: params.endSeconds ?? null,
       streamEpoch: reply.stream_epoch,
       paused: false,
       loop,

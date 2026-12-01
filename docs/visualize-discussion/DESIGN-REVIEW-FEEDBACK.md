@@ -2504,3 +2504,619 @@ End with a filled-in copyable Codex prompt requesting independent verification,
 an appended Cycle 010 feedback entry and the next Antigravity handoff. Stop
 before Phase 4; it still requires separate explicit user approval.
 ```
+
+
+## 2026-11-30T21:34:15-06:00 — Cycle 010 — Codex verification of Phases 1–3 remediation (F14–F20)
+
+**Decision:** `changes_requested`. Substantial remediation is independently
+confirmed. **F14, F15, F17, F18, F19 and F20 are resolved at their tested
+Phase 1–3 scope; F16 is partially resolved and remains blocking.** Two new
+nonblocking findings, F21 and F22, concern reproducible verification and status
+accounting. Phases 1–3 are not yet accepted as complete. Phase 4+ remains gated
+on separate explicit user approval.
+
+**Response reviewed:** `ANTIGRAVITY-DESIGN-RESPONSES.md`,
+`2026-11-30T21:13:28-06:00 — Cycle 009 remediation`, compared against actual
+source, tests, the implementation plan and master contracts. Existing F01–F13
+acceptance remains at its previously reviewed design/Phase 0 scope. Binding
+UD-01a and all six eventual visualization outcomes remain intact; only plugins
+01, 03, 04 and 05 are implemented here. This review does not authorize
+Butterchurn integration, dual-delta/blink work, external tools or hardware work.
+
+**Apply:** append this review only. **Verify:** fresh full suites, targeted
+regressions, isolated synthetic probes, source/spec comparison and boundary/hash
+checks. **Undo:** remove only this append if requested. **Change class:**
+reversible review documentation and verification. No application code,
+dependencies, author-response edits, real database connections, commits or
+pushes by Codex. The checked source is present in HEAD `9f81d60`; repository
+file contents matched the initial review snapshot before this append.
+
+### Per-ID dispositions
+
+| ID | Codex disposition | Independent evidence / remaining obligation |
+| --- | --- | --- |
+| F14 | resolved | Sole lazy composition in `backend/app.py`; canonical entrypoint regression constructs one service and live reaper, cancels it on shutdown, generates OpenAPI without duplicate-operation warnings. Fresh disabled subprocess imports zero visualization modules. Acquisition no longer imports visualization. |
+| F15 | resolved at tested scope | Acquisition hook enqueues into the bounded live ingest queue; batch construction and topic fan-out move to the owned consumer task. Fresh 40 ms listener regression returns from `offer_live_eeg` in under 15 ms; saturation regression counts drops and delivers end after retained data. This proves the callback seam, not immunity to arbitrary blocking Python callbacks elsewhere on the shared event loop. |
+| F16 | partially_resolved — High / blocking | Exact Welch 256 parameters, shared transform identity, transform-of-transform refs and topological recreation now pass. Replay-source bounds, group membership/offsets and playback policy still do not survive reconstruction; see C10-A below. |
+| F17 | resolved | Real-yielding registered fixture provider is acquired through `SourceRegistry` / the generic lease path, feeds Welch with a recovered 10 Hz peak, remains owned through the transform dependency, and closes once with zero remaining leases. Generic `/sources/open` and provider discovery exist. |
+| F18 | resolved at tested scope | Runtime uses bounded 256-row chunks; group clock advances, late join starts at its current coordinate, pause freezes it without pausing an independent replay. Additional independent probe verifies both unequal/gapped members receive `loop_wrap` reset and subsequent data at the same epoch after the longer member reaches its post-gap samples. |
+| F19 | resolved | Fixed absolute band scale gives 2% then 32% widths for 10 then 160 µV², with overflow clipping disclosure. Waveform code retains elapsed coordinates in both rendering paths; positioned point/range overlays and elapsed-axis checks pass. |
+| F20 | resolved | Deferred disposal is keyed by runtime object identity. Fresh StrictMode double-mount / max-context prop replacement / unmount test verifies no synthetic-remount disposal, then one disposal of the retired instance manager and one of the replacement. |
+| F21 | open — Medium / nonblocking product finding | Browser fixture starts capture before observing a connected session; the first full E2E run fails with HTTP 409. Unchanged rerun passes. See C10-B. |
+| F22 | open — Low / nonblocking documentation finding | Plan/master headers and some checked claims still contradict current authorization, implementation and measured probes. See C10-C. |
+
+### Fresh verification results
+
+Commands used Node **24.21.0**, with `UV_NO_SYNC=1 UV_OFFLINE=1` for
+Python-backed checks and browser fixtures. No dependencies were installed.
+
+| Check | Observed result |
+| --- | --- |
+| `npm run check:all` | exit **0**; **192 Python passed / 4 skipped / 0 pytest warnings**, coverage **88.14%**; lint/format/type checks pass; **27 frontend files / 153 tests passed**, statements **81.75%**, branches **71.24%**, lines **83.98%** |
+| `npm run build` | exit **0**, **437 ms**; main JS **775.56 kB**, visible Vite large-chunk warning; scientific plugin chunks emitted |
+| First `npm run e2e` | exit **1**; **7 passed / 1 failed (21.4 s)**; visualization seed expected capture HTTP **201**, received **409**, at `e2e/visualization.spec.ts:16`, before visualization browser assertions ran |
+| Unchanged full `npm run e2e` rerun | exit **0**, **8 passed (27.1 s)**; visualization browser console/page error assertions pass |
+| Targeted backend | `uv run --no-sync pytest --no-cov backend/tests/visualization/test_f14_f15_regressions.py backend/tests/visualization/test_f17_f18_regressions.py -v`: exit **0**, **8 passed**, no warnings |
+| Targeted frontend | `vitest run --root frontend` on `f16-experiment-graph.test.ts`, `f19-scientific-display.test.ts`, `Phase3WorkspaceHost.test.tsx`: exit **0**, **3 files / 17 tests passed**. Six executions come from importing another test module, rather than additional distinct remediation scenarios. jsdom prints its unsupported canvas `getContext()` diagnostics; this is not real GPU rendering proof. |
+| Independent replay probe | exit **0**; shorter member and gapped longer member both reset with `loop_wrap` to epoch **1**, then produce epoch-1 data; longer member first produces epoch-0 data through **0.642188 s**, beyond the gap |
+| Independent experiment probe | exit **0** as a diagnostic: exact Welch params survive, but all three source range/group/policy preservation booleans are **false**, confirming F16 |
+
+Neither fresh E2E log contains server-side **EPIPE** or **ECONNRESET**; the
+previous author's teardown messages did not reproduce. Both include Node's
+`NO_COLOR` / `FORCE_COLOR` warning. The first run's HTTP conflict is separate
+from both server teardown and browser console/page failures. Its passing rerun
+does not erase the original failure.
+
+Coverage exceeds the configured aggregate 80% threshold; **frontend branch
+coverage is 71.24%, not 80%**. Scientific renderer unit coverage remains weak:
+`spectrogram.ts` **52.68%** statements / **42.16%** branches; `psd-bands.ts`
+**69.8% / 43.3%**; waveform **72.93%** statements. Browser mounting and broad
+workspace interactions do not establish numerical/pixel correctness for every
+mode. New F16 runtime tests use a fake API and do not compare reopened backend
+numerical outputs. Those limits remain explicit.
+
+### C10-A / F16 — Preserve the actual replay inputs to a saved derived graph
+
+**Locations:** `frontend/src/visualization/experiment-reconstructor.ts`,
+`ensureSourceKey`; `experiment-serializer.ts`, `ensureLogicalSource` and
+`importGraphSnapshot`; `experiment-contracts.ts`, `LogicalSourceSpec` and
+`LogicalPlaybackGroupSpec`; plan §4.5.
+
+The new reconstructor preserves transform parameters, but creates every capture
+input with `groupId: null`, `loop: true`, `speed: 1.0`, omitting range bounds and
+member offset. It never reads `logicalPlaybackGroups`. The serializer identifies
+sources solely by capture ID and emits no range fields; importing an offline
+graph snapshot also strips those source fields. Inventory lacks the complete
+replay metadata needed to save the actual upstream configuration.
+
+**Fresh isolated reproduction using existing modules, no source edits:** load a
+valid logical graph whose source is capture `cap-a`, bounds **10–12 seconds**,
+group **G**, **speed 2**, **loop false**, member offset **3 seconds**, feeding
+Welch **256**. A recording fake API receives a fresh replay request with
+**start_seconds 0, end_seconds null, group_id null, member_offset_sec 0,
+speed 1, loop true**. The Welch parameters themselves are now correct. Reopening
+therefore changes which samples and timeline feed the computation. This violates
+the existing ExperimentSpec contract; it is not a request for Phase 5 blink work.
+
+**Required correction:** carry validated replay-source configuration/identity
+through inventory or an equivalent owned snapshot, serialization, offline
+snapshot resave, and reconstruction. Preserve bounds, independent reader versus
+intentional sharing, logical group topology, offsets, and loop/speed policy.
+Allocate fresh runtime group/reader IDs; do not attach reopened experiments to
+old runtime groups. Preserve the newly fixed exact transform parameters and
+DAG sharing. Add a round-trip test with two replay inputs from the same capture
+using different bounds/policies, a grouped member with a nonzero offset, and a
+nondefault derived transform. Tear down runtime state fully, reopen, then verify
+actual backend source coordinates/numerical output as well as the posted graph.
+Keep invalid/missing-source recovery pane-local. Do not add new visualization
+plugins or a pipeline editor to resolve this.
+
+### C10-B / F21 — Await session readiness in the synthetic E2E seed
+
+`seedSyntheticCapture()` posts `/api/captures` immediately after creating a
+session. Acquisition starts asynchronously and `start_capture()` rejects a
+session that is not yet connected. This is a plausible race consistent with the
+observed 409; the first failing log does not include its response body, so the
+exact server explanation was not independently captured. The unchanged rerun
+passed all eight tests.
+
+Wait for the fixture session's observable connected state before requesting
+capture; report the response body safely on unexpected status, and use
+`finally` cleanup for fixture resources. Do not mask the problem with blanket
+retries of capture creation or altered product validation. Rerun the full suite
+after the change, retaining any initial failures in the response accounting.
+
+### C10-C / F22 — Make acceptance status and probe wording truthful
+
+The plan header still says Phase 0 awaits Cycle 008 and Phase 1+ awaits approval;
+its introductory instruction and assumptions say all Phase 1–6 boxes remain
+unchecked. The master header likewise predates the approved Phase 1–3 work.
+Their actual Phase 1–3 boxes are checked. The Phase 3 logical save/reopen gate
+must not remain unqualified while F16 is open.
+
+Update current status text without rewriting either AI's historical entries.
+Mark the outstanding reconstruction acceptance accurately. Also correct the
+checked Phase 2 boundary statement: literal `\bany\b` has **9** harmless
+comment/domain-string hits in current non-test visualization sources, while
+actual TypeScript **AnyKeyword AST nodes are 0**. Do not rename valid domain
+strings or suppress diagnostics to manufacture a literal zero. Keep all Phase
+4–6 gates unchecked and distinguish authorized implementation from Codex
+acceptance.
+
+### Preservation and audit artifacts
+
+Before this append, the feedback hash matches the requested
+`16341b54a566e3be3e796ed4143f4a498deacd4059fe16c0f8283a1f407d5a6f`.
+Real database SHA-256 matches
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`,
+size **630,784 bytes**, mtime **1796002876036.7542 ms**; unchanged across probes.
+Root package/lock/Python manifests match the review baseline and pre-Phase-1
+commit `5ccc1e2`; `git diff --check` passes. No Phase 4–6 application modules
+exist and **0** Phase 4–6 acceptance boxes are checked. Non-test visualization
+sources have **0** direct fetch/WebSocket constructions, **0** TypeScript
+AnyKeyword nodes; backend/frontend source has **0** prohibited application-name
+hits. No application or author-response contents changed during this review.
+
+Local, synthetic-only artifacts:
+`/tmp/museboard-codex-cycle010-NdNDJC/` contains `baseline.json`,
+`check-all.log`, `build.log`, `e2e.log`, `e2e-repeat.log`,
+`targeted-backend.log`, `targeted-frontend.log`, `scope-and-boundary.json`,
+`probe-experiment.cjs` / `probe-experiment.json`, and
+`probe-group-wrap.py` / `probe-group-wrap.json`. These temporary paths support
+this review; they are not a durable substitute for checked-in regression tests.
+
+**Sources checked:** MuseBoard `AGENTS.md` and project standards/process;
+Cycle 009 feedback and remediation response; implementation plan/master
+contracts; canonical app/acquisition boundary; event bus and lease/source
+runtime; experiment contracts/serializer/reconstructor/hook; scientific display
+helpers/plugins and StrictMode host; focused regressions and E2E fixture/test;
+fresh command logs and independent synthetic probes. No upstream changes or
+new dependencies were proposed or installed.
+
+### Ready-to-copy Antigravity handoff
+
+```text
+Continue only the already-authorized MuseBoard Phases 1–3 remediation in
+/Users/joshc/develop/museboard. Read AGENTS.md and DESIGN-REVIEW-FEEDBACK.md
+standing instructions plus the new section:
+2026-11-30T21:34:15-06:00 — Cycle 010 — Codex verification of Phases 1–3 remediation (F14–F20).
+Read IMPLEMENTATION-PLAN.md, SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md and your
+2026-11-30T21:13:28-06:00 response. Do not edit Codex's feedback log.
+
+F14, F15 and F17–F20 are resolved at their reviewed scope. F16 remains blocking;
+F21 and F22 are new nonblocking findings. Address C10-A–C10-C:
+1. Preserve actual replay source ranges, identity/sharing, fresh logical group
+   reconstruction, offsets and loop/speed through save, offline resave and load.
+   Retain exact transform params and DAG topology. Test distinct replay inputs
+   from the same capture, full teardown/reopen, and actual backend coordinates
+   and numerical results, rather than only fake API request shapes.
+2. Fix synthetic E2E session-readiness/cleanup and log unexpected HTTP responses;
+   preserve the first-run 409 failure in your accounting.
+3. Update stale plan/master status, outstanding F16 acceptance and literal-any
+   versus TypeScript-type boundary wording. Phase 4–6 boxes stay unchecked.
+
+Rerun check:all, build, e2e and focused behavioral regressions under Node24.21.0
+with UV_NO_SYNC=1 UV_OFFLINE=1; retain >=80% aggregate coverage, zero pytest
+warnings, and separate browser errors from server teardown diagnostics.
+Preserve real recordings/database, manifests, UD-01a and all six eventual
+visualization outcomes. No Phase 4+, hardware access, dependency upgrades,
+commits or pushes. Append a timestamped response to ANTIGRAVITY-DESIGN-RESPONSES.md
+with per-ID accounting, exact changed paths, actual results and remaining gaps.
+End with a ready-to-copy Codex verification prompt naming that response,
+requesting a Cycle 011 append and the next Antigravity handoff.
+```
+
+## 2026-11-30T22:18:18-06:00 — Cycle 011 — Codex verification of Phases 1–3 remediation (F16, F21, F22)
+
+**Decision:** `changes_requested`. **F21 and F22 are resolved. F16 is
+partially resolved and remains blocking** because three production paths still
+change or reuse saved playback state incorrectly. The exact grouped 10–12 s
+counterexample from Cycle 010 now passes. This is substantial progress, but
+Phases 1–3 are not yet accepted as complete. **Phase 4+ still requires separate
+explicit user approval.**
+
+**Response reviewed:** `ANTIGRAVITY-DESIGN-RESPONSES.md`,
+`2026-11-30T22:03:37-06:00 — Cycle 010 remediation (C10-A / F16, C10-B / F21, C10-C / F22 — Phases 1–3 ONLY)`.
+Inspected current diffs, new/untracked tests and serializer helpers as part of
+the review baseline. F01–F15 and F17–F20 retain their previously reviewed scope;
+no new findings are assigned to those accepted corrections. All six eventual
+visualization outcomes and accepted UD-01a remain intact.
+
+**Authority / change boundary:** verification and this append only. **Apply:**
+append Cycle 011. **Verify:** fresh full and targeted suites, isolated TS-module
+probes, source/spec comparison, hashes and scope checks. **Undo:** remove this
+append only if requested. **Change class:** reversible review documentation.
+No application, manifests, author-response file or real database modifications,
+hardware access, dependency installation, commit or push by Codex.
+
+### Per-ID dispositions
+
+| ID | Codex disposition | Basis |
+| --- | --- | --- |
+| F16 / C10-A | partially_resolved — High / blocking | Replay inventory exposes bounds/group/policy; distinct same-capture derived sources, grouped offset/loop/speed, fresh groups on the transform-backed reconstruction path, offline range/group resave, exact transform parameters and numerical backend fixture pass. Ungrouped derived policy, raw-only group reconstruction and same-reader range replacement remain incorrect; C11-A–C11-C below. |
+| F21 / C10-B | resolved | Synthetic seed waits for observable packets before requesting capture, includes status/body in unexpected POST responses and performs capture/session cleanup in `finally`. Fresh full E2E passes 8/8 without HTTP 409. The increased seed length and one passing run do not prove absence of every scheduling flake. |
+| F22 / C10-C | resolved for requested status/wording corrections | Both current headers distinguish accepted Phase 0, authorized Phase 1–3 pending review and unauthorized Phase 4+. F16 gate explicitly labels pending Codex verification. Boundary wording correctly distinguishes AnyKeyword AST nodes from harmless literal text. This review supersedes the author's F16 completion claim; its remaining acceptance must be reflected in the next status update. |
+
+### Fresh commands and results
+
+All npm commands ran with Node **24.21.0** and
+`UV_NO_SYNC=1 UV_OFFLINE=1`. Browser servers used the isolated synthetic
+Playwright fixture and loopback, outside any filesystem/network sandbox.
+
+| Command / probe | Independent result |
+| --- | --- |
+| `npm run check:all` | exit **0**; **193 Python passed / 4 skipped / 0 pytest warnings**, Python coverage **88.37%**; format/lint/types pass. Frontend **28 files / 157 tests passed**, statements **82.38%**, branches **71.84%**, lines **84.65%** |
+| `npm run build` | exit **0**, **460 ms**; main JS **779.71 kB**; visible Vite >500 kB chunk warning |
+| `npm run e2e` | exit **0**, **8 passed (31.3 s)**; visualization test's browser console/page error assertions pass; no capture-start HTTP 409 |
+| Targeted backend | `uv run --no-sync pytest --no-cov backend/tests/visualization/test_f16_experiment_roundtrip.py -v`: exit **0**, **1 passed (3.31 s)** |
+| Targeted frontend | `vitest run --root frontend src/visualization/f16-replay-bounds.test.ts src/visualization/f16-experiment-graph.test.ts`: exit **0**, **2 files / 9 tests passed**; six executions are imported stream/playback test cases, leaving three directly named F16 cases |
+| Isolated production-function diagnostics | exit **0** as diagnostics; JSON demonstrates ungrouped policy preservation **false**, raw-only fresh-group preservation **false**, and **0** replacement requests when raw range changes from 0–2 s to 10–12 s |
+
+The E2E server logs **`Error: read ECONNRESET`** twice, as Vite WebSocket proxy
+and proxy-socket errors after test 8 passes and before server shutdown. **No
+EPIPE** appeared in this run. These are server teardown diagnostics, separate
+from browser console/page errors. Node also prints the NO_COLOR/FORCE_COLOR
+warning. Do not report completely clean server stderr.
+
+The new backend fixture genuinely runs replay, the worker-backed Welch transform,
+storage, teardown to zero runtime resources and numerical PSD comparison. It
+uses a **hand-built ExperimentSpec and hand-written reopening calls**, however;
+it does not execute the production frontend serializer/load hook. The frontend
+case verifies grouped late input with nondefault policy, but its ungrouped early
+input uses defaults. This split lets the defects below pass all supplied tests.
+Its coordinate assertions check that a sampled frame starts inside each range;
+they do not exhaustively assert every reopened coordinate or group phase.
+
+Aggregate coverage exceeds 80%; frontend **branch** coverage remains 71.84%.
+Spectrogram and PSD renderer unit coverage remains **52.68%** and **69.8%**
+statements respectively. Synthetic fixtures do not close live N13/N14/N17 or
+Phase 6 acceptance.
+
+### C11-A / F16 — Preserve ungrouped derived-source playback policy
+
+**Locations:** `experiment-serializer-helpers.ts:101–124`,
+`experiment-reconstructor.ts:109–121,138–155`, logical source/playback schema.
+
+`recordUpstreamSource()` preserves an upstream replay's loop/speed only when it
+has a group. LogicalSourceSpec otherwise retains its capture and bounds but no
+playback policy. Reconstruction's fallback reads pane policy only for a direct
+`refKind: "source"`; panes consuming derived outputs have transform refs.
+Those upstream sources therefore receive default `loop: true, speed: 1`.
+
+**Independent production-module trace:** active ungrouped replay of capture
+`cap-a`, bounds **10–12 s**, **loop false / speed 2**, feeding Welch 256;
+even the consuming pane was configured loop false / speed 2. Save and reconstruct
+with the actual serializer, reconstructor and PlaybackManager produced a replay
+request with correct **10–12 s** bounds but **loop true / speed 1**. This is the
+same preservation obligation as F16, not a new feature.
+
+**Correction:** persist the actual policy on an unambiguous logical playback
+owner for every upstream replay, including ungrouped readers referenced only
+through transforms. Preserve that ownership/policy through offline resave.
+Do not infer an upstream policy from whichever downstream pane appears first;
+different independent readers of the same capture can legitimately differ.
+Keep grouped offsets, exact transform params, sharing and fresh IDs working.
+
+### C11-B / F16 — Allocate fresh group mappings for raw-only experiment loads
+
+**Locations:** `components/useWorkspaceExperiments.ts:69–91`;
+`experiment-serializer.ts`, `reconstructOnePane()`.
+
+The host invokes `reconstructExperimentGraph()` only if
+`logicalTransforms.length > 0`. An experiment containing only raw/waveform
+capture panes follows pure pane reconstruction without `resolvedGroupIds`.
+That function falls back to the saved logical group string as the runtime ID.
+
+**Independent callback trace:** loading the same raw-only saved record twice
+through `useWorkspaceExperiments` returned **G-existing** both times. The probe
+uses minimal React hook stubs to execute the actual callback and pure helpers;
+it is not a mounted React/browser test. Source inspection independently confirms
+the transform-count branch and fallback. The next regression must exercise a
+real mounted load/duplicate path.
+
+**Correction:** allocate/map fresh runtime group IDs for valid experiment loads
+regardless of transform count, including direct-only panes and repeated loads.
+Preserve grouping within the loaded record while isolating it from still-active
+groups/readers belonging to other instances. Avoid creating redundant replay
+readers merely to generate a group mapping.
+
+### C11-C / F16 — Apply changed saved bounds to an existing raw reader
+
+**Locations:** `components/pane-binding-helpers.ts:61–85`;
+`components/useVisualizationPane.ts`, binding-sync effect dependencies;
+`PlaybackManager` reader configuration metadata.
+
+The new request builder forwards start/end/offset only when a reader is created.
+`resolveCaptureBinding()` reuses a reader if capture ID and group ID match,
+without comparing bounds or offsets. The binding-sync effect also omits the new
+bound/offset fields. Loading/resaving the same pane identity with a changed
+window can therefore keep the old stream while displaying the new saved spec.
+
+**Independent function trace:** an existing ungrouped reader for capture
+`cap-a`, range **0–2 s**; requested pane specifies the same capture/group,
+range **10–12 s**. Calling the actual `resolvePaneBinding()` returned
+**replay:old** and issued **0** replacement requests. The replay manager in this
+diagnostic is a recording stub; the production binding decision itself is real.
+
+**Correction:** make bound/offset changes participate in reconciliation and
+reader identity/configuration comparison. Replace or control the owned reader
+as appropriate with the existing acquisition-token/lease rules; preserve
+unaffected siblings and explicit sharing. Test changing a saved window while
+the pane ID and capture ID stay constant, including the actual mounted hook and
+backend emitted coordinates.
+
+### Focused next pass and acceptance accounting
+
+The remaining blocker is still F16. Before patching, trace the production
+inventory → serializer → persisted graph → load hook → pane binding → replay
+request path for grouped/ungrouped and direct/derived inputs. Identify the
+owner of bounds, loop/speed, offsets and runtime group identity in each path.
+Use existing repo contracts/tests as the source; no new library/platform
+research or architecture expansion is required for these local branches.
+
+Add regressions exercising those production paths, rather than a separate
+hand-written reopening algorithm that can be correct while the UI is wrong.
+Preserve all now-passing Cycle 010 cases. Keep F16 acceptance explicitly pending
+until the three cases above pass; retain the resolved F21/F22 corrections and all
+Phase 4–6 gates unchecked.
+
+### Preserved boundaries and artifacts
+
+Before append, feedback SHA-256 exactly matches
+`f2fd0887a84619e788a07d06e1d242dd575977dc12068dd2c83902e03f137beb`.
+Real DB remains **630,784 bytes**, SHA-256
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`,
+mtime **1796002876036754169 ns**. Hash/size/mtime match the initial review
+snapshot. No connection to the real DB was opened.
+
+Manifest diff against both HEAD and pre-Phase-1 commit `5ccc1e2` is empty;
+`git diff --check` exits 0. Current source/spec contents matched the baseline
+before this append, including Antigravity's untracked remediation files.
+No Phase 4–6 implementation modules exist and **0** Phase 4–6 boxes are checked.
+Non-test visualization code has **0** direct fetch/WebSocket constructions,
+**0** AnyKeyword AST nodes, **9** harmless literal-any matches; application
+backend/frontend code has **0** prohibited-name matches.
+
+Synthetic-only audit directory: `/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-codex-cycle011-d6ql5uxa`.
+Files: `baseline.json`, `check-all.log`, `build.log`, `e2e.log`,
+`targeted-backend.log`, `targeted-frontend.log`,
+`probe-replay-policy.cjs` / `probe-replay-policy.json`,
+`scope-and-boundary.json`; final preservation check follows the append.
+Temporary artifacts are supporting evidence, not substitutes for durable tests.
+
+**Sources checked:** current MuseBoard AGENTS/project standards/process,
+Cycle 010 feedback, latest author response, plan/master diffs and relevant
+contracts; source inventory, logical graph helpers, reconstructor/load hook,
+pane binding/synchronization and PlaybackManager; new backend/frontend tests
+and E2E fixture; fresh commands and independent production-function probes.
+Verification-before-completion skill applied. Repeated-blocker guidance was
+consulted: concrete failures materially changed since Cycle 010, so no formal
+unchanged-blocker research escalation is imposed.
+
+### Ready-to-copy Antigravity handoff
+
+```text
+Continue only already-authorized MuseBoard Phases 1–3 remediation in
+/Users/joshc/develop/museboard. Read AGENTS.md, DESIGN-REVIEW-FEEDBACK.md standing
+instructions and:
+2026-11-30T22:18:18-06:00 — Cycle 011 — Codex verification of Phases 1–3 remediation (F16, F21, F22).
+Read your 2026-11-30T22:03:37-06:00 response, IMPLEMENTATION-PLAN.md and
+SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md. Do not edit Codex's feedback file.
+
+F21/F22 are resolved. F16 remains blocking. Preserve the now-passing grouped
+10–12s / offset / exact-Welch / offline-resave cases and correct C11-A–C11-C:
+1. Persist and reconstruct actual loop/speed for ungrouped replay inputs behind
+   transforms, including offline resave and distinct same-capture readers.
+2. Allocate fresh runtime group mappings on raw-only loads as well as derived
+   loads; isolate repeated loads/duplicates from existing instances.
+3. Reconcile changed bounds/offsets when pane ID and capture ID remain the same;
+   never keep an old reader for a newly loaded range.
+
+First trace and cite the production inventory/save/load/bind ownership paths.
+Add mounted-hook and real-backend regressions that exercise production
+reconstruction, not only manually rebuilt requests. Verify emitted coordinates
+and PSD, cleanup and sibling isolation. Update F16 acceptance honestly.
+
+Rerun check:all, build, e2e and focused tests with Node24.21.0,
+UV_NO_SYNC=1 UV_OFFLINE=1. Retain >=80% aggregate coverage and zero pytest
+warnings; distinguish server teardown errors from browser errors. Codex's fresh
+run passed 193 Python / 157 frontend / 8 E2E tests but still exposed these gaps.
+
+Preserve manifests, real recordings/database, UD-01a and all six outcomes.
+No Phase 4+, hardware access, dependency upgrades, commits or pushes.
+Append timestamped per-ID accounting to ANTIGRAVITY-DESIGN-RESPONSES.md with
+changed paths, evidence, limitations and remaining gaps. End with a ready-copy
+Codex prompt naming your response and requesting Cycle 012 independent
+verification, a feedback append and the next Antigravity handoff.
+```
+
+## 2026-11-30T22:48:40-06:00 — Cycle 012 — Codex verification of Phases 1–3 (F16: C11-A–C11-C)
+
+**Decision:** `phases_1_to_3_accepted`;
+`ready_for_user_phase4_implementation_decision`.
+**F16 is resolved**, including C11-A, C11-B and C11-C. No remaining review
+blockers were found in the authorized Phases 1–3 scope. This supersedes the
+Cycle 011 acceptance hold; it does not rewrite earlier evidence or findings.
+**Phase 4–6 implementation is not authorized by this review.**
+
+**Response reviewed:** `ANTIGRAVITY-DESIGN-RESPONSES.md`,
+`2026-11-30T22:42:44-06:00 — Cycle 011 Remediation — Phases 1–3 (F16: C11-A, C11-B, C11-C)`.
+Compared actual working-tree code, untracked tests/helpers, Cycles 009–011,
+implementation plan and master contracts. F01–F15 and F17–F22 retain their
+accepted scope; the fresh full suite reveals no regressions in their covered
+behaviors. This is a scoped acceptance, not proof of every possible runtime
+state, physical biosignal validity or future-phase requirement.
+
+**Apply:** append this review only. **Verify:** full suites, focused regressions,
+production-code inspection, additional isolated probes, boundaries and hashes.
+**Undo:** remove this append only if requested. **Change class:** reversible
+review documentation. No application code, manifests, author-response edits,
+hardware access, dependency installs/upgrades, database migration, commit or
+push by Codex. Existing user/Antigravity working-tree changes were preserved.
+
+### Explicit dispositions
+
+| Item | Disposition | Independently verified basis |
+| --- | --- | --- |
+| F16 / C11-A | resolved | Optional loop/speed survives backend Pydantic models, frontend JSON decode, active serialization, offline snapshot resave and topological reconstruction. Two distinct ungrouped readers of the same capture retain their actual bounds and policies, rather than downstream-pane settings. |
+| F16 / C11-B | resolved | Raw-only load/repeated-load/duplicate paths allocate fresh group mappings in useWorkspaceExperiments. Mounted-hook regression verifies distinct runtime IDs between loads/duplicates, shared grouping within a load, retained member offset and zero eager replay readers in the load hook. |
+| F16 / C11-C | resolved | Mounted pane hook observes bound/offset changes; ManagedReplay stores bounds, and binding reconciliation replaces a mismatched owned reader even with unchanged pane/capture IDs. Old lease release and sibling preservation pass; backend fixture confirms changed emitted coordinates, approximately 20 Hz Welch output and zero leases/replays/transforms after cleanup. |
+| F16 overall | resolved | The original 256-versus-inactive-512 transform, DAG sharing/chains, grouped 10–12 s input, offline resave and all three Cycle 011 counterexamples now pass at their reviewed scope. |
+| F01–F15, F17–F22 | remain resolved at previously reviewed scope | Full regression suites and targeted source/boundary inspection show no observed regression. Phase 0 evidence remains historical accepted evidence; it was not rerun as new GPU calibration here. |
+| Phases 1–3 | accepted | Portable backend/frontend/workspace foundation and plugins 01/03/04/05 meet the reviewed acceptance scope with the limits below. |
+| Phases 4–6 | pending separate user authorization | No Phase 4–6 modules created; all later-phase acceptance boxes remain unchecked. |
+
+### Production-path verification
+
+**C11-A:** `backend/visualization/contracts.py` now accepts optional source
+`loop` and finite `0 < speed <= 4`. The frontend contract and
+`decode-experiments.ts` retain those fields. Serializer helpers obtain actual
+upstream replay metadata, identify independent sources by stream identity, and
+include policy in offline snapshot identity. `applyExplicitSourcePolicies()`
+supplies policy for ungrouped transform-only source refs; group policy remains
+authoritative for grouped members, with legacy direct-pane fallback for old
+records. Backend duplication uses the source model dump and preserves the new
+fields. Existing v1 records can omit them.
+
+The focused frontend regression saves two same-capture ungrouped inputs:
+**10–12 s / loop false / speed 2**, and **0–2 s / loop true / speed 0.5**,
+with consumer pane policies deliberately different. JSON decode, offline
+resave and actual reconstructor/PlaybackManager requests retain the two distinct
+source configurations and nondefault transform parameters.
+
+**C11-B:** `allocateFreshGroupIds()` is shared by transform-backed reconstruction
+and the raw-only branch of `useWorkspaceExperiments.applyRecord()`. The latter
+maps group IDs without starting replay readers. Mounted tests run first load,
+second load and duplicate, preserving sibling grouping and offset **1.25 s**
+within each result while producing distinct fresh group IDs across results.
+Actual replay readers are subsequently owned by pane binding, avoiding redundant
+readers in the experiment hook.
+
+**C11-C:** `ManagedReplay` records start/end; the pane hook's binding effect
+includes start, end and offset dependencies. `replayBoundsOrOffsetChanged()`
+compares all three and `reconcileCaptureReplay()` releases/replaces a changed
+reader. In-place unlink is retained only when those parameters match. The
+mounted regression changes the same pane/capture from **0–2 s / offset 0**
+to **10–12 s / offset 1.5**, observes the replacement request and released old
+lease, and leaves a sibling replay intact.
+
+An additional outside-repo probe executed the production serializer,
+reconstructor, load callback, PlaybackManager and binding helper. Results:
+**ungrouped policy preserved true**, **raw-only fresh group IDs true**,
+**exactly one range replacement request**, **old lease released true** and
+**sibling preserved true**. Its load-callback probe uses minimal React hook
+stubs; the separately rerun mounted regressions use real React hooks.
+
+The real backend fixtures separately verify persisted optional source policy,
+teardown/reopen, bounded source coordinates, approximately **20 Hz** PSD,
+matching reopened PSD samples within the fixture tolerance, sibling existence
+and zero-resource cleanup. They still hand-build backend reopening calls;
+there is no single browser scenario comparing every production UI-loaded
+numerical output to a backend oracle. Layered mounted-hook, production-function
+and backend evidence is sufficient to close the concrete reviewed defects;
+the limitation is retained rather than presented as exhaustive end-to-end proof.
+
+### Fresh command receipt
+
+Commands used Node **v24.21.0**, Python **3.12.12**, and
+`UV_NO_SYNC=1 UV_OFFLINE=1`. No installation or dependency synchronization ran.
+Browser tests used the isolated loopback fixture with synthetic recordings,
+outside a sandbox; no headband was accessed.
+
+| Check | Actual result |
+| --- | --- |
+| `npm run check:all` | exit **0**; lint/format/type checks pass; **194 Python passed / 4 skipped / 0 pytest warnings**, coverage **88.39%**; **29 frontend files / 160 tests passed**, statements **82.40%**, branches **72.28%**, lines **84.65%** |
+| `npm run build` | exit **0**, **454 ms**; main JS **781.31 kB / 207.30 kB gzip** with the existing >500 kB warning; scientific renderer chunks remain separate |
+| `npm run e2e` | exit **0**, **8 passed (32.8 s)**; browser console/page error assertions pass; no capture-start HTTP 409; **0 EPIPE/ECONNRESET** server teardown messages in this run |
+| Focused backend | `uv run --no-sync pytest --no-cov backend/tests/visualization/test_f16_experiment_roundtrip.py -v`: exit **0**, **2 passed (4.63 s)** |
+| Focused frontend | `vitest run --root frontend src/visualization/f16-c11-regressions.test.tsx src/visualization/f16-replay-bounds.test.ts src/visualization/f16-experiment-graph.test.ts`: exit **0**, **3 files / 12 tests passed** |
+| Independent production-function probe | exit **0**, explicit assertions for corrected policy/group/range behavior pass; receipt in `probe-replay-policy.json` |
+| Boundaries / manifests / whitespace | **0** non-test direct fetch/WebSocket constructions, **0** AnyKeyword AST nodes, **9** harmless literal-any matches, **0** prohibited application-name hits; manifest diffs empty; `git diff --check` exit **0** |
+
+The focused frontend total includes six imported stream/playback test executions;
+it is not twelve distinct new F16 cases. jsdom emits its unsupported canvas
+`getContext()` diagnostics in mounted tests; those tests prove lifecycle and
+request behavior, not GPU pixels. E2E logs retain the Node
+NO_COLOR/FORCE_COLOR warning, separately from browser errors.
+
+Aggregate coverage exceeds the configured 80% gates; branch coverage is
+**72.28%, not 80%**. Scientific renderer unit coverage remains uneven
+(spectrogram **52.68%**, PSD bands **69.8%** statements). The existing large
+main chunk warning is nonblocking and visible. No claim is made that Phase 4's
+Butterchurn lazy import, fault-isolation scenario, two-instance engine behavior,
+Phase 5 comparisons/blink features or Phase 6 hardware checks have passed.
+
+### User intent, scope and preservation
+
+The engine-independent registry/lease/transform/renderer boundaries remain
+intact, with independent panes, replaceable inputs, logical experiments and
+bounded resource ownership. All six eventual outcomes remain planned: 01 Raw,
+02 Butterchurn, 03 Waveform, 04 Spectrogram, 05 PSD/Bands and 06 Dual Delta.
+Only **01/03/04/05** are delivered by accepted Phases 1–3. UD-01a continues to
+defer custom dynamic normalization, smoothing and onset controls; fixed scaling
+and truthful stock-engine disclosures remain binding.
+
+There are **no outstanding review blockers among F01–F22** at their accepted
+scopes. Open physical N13/N14/N17 checks and later-phase work are not relabeled
+complete. Phase 4 approval, if given, must be limited to its planned renderer,
+adapter/preset integration, instance lifecycle and verification; it must not
+silently start Phase 5 comparisons, blink alignment or other data tools.
+
+Before append, feedback SHA-256 matches the previous Codex receipt:
+`200c53724c8d012a81430b96acb9e9dd13c7c6a6ce46b5d2314a576ab4bdeed0`.
+Database SHA-256 remains
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`,
+**630,784 bytes**, mtime **1796002876036754169 ns**. Contents of every baseline
+application/specification/response file match the initial review snapshot
+before this append. Root manifests match HEAD and pre-Phase-1 commit
+`5ccc1e2`. Personal recording files were not accessed. The final audit verifies
+that only this feedback append changed baseline file contents.
+
+Audit directory: `/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-codex-cycle012-kog7jyhg`.
+Artifacts: `baseline.json`, `check-all.log`, `build.log`, `e2e.log`,
+`targeted-backend.log`, `targeted-frontend.log`,
+`probe-replay-policy.cjs` / `probe-replay-policy.json`,
+`scope-and-boundary.json`, and the subsequent `final-preservation.json`.
+
+**Sources checked:** current AGENTS/project standards/process and verification
+gate; feedback Cycles 009–011; latest author response and actual diffs;
+plan/master acceptance and Phase 4–6 boundaries; source contracts/decoder,
+inventory, serializer/snapshot helpers, topological reconstructor and duplication,
+load hook, mounted pane binding and PlaybackManager; focused regressions, full
+suites and independent synthetic probes. No external research or new dependency
+was needed for the local corrections.
+
+### Next step — the user's Phase 4 implementation decision
+
+**This review and the template below are not implementation approval.**
+The user may choose to stop at accepted Phases 1–3, or explicitly authorize
+Phase 4. Do not execute Phase 4 merely because this template appears in the
+feedback file. If the user chooses to proceed, they can submit this prompt as
+their explicit authorization:
+
+```text
+I explicitly authorize MuseBoard visualization Phase 4 ONLY in
+/Users/joshc/develop/museboard.
+
+Read AGENTS.md, IMPLEMENTATION-PLAN.md, SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md,
+the Plugin 02 specification, and DESIGN-REVIEW-FEEDBACK.md Cycle 012 at
+2026-11-30T22:48:40-06:00. Codex accepted Phases 1–3 and resolved F16; preserve
+those fixes and all previous accepted decisions.
+
+Implement the planned Butterchurn renderer/preset integration and Phase 4
+acceptance tests. Use the existing pinned dependencies and plugin/adapter seams.
+Verify two independent instances, correct 1,024-byte input/warmup, pause and
+resize behavior, eviction and fresh-canvas context recovery, truthful read-only
+engine disclosures, lazy import code splitting and pane fault isolation.
+
+Preserve UD-01a, source flexibility, experiments, sibling panes and acquisition.
+Do not implement Phase 5/6, blink alignment, other data tools, or access hardware.
+Do not upgrade dependencies, modify real recordings/database, commit or push.
+
+Run the required checks, build, e2e and focused tests under Node24.21.0 with
+UV_NO_SYNC=1 UV_OFFLINE=1. Keep coverage thresholds and report browser versus
+server diagnostics separately. Append your implementation/evidence response to
+ANTIGRAVITY-DESIGN-RESPONSES.md without editing Codex's feedback log.
+End with a copyable prompt requesting independent Codex Cycle 013 verification,
+the next feedback append and the next handoff.
+```

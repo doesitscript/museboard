@@ -17,6 +17,8 @@ export interface LogicalSourceSpec {
   readonly captureId?: string | null;
   readonly startSeconds?: number | null;
   readonly endSeconds?: number | null;
+  readonly loop?: boolean | null;
+  readonly speed?: number | null;
   readonly markerRangeId?: string | null;
   readonly markerRevisionSnapshot?: number | null;
 }
@@ -157,6 +159,12 @@ export interface ActiveOutputInventory {
   readonly input_bindings?: Readonly<
     Record<string, ActiveOutputInputBinding>
   > | null;
+  readonly start_seconds?: number | null;
+  readonly end_seconds?: number | null;
+  readonly loop?: boolean | null;
+  readonly speed?: number | null;
+  readonly group_id?: string | null;
+  readonly member_offset_sec?: number | null;
 }
 
 export interface VisualizationSourcesInventory {

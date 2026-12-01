@@ -366,6 +366,8 @@ class LogicalSourceSpec(StrictFrozenModel):
     captureId: str | None = None
     startSeconds: FiniteFloat | None = Field(default=None, ge=0.0)
     endSeconds: FiniteFloat | None = Field(default=None, ge=0.0)
+    loop: bool | None = None
+    speed: FiniteFloat | None = Field(default=None, gt=0.0, le=4.0)
     markerRangeId: str | None = None
     markerRevisionSnapshot: int | None = Field(default=None, ge=0)
 

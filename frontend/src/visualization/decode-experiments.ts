@@ -77,12 +77,25 @@ function decodeInputRef(raw: unknown, label: string): LogicalInputRef {
 function decodeLogicalSource(raw: unknown, idx: number): LogicalSourceSpec {
   const label = `logicalSources[${String(idx)}]`;
   const o = asObj(raw, label);
+  const loop =
+    o.loop === undefined || o.loop === null
+      ? null
+      : asBool(o.loop, `${label}.loop`);
+  const speed =
+    o.speed === undefined || o.speed === null
+      ? null
+      : asPosFinite(o.speed, `${label}.speed`);
+  if (speed !== null && speed > 4.0) {
+    throw new Error(`${label}.speed must be <= 4.0`);
+  }
   return {
     logicalId: asStr(o.logicalId, `${label}.logicalId`),
     kind: asEnum(o.kind, ["live", "capture"] as const, `${label}.kind`),
     captureId: asOptStr(o.captureId, `${label}.captureId`),
     startSeconds: asOptFinite(o.startSeconds, `${label}.startSeconds`),
     endSeconds: asOptFinite(o.endSeconds, `${label}.endSeconds`),
+    ...(loop !== null ? { loop } : {}),
+    ...(speed !== null ? { speed } : {}),
     markerRangeId: asOptStr(o.markerRangeId, `${label}.markerRangeId`),
     markerRevisionSnapshot: asOptInt(
       o.markerRevisionSnapshot,

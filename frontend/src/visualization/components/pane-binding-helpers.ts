@@ -15,7 +15,7 @@ import type {
 import type { WorkspacePaneModel } from "../experiment-serializer";
 import type { PaneInstanceManager } from "../instance-manager";
 import type { MarkerOverlayChannel } from "../marker-channel";
-import type { PlaybackManager } from "../playback-manager";
+import type { ManagedReplay, PlaybackManager } from "../playback-manager";
 import { StreamManager } from "../stream-manager";
 import { TransformBinder } from "../transform-binder";
 
@@ -27,6 +27,70 @@ export async function releaseReplayRef(
   const oldId = replayIdRef.current;
   replayIdRef.current = null;
   await playbackManager.releaseReplay(oldId);
+}
+
+function buildReplayRequest(pane: WorkspacePaneModel, capId: string) {
+  return {
+    paneId: pane.paneId,
+    subscriptionKey: `replay:${pane.paneId}`,
+    captureId: capId,
+    groupId: pane.groupId,
+    memberOffsetSec: pane.memberOffsetSec ?? 0,
+    startSeconds: pane.startSeconds ?? 0,
+    endSeconds: pane.endSeconds ?? null,
+    loop: pane.loop,
+    speed: pane.speed,
+  };
+}
+
+function replayBoundsOrOffsetChanged(
+  existing: ManagedReplay,
+  pane: WorkspacePaneModel,
+): boolean {
+  return (
+    existing.startSeconds !== (pane.startSeconds ?? 0) ||
+    existing.endSeconds !== (pane.endSeconds ?? null) ||
+    existing.memberOffsetSec !== (pane.memberOffsetSec ?? 0)
+  );
+}
+
+async function reconcileCaptureReplay(opts: {
+  readonly pane: WorkspacePaneModel;
+  readonly capId: string;
+  readonly playbackManager: PlaybackManager;
+  readonly replayIdRef: { current: string | null };
+  readonly isAlive: () => boolean;
+}): Promise<ManagedReplay | null> {
+  const { pane, capId, playbackManager, replayIdRef, isAlive } = opts;
+  const existing = replayIdRef.current
+    ? playbackManager.getReplay(replayIdRef.current)
+    : undefined;
+
+  if (existing && !replayBoundsOrOffsetChanged(existing, pane)) {
+    if (existing.captureId === capId && existing.groupId === pane.groupId) {
+      return existing;
+    }
+    if (
+      existing.captureId === capId &&
+      existing.groupId !== null &&
+      pane.groupId === null
+    ) {
+      await playbackManager.control(existing.playbackId, { action: "unlink" });
+      return existing;
+    }
+  }
+
+  await releaseReplayRef(replayIdRef, playbackManager);
+  if (!isAlive()) return null;
+  const started = await playbackManager.startReplay(
+    buildReplayRequest(pane, capId),
+  );
+  if (!isAlive()) {
+    await playbackManager.releaseReplay(started.playbackId);
+    return null;
+  }
+  replayIdRef.current = started.playbackId;
+  return started;
 }
 
 async function resolveCaptureBinding(
@@ -50,38 +114,13 @@ async function resolveCaptureBinding(
     isAlive,
   } = args;
   const capId = pane.sourceValue.slice("capture:".length);
-  const existing = replayIdRef.current
-    ? playbackManager.getReplay(replayIdRef.current)
-    : undefined;
-  let managed = existing;
-
-  if (
-    existing?.captureId === capId &&
-    existing.groupId !== null &&
-    pane.groupId === null
-  ) {
-    await playbackManager.control(existing.playbackId, { action: "unlink" });
-  } else if (
-    existing?.captureId !== capId ||
-    existing.groupId !== pane.groupId
-  ) {
-    await releaseReplayRef(replayIdRef, playbackManager);
-    if (!isAlive()) return null;
-    const started = await playbackManager.startReplay({
-      paneId: pane.paneId,
-      subscriptionKey: `replay:${pane.paneId}`,
-      captureId: capId,
-      groupId: pane.groupId,
-      loop: pane.loop,
-      speed: pane.speed,
-    });
-    if (!isAlive()) {
-      await playbackManager.releaseReplay(started.playbackId);
-      return null;
-    }
-    replayIdRef.current = started.playbackId;
-    managed = started;
-  }
+  const managed = await reconcileCaptureReplay({
+    pane,
+    capId,
+    playbackManager,
+    replayIdRef,
+    isAlive,
+  });
   if (!managed) return null;
 
   if (markerChannel) {

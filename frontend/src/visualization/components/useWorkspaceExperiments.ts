@@ -11,7 +11,10 @@ import type {
   VisualizationSourcesInventory,
 } from "../contracts";
 import { decodeExperimentSpec } from "../decode";
-import { reconstructExperimentGraph } from "../experiment-reconstructor";
+import {
+  allocateFreshGroupIds,
+  reconstructExperimentGraph,
+} from "../experiment-reconstructor";
 import {
   buildExperimentSpec,
   reconstructPanesFromExperiment,
@@ -88,7 +91,17 @@ export function useWorkspaceExperiments(opts: {
         onInventoryDirty?.();
         return;
       }
-      setPanes(reconstructPanesFromExperiment(rec, inventory));
+      const resolvedGroupIds = rec.spec
+        ? allocateFreshGroupIds(rec.spec, rec.id)
+        : undefined;
+      setPanes(
+        reconstructPanesFromExperiment(
+          rec,
+          inventory,
+          undefined,
+          resolvedGroupIds,
+        ),
+      );
     },
     [
       client,

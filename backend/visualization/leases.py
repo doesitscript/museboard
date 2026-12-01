@@ -1230,22 +1230,48 @@ class ResourceLeaseManager:
             }
             for grp in self._groups.values()
         ]
-        active_outputs = [
-            {
-                "stream_output_key": desc.stream_output_key,
-                "resource_kind": desc.resource_kind,
-                "label": desc.label,
-                "output_ids": desc.output_ids,
-                "units_by_output": desc.units_by_output,
-                "channels": list(desc.channels),
-                "capture_id": desc.capture_id,
-                "transform_id": desc.transform_id,
-                "transform_version": desc.transform_version,
-                "transform_params": desc.transform_params,
-                "input_bindings": desc.input_bindings,
-            }
-            for desc in self._outputs.values()
-        ]
+        active_outputs = []
+        for desc in self._outputs.values():
+            replay_obj = (
+                self._replays.get(desc.resource_id)
+                if desc.resource_kind == "replay"
+                else None
+            )
+            active_outputs.append(
+                {
+                    "stream_output_key": desc.stream_output_key,
+                    "resource_kind": desc.resource_kind,
+                    "label": desc.label,
+                    "output_ids": desc.output_ids,
+                    "units_by_output": desc.units_by_output,
+                    "channels": list(desc.channels),
+                    "capture_id": desc.capture_id,
+                    "transform_id": desc.transform_id,
+                    "transform_version": desc.transform_version,
+                    "transform_params": desc.transform_params,
+                    "input_bindings": desc.input_bindings,
+                    "start_seconds": (
+                        replay_obj.start_seconds if replay_obj is not None else None
+                    ),
+                    "end_seconds": (
+                        replay_obj.end_seconds if replay_obj is not None else None
+                    ),
+                    "loop": (
+                        replay_obj.effective_loop if replay_obj is not None else None
+                    ),
+                    "speed": (
+                        replay_obj.effective_speed if replay_obj is not None else None
+                    ),
+                    "group_id": (
+                        replay_obj.group.group_id
+                        if replay_obj is not None and replay_obj.group is not None
+                        else None
+                    ),
+                    "member_offset_sec": (
+                        replay_obj.member_offset_sec if replay_obj is not None else None
+                    ),
+                }
+            )
         providers = [
             {
                 "source_kind": p.source_kind,

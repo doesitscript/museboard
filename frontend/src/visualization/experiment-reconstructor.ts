@@ -1,14 +1,15 @@
 /**
- * Topological runtime reconstructor for saved ExperimentRecords (F16).
+ * Topological runtime reconstructor for saved ExperimentRecords (F16 / C10-A).
  *
- * After complete runtime teardown, instantiates fresh backend replay +
- * transform leases in topological DAG order preserving exact transform versions,
- * normalized parameters, sharing identity, and multi-hop transform chains.
+ * After complete runtime teardown, instantiates fresh backend replays (honoring
+ * exact startSeconds, endSeconds, fresh logicalPlaybackGroup IDs, member offsets,
+ * and loop/speed policy) and chained transforms in topological DAG order.
  */
 
 import type {
   CreateTransformBody,
   ExperimentRecord,
+  ExperimentSpec,
   LogicalSourceSpec,
   LogicalTransformSpec,
   VisualizationApi,
@@ -23,8 +24,28 @@ import type { PlaybackManager } from "./playback-manager";
 export interface ReconstructedExperimentRuntime {
   readonly panes: readonly WorkspacePaneModel[];
   readonly resolvedTransformKeys: ReadonlyMap<string, string>;
+  readonly resolvedGroupIds: ReadonlyMap<string, string>;
   readonly leaseIds: readonly string[];
   readonly replayIds: readonly string[];
+}
+
+interface SourcePlaybackPolicy {
+  readonly runtimeGroupId: string | null;
+  readonly memberOffsetSec: number;
+  readonly loop: boolean;
+  readonly speed: number;
+}
+
+let reopenNonceSeq = 0;
+function mintReopenNonce(): string {
+  reopenNonceSeq += 1;
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID().slice(0, 8);
+  }
+  return `${String(Date.now())}-${String(reopenNonceSeq)}`;
 }
 
 function topologicalOrder(
@@ -59,6 +80,134 @@ function topologicalOrder(
   return ordered;
 }
 
+export function allocateFreshGroupIds(
+  spec: ExperimentSpec,
+  recordId: string,
+  nonce = mintReopenNonce(),
+): Map<string, string> {
+  const resolvedGroupIds = new Map<string, string>();
+  for (const grp of spec.logicalPlaybackGroups) {
+    resolvedGroupIds.set(
+      grp.logicalGroupId,
+      `grp-${recordId.slice(0, 8)}-${grp.logicalGroupId}-${nonce}`,
+    );
+  }
+  for (const pane of spec.panes) {
+    const rawGroupId = pane.localPlayback.logicalGroupId;
+    if (rawGroupId && !resolvedGroupIds.has(rawGroupId)) {
+      resolvedGroupIds.set(
+        rawGroupId,
+        `grp-${recordId.slice(0, 8)}-${rawGroupId}-${nonce}`,
+      );
+    }
+  }
+  return resolvedGroupIds;
+}
+
+function applyExplicitSourcePolicies(
+  sources: readonly LogicalSourceSpec[],
+  policyBySourceId: Map<string, SourcePlaybackPolicy>,
+): void {
+  for (const src of sources) {
+    if (policyBySourceId.has(src.logicalId)) continue;
+    const hasLoop = src.loop !== undefined && src.loop !== null;
+    const hasSpeed = src.speed !== undefined && src.speed !== null;
+    if (!hasLoop && !hasSpeed) continue;
+    policyBySourceId.set(src.logicalId, {
+      runtimeGroupId: null,
+      memberOffsetSec: 0,
+      loop: src.loop ?? true,
+      speed: src.speed ?? 1.0,
+    });
+  }
+}
+
+function applyLegacyPanePolicies(
+  spec: ExperimentSpec,
+  resolvedGroupIds: ReadonlyMap<string, string>,
+  policyBySourceId: Map<string, SourcePlaybackPolicy>,
+): void {
+  for (const pane of spec.panes) {
+    const ref = pane.userSlotRefs.signal ?? Object.values(pane.userSlotRefs)[0];
+    if (ref?.refKind !== "source" || policyBySourceId.has(ref.logicalId)) {
+      continue;
+    }
+    const grpId = pane.localPlayback.logicalGroupId
+      ? (resolvedGroupIds.get(pane.localPlayback.logicalGroupId) ?? null)
+      : null;
+    policyBySourceId.set(ref.logicalId, {
+      runtimeGroupId: grpId,
+      memberOffsetSec: 0,
+      loop: pane.localPlayback.loop,
+      speed: pane.localPlayback.speed,
+    });
+  }
+}
+
+function buildSourcePolicies(
+  spec: ExperimentSpec,
+  recordId: string,
+  nonce: string,
+): {
+  readonly resolvedGroupIds: Map<string, string>;
+  readonly policyBySourceId: Map<string, SourcePlaybackPolicy>;
+} {
+  const resolvedGroupIds = allocateFreshGroupIds(spec, recordId, nonce);
+  const policyBySourceId = new Map<string, SourcePlaybackPolicy>();
+
+  // 1. Map every logicalPlaybackGroup member to its fresh runtime group ID.
+  for (const grp of spec.logicalPlaybackGroups) {
+    const freshGroupId = resolvedGroupIds.get(grp.logicalGroupId) ?? null;
+    for (const member of grp.members) {
+      policyBySourceId.set(member.logicalSourceId, {
+        runtimeGroupId: freshGroupId,
+        memberOffsetSec: member.memberOffsetSec,
+        loop: grp.loop,
+        speed: grp.speed,
+      });
+    }
+  }
+
+  // 2. Preserve explicit loop/speed persisted on ungrouped logicalSources (C11-A).
+  applyExplicitSourcePolicies(spec.logicalSources, policyBySourceId);
+
+  // 3. Legacy v1 fallback for direct-source panes whose logicalSource omitted loop/speed.
+  applyLegacyPanePolicies(spec, resolvedGroupIds, policyBySourceId);
+
+  return { resolvedGroupIds, policyBySourceId };
+}
+
+function isCaptureUsable(
+  capId: string | null,
+  missingSet: ReadonlySet<string>,
+  inventory: VisualizationSourcesInventory | null,
+  availableCaptures: ReadonlySet<string>,
+): capId is string {
+  if (!capId || missingSet.has(capId)) return false;
+  return inventory === null || availableCaptures.has(capId);
+}
+
+function buildReopenReplayParams(opts: {
+  readonly recordId: string;
+  readonly nonce: string;
+  readonly logicalId: string;
+  readonly captureId: string;
+  readonly src: LogicalSourceSpec;
+  readonly policy: SourcePlaybackPolicy | undefined;
+}) {
+  return {
+    paneId: `exp-${opts.recordId}-${opts.nonce}`,
+    subscriptionKey: `exp-src:${opts.logicalId}:${opts.nonce}`,
+    captureId: opts.captureId,
+    groupId: opts.policy?.runtimeGroupId ?? null,
+    memberOffsetSec: opts.policy?.memberOffsetSec ?? 0,
+    startSeconds: opts.src.startSeconds ?? 0,
+    endSeconds: opts.src.endSeconds ?? null,
+    loop: opts.policy?.loop ?? true,
+    speed: opts.policy?.speed ?? 1.0,
+  };
+}
+
 export async function reconstructExperimentGraph(opts: {
   readonly record: ExperimentRecord;
   readonly inventory: VisualizationSourcesInventory | null;
@@ -71,13 +220,20 @@ export async function reconstructExperimentGraph(opts: {
     return {
       panes: [],
       resolvedTransformKeys: new Map(),
+      resolvedGroupIds: new Map(),
       leaseIds: [],
       replayIds: [],
     };
   }
   const spec = record.spec;
+  const nonce = mintReopenNonce();
   const sourceById = new Map<string, LogicalSourceSpec>(
     spec.logicalSources.map((s) => [s.logicalId, s]),
+  );
+  const { resolvedGroupIds, policyBySourceId } = buildSourcePolicies(
+    spec,
+    record.id,
+    nonce,
   );
   const availableCaptures = new Set(
     (inventory?.captures ?? []).map((c) => c.capture_id),
@@ -100,21 +256,19 @@ export async function reconstructExperimentGraph(opts: {
       return liveKey;
     }
     const capId = src.captureId ?? null;
-    if (
-      !capId ||
-      missingSet.has(capId) ||
-      (inventory !== null && !availableCaptures.has(capId))
-    ) {
+    if (!isCaptureUsable(capId, missingSet, inventory, availableCaptures)) {
       return null;
     }
-    const replay = await playbackManager.startReplay({
-      paneId: `exp-${record.id}`,
-      subscriptionKey: `exp-src:${logicalId}`,
-      captureId: capId,
-      groupId: null,
-      loop: true,
-      speed: 1.0,
-    });
+    const replay = await playbackManager.startReplay(
+      buildReopenReplayParams({
+        recordId: record.id,
+        nonce,
+        logicalId,
+        captureId: capId,
+        src,
+        policy: policyBySourceId.get(logicalId),
+      }),
+    );
     replayIds.push(replay.playbackId);
     sourceStreamKeys.set(logicalId, replay.streamOutputKey);
     return replay.streamOutputKey;
@@ -145,9 +299,9 @@ export async function reconstructExperimentGraph(opts: {
 
     const reply = await client.createTransformInstance({
       client_id: clientId,
-      pane_id: `exp-${record.id}`,
-      subscription_key: `exp-tx:${tx.logicalTransformId}`,
-      acquisition_token: `tok-${tx.logicalTransformId}-${String(Date.now())}`,
+      pane_id: `exp-${record.id}-${nonce}`,
+      subscription_key: `exp-tx:${tx.logicalTransformId}:${nonce}`,
+      acquisition_token: `tok-${tx.logicalTransformId}-${nonce}`,
       transform_id: tx.transformId,
       transform_version: tx.transformVersion,
       input_bindings: inputBindings,
@@ -161,6 +315,13 @@ export async function reconstructExperimentGraph(opts: {
     record,
     inventory,
     resolvedTransformKeys,
+    resolvedGroupIds,
   );
-  return { panes, resolvedTransformKeys, leaseIds, replayIds };
+  return {
+    panes,
+    resolvedTransformKeys,
+    resolvedGroupIds,
+    leaseIds,
+    replayIds,
+  };
 }

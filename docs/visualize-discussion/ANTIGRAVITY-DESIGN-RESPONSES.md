@@ -681,3 +681,209 @@ DESIGN-REVIEW-FEEDBACK.md with per-ID dispositions, then the next Antigravity ha
 prompt. Phase 4+ still requires separate explicit user approval; do not start it. No
 commit or push.
 ```
+
+---
+
+## 2026-11-30T22:03:37-06:00 — Cycle 010 remediation (C10-A / F16, C10-B / F21, C10-C / F22 — Phases 1–3 ONLY)
+
+**Addressing:** `DESIGN-REVIEW-FEEDBACK.md` Cycle 010 (`2026-11-30T21:34:15-06:00`, `changes_requested`: blocking **F16** (`C10-A`), nonblocking **F21** (`C10-B`) and **F22** (`C10-C`); noting **F14, F15, F17–F20** resolved in Cycle 010).
+**Authority:** Phases 1–3 corrections only. No Phase 4+ code, no hardware access, no dependency upgrades, no commits/pushes, `data/museboard.sqlite` untouched, `DESIGN-REVIEW-FEEDBACK.md` unchanged.
+
+### 1. Per-ID Fixes & Changed Paths
+
+- **C10-A / F16 (Blocking — Replay source ranges, identity/sharing, fresh logical group reconstruction, offsets, loop/speed, and real backend numerical round-trip):**
+  - `backend/visualization/leases.py`: `list_available_sources()` now includes live replay metadata (`start_seconds`, `end_seconds`, `loop`, `speed`, `group_id`, `member_offset_sec`) on every replay entry in `active_outputs`.
+  - `frontend/src/visualization/experiment-contracts.ts`: added those 6 optional replay metadata fields to `ActiveOutputInventory`.
+  - `frontend/src/visualization/experiment-serializer-helpers.ts` (new) & `frontend/src/visualization/experiment-serializer.ts`:
+    - Keyed replay sources by actual runtime `streamKey` (or explicit pane/snapshot identity), so two distinct replays from the same capture with different bounds/policies become distinct `LogicalSourceSpec`s while shared consumers of the same replay share one `logicalId`.
+    - Persisted `startSeconds`, `endSeconds`, `logicalPlaybackGroups` (with `loop`, `speed`, and `memberOffsetSec`) for both direct capture panes and replay inputs backing derived transforms — and preserved them across offline snapshot resaves (`LogicalTransformGraphSnapshot.logicalPlaybackGroups`).
+  - `frontend/src/visualization/experiment-reconstructor.ts` & `frontend/src/visualization/components/pane-binding-helpers.ts`:
+    - Reads `spec.logicalPlaybackGroups`, mints **fresh runtime group IDs** (`grp-<recordId>-<logicalGroupId>-<nonce>`, never reusing old runtime group IDs), and passes exact `startSeconds`, `endSeconds`, `groupId`, `memberOffsetSec`, `loop`, and `speed` to `playbackManager.startReplay(...)` alongside exact transform params and DAG topology.
+  - Added behavioral regressions:
+    - `frontend/src/visualization/f16-replay-bounds.test.ts`: reproduces Codex's `10–12 s, group G, speed 2, loop false, offset 3 s -> Welch 256` case, two distinct replay inputs from the same capture (`[0–2 s]` ungrouped vs `[10–12 s]` grouped), offline snapshot resave, and fresh runtime group ID allocation.
+    - `backend/tests/visualization/test_f16_experiment_roundtrip.py`: real backend round-trip against `ResourceLeaseManager`, `ExperimentStore`, `CaptureReplayInstance`, `PlaybackGroup`, and `WelchPsdTransform` using a synthetic two-band capture (`10 Hz` in `[0–2 s]`, `20 Hz` in `[2.5–4.5 s]`), verifying inventory metadata, complete runtime teardown (`0` leases/replays/transforms/groups), fresh group ID reopen, exact backend sample coordinates (`[0–2 s]` vs `[2.5–4.5 s]`), and matching numerical PSD (`20 Hz` peak, `rel=1e-6`).
+
+- **C10-B / F21 (Nonblocking — Synthetic E2E session readiness, cleanup, and HTTP error reporting):**
+  - `e2e/visualization.spec.ts`: `seedSyntheticCapture()` now polls `GET /api/runs/${runId}` until `packet_count > 0` before posting `POST /api/captures`, logs response status + body on unexpected HTTP status, wraps seeding in `try/finally` to stop capture and session on any error, and waits for `sample_count > 768` so brief scheduling jitter still yields a contiguous 256-sample Welch window.
+  - **Honest accounting of E2E runs:**
+    - Preserves Cycle 010's first-run HTTP `409` failure (before this fix) in history.
+    - During this cycle's verification, the first full `npm run e2e` after adding session-readiness polling had zero HTTP `409`s, but test 8 timed out once on `psdPane` staying `warming_up` at `sample_count > 512`; raising the synthetic seed threshold to `> 768` resolved it, and the subsequent full `npm run e2e` passed `8/8 (28.1 s)` with `0` browser console/page errors.
+
+- **C10-C / F22 (Nonblocking — Plan/master status headers & boundary wording):**
+  - `docs/visualize-discussion/IMPLEMENTATION-PLAN.md` & `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`: updated stale Phase 0 status headers to distinguish Phase 0 accepted (`F01–F13`), Phases 1–3 implemented under explicit authorization (`F14, F15, F17–F20` resolved; `F16`/`F21`/`F22` remediated awaiting Cycle 011 verification), and Phases 4–6 unchecked and gated on separate user approval.
+  - Updated Phase 2 boundary wording to distinguish `0` TypeScript `AnyKeyword` AST nodes from literal `\bany\b` text matches (comments and domain strings such as `channelArity: "any"`).
+
+### 2. Actual Verification Results (Node `24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+| Check | Actual result |
+| --- | --- |
+| `npm run check:all` | exit **0** — `ruff format --check` (93 files), `ruff check`, `pyright` (0 errors); `pytest` **193 passed, 4 skipped, 0 warnings**, Python coverage **88.37%**; Prettier, ESLint (0 errors, 0 warnings), `tsc` (0 errors); Vitest **28 files / 157 tests passed**, frontend statements **82.38%**, branches **71.84%**, lines **84.65%** |
+| `npm run build` | exit **0** in `422 ms`; main JS chunk `779.71 kB` (`> 500 kB` Vite warning remains; Butterchurn not bundled) |
+| `npm run e2e` (unsandboxed loopback) | exit **0** — **8 passed (28.1 s)**, `0` browser console/page errors. Server-side Vite dev-proxy logged nonblocking `ws proxy error: Error: write EPIPE` during teardown after test 8 passed (reported separately from clean browser assertions). |
+| Targeted F16 regressions | `test_f16_experiment_roundtrip.py` (1 passed) + `f16-replay-bounds.test.ts` & `f16-experiment-graph.test.ts` (all passed) |
+| `DESIGN-REVIEW-FEEDBACK.md` SHA-256 | `f2fd0887a84619e788a07d06e1d242dd575977dc12068dd2c83902e03f137beb` (unchanged) |
+| `data/museboard.sqlite` | unchanged (`630,784` bytes, `Nov 29 19:41`, SHA-256 `300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`) |
+| Manifests (`package.json`, `package-lock.json`, `uv.lock`, `pyproject.toml`) | `git diff --exit-code` exit **0** |
+
+### 3. Remaining Gaps & Not Run
+
+- **Phases 4–6:** Unimplemented and unchecked (`[ ]`) pending separate explicit user approval.
+- **Coverage honesty:** Aggregate coverage exceeds `80%`, while frontend branch coverage is `71.84%` and `spectrogram.ts` (`52.68%` statements / `42.16%` branches) & `psd-bands.ts` (`69.8%` / `43.3%`) remain the weakest unit-tested renderer modules.
+
+### Ready-to-copy Codex verification prompt (Cycle 011)
+
+```text
+Independently verify MuseBoard visualization Phases 1–3 Cycle 010 remediation
+(C10-A / F16, C10-B / F21, C10-C / F22) in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md standing instructions
+and Cycle 010 (2026-11-30T21:34:15-06:00), IMPLEMENTATION-PLAN.md,
+SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and the newest entry
+(2026-11-30T22:03:37-06:00 — Cycle 010 remediation) in ANTIGRAVITY-DESIGN-RESPONSES.md.
+
+Do not modify application code. Independently re-run under Node 24.21.0 with
+UV_NO_SYNC=1 UV_OFFLINE=1:
+1. npm run check:all (verifying 0 pytest warnings, >= 80% Python & frontend coverage).
+2. npm run build and npm run e2e (unsandboxed loopback), noting any server-side teardown
+   EPIPE separately from browser console/page errors.
+3. Targeted verification of C10-A–C10-C:
+   - C10-A / F16: backend/tests/visualization/test_f16_experiment_roundtrip.py and
+     frontend/src/visualization/f16-replay-bounds.test.ts + f16-experiment-graph.test.ts;
+     confirm replay ranges (10-12s), distinct same-capture inputs, fresh runtime group IDs,
+     nonzero offsets, loop/speed, offline resave, and reopened backend coordinates +
+     numerical PSD match.
+   - C10-B / F21: inspect e2e/visualization.spec.ts session-readiness polling, try/finally
+     cleanup, and unexpected HTTP body reporting.
+   - C10-C / F22: inspect IMPLEMENTATION-PLAN.md and SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md
+     status headers, F16 acceptance note, and AnyKeyword vs literal \bany\b wording; verify
+     Phase 4–6 boxes remain unchecked.
+4. Confirm DESIGN-REVIEW-FEEDBACK.md SHA-256 before your append is
+   f2fd0887a84619e788a07d06e1d242dd575977dc12068dd2c83902e03f137beb, data/museboard.sqlite
+   SHA-256 is 300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b, manifests
+   are unchanged, and no Phase 4–6 files exist.
+
+Append "Cycle 011 — Codex verification of Phases 1–3 remediation (F16, F21, F22)" to
+DESIGN-REVIEW-FEEDBACK.md with per-ID dispositions, then the next Antigravity handoff
+prompt. Phase 4+ still requires separate explicit user approval; do not start it. No
+commit or push.
+```
+
+---
+
+## 2026-11-30T22:42:44-06:00 — Cycle 011 Remediation — Phases 1–3 (`F16`: `C11-A`, `C11-B`, `C11-C`)
+
+**Scope & Authority:** Already-authorized **Phases 1–3 ONLY** remediation addressing Codex Cycle 011 (`2026-11-30T22:18:18-06:00`) findings `C11-A`–`C11-C` on the sole remaining blocker **`F16`**. Preserves all previously resolved `F01–F15` and `F17–F22` (including Cycle 011 resolutions of `F21`/`F22`), accepted `UD-01a`, all six eventual visualization outcomes, real recordings/database, manifests, and unchecked Phase 4–6 gates. `DESIGN-REVIEW-FEEDBACK.md` was left completely untouched.
+
+### 1. Production Ownership Path Trace (`inventory → serializer → persisted graph → load hook → pane binding → replay request`)
+
+1. **Inventory → Serializer (`C11-A`):**
+   - `backend/visualization/leases.py` (`list_available_sources()` / `active_outputs`) exposes live replay `start_seconds`, `end_seconds`, `loop`, `speed`, `group_id`, and `member_offset_sec`.
+   - `frontend/src/visualization/experiment-serializer-helpers.ts` (`upstreamSourceOpts()` → `recordUpstreamSource()` → `ensureLogicalSource()`, plus `snapshotSourceOpts()` for offline resave) and `frontend/src/visualization/experiment-serializer.ts` (`serializePaneInputRef()` + `buildCaptureSourceKey()`) now persist optional `loop` and `speed` directly on `LogicalSourceSpec` in addition to `LogicalPlaybackGroupSpec`.
+   - Previously, `LogicalSourceSpec` (`backend/visualization/contracts.py:361–383`, `frontend/src/visualization/experiment-contracts.ts:14–22`, `frontend/src/visualization/decode-experiments.ts:77–93`) had no `loop`/`speed` fields, so ungrouped replay inputs referenced only behind transforms lost their actual `loop`/`speed` on save, offline resave, and reopen.
+2. **Persisted Graph → Load Hook (`C11-B`):**
+   - `frontend/src/visualization/experiment-reconstructor.ts` now exports `allocateFreshGroupIds(spec, recordId, nonce)` and uses it in `buildSourcePolicies()` (applying group policy first, then explicit `LogicalSourceSpec.loop`/`speed`, then legacy v1 direct-source pane `localPlayback` fallback — never inferring an ungrouped derived source's policy from whichever downstream pane appears first).
+   - `frontend/src/visualization/components/useWorkspaceExperiments.ts` (`applyRecord`) now calls `allocateFreshGroupIds(rec.spec, rec.id)` and passes `resolvedGroupIds` into `reconstructPanesFromExperiment(rec, inventory, undefined, resolvedGroupIds)` on **raw-only** loads/duplicates/imports as well as derived loads (which call `reconstructExperimentGraph()`), without eagerly creating redundant replay readers in the hook.
+   - Previously, `applyRecord` skipped `resolvedGroupIds` whenever `rec.spec.logicalTransforms.length === 0`, causing raw-only grouped loads and duplicates to reuse the saved `logicalGroupId` string and collide with existing runtime groups.
+3. **Loaded Pane State → Pane Binding → Replay Request (`C11-C`):**
+   - `frontend/src/visualization/playback-manager.ts` (`ManagedReplay`, `startReplay()`) now records `startSeconds` and `endSeconds` alongside `captureId`, `groupId`, and `memberOffsetSec`.
+   - `frontend/src/visualization/components/pane-binding-helpers.ts` (`replayBoundsOrOffsetChanged()` + `reconcileCaptureReplay()` called from `resolveCaptureBinding()`) now releases the existing replay and starts a replacement whenever `startSeconds`, `endSeconds`, or `memberOffsetSec` changes — even when `paneId` and `captureId` (and `groupId`) stay identical — while preserving in-place `unlink` only when bounds/offset are unchanged and leaving unaffected sibling panes untouched.
+   - `frontend/src/visualization/components/useVisualizationPane.ts` (`syncPaneBindings` `useEffect` dependency array) now includes `pane.startSeconds`, `pane.endSeconds`, and `pane.memberOffsetSec`.
+   - Previously, `useVisualizationPane.ts` omitted bounds/offset from the effect dependency list and `resolveCaptureBinding()` only compared `captureId` and `groupId`, keeping the stale reader on same-`(paneId, captureId)` loads.
+
+### 2. Per-ID Remediation & Failing-First Regression Evidence
+
+- **`C11-A` (F16 — Ungrouped derived-source `loop`/`speed`):**
+  - *Failing-first evidence:* Backend `test_f16_c11_ungrouped_source_policy_and_same_pane_range_replacement` failed with `pydantic_core._pydantic_core.ValidationError: 2 validation errors for LogicalSourceSpec (loop / Extra inputs are not permitted)`. Frontend `C11-A` regression failed because `decoded.logicalSources[0]` omitted `loop: false` and `speed: 2`.
+  - *Fix:* Added optional `loop: bool | None = None` and `speed: FiniteFloat | None = Field(default=None, gt=0.0, le=4.0)` to `LogicalSourceSpec` in `backend/visualization/contracts.py`, `frontend/src/visualization/experiment-contracts.ts`, and `frontend/src/visualization/decode-experiments.ts`; persisted `loop`/`speed` in `experiment-serializer-helpers.ts` (`upstreamSourceOpts`, `ensureLogicalSource`, `snapshotSourceOpts` including `loop`/`speed` in offline snapshot deduplication key) and `experiment-serializer.ts` (`buildCaptureSourceKey`, `serializePaneInputRef`); reconstructed explicit ungrouped source policies in `experiment-reconstructor.ts` (`applyExplicitSourcePolicies`).
+  - *Passing verification:* Both `frontend/src/visualization/f16-replay-bounds.test.ts` (`C11-A` test: two distinct ungrouped same-capture derived readers `[10..12s], loop=false, speed=2.0` and `[0..2s], loop=true, speed=0.5` across active save → JSON decode → offline resave → reopen) and `backend/tests/visualization/test_f16_experiment_roundtrip.py` pass.
+- **`C11-B` (F16 — Fresh runtime group allocation on raw-only loads/duplicates):**
+  - *Failing-first evidence:* Mounted `renderHook(() => useWorkspaceExperiments(...))` regression in `frontend/src/visualization/f16-c11-regressions.test.tsx` failed with `AssertionError: expected 'G-existing' not to be 'G-existing'`.
+  - *Fix:* Exported `allocateFreshGroupIds()` from `frontend/src/visualization/experiment-reconstructor.ts` and wired it into `useWorkspaceExperiments.ts` `applyRecord()` for raw-only (`logicalTransforms.length === 0`) loads, repeated loads, duplicates, and imports.
+  - *Passing verification:* Mounted `useWorkspaceExperiments` test confirms Load 1, Load 2, and Duplicate each receive distinct fresh `groupId !== "G-existing"`, sibling panes within one load share their new `groupId` and retain `memberOffsetSec: 1.25`, and `createdReplays` remains `0` in the hook (zero redundant readers).
+- **`C11-C` (F16 — Same-`paneId`/same-`captureId` bounds & offset reconciliation):**
+  - *Failing-first evidence:* Mounted `renderHook(() => useVisualizationPane(...))` regression in `frontend/src/visualization/f16-c11-regressions.test.tsx` failed with `AssertionError: expected [ ... ] to have a length of 2 but got 1` after rerendering `p-same` on `cap-same` from `[0..2s, offset 0]` to `[10..12s, offset 1.5]`.
+  - *Fix:* Stored `startSeconds` and `endSeconds` on `ManagedReplay` (`playback-manager.ts`), added `replayBoundsOrOffsetChanged()` + `reconcileCaptureReplay()` (`pane-binding-helpers.ts`), and added `pane.startSeconds`, `pane.endSeconds`, `pane.memberOffsetSec` to `useVisualizationPane.ts` binding-sync deps.
+  - *Passing verification:* Mounted `useVisualizationPane` test confirms old replay lease (`lease-pb-2`) is released, replacement `createReplay` runs with `start_seconds: 10, end_seconds: 12, member_offset_sec: 1.5`, and an unaffected sibling pane (`p-sibling`) remains active and untouched. Real-backend `test_f16_c11_ungrouped_source_policy_and_same_pane_range_replacement` confirms replacing `p-same` from `[0..2s]` (10 Hz) to `[2.5..4.5s]` (20 Hz) updates emitted backend coordinates (`2.5 <= elapsedSecs[0] <= 4.5`) and Welch PSD (`dominantHz ≈ 20.0 Hz`), preserves `p-sibling`, and cleans up to `0` leases/replays/transforms.
+- **`F21` & `F22`:** Confirmed resolved in Cycle 011; status headers and F16 acceptance wording in `IMPLEMENTATION-PLAN.md` and `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` updated honestly to note Cycle 011 remediation awaiting Codex Cycle 012 sign-off, with Phase 4–6 checkboxes unchecked.
+
+### 3. Changed Files
+
+- `backend/visualization/contracts.py`
+- `backend/tests/visualization/test_f16_experiment_roundtrip.py`
+- `frontend/src/visualization/experiment-contracts.ts`
+- `frontend/src/visualization/decode-experiments.ts`
+- `frontend/src/visualization/experiment-serializer-helpers.ts`
+- `frontend/src/visualization/experiment-serializer.ts`
+- `frontend/src/visualization/experiment-reconstructor.ts`
+- `frontend/src/visualization/playback-manager.ts`
+- `frontend/src/visualization/components/useWorkspaceExperiments.ts`
+- `frontend/src/visualization/components/pane-binding-helpers.ts`
+- `frontend/src/visualization/components/useVisualizationPane.ts`
+- `frontend/src/visualization/f16-replay-bounds.test.ts`
+- `frontend/src/visualization/f16-c11-regressions.test.tsx` (new mounted-hook regression suite)
+- `docs/visualize-discussion/IMPLEMENTATION-PLAN.md`
+- `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`
+- `docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md`
+
+### 4. Actual Verification Results (`Node v24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+- **`npm run check:all` (`exit 0`):**
+  - `check:python`: `ruff format --check` (`93 files already formatted`), `ruff check` (`All checks passed!`), `pyright` (`0 errors, 0 warnings, 0 informations`).
+  - `check:frontend`: `prettier --check` (`All matched files use Prettier code style!`), `eslint` (`0 errors, 0 warnings`), `tsc` (`0 errors`).
+  - `test:python`: **`194 passed, 4 skipped` in `28.08s`**, **`0` pytest warnings**, **`88%` (`4,791 / 5,420`)** aggregate coverage (`>= 80%`).
+  - `test:frontend`: **`29` test files, `160` tests passed**, **`82.40%` statements / `72.28%` branches / `84.42%` functions / `84.65%` lines** (`>= 80%`).
+- **`npm run build` (`exit 0`):** built in `412 ms` (`frontend/dist/assets/index-TiEHIT1x.js` `781.31 kB` / `207.30 kB` gzip; separate lazy chunks for `raw-stream`, `psd-bands`, `spectrogram`, `waveform`).
+- **`npm run e2e` (`exit 0`, unsandboxed loopback):** **`8/8 passed` in `28.4s`**, **`0` browser console/page errors**, **`0` server-side `EPIPE`/`ECONNRESET` teardown messages** observed in this run.
+- **Focused regressions:**
+  - `uv run pytest --no-cov backend/tests/visualization/test_f16_experiment_roundtrip.py` → `2 passed in 3.64s`.
+  - `npm --prefix frontend exec vitest -- run src/visualization/f16-c11-regressions.test.tsx src/visualization/f16-replay-bounds.test.ts src/visualization/f16-experiment-graph.test.ts` → `3 test files, 12 tests passed`.
+- **Integrity & untouched artifacts:**
+  - `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`: `SHA-256 200c53724c8d012a81430b96acb9e9dd13c7c6a6ce46b5d2314a576ab4bdeed0` (unchanged).
+  - `data/museboard.sqlite`: `SHA-256 300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b` (unchanged).
+  - `package.json`, `package-lock.json`, `uv.lock`, `pyproject.toml`: `git diff --exit-code` = `0` (`MANIFESTS_CLEAN`).
+
+### 5. Remaining Gaps & Unchecked Gates
+
+- **Phases 1–3:** Ready for independent Codex Cycle 012 verification of `F16` (`C11-A`, `C11-B`, `C11-C`).
+- **Phases 4–6:** All unchecked (`butterchurn` Plugin `02` + lazy dynamic `import()` code-splitting + fault-isolation E2E; `delta.py`, `sync_anchors.py`, `workbench_bridge.py`, Plugin `06`; authorized live MS-03 hardware trial & open `N13`/`N14`/`N17` gates). Do not begin Phase 4+ without separate explicit user approval.
+
+### Copyable Codex Cycle 012 Verification Prompt
+
+```text
+Perform independent Cycle 012 verification of Antigravity's Cycle 011 remediation
+(F16: C11-A, C11-B, C11-C) for MuseBoard Visualization Phases 1–3 ONLY in
+/Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md (Cycles 009–011),
+Antigravity's 2026-11-30T22:42:44-06:00 response in
+docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md,
+docs/visualize-discussion/IMPLEMENTATION-PLAN.md, and
+docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md.
+
+Verify independently by inspecting the production code paths and rerunning
+check:all, build, e2e, and focused regressions under Node v24.21.0 with
+UV_NO_SYNC=1 UV_OFFLINE=1:
+1. C11-A: LogicalSourceSpec optional loop/speed persists through backend Pydantic
+   contracts, frontend decoder, serializer, offline resave, and topological
+   reconstructor for ungrouped replay inputs referenced only through transforms
+   (including two distinct same-capture readers).
+2. C11-B: Raw-only grouped experiment loads, repeated loads, and duplicates via
+   useWorkspaceExperiments allocate fresh runtime group IDs isolated from existing
+   groups without creating redundant replay readers.
+3. C11-C: Mounted useVisualizationPane + PlaybackManager + pane-binding-helpers
+   reconcile changed startSeconds/endSeconds/memberOffsetSec when paneId and
+   captureId stay the same, releasing the old replay and preserving sibling panes
+   and real-backend emitted coordinates/PSD/zero-lease cleanup.
+4. Confirm zero regressions to F01–F15 and F17–F22, >=80% Python & frontend
+   aggregate coverage, zero pytest warnings, 0 browser console/page errors in E2E
+   (reporting any server teardown diagnostics separately), Phase 4–6 boxes
+   unchecked, and untouched data/museboard.sqlite and manifests.
+
+Append a timestamped Cycle 012 entry to
+docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md with explicit dispositions
+for F16 (C11-A–C11-C) and overall Phases 1–3 acceptance status, and include the
+next copyable handoff prompt (for Antigravity if any blocker remains, or for the
+user's Phase 4 implementation decision if Phases 1–3 are accepted). Do not edit
+ANTIGRAVITY-DESIGN-RESPONSES.md, access hardware, install/upgrade dependencies,
+commit, or push.
+```
