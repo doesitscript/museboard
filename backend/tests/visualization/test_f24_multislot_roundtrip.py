@@ -687,7 +687,8 @@ async def test_c17_nested_registered_transform_dag_and_sibling_isolation(
             params={"gain": 3.0},
         )
 
-        # Verify nested transform output produces 21x the exact synthetic formula.
+        # Verify nested transform output produces 21x the exact synthetic formula
+        # off the sine zero crossing (2.013s -> 2.015625s) across all batch samples.
         assert pane_pb.playback_id is not None
         reset_tx, post_tx = await _await_reset_and_frame(
             bus,
@@ -695,17 +696,21 @@ async def test_c17_nested_registered_transform_dag_and_sibling_isolation(
             output_id="filtered",
             min_epoch=1,
             trigger=lambda: mgr.update_replay(
-                pane_pb.playback_id or "", action="seek", at_seconds=2.0
+                pane_pb.playback_id or "", action="seek", at_seconds=2.013
             ),
         )
         assert reset_tx.reason == "seek"
-        assert abs(post_tx.elapsedSecs[0] - 2.0) <= SAMPLE_GRID_TOL_SEC
+        assert abs(post_tx.elapsedSecs[0] - 2.013) <= SAMPLE_GRID_TOL_SEC
         _assert_contiguous_sequences(post_tx)
-        t0 = post_tx.sampleSequences[0] / SAMPLE_RATE_HZ
-        expected_af7 = 21.0 * 25.0 * math.sin(math.tau * 10.0 * t0)
-        expected_af8 = 21.0 * 35.0 * math.sin(math.tau * 20.0 * t0)
-        assert math.isclose(post_tx.samples[0][1], expected_af7, abs_tol=1e-4)
-        assert math.isclose(post_tx.samples[0][2], expected_af8, abs_tol=1e-4)
+        assert len(post_tx.samples) >= 16
+        assert abs(post_tx.samples[0][1]) > 1.0
+        assert abs(post_tx.samples[0][2]) > 1.0
+        for idx, seq in enumerate(post_tx.sampleSequences):
+            t_i = seq / SAMPLE_RATE_HZ
+            expected_af7 = 21.0 * 25.0 * math.sin(math.tau * 10.0 * t_i)
+            expected_af8 = 21.0 * 35.0 * math.sin(math.tau * 20.0 * t_i)
+            assert math.isclose(post_tx.samples[idx][1], expected_af7, abs_tol=1e-4)
+            assert math.isclose(post_tx.samples[idx][2], expected_af8, abs_tol=1e-4)
 
         # Sibling producer epoch was never incremented by pane-1 seek.
         sib_after = await _first_ts(bus, sib_pb.stream_output_key)
@@ -827,8 +832,12 @@ async def test_c17_grouped_and_shared_nonzero_offset_seek_precision(
                 sub_q: asyncio.Queue[StreamEnvelope],
             ) -> TimeSeriesFrame:
                 seen = False
-                for _ in range(160):
-                    env = await asyncio.wait_for(sub_q.get(), timeout=0.05)
+                deadline = asyncio.get_running_loop().time() + 8.0
+                while asyncio.get_running_loop().time() < deadline:
+                    try:
+                        env = await asyncio.wait_for(sub_q.get(), timeout=0.05)
+                    except TimeoutError:
+                        continue
                     if isinstance(env, ResetEnvelope) and env.streamEpoch >= 1:
                         seen = True
                     elif (
@@ -837,7 +846,9 @@ async def test_c17_grouped_and_shared_nonzero_offset_seek_precision(
                         and isinstance(env.payload, TimeSeriesFrame)
                     ):
                         return env.payload
-                raise AssertionError("No post-seek frame on shared group")
+                raise AssertionError(
+                    "No post-seek frame on shared group before deadline"
+                )
 
             sf_a, sf_b = await asyncio.gather(
                 _read_post(sub_a.queue), _read_post(sub_b.queue)

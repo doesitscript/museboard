@@ -3,7 +3,7 @@
  * project's function-size limits: binding synchronisation and resize wiring.
  */
 
-import { useEffect, type RefObject } from "react";
+import type { RefObject } from "react";
 import { CHANNEL_MODE_PRESETS } from "../channel-modes";
 import type {
   DriverMappingEntry,
@@ -29,45 +29,37 @@ import type { TransformBinder } from "../transform-binder";
 import { releaseReplayRef, resolvePaneBinding } from "./pane-binding-helpers";
 import {
   collectReconstructibleCaptureIds,
-  releaseObsoleteDerivedLeases,
+  commitProvisionalDerivedLeases,
+  createProvisionalDerivedTracker,
   releaseOwnedDerivedLease,
   tryAcquirePaneOwnedDerived,
+  unwindProvisionalDerivedLeases,
   type OwnedDerivedLease,
+  type ProvisionalDerivedTracker,
 } from "./pane-derived-sync";
 
 export type { OwnedDerivedLease } from "./pane-derived-sync";
+import {
+  beginReplayPass,
+  claimReplayForPass,
+  clearReplayLedger,
+  commitReplayPass,
+  hasActiveReplayHolders,
+  unwindReplayPass,
+  type ReplayPassOwnership,
+} from "./pane-replay-ownership";
+import {
+  buildDeliveryLabelMap,
+  checkPrimaryPayloadKind,
+} from "./pane-slot-patches";
 export {
   buildSecondaryControls,
   buildSecondarySlotPatch,
   buildSwapSlotsPatch,
+  isDerivedSourceActive,
   patchUniformPlayback,
+  usePaneResize,
 } from "./pane-slot-patches";
-
-/** Observe the pane host and forward size changes to the instance manager. */
-export function usePaneResize(
-  hostRef: RefObject<HTMLDivElement | null>,
-  instanceManager: PaneInstanceManager,
-  paneId: string,
-): void {
-  useEffect(() => {
-    const el = hostRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return undefined;
-    const obs = new ResizeObserver((entries) => {
-      const rect = entries.at(0)?.contentRect;
-      if (!rect || rect.width <= 0 || rect.height <= 0) return;
-      instanceManager.resize(
-        paneId,
-        rect.width,
-        rect.height,
-        window.devicePixelRatio || 1,
-      );
-    });
-    obs.observe(el);
-    return () => {
-      obs.disconnect();
-    };
-  }, [hostRef, instanceManager, paneId]);
-}
 
 export interface SyncPaneBindingsArgs {
   readonly descriptor: VisualizationPluginDescriptor;
@@ -107,6 +99,7 @@ function defaultSecondarySelection(
 }
 
 async function releaseAllPaneReplays(a: SyncPaneBindingsArgs): Promise<void> {
+  clearReplayLedger(a.replayIdRef);
   await releaseReplayRef(a.replayIdRef, a.playbackManager);
   if (a.secondaryReplayIdsRef) {
     for (const [slotId, pbId] of Object.entries(
@@ -159,7 +152,8 @@ function buildSecondaryPaneModel(
 
 interface CaptureClockSpec {
   readonly captureId: string;
-  readonly ownerSlotId: string;
+  readonly clockKey: string;
+  readonly consumerSlotId: string;
   readonly isPrimaryCapture: boolean;
   readonly replayModel: WorkspacePaneModel;
 }
@@ -187,27 +181,25 @@ function getSlotSelection(
 function buildCaptureReplayModel(opts: {
   readonly pane: WorkspacePaneModel;
   readonly captureId: string;
-  readonly slotId: string;
   readonly isPrimaryCapture: boolean;
   readonly sel: PaneSlotSelection;
   readonly plan: PaneClockPlan;
 }): WorkspacePaneModel {
-  const { pane, captureId, slotId, isPrimaryCapture, sel, plan } = opts;
-  const sync = plan.sameCaptureSync[captureId] as
-    PaneClockPlan["sameCaptureSync"][string] | undefined;
-  const eff = plan.effectiveBySlot[slotId] as EffectiveSlotWindow | undefined;
+  const { pane, captureId, isPrimaryCapture, sel, plan } = opts;
+  const clk = plan.captureClocks[captureId] as
+    PaneClockPlan["captureClocks"][string] | undefined;
   return {
     ...pane,
-    paneId: isPrimaryCapture ? pane.paneId : `${pane.paneId}:${slotId}`,
+    paneId: isPrimaryCapture ? pane.paneId : `${pane.paneId}:cap:${captureId}`,
     sourceValue: `capture:${captureId}`,
     channelModeId: sel.channelModeId,
     primaryLogicalSourceId: sel.logicalSourceId ?? null,
-    loop: eff?.loop ?? sel.loop ?? pane.loop,
-    speed: plan.uniformSpeed,
-    groupId: eff?.groupId ?? sel.groupId ?? null,
-    startSeconds: sync ? sync.commonStartSec : eff?.startSeconds,
-    endSeconds: sync ? sync.commonEndSec : eff?.endSeconds,
-    memberOffsetSec: eff?.memberOffsetSec ?? sel.memberOffsetSec,
+    loop: clk?.loop ?? sel.loop ?? pane.loop,
+    speed: clk?.speed ?? plan.uniformSpeed,
+    groupId: clk?.groupId ?? null,
+    startSeconds: clk?.startSeconds,
+    endSeconds: clk?.endSeconds,
+    memberOffsetSec: clk?.memberOffsetSec,
   };
 }
 
@@ -236,12 +228,12 @@ function collectCaptureClockSpecs(
         const isPrimaryCap = cid === primaryCaptureId;
         specs.set(cid, {
           captureId: cid,
-          ownerSlotId: slotId,
+          clockKey: `cap:${cid}`,
+          consumerSlotId: slotId,
           isPrimaryCapture: isPrimaryCap,
           replayModel: buildCaptureReplayModel({
             pane: a.pane,
             captureId: cid,
-            slotId,
             isPrimaryCapture: isPrimaryCap,
             sel,
             plan,
@@ -256,45 +248,75 @@ function collectCaptureClockSpecs(
 async function acquireOneCaptureClock(
   a: SyncPaneBindingsArgs,
   spec: CaptureClockSpec,
+  replayPass: ReplayPassOwnership,
 ): Promise<UserSlotBinding | null> {
   if (spec.isPrimaryCapture) {
     return resolvePaneBinding({
       pane: spec.replayModel,
-      slotId: spec.ownerSlotId,
+      slotId: spec.consumerSlotId,
       inventory: a.inventory,
       playbackManager: a.playbackManager,
       markerChannel: a.markerChannel,
       instanceManager: a.instanceManager,
       replayIdRef: a.replayIdRef,
       isAlive: a.isAlive,
+      onReplaySelected: (playbackId) => {
+        claimReplayForPass(a.replayIdRef, replayPass, {
+          key: "__primary__",
+          isPrimary: true,
+          playbackId,
+        });
+      },
     });
   }
-  const box = {
-    current: a.secondaryReplayIdsRef?.current[spec.ownerSlotId] ?? null,
+  const secondaryRef = {
+    get current(): string | null {
+      return a.secondaryReplayIdsRef?.current[spec.clockKey] ?? null;
+    },
+    set current(val: string | null) {
+      if (a.secondaryReplayIdsRef) {
+        a.secondaryReplayIdsRef.current[spec.clockKey] = val;
+      }
+    },
   };
-  const binding = await resolvePaneBinding({
+  return resolvePaneBinding({
     pane: spec.replayModel,
-    slotId: spec.ownerSlotId,
+    slotId: spec.consumerSlotId,
     inventory: a.inventory,
     playbackManager: a.playbackManager,
     markerChannel: null,
     instanceManager: a.instanceManager,
-    replayIdRef: box,
+    replayIdRef: secondaryRef,
     isAlive: a.isAlive,
+    onReplaySelected: (playbackId) => {
+      claimReplayForPass(a.replayIdRef, replayPass, {
+        key: spec.clockKey,
+        isPrimary: false,
+        playbackId,
+      });
+    },
   });
-  if (a.secondaryReplayIdsRef) {
-    a.secondaryReplayIdsRef.current[spec.ownerSlotId] = box.current;
-  }
-  return binding;
 }
 
-async function releaseUnusedSecondaryReplays(
+async function releaseUnusedReplaysOnCommit(
   a: SyncPaneBindingsArgs,
-  retainedKeys: ReadonlySet<string>,
+  hasPrimaryCapture: boolean,
+  retainedSecondaryKeys: ReadonlySet<string>,
 ): Promise<void> {
+  if (
+    !hasPrimaryCapture &&
+    a.replayIdRef.current &&
+    !hasActiveReplayHolders(a.replayIdRef, a.replayIdRef.current)
+  ) {
+    await releaseReplayRef(a.replayIdRef, a.playbackManager);
+  }
   if (!a.secondaryReplayIdsRef) return;
   for (const [key, pbId] of Object.entries(a.secondaryReplayIdsRef.current)) {
-    if (pbId && !retainedKeys.has(key)) {
+    if (
+      pbId &&
+      !retainedSecondaryKeys.has(key) &&
+      !hasActiveReplayHolders(a.replayIdRef, pbId)
+    ) {
       a.secondaryReplayIdsRef.current[key] = null;
       await a.playbackManager.releaseReplay(pbId);
     }
@@ -304,7 +326,12 @@ async function releaseUnusedSecondaryReplays(
 async function acquirePaneCaptureClocks(
   a: SyncPaneBindingsArgs,
   plan: PaneClockPlan,
-): Promise<Map<string, UserSlotBinding> | null> {
+  replayPass: ReplayPassOwnership,
+): Promise<{
+  readonly bindings: Map<string, UserSlotBinding>;
+  readonly hasPrimaryCapture: boolean;
+  readonly retainedSecondaryKeys: Set<string>;
+} | null> {
   const specs = collectCaptureClockSpecs(a, plan);
   const bindings = new Map<string, UserSlotBinding>();
   const retainedSecondaryKeys = new Set<string>();
@@ -312,16 +339,12 @@ async function acquirePaneCaptureClocks(
 
   for (const [cid, spec] of specs.entries()) {
     if (spec.isPrimaryCapture) hasPrimaryCapture = true;
-    else retainedSecondaryKeys.add(spec.ownerSlotId);
-    const binding = await acquireOneCaptureClock(a, spec);
+    else retainedSecondaryKeys.add(spec.clockKey);
+    const binding = await acquireOneCaptureClock(a, spec, replayPass);
     if (!a.isAlive()) return null;
     if (binding) bindings.set(cid, binding);
   }
-  if (!hasPrimaryCapture) {
-    await releaseReplayRef(a.replayIdRef, a.playbackManager);
-  }
-  await releaseUnusedSecondaryReplays(a, retainedSecondaryKeys);
-  return bindings;
+  return { bindings, hasPrimaryCapture, retainedSecondaryKeys };
 }
 
 async function resolveSlotBinding(opts: {
@@ -331,7 +354,7 @@ async function resolveSlotBinding(opts: {
   readonly plan: PaneClockPlan;
   readonly captureBindings: ReadonlyMap<string, UserSlotBinding>;
   readonly nodeMemo: Map<string, string>;
-  readonly retainedDerivedKeys: Set<string>;
+  readonly provisional: ProvisionalDerivedTracker;
 }): Promise<UserSlotBinding | null> {
   const { a, slotId, isPrimary, plan, captureBindings } = opts;
   const sel = getSlotSelection(a.pane, slotId, isPrimary);
@@ -357,7 +380,7 @@ async function resolveSlotBinding(opts: {
       captureBindings,
       derivedOwnedLeasesRef: a.derivedOwnedLeasesRef,
       nodeMemo: opts.nodeMemo,
-      retainedKeys: opts.retainedDerivedKeys,
+      provisional: opts.provisional,
       isAlive: a.isAlive,
     });
     if (owned) return owned;
@@ -380,87 +403,13 @@ async function resolveSlotBinding(opts: {
   });
 }
 
-function buildDeliveryLabelMap(
-  descriptor: VisualizationPluginDescriptor,
+async function finalizePaneReconcile(
+  a: SyncPaneBindingsArgs,
   userBindings: Readonly<Record<string, UserSlotBinding | null>>,
-  primaryBinding: UserSlotBinding | null,
-): Record<string, string> {
-  const labelMap: Record<string, string> = {};
-  for (const ds of descriptor.deliverySlots) {
-    const matched = userBindings[ds.deliverySlotId] ?? primaryBinding;
-    if (matched) labelMap[ds.deliverySlotId] = matched.sourceLabel ?? "";
-  }
-  return labelMap;
-}
-
-function checkPrimaryPayloadKind(
-  descriptor: VisualizationPluginDescriptor,
-  primaryBinding: UserSlotBinding | null,
-): IncompatibleInputError | null {
-  const primarySpec = descriptor.userInputSlots.at(0);
-  if (
-    !primaryBinding ||
-    !primarySpec ||
-    primarySpec.acceptedKinds.includes(primaryBinding.payloadKind)
-  ) {
-    return null;
-  }
-  return {
-    code: "incompatible_payload_kind",
-    slotId: primarySpec.slotId,
-    expected: primarySpec.acceptedKinds.join(" | "),
-    actual: primaryBinding.payloadKind,
-    message: `${descriptor.displayName} does not accept ${primaryBinding.payloadKind}`,
-  };
-}
-
-/** Resolve all declared pane user slots, validate UD-02 clock rules, and reconcile subscriptions. */
-export async function syncPaneBindings(a: SyncPaneBindingsArgs): Promise<void> {
+  primarySlotId: string,
+): Promise<void> {
   const { descriptor, pane, binder, instanceManager, isAlive } = a;
   if (!binder) return;
-  const plan = evaluatePaneClockPlan(
-    pane,
-    descriptor.userInputSlots,
-    a.inventory,
-  );
-  if (!plan.compatible && plan.error) {
-    a.setIncompatibleError(plan.error);
-    await releaseAllPaneReplays(a);
-    await binder.reconcile([]);
-    return;
-  }
-  a.setIncompatibleError(null);
-  const captureBindings = await acquirePaneCaptureClocks(a, plan);
-  if (!captureBindings || !isAlive()) return;
-
-  const nodeMemo = new Map<string, string>();
-  const retainedDerivedKeys = new Set<string>();
-  const userBindings: Record<string, UserSlotBinding | null> = {};
-  const slots = descriptor.userInputSlots;
-  const primarySlotId = slots.at(0)?.slotId ?? "signal";
-
-  for (let idx = 0; idx < slots.length; idx += 1) {
-    const slotId = slots[idx].slotId;
-    const binding = await resolveSlotBinding({
-      a,
-      slotId,
-      isPrimary: idx === 0,
-      plan,
-      captureBindings,
-      nodeMemo,
-      retainedDerivedKeys,
-    });
-    if (!isAlive()) return;
-    userBindings[slotId] = binding;
-  }
-
-  await releaseObsoleteDerivedLeases(
-    a.api,
-    a.derivedOwnedLeasesRef,
-    retainedDerivedKeys,
-  );
-  if (!isAlive()) return;
-
   const primaryBinding = userBindings[primarySlotId] ?? null;
   const kindErr = checkPrimaryPayloadKind(descriptor, primaryBinding);
   if (kindErr) {
@@ -484,14 +433,80 @@ export async function syncPaneBindings(a: SyncPaneBindingsArgs): Promise<void> {
   if (isAlive() && inst) a.setMappingEntries(inst.describeMapping());
 }
 
-/** True when a `derived:<outputKey>|...` source has an active output. */
-export function isDerivedSourceActive(
-  sourceValue: string,
-  inventory: VisualizationSourcesInventory | null,
-): boolean {
-  if (!sourceValue.startsWith("derived:")) return false;
-  const key = sourceValue.slice("derived:".length).split("|")[0];
-  return Boolean(
-    inventory?.active_outputs.some((o) => o.stream_output_key === key),
+/** Resolve all declared pane user slots, validate UD-02 clock rules, and reconcile subscriptions. */
+export async function syncPaneBindings(a: SyncPaneBindingsArgs): Promise<void> {
+  const { descriptor, pane, binder, isAlive } = a;
+  if (!binder) return;
+  const plan = evaluatePaneClockPlan(
+    pane,
+    descriptor.userInputSlots,
+    a.inventory,
   );
+  if (!plan.compatible && plan.error) {
+    a.setIncompatibleError(plan.error);
+    await releaseAllPaneReplays(a);
+    await binder.reconcile([]);
+    return;
+  }
+  a.setIncompatibleError(null);
+  const replayPass = beginReplayPass(a.replayIdRef);
+  const provisional = createProvisionalDerivedTracker();
+  const unwindAll = async () => {
+    await unwindProvisionalDerivedLeases(a.api, provisional);
+    await unwindReplayPass({
+      replayIdRef: a.replayIdRef,
+      secondaryReplayIdsRef: a.secondaryReplayIdsRef,
+      playbackManager: a.playbackManager,
+      pass: replayPass,
+    });
+  };
+
+  try {
+    const acquired = await acquirePaneCaptureClocks(a, plan, replayPass);
+    if (!acquired || !isAlive()) {
+      await unwindAll();
+      return;
+    }
+
+    const nodeMemo = new Map<string, string>();
+    const userBindings: Record<string, UserSlotBinding | null> = {};
+    const slots = descriptor.userInputSlots;
+    const primarySlotId = slots.at(0)?.slotId ?? "signal";
+
+    for (let idx = 0; idx < slots.length; idx += 1) {
+      const slotId = slots[idx].slotId;
+      const binding = await resolveSlotBinding({
+        a,
+        slotId,
+        isPrimary: idx === 0,
+        plan,
+        captureBindings: acquired.bindings,
+        nodeMemo,
+        provisional,
+      });
+      if (!isAlive()) {
+        await unwindAll();
+        return;
+      }
+      userBindings[slotId] = binding;
+    }
+
+    await commitProvisionalDerivedLeases(
+      a.api,
+      a.derivedOwnedLeasesRef,
+      provisional,
+    );
+    const retainedIds = new Set(replayPass.claims.map((c) => c.playbackId));
+    commitReplayPass(a.replayIdRef, replayPass, retainedIds);
+    await releaseUnusedReplaysOnCommit(
+      a,
+      acquired.hasPrimaryCapture,
+      acquired.retainedSecondaryKeys,
+    );
+    if (!isAlive()) return;
+    await finalizePaneReconcile(a, userBindings, primarySlotId);
+  } catch (err: unknown) {
+    await unwindAll();
+    throw err;
+  }
 }

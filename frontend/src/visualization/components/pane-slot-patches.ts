@@ -3,12 +3,91 @@
  * to keep module size within lint limits.
  */
 
-import type { VisualizationPluginDescriptor } from "../contracts";
+import { useEffect, type RefObject } from "react";
+import type {
+  IncompatibleInputError,
+  UserSlotBinding,
+  VisualizationPluginDescriptor,
+  VisualizationSourcesInventory,
+} from "../contracts";
 import type {
   PaneSlotSelection,
   WorkspacePaneModel,
 } from "../experiment-serializer";
+import type { PaneInstanceManager } from "../instance-manager";
 import type { SecondarySlotControl } from "./InputControls";
+
+/** Observe the pane host and forward size changes to the instance manager. */
+export function usePaneResize(
+  hostRef: RefObject<HTMLDivElement | null>,
+  instanceManager: PaneInstanceManager,
+  paneId: string,
+): void {
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const obs = new ResizeObserver((entries) => {
+      const rect = entries.at(0)?.contentRect;
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+      instanceManager.resize(
+        paneId,
+        rect.width,
+        rect.height,
+        window.devicePixelRatio || 1,
+      );
+    });
+    obs.observe(el);
+    return () => {
+      obs.disconnect();
+    };
+  }, [hostRef, instanceManager, paneId]);
+}
+
+/** True when a `derived:<outputKey>|...` source has an active output. */
+export function isDerivedSourceActive(
+  sourceValue: string,
+  inventory: VisualizationSourcesInventory | null,
+): boolean {
+  if (!sourceValue.startsWith("derived:")) return false;
+  const key = sourceValue.slice("derived:".length).split("|")[0];
+  return Boolean(
+    inventory?.active_outputs.some((o) => o.stream_output_key === key),
+  );
+}
+
+export function buildDeliveryLabelMap(
+  descriptor: VisualizationPluginDescriptor,
+  userBindings: Readonly<Record<string, UserSlotBinding | null>>,
+  primaryBinding: UserSlotBinding | null,
+): Record<string, string> {
+  const labelMap: Record<string, string> = {};
+  for (const ds of descriptor.deliverySlots) {
+    const matched = userBindings[ds.deliverySlotId] ?? primaryBinding;
+    if (matched) labelMap[ds.deliverySlotId] = matched.sourceLabel ?? "";
+  }
+  return labelMap;
+}
+
+export function checkPrimaryPayloadKind(
+  descriptor: VisualizationPluginDescriptor,
+  primaryBinding: UserSlotBinding | null,
+): IncompatibleInputError | null {
+  const primarySpec = descriptor.userInputSlots.at(0);
+  if (
+    !primaryBinding ||
+    !primarySpec ||
+    primarySpec.acceptedKinds.includes(primaryBinding.payloadKind)
+  ) {
+    return null;
+  }
+  return {
+    code: "incompatible_payload_kind",
+    slotId: primarySpec.slotId,
+    expected: primarySpec.acceptedKinds.join(" | "),
+    actual: primaryBinding.payloadKind,
+    message: `${descriptor.displayName} does not accept ${primaryBinding.payloadKind}`,
+  };
+}
 
 export function buildSecondaryControls(
   descriptor: VisualizationPluginDescriptor | null,

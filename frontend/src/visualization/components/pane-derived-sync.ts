@@ -1,11 +1,12 @@
 /**
- * Pane-owned derived transform DAG reconstruction & lease ownership (C17-A).
+ * Pane-owned derived transform DAG reconstruction & transactional lease
+ * ownership (C17-A, C18-B).
  *
  * Reconstructs reachable derived transform graphs topologically on top of this
- * pane's synchronized capture replays without modifying sibling producers,
- * preserving every transform node, parameter, projection, and output ID, and
- * releasing obsolete owned leases on replacement, fallback, cancellation, or
- * disposal.
+ * pane's synchronized capture replays without modifying sibling producers.
+ * Newly acquired nodes stay provisional for the sync pass and are either
+ * committed atomically or unwound completely on cancellation/error without
+ * disturbing reused committed or newer-pass ownership.
  */
 
 import { CHANNEL_MODE_PRESETS } from "../channel-modes";
@@ -23,6 +24,20 @@ export interface OwnedDerivedLease {
   readonly specKey: string;
 }
 
+export interface ProvisionalDerivedTracker {
+  readonly staged: Map<string, OwnedDerivedLease>;
+  readonly createdLeaseIds: string[];
+  readonly retainedKeys: Set<string>;
+}
+
+export function createProvisionalDerivedTracker(): ProvisionalDerivedTracker {
+  return {
+    staged: new Map<string, OwnedDerivedLease>(),
+    createdLeaseIds: [],
+    retainedKeys: new Set<string>(),
+  };
+}
+
 export interface PaneDerivedSyncOpts {
   readonly api?: VisualizationApi;
   readonly clientId?: string;
@@ -36,7 +51,7 @@ export interface PaneDerivedSyncOpts {
     current: Record<string, OwnedDerivedLease | null>;
   };
   readonly nodeMemo: Map<string, string>;
-  readonly retainedKeys: Set<string>;
+  readonly provisional: ProvisionalDerivedTracker;
   readonly isAlive: () => boolean;
 }
 
@@ -80,20 +95,52 @@ export async function releaseOwnedDerivedLease(
   await api?.releaseLease(existing.leaseId).catch(() => undefined);
 }
 
-/** Release every owned derived lease whose key was not retained in this sync pass. */
-export async function releaseObsoleteDerivedLeases(
+/** Unwind all uncommitted leases created during a cancelled or failed sync pass (C18-B). */
+export async function unwindProvisionalDerivedLeases(
+  api: VisualizationApi | undefined,
+  tracker: ProvisionalDerivedTracker,
+): Promise<void> {
+  const toRelease = [...tracker.createdLeaseIds].toReversed();
+  tracker.createdLeaseIds.length = 0;
+  tracker.staged.clear();
+  for (const leaseId of toRelease) {
+    await api?.releaseLease(leaseId).catch(() => undefined);
+  }
+}
+
+/** Commit staged leases into the pane owner map and release replaced/obsolete leases. */
+export async function commitProvisionalDerivedLeases(
   api: VisualizationApi | undefined,
   ref: { current: Record<string, OwnedDerivedLease | null> } | undefined,
-  retainedKeys: ReadonlySet<string>,
+  tracker: ProvisionalDerivedTracker,
 ): Promise<void> {
   if (!ref) return;
-  const obsolete = Object.entries(ref.current).filter(
-    ([key, lease]) => Boolean(lease) && !retainedKeys.has(key),
-  );
-  for (const [key, lease] of obsolete) {
+  const obsoleteLeaseIds: string[] = [];
+  const nextMap: Record<string, OwnedDerivedLease | null> = {};
+
+  for (const [key, lease] of Object.entries(ref.current)) {
     if (!lease) continue;
-    ref.current = omitLeaseKey(ref.current, key);
-    await api?.releaseLease(lease.leaseId).catch(() => undefined);
+    const replacement = tracker.staged.get(key);
+    if (replacement) {
+      if (replacement.leaseId !== lease.leaseId) {
+        obsoleteLeaseIds.push(lease.leaseId);
+      }
+      nextMap[key] = replacement;
+    } else if (tracker.retainedKeys.has(key)) {
+      nextMap[key] = lease;
+    } else {
+      obsoleteLeaseIds.push(lease.leaseId);
+    }
+  }
+  for (const [key, stagedLease] of tracker.staged.entries()) {
+    nextMap[key] = stagedLease;
+  }
+  ref.current = nextMap;
+  tracker.createdLeaseIds.length = 0;
+  tracker.staged.clear();
+
+  for (const leaseId of obsoleteLeaseIds) {
+    await api?.releaseLease(leaseId).catch(() => undefined);
   }
 }
 
@@ -108,8 +155,7 @@ function findOutput(
 
 /**
  * Return all originating capture IDs needed to reconstruct a `derived:` DAG
- * under pane ownership. Returns empty when the transform graph is opaque or
- * lacks complete transform/input definitions.
+ * under pane ownership.
  */
 export function collectReconstructibleCaptureIds(
   sourceValue: string,
@@ -155,7 +201,7 @@ interface ReconstructCtx {
     current: Record<string, OwnedDerivedLease | null>;
   };
   readonly nodeMemo: Map<string, string>;
-  readonly retainedKeys: Set<string>;
+  readonly provisional: ProvisionalDerivedTracker;
   readonly visiting: Set<string>;
   readonly isAlive: () => boolean;
 }
@@ -173,11 +219,17 @@ async function ensureNodeLease(
     params: out.transform_params ?? {},
     remapped,
   });
-  const cached = ctx.derivedOwnedLeasesRef.current[nodeKey];
-  if (cached?.specKey === specKey) {
-    ctx.retainedKeys.add(nodeKey);
-    ctx.nodeMemo.set(origStreamKey, cached.streamOutputKey);
-    return cached.streamOutputKey;
+  const staged = ctx.provisional.staged.get(nodeKey);
+  if (staged?.specKey === specKey) {
+    ctx.provisional.retainedKeys.add(nodeKey);
+    ctx.nodeMemo.set(origStreamKey, staged.streamOutputKey);
+    return staged.streamOutputKey;
+  }
+  const committed = ctx.derivedOwnedLeasesRef.current[nodeKey];
+  if (committed?.specKey === specKey) {
+    ctx.provisional.retainedKeys.add(nodeKey);
+    ctx.nodeMemo.set(origStreamKey, committed.streamOutputKey);
+    return committed.streamOutputKey;
   }
   const created = await ctx.api.createTransformInstance({
     client_id: ctx.clientId,
@@ -189,19 +241,15 @@ async function ensureNodeLease(
     input_bindings: remapped,
     params: out.transform_params ?? {},
   });
-  if (!ctx.isAlive()) {
-    await ctx.api.releaseLease(created.lease_id).catch(() => undefined);
-    return null;
-  }
-  if (cached) {
-    await ctx.api.releaseLease(cached.leaseId).catch(() => undefined);
-  }
-  ctx.derivedOwnedLeasesRef.current[nodeKey] = {
+  ctx.provisional.createdLeaseIds.push(created.lease_id);
+  if (!ctx.isAlive()) return null;
+  const lease: OwnedDerivedLease = {
     leaseId: created.lease_id,
     streamOutputKey: created.stream_output_key,
     specKey,
   };
-  ctx.retainedKeys.add(nodeKey);
+  ctx.provisional.staged.set(nodeKey, lease);
+  ctx.provisional.retainedKeys.add(nodeKey);
   ctx.nodeMemo.set(origStreamKey, created.stream_output_key);
   return created.stream_output_key;
 }
@@ -297,7 +345,7 @@ export async function tryAcquirePaneOwnedDerived(
       captureBindings: opts.captureBindings,
       derivedOwnedLeasesRef,
       nodeMemo: opts.nodeMemo,
-      retainedKeys: opts.retainedKeys,
+      provisional: opts.provisional,
       visiting: new Set<string>(),
       isAlive: opts.isAlive,
     },

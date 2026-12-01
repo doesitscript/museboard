@@ -4370,3 +4370,1024 @@ Rerun check:all, build, e2e and focused regressions under Node24.21.0 with UV_NO
 
 Do not edit Codex's feedback file. Append a timestamped per-ID/C17-A–C response, changed paths, ownership/coordinate decisions, evidence and limits to ANTIGRAVITY-DESIGN-RESPONSES.md. End with a copyable prompt requesting independent Codex Cycle018 verification and the next feedback/handoff. Phase4 is not yet accepted; Phase5 requires separate explicit user approval.
 ```
+
+
+## 2026-12-01T05:16:05-06:00 — Cycle 018 — Independent Phase 4 verification of C17-A–C17-C (F24 / UD-02)
+
+**Verdict: `changes_requested`; F24 remains `partially_resolved`, High /
+blocking. Phase 4 is not accepted.** The specific prior single-capture graph
+and offset counterexamples are now corrected. Remaining blockers concern a
+calculated input containing **several captures** and cancellation **after an
+upstream node has already been acquired**. These are within the existing
+multi-source/derived-source and lifecycle requirements, not new Phase5 work.
+No new top-level finding IDs are assigned.
+
+### Per-ID disposition
+
+| Finding / obligation | Independent disposition |
+| --- | --- |
+| F24 / C17-A | partially_resolved: swap/all-derived/single-capture nested reconstruction, missing-branch rejection and obsolete-root release verified; C18-A per-capture runtime mapping and C18-B full cancellation cleanup remain blocking |
+| F24 / C17-B | resolved at reviewed coordinate scope: frontend14/36 commands and real separate-group, shared-group and ungrouped offset frames match expected capture coordinates within1/256s; derived-primary transport remains visible and offset/rate changes enter the telemetry reset key |
+| F24 / C17-C | partially_resolved: registered numeric/epoch tests are materially stronger; multi-capture-per-slot/cancel-after-child cases absent, focused shared-group test timed out once; C18-C applies |
+| C16-C / C16-D | retain resolved reviewed window controls/recovery and full details/loading/error/source-window reset behavior |
+| F01–F22 | retain prior accepted reviewed scope; fresh full suites pass, without claiming exhaustive reproof of every historical invariant |
+| F23 / F25 | retain resolved; focused preset/ownership and browser fresh post-restoration pixel/fault-isolation scenarios pass |
+| UD-01a / UD-02 | binding and unchanged; no new user decisions required |
+| Phase5–6 | unauthorized/unimplemented; future checked boxes0 |
+
+### Independent command results
+
+**Environment:** Node **24.21.0**, explicitly selected using PATH;
+`UV_NO_SYNC=1 UV_OFFLINE=1`; Python **3.12.12**. No packages installed/upgraded,
+no hardware or production service access. All recordings used by diagnostics
+were generated synthetic fixtures in disposable directories.
+
+| Command | Actual result |
+| --- | --- |
+| `npm run check:all` | exit0; Ruff/Pyright/frontend format/lint/tsc pass; **198 Python passed / 4 skipped / 0 pytest warnings** in32.18s, coverage **88.73%** (5420 statements /611 missed; printed89%); **38 frontend files /193 tests**, statements **85.15%**, branches **75.50%**, functions **87.22%**, lines **87.60%** |
+| `npm run build` | exit0, **704ms**; main **815,817** bytes; descriptor14,626 /engine197,234 /presets645,541 bytes, separate lazy chunks |
+| `npm run e2e` | exit0, **9 passed (1.6m)**; independent panes, acquisition/fault isolation and fresh post-restoration pixels retained |
+| Focused Python, initial run | **exit1; 3 passed /1 failed (5.48s)** — shared-group precision reader raised TimeoutError at test file line831 |
+| Same focused Python file, isolated rerun | exit0; **4 passed (1.16s)**, no warnings; retained the initial failure and complete traceback |
+| Focused Butterchurn frontend | exit0; **9 files /33 passed (12.42s)**; these runner counts include the duplicate registrations described in C18-D |
+| Exact Cycle017 derived probe rerun | exit0; raw/derived, swapped and all-derived each1 replay/1 transform; nested1 replay/2 transforms; partial missing branch rejected; obsolete tx2 released; group requests14/36 |
+| Exact Cycle017 neutral-slot probe rerun | exit0;1 passed, neutral128 ended/gapped reset and sibling buffer preservation |
+| Exact Cycle017 group probe rerun | exit0; reproduces the **old hardcoded command** behavior at1.8/4.9 — see interpretation below |
+| New corrected-offset real-backend probe | exit0; separate groups and ungrouped readers emit **1.601562 /4.101562** for desired1.6/4.1; shared group emits **1.601562 /1.902344** for desired1.6/1.9; reset epochs1; zero-lease teardown |
+| New nonzero-sample numeric probe | exit0; seek2.013 ->first2.015625; **32 samples**, nonzero first sample, gain21 max error **1.1368683772161603e-13**, reset epoch1 |
+| New production multi-capture/cancel probe | exit0 as an observational reproducer; confirms C18-A/B below |
+
+Focused commands:
+`uv run pytest backend/tests/visualization/test_f24_multislot_roundtrip.py --no-cov -v`
+and
+`./node_modules/.bin/vitest run --root frontend src/visualization/plugins/butterchurn/`.
+
+**Old-probe interpretation:** probe-group-offset.py from Cycle017 intentionally
+contains the old incorrect requests1.6/4.4 and asserts their resulting1.8/4.9
+member coordinates. Rerunning it exactly does not test the repaired frontend.
+It still correctly documents backend command semantics. The current frontend
+probe sends14/36, and the new scaled real-backend probe sends1.4/3.6 and obtains
+the correct1.6/4.1 coordinates. No claim is made that the old script's assertions
+changed or now prove the fix.
+
+**Diagnostics separately:** no pytest warnings; four hardware-validation skips.
+Several frontend tests emit the nonfatal jsdom diagnostic
+`Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package`.
+The configured coverage gate is80% statements, not80% branches. Build retains
+the >500kB chunk warning. Browser scenarios report **0 unexpected console/page
+errors under their explicit injected-fault filters**; the named
+`Error: Injected Phase 4 E2E pane fault` / PaneFaultProbe stack is expected.
+No EPIPE/ECONNRESET or Python server traceback appeared in this fresh E2E run.
+The author's earlier transient E2E runs remain in its response history; they
+are not erased by this successful independent run.
+
+### C18-A — High / blocking: one calculated input can silently rewrite another capture's window
+
+Source: [pane-sync.ts](../../frontend/src/visualization/components/pane-sync.ts)
+buildCaptureReplayModel(), collectCaptureClockSpecs(), acquireOneCaptureClock();
+[pane-clock-types.ts](../../frontend/src/visualization/pane-clock-types.ts)
+effectiveBySlot and source branch metadata.
+
+The new implementation correctly acquires clocks before resolving slots, but
+still uses **slot-level** effective bounds for every capture inside a calculated
+slot, and uses **ownerSlotId** to store secondary clock resources. A renderer
+slot can depend on more than one capture, so these are not sufficient identities.
+
+**Independent production-path counterexamples:** a generic synthetic
+time-series transform consumes multiple capture-backed inputs and is selected
+as the primary input; the other renderer slot is live. The clock planner
+accepts the combinations. The probe invokes actual evaluatePaneClockPlan(),
+syncPaneBindings() and PlaybackManager with instrumented APIs:
+
+1. Two upstream captures: **A[10,30]** and **B[35,55]**.
+   Actual replay requests become **A[10,30] and B[10,30]**.
+   B silently receives A's window. For a capture appearing only once,
+   sameCaptureSync has no entry, so buildCaptureReplayModel() falls back to
+   effectiveBySlot[slotId], derived from the slot's first upstream.
+2. Three upstream captures: add **C[5,15]**.
+   Actual requests become **A[10,30], B[10,30], C[10,30]**.
+   B and C both use secondaryReplayIdsRef.current.left. Creating C releases
+   B's owner lease **rp2**, but the newly created transform's B input still
+   references **owned:raw2**, the stream belonging to that released replay.
+   Final secondary ref contains only left:pb3.
+
+These are structural request/ownership diagnostics, not a claim that a new
+multi-input application algorithm exists. They exercise the generic transform
+extension surface required by UD-02. The live companion is a synthetic inventory
+entry; no acquisition or hardware access occurs.
+
+**Correction:** compute an explicit capture-specific runtime mapping for **all**
+upstream branches, including captures appearing only once. Preserve each
+capture's own origin/window/policy/group/offset; intersect bounds only for
+references to the **same** capture. Key retained resources by pane-local clock
+identity, independently of renderer slot ID, with a separate consumer mapping.
+Transport and traceability must use the corresponding clock metadata rather
+than recover it from a single slot's first branch. Exercise2- and3-capture
+calculated inputs, several renderer slots, both slot orders, save/reopen and
+real emitted coordinates; retain A10/B35 ->A15/B40 semantics and independent
+panes. Do not prohibit valid calculated or cross-recording combinations to
+avoid this case, and do not implement Phase5 product calculations.
+
+### C18-B — High / blocking: cancellation after a child acquisition leaves an unused owned node
+
+Source: [pane-derived-sync.ts](../../frontend/src/visualization/components/pane-derived-sync.ts)
+ensureNodeLease()/reconstructDerivedNode(), and
+[pane-sync.ts](../../frontend/src/visualization/components/pane-sync.ts)
+early returns when isAlive() becomes false.
+
+**Verified improvement:** cancellation while creating the first/root-only
+transform releases its response immediately. Successful obsolete-root
+replacement releases the old owned lease. Nested gain7 ->gain3 reconstruction
+now preserves both nodes and output IDs.
+
+**Remaining counterexample:** let gain7 finish acquisition, then cancel while
+gain3's request is in flight. The production response path releases parent
+**tx3**, but keeps child **tx2** cached at probe:tx:a. The canceled sync never
+reconciles those outputs into a slot, and returns before obsolete-resource
+cleanup; child remains until unmount/another sync. The probe records two
+created transforms, releaseCalls **[tx3]**, and the unreleased tx2 owner map
+**before** its explicit final diagnostic teardown.
+
+**Correction:** track resources acquired solely for a provisional graph/sync pass
+and unwind abandoned acquisitions on cancellation **and** exceptions, including
+ancestors already acquired before a parent fails. Preserve resources reused
+by the prior committed graph or owned by a newer pass; do not replace a leak
+with accidental sibling/newer-pass disposal. Test aborts after each DAG level,
+parent request rejection, replacement races and immediate zero-unused-resource
+cleanup, not just zero resources after the whole pane unmounts.
+
+### C18-C — Test stability and meaningful numeric coverage
+
+1. **Initial focused failure is real and retained.** The shared-group helper's
+   `for range(160)` calls
+   `await asyncio.wait_for(sub_q.get(), timeout=0.05)` without catching
+   TimeoutError, so the intended loop can fail on the first50ms scheduling gap.
+   Under concurrent verification it failed at line831, with3 other tests passed.
+   After the full suite/browser processes finished, an informed isolated rerun
+   passed all4. This is evidence of a fragile wait, **not** proof of a production
+   coordinate error. Use readiness plus an overall bounded deadline/short-wait
+   handling while retaining reset/epoch/exact-coordinate assertions.
+2. **Gain21 assertion uses a zero crossing.** The checked-in test seeks2.0s and
+   compares only the first AF7/AF8 values to sin(10Hz*2s)/sin(20Hz*2s), both zero
+   apart from floating-point residue. That numerical assertion does not strongly
+   distinguish gain1, gain7 and gain21. The independent off-crossing probe seeks
+   2.013s and verifies32 output rows at21x with nonzero first values and max error
+   ~1.14e-13, confirming the real backend chain works. Strengthen the retained
+   regression to inspect nonzero/multiple samples and detect omitted gain nodes.
+3. Add frontend-driven multi-capture graph/lifecycle coverage for C18-A/B.
+   Current strengthened tests establish the single-capture paths, but none
+   catches multiple capture clocks belonging to one renderer slot or abort
+   after a child lease has already been committed to the owner map.
+
+### C18-D — Nonblocking test-helper cleanup
+
+[f24-c17-offsets.test.tsx](../../frontend/src/visualization/plugins/butterchurn/f24-c17-offsets.test.tsx)
+imports shared factories from f24-c17-dag-and-offsets.test.tsx. That imports
+its describe()/it() registrations too: the focused log shows the same three
+C17-A tests under **both filenames**. Runner totals are reported honestly above,
+but those are repeated registrations rather than additional independent
+scenarios. Move factories to a normal test-support module; this also follows
+CODE_STANDARDS.md item7 ("Do not import helpers from test files").
+This alone would not block Phase4 acceptance.
+
+### Preserved boundaries, evidence and next scope
+
+Plan/master labels now correctly say pending Cycle018; they must remain pending
+until the remaining behavior is verified. Plugin02, all six intended outcomes,
+accepted Phases0–3, F23/F25 and UD-01a remain preserved in the reviewed scope.
+Phase5–6 boxes checked **0**; only Welch exists in the production transform
+family, with no delta/sync-anchor/workbench/Plugin06 implementation.
+Boundary probes across **56** non-test visualization TS/TSX files found
+**0 AnyKeyword nodes**, **0 fetch()/new WebSocket() sites**, **0 Winamp hits**.
+Lazy references remain main ->Butterchurn descriptor ->separate engine/presets.
+
+**Apply / Verify / Undo / Change class:** append this review only; fresh suites,
+old and new diagnostics, file/index/database probes; undo only this appended
+section if requested; reversible review documentation. No application/test/
+specification/author-response edits, installs/upgrades, hardware, personal
+recording content reads, commits or pushes. User/author staged changes were
+preserved; index tree remains unchanged.
+
+Preappend feedback SHA-256 **unchanged**:
+`e80f86582fef4ed614b85779c6054eb359d3e35ca9e3059ca27b74bd5d87e418`.
+Database hash **unchanged**:
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`,
+size630,784 /mtime1796002876036754169ns. Manifests match HEAD.
+Preappend probe compared **538 baseline files**, **0 changed**, plus unchanged
+database hash/size/mtime and Git index tree. Final probe verifies the earlier
+feedback byte prefix and every other baseline file.
+
+**Sources checked:** AGENTS.md/project standards and process guidance already
+read for this loop; feedback standing instructions, Cycle015 UD-02 and Cycle017
+C17-A–C; requested author response/plan/master/Plugin02; clock types/policy,
+DAG sync/slot mapping/transport and telemetry, renderer/adapter, metadata/window
+UI, graph/lease/replay contracts, new frontend/backend tests and retained
+Playwright fault/restoration assertions. Superpowers verification-before-completion
+was loaded and claims use current outputs.
+
+**Evidence directory:**
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle018-pmzh3bv3/`
+contains baseline.json; check-all.log/build.log/e2e.log;
+focused-python.log (initial full failure)/focused-python-isolated.log;
+focused-frontend.log; old-derived.log/.json, old-group.log, old-neutral.log;
+probe-multicapture-cancel.mjs/.log/.json;
+probe-corrected-offsets.py/.log; probe-nonzero-gain.py/.log;
+boundaries-and-bundles.json, types.json, preappend-preservation.json,
+and preservation.json.
+
+New diagnostics run from the repo root with the same environment:
+- `node /var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle018-pmzh3bv3/probe-multicapture-cancel.mjs`
+- `uv run python /var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle018-pmzh3bv3/probe-corrected-offsets.py`
+- `uv run python /var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle018-pmzh3bv3/probe-nonzero-gain.py`
+
+Original Cycle017 scripts remain unchanged at the paths recorded in that entry;
+all three were rerun exactly. Observational probe exit0 means its reported
+behavior was reproduced; it does not certify the affected application path.
+
+### Copyable Antigravity handoff
+
+```text
+Continue MuseBoard Phase 4 remediation ONLY in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, DESIGN-REVIEW-FEEDBACK.md Cycle 018 at 2026-12-01T05:16:05-06:00, binding UD-02 in Cycle015, and your 2026-12-01T05:07:08-06:00 response. Read the current plan/master/Plugin02 specification.
+
+Verified progress: the previous single-capture swap/all-derived/nested gain7->gain3 cases, partial missing-branch rejection, obsolete-root release and capture-to-command offset conversion now work. C17-B is resolved at the tested coordinate scope. Preserve those fixes, the window/metadata UI, neutral buffers and accepted earlier behavior. F24 remains blocking for C18-A/B; C17-C also needs C18-C test reliability/evidence corrections.
+
+C18-A — A renderer slot is not a capture-clock identity. For one calculated slot containing capture A[10,30] and B[35,55], syncPaneBindings currently opens BOTH at [10,30]. With a third capture C[5,15], B and C share ownerSlotId "left"; acquiring C releases B's replay before the transform is constructed, leaving the transform wired to that released stream. Build capture-specific clock specs from ALL branch metadata even when a capture appears only once. Key owned clock resources independently of renderer slot IDs; retain each capture's selected/effective origin/window, offsets/group/policy and consumer mapping. Carry that mapping into transport and traceability so every owned clock is controlled correctly. Preserve within-pane same-capture overlap sharing and cross-pane independence. Add 2- and 3-capture calculated-source tests, mixed raw/derived slots, both slot orders and one-frame coordinate correspondence. Use registered synthetic multi-input fixtures, not Phase5 product calculations.
+
+C18-B — Make cancellation/error cleanup cover the complete provisional graph. Cancelling while creating the parent after gain7 has already been acquired releases the parent lease but leaves the unused child lease cached until unmount. Track resources acquired for the sync pass and release abandoned uncommitted nodes on cancellation/error, without releasing reused/current or newer-pass ownership. Exercise cancellation at each DAG level, parent rejection, replacement races, sibling continuity and zero unused leases immediately after abort.
+
+C18-C — Harden and strengthen regressions. The focused Python run initially failed test_c17_grouped_and_shared_nonzero_offset_seek_precision at _read_post line831: one 50ms queue timeout escapes despite a 160-iteration loop. The isolated rerun passed4/4. Use an overall bounded deadline with readiness/short-wait handling; do not hide missing reset/data or loosen coordinate assertions. The gain test samples the 2.0-second sine zero crossing; assert several nonzero samples or seek off that crossing. Codex's independent 2.013-second probe emitted2.015625 and verified21x on32 samples with max error~1.14e-13. Add meaningful frontend-to-backend coverage for C18-A/B; existing tests do not cover a single slot containing several captures or cancellation after a child has committed.
+
+C18-D (nonblocking cleanup): move shared test factories out of f24-c17-dag-and-offsets.test.tsx. Importing that test file from f24-c17-offsets.test.tsx registers its three tests twice and conflicts with CODE_STANDARDS.md item7. Preserve readable runner output and report actual results honestly.
+
+Use the runnable diagnostics and receipts linked in Cycle018, particularly probe-multicapture-cancel.mjs and the corrected-offset/nonzero-gain probes. Update plan/master/Plugin02 claims to match actual coverage and pending acceptance. Preserve F01–F22, resolved F23/F25, UD-01a, lazy splitting, fault isolation and restoration pixels.
+
+Rerun check:all, build, e2e and focused tests under Node24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1; verify focused backend stability without masking errors. Report all failed attempts and follow-up results, coverage, pytest warnings, jsdom diagnostics, expected injected faults, unexpected browser errors and server diagnostics separately.
+
+No Phase5/6 implementation, hardware access, dependency installs/upgrades, real database/recording changes, commits or pushes. Do not edit Codex's feedback file. Append a timestamped F24/C18-A–D response with changed paths, clock/ownership decisions, results and limits to ANTIGRAVITY-DESIGN-RESPONSES.md. End with a copyable prompt requesting independent Codex Cycle019 verification and the next feedback/handoff. Phase4 is not yet accepted; Phase5 requires separate explicit user approval.
+```
+
+
+## 2026-12-01T05:49:23-06:00 — Cycle 019 — Independent verification of F24 / C18-A–C18-D
+
+**Verdict: `changes_requested`. F24 remains `partially_resolved`, High /
+blocking; Phase4 is not accepted.** The remaining F24 work is now **one
+overlapping-pass ownership case under C18-B**, described as C19-A below.
+C18-A multi-capture mapping, C18-C test corrections and C18-D helper extraction
+are resolved at the reviewed scope. They are not deferred to another F24 task.
+
+### Per-ID disposition
+
+| Finding / obligation | Independent disposition |
+| --- | --- |
+| F24 / C18-A | resolved at reviewed scope: capture-specific windows/resource keys and all-clock seek verified for2/3-capture calculated slots, with no premature releases |
+| F24 / C18-B | partially_resolved / blocking: canceled nested graph and parent-error cleanup work in the tested non-overlapping paths, but old-pass rollback destroys a replay adopted by a newer successful pass; C19-A |
+| F24 / C18-C | resolved at reviewed scope: bounded shared-group reader, off-crossing multi-sample21x regression, new multi-capture/unwind tests and fresh focused backend run pass |
+| F24 / C18-D | resolved: helper factories live in f24-c17-test-helpers.ts; duplicate suite registration removed; reviewed pending-status header says Cycle019 |
+| F24 overall / Phase4 | pending C19-A correction and independent verification |
+| C17-B, C16-C, C16-D | retain resolved offset conversion, window editing/recovery and full metadata/loading/error behavior |
+| F01–F22 / Phases0–3 | retain prior reviewed acceptance; full fresh suites pass, without an exhaustive reproof claim for every historical invariant |
+| F23 / F25 | retain resolved: focused preset/ownership and browser restoration/fault checks pass |
+| UD-01a / UD-02 | binding and preserved; no new user decision needed |
+| Phase5–6 | unauthorized/unimplemented; future checked boxes0 |
+
+### Fresh verification results
+
+**Environment:** Node **24.21.0** explicitly selected via PATH;
+`UV_NO_SYNC=1 UV_OFFLINE=1`, Python **3.12.12**. No install/upgrade,
+hardware action, production service restart or real database connection.
+Browser tests use the existing isolated loopback scripted fixture backend and
+private temporary storage. To avoid the previous unnecessary scheduling
+contention, check:all finished before the browser/focused runs.
+
+| Command / probe | Actual result |
+| --- | --- |
+| `npm run check:all` | exit0; format/lint/Pyright/tsc pass; **198 Python passed /4 skipped /0 pytest warnings**,28.85s, **88.75%** coverage (5420 statements /610 missed; printed89%); **39 frontend files /193 passed**, statements **85.12%**, branches **75.45%**, functions **86.81%**, lines **87.55%** |
+| `npm run build` | exit0, **410ms**; main **818,094** bytes; descriptor14,626 /engine197,234 /presets645,541 bytes, separate lazy chunks |
+| `npm run e2e` | exit0; **9 passed (1.1m)**, including preset retention, independent panes, acquisition/fault isolation and fresh nonblank post-restoration pixels |
+| `uv run pytest backend/tests/visualization/test_f24_multislot_roundtrip.py --no-cov -v` | exit0; **4 passed (1.17s)**, no warnings or timeouts |
+| `./node_modules/.bin/vitest run --root frontend src/visualization/plugins/butterchurn/` | exit0; **10 files /33 distinct tests passed (7.86s)**; duplicate C17-A registrations under the offsets filename are gone |
+| Exact Cycle018 multi-capture/cancel diagnostic | exit0; A10–30/B35–55/C5–15 preserved; **0 premature releases**; refs cap:b and cap:c independent; canceled child+parent+provisional replay release tx3/tx2/rp1, empty owner map |
+| Exact Cycle018 corrected-offset diagnostic | exit0; separate-group/ungrouped1.6/4.1 and shared-group1.6/1.9 emitted within1/256s, reset epochs1 |
+| Exact Cycle018 nonzero-gain diagnostic | exit0; first2.015625 after seek2.013,32 nonzero-tested samples,21x max error **1.1368683772161603e-13** |
+| Three-clock dispatch + real-backend emission diagnostic | actual frontend dispatch **A15/B40/C10**; scaled frontend-produced requests/control payloads emitted **A1.5/B4.0/C1.0**, reset epochs1, **0 leases** after cleanup |
+| New overlapping-pass ownership diagnostic | exit0 as an observational reproducer; confirms C19-A: newer primary ref pb1 ->null and managed replays1 ->0 after older rollback |
+
+The three-clock backend diagnostic verifies the captured frontend per-clock
+acquisition/control payloads against real replay streams, scaled by0.1 to use
+short synthetic fixtures. It does not claim a new multi-input product
+calculation or real-hardware timing evidence.
+
+**Separate diagnostics:** Pytest0 warnings;4 hardware-validation skips remain
+skips. Mocked frontend canvas tests still emit
+`Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package`.
+The build retains the >500kB chunk warning. Frontend's configured coverage
+gate is80% statements; branches75.45% are not an80% branch claim.
+
+E2E asserts **0 unexpected browser console/page errors under the explicit
+fault filters**. The named
+`Error: Injected Phase 4 E2E pane fault` / PaneFaultProbe stack is expected.
+Server output is **not clean**: Vite reports **8 occurrences** of
+`Error: write EPIPE` and **2 occurrences** of `Error: read ECONNRESET`
+across5 ws-proxy-error/socket-error pairs around connection teardown.
+The repeated EPIPE stack is the same Node socket write path; ECONNRESET is
+TCP.onStreamRead. No Python/Uvicorn traceback appeared. These notices did not
+fail browser assertions and are separate from C19-A; no proxy fix was made.
+
+### C19-A — High / blocking: older cancellation releases a replay adopted by a newer pass
+
+Source:
+[pane-sync.ts](../../frontend/src/visualization/components/pane-sync.ts)
+acquireOneCaptureClock(), unwindProvisionalReplays(), syncPaneBindings();
+[pane-derived-sync.ts](../../frontend/src/visualization/components/pane-derived-sync.ts)
+staged graph acquisition/commit;
+[PlaybackManager](../../frontend/src/visualization/playback-manager.ts)
+replay reuse/release.
+
+**Real-world trigger:** a user changes a pane while an earlier source/transform
+request is still pending. The host cancels the older binding effect and starts
+a newer pass. Both passes can use the same unchanged replay clock; old rollback
+must distinguish abandoned ownership from a clock the newer pass has adopted.
+
+**Deterministic production-function reproduction** (deferred promises, no
+timing sleeps, real syncPaneBindings and PlaybackManager, instrumented API):
+
+1. Pass1 creates replay **pb1/rp1** and waits for its transform response.
+2. Mark Pass1 cancelled. Start Pass2 with the same pane/replay bounds.
+   It reuses pb1, obtains its own transform **tx2** and commits its bindings.
+3. **Before old rollback:** primaryRef **pb1**, managed replay count **1**,
+   owner map contains the newer tx2, release calls **[]**.
+4. Resolve Pass1's pending response. Its guard is false; rollback releases
+   its own **tx1**, then also releases the shared replay owner **rp1**.
+5. **After old rollback:** primaryRef **null**, managed replay count **0**,
+   while newer tx2 and the newer left/right bindings still point at
+   **owned:raw1 /owned:tx2**.
+
+This proves the pane loses its playback-manager/control target even though the
+newer binding pass succeeded. It does not assert that every stream immediately
+disappears: backend transform/direct consumer refs may keep the stream alive.
+That retention does not restore the missing replay-control ownership.
+
+**Cause:** the older provisionalReplays list records pb1 as newly acquired.
+The newer pass reuses the same ID but records no independent adoption. The old
+unwind's current-ID equality check therefore sees the same pb1, clears the ref
+and unconditionally calls releaseReplay(pb1). Equality distinguishes replacement
+by another ID, not two owners/passes using the same ID.
+
+**Required correction:** explicitly track replay adoption/ownership across
+overlapping passes so rollback releases **only the canceled pass's abandoned
+claim**. Preserve a replay adopted by a newer active or committed pass, for
+both primary and cap:* clocks, while retaining immediate cleanup if nobody
+adopts it. Keep the existing single-owner backend lease contract and do not
+add duplicate reader/lease workarounds or global serialization that blocks
+independent panes. Define successful commit, cancellation, error and final
+disposal behavior clearly.
+
+Add deterministic two-pass regressions with genuine overlap: delay Pass1's
+response, let Pass2 adopt/commit, then settle Pass1. Cover older cancellation
+and parent rejection, primary/secondary adoption, newer success/failure/cancel,
+continued pause/seek controls, sibling continuity and final zero resources.
+Where practical, carry the scenario through real backend coordinates after
+old-pass cleanup. The existing reused-committed-child/parent-error test is
+sequential and uses separate harnesses; despite its "replacement race" label,
+it does not exercise this overlapping adoption.
+
+### Verified corrections to preserve
+
+- **C18-A:** explicit captureClocks contain per-capture bounds/policy/offset/
+  group/consumers. cap:* keys separate several clocks belonging to one calculated
+  renderer slot. Source probes and frontend tests preserve A10–30/B35–55/C5–15
+  with no premature B release; all-clock dispatch gives A15/B40/C10. Backend
+  scaled-coordinate probe confirms corresponding replay behavior.
+- **C18-B progress:** a canceled nested graph with no adopter immediately
+  releases parent, child and provisional replay in reverse dependency order.
+  Parent rejection does not release a previously committed reused gain7 node.
+  Preserve both while fixing the overlapping-pass case.
+- **C18-C:** the shared-group reader now catches short-poll TimeoutError under
+  an8s overall deadline; strict reset/epoch/sample-grid checks remain.
+  The retained gain test now seeks2.013s, checks>=16 samples, requires nonzero
+  first AF7/AF8 values and compares every batch sample against21x.
+- **C18-D:** helpers moved to f24-c17-test-helpers.ts; focused logs show3 DAG
+  tests and2 offsets tests under their own filenames, without cross-registration.
+
+**Nonblocking documentation note:** main plan/master headers correctly say
+pending Cycle019, but the plan's implementing-agent paragraph still says
+"awaiting Codex Cycle017 sign-off". Align that stale sentence when appending
+the next author response/status update. It is not another functional blocker.
+All6 intended visualization outcomes remain in the plan; this review requests
+no Phase5/6 features.
+
+### Scope, preservation and receipts
+
+**Apply / Verify / Undo / Change class:** append this review only; fresh full/
+focused suites, exact prior diagnostics, targeted ownership/coordinate probes
+and preservation checks; undo only this appended section if requested;
+reversible review documentation. No application/test/spec/author-response
+content edited. No installs, hardware, personal recording reads, commits or
+pushes; existing staged/unstaged author work retained.
+
+Protected preappend feedback SHA-256 is unchanged from Cycle018/author report:
+`41e314ba88c32dae3e6ea95cf70a10361c406a668754614e8f6a3ffc7125ae3a`.
+Database hash remains
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`,
+size630,784 /mtime1796002876036754169ns. Manifests match HEAD.
+Preappend verification compared **540 baseline files**, **0 changed**, plus
+unchanged database metadata and Git index tree. The final probe preserves the
+entire earlier feedback byte prefix and all other baseline files/index state.
+
+Boundary probes: **57** non-test visualization TS/TSX files, **0 AnyKeyword
+nodes**, **0 fetch()/new WebSocket() sites**, **0 Winamp hits**.
+Only Welch is in the production transform family; no delta/sync-anchor/workbench/
+Plugin06 implementation. Phase5–6 checked boxes **0**. Lazy references remain
+main ->Butterchurn descriptor ->engine/presets.
+
+**Sources checked:** AGENTS.md and relevant project standards/process already
+read for this loop; feedback standing instructions, Cycle015 UD-02 and Cycle018;
+2026-12-01T05:40:40-06:00 response; requested plan/master/Plugin02 contracts;
+capture-clock policy/types, source/derived synchronization and transport/
+traceability, PlaybackManager/lease/replay lifetime paths, window/metadata/
+renderer regressions, new and retained tests and E2E fault/restoration assertions.
+Superpowers verification-before-completion was loaded; all result claims above
+use fresh outputs.
+
+**Evidence directory:**
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle019-1djy1gpz/`
+contains baseline.json, check-all.log, build.log, e2e.log,
+focused-python.log, focused-frontend.log, old-multicapture.log/.json,
+old-corrected-offsets.log, old-nonzero-gain.log,
+probe-adopted-replay-race.mjs/.log/.json, multi-clock-controls.json,
+probe-three-capture-emission.py/.log, boundaries-and-bundles.json, types.json,
+preappend-preservation.json and preservation.json.
+
+Rerun the remaining-blocker diagnostic from the repo root under the same Node:
+`node /var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle019-1djy1gpz/probe-adopted-replay-race.mjs`.
+It exits0 to report observed behavior, not to certify correctness. The exact
+Cycle018 scripts remain unchanged and were rerun at their prior recorded paths.
+The three-capture backend probe consumes the saved frontend request/control
+receipt and uses only synthetic disposable recordings.
+
+### Copyable Antigravity handoff
+
+```text
+Continue MuseBoard Phase 4 remediation ONLY in /Users/joshc/develop/museboard.
+
+Read AGENTS.md and DESIGN-REVIEW-FEEDBACK.md Cycle 019 at 2026-12-01T05:49:23-06:00, especially C19-A and its runnable overlapping-request probe. Read binding UD-02 and your 2026-12-01T05:40:40-06:00 response, plus the plan/master/Plugin02 contracts.
+
+F24 is now narrowed to ONE remaining blocking obligation: C18-B must preserve replay clocks adopted by a newer sync pass. C18-A, C18-C and C18-D are resolved at the reviewed scope; preserve them.
+
+Reproduce C19-A using probe-adopted-replay-race.mjs from the evidence directory in Cycle019:
+1. Pass1 creates replay pb1 and waits for its transform response.
+2. Pass1 is cancelled; Pass2 reuses pb1, completes its transform and commits bindings.
+3. Pass1's response arrives; its rollback clears replayIdRef and releases pb1/rp1 even though Pass2 has adopted it.
+The newer transform remains committed, but PlaybackManager has0 replays and the primary control ref is null.
+
+Correct replay acquisition/adoption ownership across overlapping passes. A cancelled/failed pass must release only its abandoned ownership, preserving resources adopted by a successful or still-active newer pass. Comparing replay IDs alone cannot distinguish two passes reusing the same replay. Make the ownership/commit/rollback rules explicit and apply them to primary and cap:* clocks; preserve typed contracts and existing single-owner backend lease lifecycle. Keep immediate reverse-dependency cleanup when no pass adopts provisional resources.
+
+Add deterministic deferred-promise regressions with TWO genuinely overlapping sync passes, not only a sequential committed-cache/parent-error test. Cover older cancellation and parent rejection, adoption of primary and secondary clocks, newer success/failure/cancellation, sibling isolation, continued pause/seek controls and final zero-lease cleanup. Where practical, verify real-backend continuation/coordinates after old-pass cleanup. Use the existing graph/playback architecture; no new product features are requested.
+
+Preserve verified multi-capture A[10,30]/B[35,55]/C[5,15] windows and A15/B40/C10 control, nested transforms, offsets, source swaps, metadata/window UI, neutral buffers, F01–F22, F23/F25, UD-01a, lazy splitting and fault/restoration behavior.
+
+Update documentation accounting to show only this remaining blocker and correct residual stale Cycle017 wording while keeping Phase4 pending independent review. Phase5–6 remain unchecked and unauthorized.
+
+Rerun check:all, build, e2e, focused tests and the overlapping-pass diagnostic under Node24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1. Report coverage, pytest warnings, jsdom diagnostics, expected injected faults, unexpected browser errors and server diagnostics separately. Codex's fresh E2E passed9/9 but logged8 "Error: write EPIPE" and2 "Error: read ECONNRESET" server-proxy notices; retain honest diagnostic accounting.
+
+No Phase5/6 implementation, hardware, dependency changes, real database/recording changes, commits or pushes. Do not edit Codex's feedback file. Append timestamped F24/C19-A accounting, changed paths, ownership decisions, tests and limits to ANTIGRAVITY-DESIGN-RESPONSES.md. End with a copyable prompt requesting independent Codex Cycle020 verification and the next feedback/handoff. Neither AI's review authorizes Phase5.
+```
+
+
+## 2026-12-01T06:19:10-06:00 — Cycle 020 — Independent Phase 4 verification of C19-A / F24
+
+**Verdict: `changes_requested`; F24 remains `partially_resolved`, High /
+blocking. Phase4 is not accepted.** The original C19-A failure is fixed exactly
+as requested. One part of that same ownership requirement remains: registration
+happens **after** awaited preparation of a reused replay, leaving a newer active
+pass unprotected during that wait. C20-A below is a refinement of C19-A, not a
+new feature or a separate later F24 task.
+
+### Dispositions carried forward
+
+| Finding / obligation | Independent disposition |
+| --- | --- |
+| F24 / C19-A / C18-B | partially_resolved: registered active/committed adoption and last-holder cleanup work in the exercised tests; early acquire/reuse wait still loses the newer clock, C20-A |
+| Original Cycle019 overlapping-pass diagnostic | corrected: afterOldUnwind primaryRef pb1, replayCount1, newer tx2 owned, releaseCalls [tx1] |
+| C18-A / C18-C / C18-D | retain resolved reviewed multi-capture identity/control, bounded/nonzero precision tests and helper separation |
+| C17-B / C16-C / C16-D | retain resolved reviewed offset conversion, input window controls/recovery and full metadata details/states |
+| F01–F22 | retain accepted reviewed scope; full fresh regressions pass, without an exhaustive reproof claim for every historical invariant |
+| F23 / F25 | retain resolved; preset persistence, context ownership and fresh post-restoration browser pixels remain covered |
+| UD-01a / UD-02 | unchanged and binding; no new user decision needed |
+| Phase4 | pending C20-A correction and independent verification |
+| Phase5–6 | unauthorized/unimplemented; checked future boxes0 |
+
+### Fresh verification evidence
+
+**Environment:** Node **24.21.0**, explicitly selected in PATH;
+`UV_NO_SYNC=1 UV_OFFLINE=1`, Python **3.12.12**. No installs/upgrades,
+hardware access, production server restart or real database connection.
+check:all completed before the browser/focused suites to avoid unnecessary
+contention. Browser tests use the existing loopback scripted fixture backend
+with private temporary storage.
+
+| Command / probe | Actual independent result |
+| --- | --- |
+| `npm run check:all` | exit0; Ruff94 formatted files, lint/Pyright/frontend format/ESLint/tsc pass; **198 Python passed /4 skipped /0 pytest warnings**,29.27s, **88.73%** coverage (5420 statements /611 missed; printed89%); **40 frontend files /196 distinct tests**, statements **85.20%**, branches **75.44%**, functions **86.80%**, lines **87.60%** |
+| `npm run build` | exit0, **434ms**; main **819,503** bytes; descriptor14,626 /engine197,234 /presets645,541 bytes; lazy splitting intact |
+| `npm run e2e` | exit0; **9 passed (59.4s)**, including independent panes, preset retention, acquisition/fault isolation, old-canvas release/replacement and fresh post-restoration nonblank pixels |
+| `uv run pytest backend/tests/visualization/test_f24_multislot_roundtrip.py --no-cov -v` | exit0; **4 passed (1.28s)**, no warnings/timeouts |
+| `./node_modules/.bin/vitest run --root frontend src/visualization/plugins/butterchurn/` | exit0; **11 files /36 passed (4.76s)**, including3 deferred overlapping-adoption tests |
+| Exact Cycle019 probe-adopted-replay-race.mjs rerun | exit0; **primaryRef pb1 /replayCount1 /newer tx2 preserved /releaseCalls [tx1]** before explicit final teardown |
+| New pending-control adoption probe | exit0 as an observational reproducer; newer pass waiting on control loses **pb1 ->null /managed replays1 ->0**, releaseCalls **[tx1,rp1]**, and later finishes with newer tx2 but still no primary clock owner |
+
+**Diagnostics separately:** Pytest0 warnings;4 hardware-validation skips remain
+skips. Several mocked-renderer frontend tests emit
+`Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package`.
+The frontend gate is80% statements, not80% branches. The Vite build retains the
+>500kB chunk warning.
+
+E2E reports **0 unexpected browser console/page errors under its explicit
+injected-fault filters**. The named
+`Error: Injected Phase 4 E2E pane fault` / PaneFaultProbe stack is expected.
+This fresh server log contains **0 EPIPE, 0 ECONNRESET and 0 Python/Uvicorn
+tracebacks**, followed by clean application shutdown. That does not erase the
+earlier proxy notices retained in Cycles019 and the author response.
+
+### Verified C19-A improvements
+
+The new pane-local WeakMap ledger records active pass holders and committed IDs,
+rather than relying only on matching replay IDs. New primary and secondary
+cap:* tests protect a replay already claimed by a newer pass, verify continued
+pause/seek dispatch and sibling isolation, and release a shared provisional
+replay when the final active holder unwinds and no committed holder exists.
+
+The exact prior diagnostic now returns:
+
+```json
+{
+  "afterOldUnwind": {
+    "primaryRef": "pb1",
+    "replayCount": 1,
+    "releaseCalls": ["tx1"]
+  }
+}
+```
+
+The newer owner map still contains tx2. Unmount/incompatible teardown clears
+the ledger. Keep this work; the remaining defect is the claim's placement
+relative to earlier awaits, not evidence that the holder-set logic should be
+discarded.
+
+### C20-A — High / blocking: reuse is awaited before the newer pass records ownership
+
+Sources:
+[pane-sync.ts](../../frontend/src/visualization/components/pane-sync.ts)
+acquireOneCaptureClock();
+[pane-binding-helpers.ts](../../frontend/src/visualization/components/pane-binding-helpers.ts)
+tryReuseExistingReplay()/resolveCaptureBinding();
+[pane-replay-ownership.ts](../../frontend/src/visualization/components/pane-replay-ownership.ts)
+claimReplayForPass()/unwindReplayPass().
+
+acquireOneCaptureClock() awaits resolvePaneBinding() **before** recording its
+claim. During that call, tryReuseExistingReplay() can await a backend
+playbackManager.control() to apply a loop/speed policy, and primary binding can
+also await marker loading. The pass has selected/started using a managed replay,
+but the ledger does not know it yet.
+
+**Deterministic reproduction, using real production binding/reuse/manager code
+and deferred API promises with markerChannel null:**
+
+1. Pass1 creates/claims **pb1/rp1**, then waits on its transform response.
+2. Cancel Pass1. Pass2 reuses the same pb1 and changes Loop to false (the
+   pane and secondary slot carry the new uniform loop setting).
+3. Pass2 reaches its awaited updateReplay request:
+   `{ action: "play", loop: false, speed: 1 }`.
+   At this point primaryRef is **pb1**, managed replay count **1**.
+4. While that policy response remains pending, settle Pass1's transform.
+   Its rollback removes the only registered holder, then releases
+   **tx1 and rp1**, clearing the primary ref. The newer active pass has not
+   reached claimReplayForPass().
+5. Resolve Pass2's policy response. Its reuse function returns the old managed
+   replay object/binding, and it later commits newer **tx2**, but primaryRef
+   remains **null** and PlaybackManager still contains **0 replays**.
+
+The probe explicitly shows the state both during the newer control wait and
+after the newer pass completes. This is the same lost-control ownership
+failure as C19-A at an earlier stage of adoption. A realistic trigger is a
+Loop/policy change while earlier transform setup is still pending; no slow
+hardware or synthetic sleeps are needed.
+
+This diagnostic inspects real frontend production functions with instrumented
+APIs; it does not claim a rendered GPU frame or a real network/backend failure.
+It proves the newer pane's playback owner/control reference is missing even
+though its binding pass finishes.
+
+**Required correction:** reserve/claim the **exact selected replay** at the
+acquire/reuse boundary **before awaiting** policy control/unlink/marker work
+that depends on it. Carry that selected identity through the operation instead
+of rereading whichever shared replayIdRef remains after await. Audit those
+awaited preparation boundaries and stale guards as part of this same ownership
+fix. Preserve last-holder cleanup for abandoned resources and the new ledger's
+correct active/committed behavior. Independent panes need no global
+serialization, and a new ownership subsystem is unnecessary.
+
+Add deterministic deferred-response tests for pending updateReplay and relevant
+metadata preparation, both primary and secondary clocks, old success/rejection,
+newer success/cancel/failure and both final unwind orders. After old rollback,
+the latest successful pane must retain its manager/ref target and continued
+pause/seek control; fully abandoned cases and final disposal must release all
+leases. The three checked-in overlap tests use markerChannel null and reach
+transform creation (after acquisition/claim), so they do not cover this earlier
+control-wait interval.
+
+### Preservation and status
+
+C18-A's per-capture mappings/keys/control, C18-C's bounded shared-group wait and
+off-crossing multi-sample21x assertions, C18-D's helper separation, C17-B offsets,
+C16-C/D UI controls/details, UD-01a read-only stock disclosures and lazy vendor
+splitting remain present and exercised by the retained suites. All6 intended
+visualization outcomes remain in the packet.
+
+Plan/master now correctly say pending Cycle020 and the residual Cycle017
+sign-off wording was corrected. Keep Phase4 pending until C20-A is independently
+verified. Phase5–6 checkboxes are **0 checked**; production transform modules
+remain Welch only, with no delta/sync-anchor/workbench/Plugin06 implementation.
+
+Boundary probes across **58** non-test visualization TS/TSX files find
+**0 AnyKeyword AST nodes**, **0 fetch()/new WebSocket() sites**, **0 Winamp hits**.
+Generated references remain main ->Butterchurn descriptor ->separate
+engine/preset chunks.
+
+**Apply / Verify / Undo / Change class:** append this review only; fresh full/
+focused suites, exact prior and new overlap diagnostics, protected-file/index/
+database probes; undo only this new entry if requested; reversible review
+documentation. No application/test/specification/author-response content edited,
+no dependencies installed/upgraded, hardware, personal recording content reads,
+commits or pushes. Existing author work is retained.
+
+Preappend feedback SHA-256 unchanged from Cycle019/author report:
+`fdb6121c3e2080131c4d4a89a945998c33be1c2e1b939c39755247bf82f6d2a9`.
+Database hash remains
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`,
+size630,784 /mtime1796002876036754169ns. Manifests match HEAD.
+Preappend probe compared **542 baseline files**, **0 changed**, plus unchanged
+database metadata and Git index tree. Final preservation checks the entire
+earlier feedback byte prefix and every other baseline file/index.
+
+**Sources checked:** AGENTS.md and relevant project standards/process already
+read for this loop; standing feedback instructions, UD-02 Cycle015 and C19-A
+Cycle019; requested latest author response/plan/master/Plugin02; replay ledger,
+capture/source/derived sync and manager/control/marker paths, teardown and
+telemetry; new and retained frontend/backend tests, browser fixture and
+fault/restoration assertions. Superpowers verification-before-completion
+was loaded; the above result claims use current-turn output.
+
+**Evidence directory:**
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle020-aw1hxxht/`
+contains baseline.json, check-all.log, build.log, e2e.log,
+focused-python.log, focused-frontend.log, old-race.log/.json,
+probe-active-adoption-control-wait.mjs/.log/.json, diagnostics.json,
+boundaries-and-bundles.json, types.json, preappend-preservation.json and
+preservation.json.
+
+Rerun the remaining-case reproducer from the repo root with Node24.21.0:
+`node /var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle020-aw1hxxht/probe-active-adoption-control-wait.mjs`.
+The exact Cycle019 original probe remains unchanged at its prior recorded path
+and was rerun. An observational probe exiting0 means its stated behavior was
+reproduced, not that the application path passed acceptance.
+
+### Copyable Antigravity handoff
+
+```text
+Continue MuseBoard Phase 4 remediation ONLY in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, DESIGN-REVIEW-FEEDBACK.md Cycle 020 at 2026-12-01T06:19:10-06:00, especially C20-A, binding UD-02 and your 2026-12-01T06:01:34-06:00 response. Read the current plan/master/Plugin02 contracts.
+
+The original C19-A diagnostic now passes exactly: pb1 and newer tx2 survive, and only tx1 is released. Preserve the pass-scoped ledger and those tests. F24 remains open for ONE earlier adoption boundary under the same ownership requirement.
+
+Reproduce C20-A using the recorded probe-active-adoption-control-wait.mjs:
+- Pass1 creates pb1, claims it and waits for its transform response.
+- Cancel Pass1. Pass2 reuses pb1 but changes Loop to false; tryReuseExistingReplay awaits updateReplay before acquireOneCaptureClock registers Pass2's claim.
+- Settle Pass1 while Pass2's control response remains pending: the ledger sees no other holder and releases rp1, clearing the ref.
+- Resolve Pass2's control response: it proceeds with stale managed/binding objects and completes with primaryRef null and replayCount0.
+
+Fix acquisition/reuse registration so a pass reserves/claims the exact selected replay BEFORE awaiting policy control/unlink or marker preparation on it. Carry that identity through the operation instead of claiming whichever shared ref remains after await. Audit the acquire/reuse path's awaited boundaries and stale guards as part of this same fix. Keep the ledger's correct committed/adopted-holder behavior and immediate last-holder cleanup; a new ownership system or global pane serialization is unnecessary.
+
+Add deterministic deferred-promise regressions with pending updateReplay, older response success/rejection, newer success/cancel/error, primary and secondary cap:* clocks, and metadata waits where applicable. Verify the latest successful pane retains manager/ref ownership and pause/seek controls; both-abandoned cases and final disposal must reach zero leases. Preserve the existing post-acquisition overlap tests.
+
+Retain resolved C18-A/C/D, C17-B, C16-C/D, F01–F22, F23/F25, UD-01a, multi-capture windows/control, nested transforms, lazy splitting and restoration/fault isolation. Keep Phase4 acceptance pending and Phase5–6 unchecked. This is a remaining part of F24, not a separate later task.
+
+Rerun check:all, build, e2e, focused tests and both overlap diagnostics under Node24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1. Report coverage, pytest warnings, jsdom diagnostics, expected injected faults, unexpected browser errors and server diagnostics separately.
+
+No Phase5/6 implementation, hardware access, dependency changes, real database/recording changes, commits or pushes. Do not edit Codex's feedback file. Append timestamped F24/C20-A accounting, changed paths, reservation/claim timing decisions, test results and limits to ANTIGRAVITY-DESIGN-RESPONSES.md. End with a copyable prompt requesting independent Codex Cycle021 verification and the next feedback/handoff. Phase5 still requires separate explicit user approval.
+```
+
+
+## 2026-12-01T07:08:10-06:00 — Cycle 020 recheck — repeated verification request
+
+**Verdict unchanged: `changes_requested`; F24 / C19-A / C18-B remains
+`partially_resolved`, High / blocking through C20-A. Phase4 is not accepted.**
+
+This is a fresh recheck of the **same** Antigravity response at
+2026-12-01T06:01:34-06:00. All application/test/specification/author-response
+hashes match the preceding Cycle020 baseline. No newer remediation is being
+reviewed. Preserve the original Cycle020 review at06:19:10 and its full C20-A
+correction/evidence limits; no new finding IDs are assigned.
+
+| Obligation | Disposition |
+| --- | --- |
+| Original C19-A overlap diagnostic | fixed again: primaryRef pb1, replayCount1, newer tx2 retained, only tx1 released |
+| C20-A active reuse/policy wait | still blocking: older rollback releases rp1 while newer updateReplay is pending; newer completion retains primaryRef null /replayCount0 |
+| C18-A/C/D, C17-B, C16-C/D | retain prior reviewed resolution |
+| F01–F22, F23/F25, UD-01a/UD-02 | retain preceding accepted/resolved decisions and regression scope |
+| Phase5–6 | still unauthorized/unimplemented, future checked boxes0 |
+
+### Fresh commands
+
+All used Node **24.21.0**, `UV_NO_SYNC=1 UV_OFFLINE=1`, Python3.12.12.
+Quality/unit, build, browser and focused stages ran sequentially.
+
+- `npm run check:all`: **exit0**; **198 Python passed /4 skipped /
+  0 pytest warnings**,30.07s, Python coverage **88.73%** (5420 statements,
+  611 missed); **40 frontend files /196 distinct tests passed**,
+  statements **85.20%**, branches75.44%, functions86.80%, lines87.60%.
+- `npm run build`: **exit0**, **439ms**; same main819,503 bytes and
+  separate descriptor14,626 /engine197,234 /presets645,541 bytes. The
+  existing >500kB warning remains; lazy references are preserved.
+- `npm run e2e`: **exit0**, **9 passed (1.0m)**. **0 unexpected browser
+  console/page errors under the existing filters**, expected named
+  PaneFaultProbe injected error, **0 EPIPE /0 ECONNRESET /0 Python tracebacks**
+  in this fresh server log.
+- Focused Python (`uv run pytest backend/tests/visualization/test_f24_multislot_roundtrip.py --no-cov -v`):
+  **exit0,4 passed (1.25s)**, no warnings/timeouts.
+- Focused Butterchurn frontend (`./node_modules/.bin/vitest run --root frontend src/visualization/plugins/butterchurn/`):
+  **exit0,11 files /36 passed (5.10s)**.
+- Both original overlap diagnostics reran: post-acquisition committed adoption
+  stays corrected; the earlier pending-Loop-control window still loses pb1.
+  Diagnostic exit0 reports reproduced behavior, not Phase4 acceptance.
+
+Mocked frontend runs retain the nonfatal jsdom getContext diagnostic. Configured
+frontend coverage gate is80% statements, not80% branches. Four skipped physical
+validation contracts remain skips.
+
+**Scratch diagnostic attempt accounting:** the two SSR probes initially ran
+concurrently and the original probe printed
+`WebSocket server error: Port 24678 is already in use` while still producing
+its result. The affected probe was rerun **alone**, exit0 with no port error,
+and returned the exact corrected pb1/tx2/[tx1] result. The first log is preserved
+as old-race-first-attempt.log. This was diagnostic harness contention; no
+application/service configuration was changed.
+
+### Preservation and scope
+
+Only this feedback addendum is written. **542 baseline file hashes** were
+compared before append: **0 changed**. Earlier feedback history is preserved
+byte-for-byte. Application code, tests, plans, author response, manifests and
+Git index are unchanged. Database hash/size/mtime remain:
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`,
+630,784 bytes /1796002876036754169ns. No hardware, dependency install/upgrade,
+personal recording read, commit or push.
+
+Preappend feedback hash, including the original Cycle020 review:
+`b9ac265ffca7e736c1ede9f6b1326616ee2e5dbd320389ff67933882136188c4`.
+This intentionally differs from the author's earlier pre-Codex-append hash.
+Boundary probes remain0 non-test fetch()/new WebSocket()/Winamp hits,
+0 AnyKeyword nodes across58 TS/TSX files,0 checked Phase5–6 boxes and no
+Phase5 modules. Production transform family remains Welch only.
+
+**Apply / Verify / Undo / Change class:** append this recheck; fresh suites,
+diagnostics and preservation probes; remove only this addendum if requested;
+reversible review documentation. AGENTS, standing feedback/UD-02/C19-A and
+Cycle020 sources/status were rechecked; unchanged source hashes preserve the
+preceding review's inspection scope. Superpowers verification-before-completion
+was loaded and all results here use current-turn output.
+
+Fresh receipts:
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle020-recheck-erp6yxgh/`
+contains baseline.json, check-all.log, build.log, e2e.log, focused-python.log,
+focused-frontend.log, old-race-first-attempt.log, old-race.log/.json,
+active-control.log/.json, boundaries.json, bundles.json, types.json,
+diagnostics.json, preappend-preservation.json and preservation.json.
+Diagnostic scripts remain unchanged at the paths in the original Cycle019/
+Cycle020 reviews.
+
+### Copyable Antigravity handoff
+
+```text
+Continue authorized MuseBoard Phase 4 remediation ONLY in /Users/joshc/develop/museboard.
+
+Read AGENTS.md and DESIGN-REVIEW-FEEDBACK.md:
+- Original Cycle020 review at 2026-12-01T06:19:10-06:00, especially C20-A.
+- Cycle020 recheck at 2026-12-01T07:08:10-06:00.
+Also read binding UD-02 and your 2026-12-01T06:01:34-06:00 response.
+
+The repeated independent review found no source changes and the same remaining F24 blocker. Preserve the ledger fix: the original C19-A probe passes. Fix only the remaining early-adoption interval.
+
+A newer pass reuses pb1 and waits for a Loop policy update before registering its ownership claim. If the older cancelled pass unwinds during that wait, pb1/rp1 is released; the newer pass completes with primaryRef null and replayCount0.
+
+Reserve/claim the exact selected replay at the acquire/reuse boundary before awaited control/unlink/marker preparation; carry that identity through rather than rereading a shared ref after await. Keep correct adopted/committed-holder protection and immediate final-holder cleanup.
+
+Use the C20-A reproducer recorded in the original review. Add deterministic deferred-response regressions for pending updateReplay, older success/rejection, newer success/cancel/error, primary and secondary cap:* clocks, relevant metadata waits, continued pause/seek and final zero-resource cleanup.
+
+Preserve all resolved F01–F23/F25 behavior, UD-01a/UD-02, multi-capture windows/control, nested transforms, metadata/window UI, lazy splitting and restoration/fault isolation. Phase5–6 remain unauthorized and unchecked.
+
+Rerun check:all, build, e2e, focused tests and both overlap diagnostics under Node24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1. Report warnings and expected injected faults separately from unexpected browser errors and server diagnostics.
+
+No hardware, dependency changes, real database/recording changes, commits or pushes. Do not edit Codex's feedback file. Append timestamped F24/C20-A remediation accounting and evidence to ANTIGRAVITY-DESIGN-RESPONSES.md, then end with a copyable prompt requesting independent Codex Cycle021 verification and the next feedback/handoff.
+```
+
+
+## 2026-12-01T08:26:04-06:00 — Cycle 021 — Independent Phase 4 verification of C20-A / F24
+
+**Verdict: `accepted` for Phase 4's portable software scope. F24 / UD-02 is
+`resolved`, including C20-A and the remaining C19-A / C18-B overlap-ownership
+requirement. No blocking findings remain in this review.** This supersedes the
+pending/changes-requested Phase 4 verdicts in Cycle 020 and its recheck; their
+historical evidence is preserved. **Phase 5–6 remain unimplemented and require
+separate explicit user authorization.** Acceptance is not approval to start them.
+
+### Dispositions carried forward
+
+| Finding / obligation | Independent disposition |
+| --- | --- |
+| F24 / C20-A | resolved: the exact replay is claimed synchronously before dependent control/unlink/marker awaits, for primary and secondary capture clocks |
+| C19-A / C18-B | resolved within the exercised ownership cases: active/committed adoption survives older rollback; an abandoned replay is released when its last active holder unwinds |
+| C18-A / C18-C / C18-D | retain resolved multi-capture identities/control, bounded/nonzero backend precision checks, and shared test factories |
+| C17-B / C16-C / C16-D | retain resolved offset conversion, per-input window correction controls, and complete reachable metadata/loading/error states |
+| F01–F22 | retain preceding accepted/resolved scope; full regressions pass, without claiming exhaustive reproof of every historical invariant |
+| F23 / F25 | retain resolved preset persistence and explicit old-context release/fresh post-restoration pixels |
+| UD-01a / UD-02 | binding decisions preserved; no normalization/onset/seed controls added, and exploratory cross-recording combinations do not become a shared acquisition clock |
+| Phase 4 | accepted; ready for the user's separate Phase 5 implementation decision |
+| Phase 5–6 | unauthorized/unimplemented in this review; checked future boxes: 0 |
+
+### C20-A production-path verification
+
+In `pane-binding-helpers.ts`, `tryReuseExistingReplay()` invokes
+`onReplaySelected(existing.playbackId)` before either policy-update control or
+`unlink` is awaited. A newly started replay is assigned to its ref and claimed
+synchronously before returning to marker loading. Cancellation checks prevent a
+cancelled acquisition from proceeding into replacement/metadata preparation;
+a newly returned replay for an already cancelled request is released.
+
+`acquireOneCaptureClock()` in `pane-sync.ts` passes that callback directly to
+`claimReplayForPass()`, carrying the selected ID instead of rereading a shared
+ref after the await. Secondary `cap:*` clocks use a live getter/setter into the
+pane's secondary-ref map, making newly selected secondary clocks visible to
+adopting passes immediately. `pane-replay-ownership.ts` deduplicates claims by
+key and playback ID while retaining active-holder/committed-owner checks during
+unwind. Pane teardown still clears the ledger and releases its resources.
+
+Both original outside-repo diagnostics ran **sequentially**, with Node
+**24.21.0**, and exited **0** without stderr or HMR-port contention. Additional
+assertions against their saved JSON confirmed:
+
+```json
+{
+  "controlWait_afterOldUnwind": {
+    "primaryRef": "pb1",
+    "replayCount": 1,
+    "releases": ["tx1"]
+  },
+  "controlWait_afterNewerCompletion": {
+    "primaryRef": "pb1",
+    "replayCount": 1,
+    "ownedLease": "tx2"
+  },
+  "committedAdoption_afterOldUnwind": {
+    "primaryRef": "pb1",
+    "replayCount": 1,
+    "ownedLease": "tx2",
+    "releaseCalls": ["tx1"]
+  }
+}
+```
+
+Exact scripts, unchanged by this review:
+
+- `/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle020-aw1hxxht/probe-active-adoption-control-wait.mjs`
+- `/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle019-1djy1gpz/probe-adopted-replay-race.mjs`
+
+The six new deterministic tests in
+`f24-c20-early-adoption-wait.test.ts` exercise pending primary policy updates
+with old resolve/reject, a primary marker wait, a secondary cap-b speed-update
+wait, continued pause/seek including A15/B40, and abandoned-holder cleanup with
+older-first versus newer-first unwind. The earlier C19 tests retain sibling
+isolation and post-acquisition adoption coverage. Both sets passed freshly.
+
+**Evidence limits:** these overlap tests/probes call production frontend
+binding/manager functions with deferred API promises, rather than inducing
+network latency through the browser. The new suite does not exhaust every
+cross-product of clock, wait, rejection, and cancellation; in particular,
+`unlink`-wait callback placement is source-inspected rather than a dedicated new
+race test. Some successful preservation tests stop at ownership assertions;
+final cleanup is additionally exercised by abandonment tests, existing mounted
+lifecycle regressions, and real-backend zero-lease tests. This is sufficient to
+close the reproduced C20-A defect, not a claim of universal race freedom.
+
+### Fresh independent commands and results
+
+All stages used explicit Node **24.21.0** in PATH and
+`UV_NO_SYNC=1 UV_OFFLINE=1`. After the two probes, the following ran **in the
+listed order, without overlapping test/build stages**:
+
+| Command | Actual result |
+| --- | --- |
+| `npm run check:all` | exit 0; Ruff format/lint, Pyright, Prettier, ESLint and TypeScript pass; Pyright 0 errors/0 warnings; **198 Python passed / 4 skipped / 0 pytest warnings**, 29.68s; Python coverage **88.73%** (5420 statements, 611 missed; printed 89%); **41 frontend files / 202 tests passed**, statements **85.19%**, branches **75.43%**, functions **86.86%**, lines **87.60%** |
+| `npm run build` | exit 0, **440ms**; separate lazy descriptor/engine/preset chunks preserved |
+| `uv run pytest backend/tests/visualization/test_f24_multislot_roundtrip.py --no-cov -v` | exit 0; **4 passed**, 1.29s; no warnings/timeouts |
+| `./node_modules/.bin/vitest run --root frontend src/visualization/plugins/butterchurn/` | exit 0; **12 files / 42 tests passed**, 5.47s, including all 6 new C20-A tests |
+| `npm run e2e` | exit 0; **9 passed (1.0m)**; independent panes, preset persistence, real-browser context recovery/fresh pixels, sibling/acquisition continuity and injected-fault isolation remain covered |
+
+**Diagnostics:** 0 unexpected browser console/page errors under the existing
+explicit injected-fault filters. The named `Injected Phase 4 E2E pane fault`
+was intentionally logged and caught; it is not an unexpected browser failure.
+This server log has **0 EPIPE, 0 ECONNRESET, 0 Python tracebacks and 0 server
+warning/error lines**, followed by clean shutdown. Mocked canvas unit tests
+retain the nonfatal jsdom diagnostic:
+`Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package`.
+The existing Vite >500kB chunk warning remains. The frontend configured 80%
+gate is for statements; branch coverage is **75.43%**, not 80%. Four physical
+validation skips remain skips. No fresh headband or physical timing/contact/
+keepalive acceptance is claimed; N13/N14/N17 remain open.
+
+### Preserved boundaries and documentation closeout
+
+Build inspection: main `index-CDa7DDNE.js` **819772 bytes** references the lazy
+Butterchurn descriptor (**14626 bytes**), which in turn dynamically references
+the separate engine (**197234 bytes**) and presets (**645541 bytes**). The
+inspected engine/preset implementation markers are absent from main. UD-01a
+capability disclosures remain read-only. F25 still releases the old canvas's
+WebGL context before allocating its replacement. F23 host config persistence,
+input windows/full metadata, telemetry reset and capture-offset conversion
+remain in their production seams and passing regressions.
+
+Boundary checks found **0** direct fetch()/new WebSocket() calls in non-test
+visualization sources, **0** case-insensitive forbidden product naming hits in
+backend/frontend source, and **0 TypeScript AnyKeyword nodes** in 58 TS/TSX
+files excluding `.test`/`.spec` files (that scan also includes the shared test
+helper). Phase 5–6 boxes remain unchecked, the proposed delta/sync-anchor/
+workbench/plugin-06 paths are absent, and the production transform family is
+still Welch only. The six-outcome delivery roster remains intact; Plugin 06
+and its Phase 5 tools are future work, not part of this Phase 4 acceptance.
+
+**Routine documentation closeout after this verdict:** synchronize the plan
+and master status text to accepted in Cycle 021, including Phase 4 acceptance
+rows still saying "awaiting Codex Cycle 020 verification" and the historical
+F16 acceptance row still saying "awaiting Codex Cycle 012 verification".
+Replace those with the respective actual acceptance references. This editorial
+reconciliation requires no application change and does not block Phase 4.
+
+**Preservation:** before append, all **543 baseline file hashes** matched;
+feedback SHA-256 was
+`b93ec849329ae3e7181f31df53f08c3f15a7ebbeef9d7d6f2556eab2a13e1187`.
+Earlier feedback is retained byte-for-byte. Application/test/specification/
+author-response files and the Git index are unchanged by this review.
+`package.json`, `package-lock.json`, `pyproject.toml`, and `uv.lock` match both
+the review baseline and HEAD. Real database hash remains
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`,
+size **630784**, mtime **1796002876036754169ns**. Only this feedback append is
+written in the repo; scratch receipts are outside it. No application edits,
+package installation/upgrade, hardware access, private sample read, commit or
+push occurred.
+
+**Sources checked:** MuseBoard AGENTS and required project guidance; feedback
+standing instructions, binding UD-02 and Cycle 020/recheck; Antigravity response
+2026-12-01T08:15:36-06:00; implementation plan, master contract and Plugin 02
+specification; binding helpers, sync/ownership/hook/derived/transport seams,
+traceability/window controls, Butterchurn config/renderer/runtime and regression
+suites; Playwright fixture/error handling and build artifacts. Superpowers
+verification-before-completion and its process instructions were loaded; the
+verification gate was read from dotfile-vnext because MuseBoard has no
+`docs/codex_framework/verification-before-completion-gate.md` of its own.
+
+**Apply / Verify / Undo / Change class:** append review evidence; fresh
+sequential suites/probes and protected-file comparisons; remove only this new
+section if requested; reversible review documentation.
+
+Receipts:
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle021-u43kbaex/`
+contains baseline.json, probe-control-wait.json/.stderr,
+probe-adopted.json/.stderr, check-all.log, build.log, focused-python.log,
+focused-frontend.log, e2e.log, boundaries.json, types.json, bundles.json,
+diagnostics.json, preappend-preservation.json and postappend-preservation.json.
+
+### Copyable Antigravity handoff — Phase 4 accepted; await Phase 5 approval
+
+```text
+In /Users/joshc/develop/museboard, read AGENTS.md and Codex's
+2026-12-01T08:26:04-06:00 Cycle 021 entry in
+ docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md.
+
+Codex independently resolved F24 / C20-A and accepted Phase 4's portable
+software scope. No application correction remains from this review.
+
+Perform documentation closeout only: synchronize IMPLEMENTATION-PLAN.md and
+SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md to Phase 4 accepted in Cycle 021,
+including stale Phase 4 Cycle 020 and Phase 3 F16 Cycle 012 pending wording.
+Append an acknowledgment with changed paths and checks to
+ANTIGRAVITY-DESIGN-RESPONSES.md. Preserve Codex's feedback history, accepted
+F01–F25 decisions, UD-01a/UD-02, and the unchecked Phase 5–6 gates.
+
+Do not change application code, tests, dependencies, database or hardware;
+do not commit or push. Do not start Phase 5 or Phase 6. End by stating that
+Phase 5 requires separate explicit user implementation approval and wait for
+that approval. This handoff does not grant it.
+```

@@ -49,52 +49,115 @@ function computeSecondarySeekAt(
   return rawCap;
 }
 
-function buildPrimaryExtras(
+function clockMetaFromCapture(
+  capClock: PaneClockPlan["captureClocks"][string] | undefined,
+): {
+  readonly originCap: number;
+  readonly end: number | null | undefined;
+  readonly offset: number;
+  readonly groupId: string | null;
+} {
+  return {
+    originCap: capClock?.startSeconds ?? 0,
+    end: capClock?.endSeconds,
+    offset: capClock?.memberOffsetSec ?? 0,
+    groupId: capClock?.groupId ?? null,
+  };
+}
+
+function clockMetaFromSlot(
+  eff: PaneClockPlan["effectiveBySlot"][string] | undefined,
+  fallback: {
+    readonly startSeconds?: number | null;
+    readonly endSeconds?: number | null;
+    readonly memberOffsetSec?: number | null;
+    readonly groupId?: string | null;
+  },
+): {
+  readonly originCap: number;
+  readonly end: number | null | undefined;
+  readonly offset: number;
+  readonly groupId: string | null;
+} {
+  return {
+    originCap: eff?.startSeconds ?? fallback.startSeconds ?? 0,
+    end: eff?.endSeconds ?? fallback.endSeconds,
+    offset: eff?.memberOffsetSec ?? fallback.memberOffsetSec ?? 0,
+    groupId: fallback.groupId ?? eff?.groupId ?? null,
+  };
+}
+
+function resolvePrimaryClockMeta(
   pane: WorkspacePaneModel,
   primarySlotId: string,
   clockPlan: PaneClockPlan,
+): {
+  readonly originCap: number;
+  readonly offset: number;
+  readonly groupId: string | null;
+} {
+  const primaryLineage = clockPlan.lineageBySlot[primarySlotId] as
+    PaneClockPlan["lineageBySlot"][string] | undefined;
+  const primaryCapId = primaryLineage?.originatingCaptureIds.at(0);
+  if (primaryCapId && primaryCapId in clockPlan.captureClocks) {
+    const m = clockMetaFromCapture(clockPlan.captureClocks[primaryCapId]);
+    return {
+      originCap: m.originCap,
+      offset: m.offset,
+      groupId: m.groupId ?? pane.groupId ?? null,
+    };
+  }
+  const eff = clockPlan.effectiveBySlot[primarySlotId] as
+    PaneClockPlan["effectiveBySlot"][string] | undefined;
+  const m = clockMetaFromSlot(eff, pane);
+  return { originCap: m.originCap, offset: m.offset, groupId: pane.groupId };
+}
+
+function resolveSecondaryClockMeta(
+  key: string,
+  pane: WorkspacePaneModel,
+  clockPlan: PaneClockPlan,
+): {
+  readonly originCap: number;
+  readonly end: number | null | undefined;
+  readonly offset: number;
+  readonly groupId: string | null;
+} {
+  if (key.startsWith("cap:")) {
+    return clockMetaFromCapture(clockPlan.captureClocks[key.slice(4)]);
+  }
+  const eff = clockPlan.effectiveBySlot[key] as
+    PaneClockPlan["effectiveBySlot"][string] | undefined;
+  return clockMetaFromSlot(eff, pane.secondarySlots?.[key] ?? {});
+}
+
+function buildPrimaryExtras(
+  primaryOffset: number,
   action: "play" | "pause" | "restart" | "seek",
   extras: { at_seconds?: number; speed?: number; loop?: boolean },
 ) {
   if (action !== "seek" || extras.at_seconds === undefined) return extras;
-  const eff = clockPlan.effectiveBySlot[primarySlotId] as
-    PaneClockPlan["effectiveBySlot"][string] | undefined;
-  const offset = eff?.memberOffsetSec ?? pane.memberOffsetSec ?? 0;
   return {
     ...extras,
-    at_seconds: captureToBackendCommandSec(extras.at_seconds, offset),
+    at_seconds: captureToBackendCommandSec(extras.at_seconds, primaryOffset),
   };
 }
 
 function buildSecondaryExtras(
-  pane: WorkspacePaneModel,
-  clockPlan: PaneClockPlan,
-  slotId: string,
+  meta: ReturnType<typeof resolveSecondaryClockMeta>,
   seekDelta: number | null,
   extras: { at_seconds?: number; speed?: number; loop?: boolean },
 ) {
   if (seekDelta === null) return extras;
-  const secSel = pane.secondarySlots?.[slotId];
-  const eff = clockPlan.effectiveBySlot[slotId] as
-    PaneClockPlan["effectiveBySlot"][string] | undefined;
-  const originCap = eff?.startSeconds ?? secSel?.startSeconds ?? 0;
-  const offset = eff?.memberOffsetSec ?? secSel?.memberOffsetSec ?? 0;
-  const end = eff?.endSeconds ?? secSel?.endSeconds;
-  const desiredSecCap = computeSecondarySeekAt(originCap, end, seekDelta);
+  const desiredSecCap = computeSecondarySeekAt(
+    meta.originCap,
+    meta.end,
+    seekDelta,
+  );
   return {
     ...extras,
-    at_seconds: captureToBackendCommandSec(desiredSecCap, offset),
+    at_seconds: captureToBackendCommandSec(desiredSecCap, meta.offset),
   };
-}
-
-function computePrimaryOriginCap(
-  pane: WorkspacePaneModel,
-  primarySlotId: string,
-  clockPlan: PaneClockPlan,
-): number {
-  const primaryEff = clockPlan.effectiveBySlot[primarySlotId] as
-    PaneClockPlan["effectiveBySlot"][string] | undefined;
-  return primaryEff?.startSeconds ?? pane.startSeconds ?? 0;
 }
 
 export function dispatchReplayControl(opts: {
@@ -122,46 +185,32 @@ export function dispatchReplayControl(opts: {
         );
       });
   };
-  const sentTargets = new Set<string>();
-  if (opts.replayId) {
-    const primaryTarget = opts.pane.groupId ?? opts.replayId;
-    sentTargets.add(primaryTarget);
-    send(
-      primaryTarget,
-      buildPrimaryExtras(
-        opts.pane,
-        opts.primarySlotId,
-        opts.clockPlan,
-        opts.action,
-        opts.extras,
-      ),
-    );
-  }
-  const primaryOriginCap = computePrimaryOriginCap(
+  const primaryMeta = resolvePrimaryClockMeta(
     opts.pane,
     opts.primarySlotId,
     opts.clockPlan,
   );
+  const sentTargets = new Set<string>();
+  if (opts.replayId) {
+    const primaryTarget = primaryMeta.groupId ?? opts.replayId;
+    sentTargets.add(primaryTarget);
+    send(
+      primaryTarget,
+      buildPrimaryExtras(primaryMeta.offset, opts.action, opts.extras),
+    );
+  }
   const seekDelta =
     opts.action === "seek" && opts.extras.at_seconds !== undefined
-      ? opts.extras.at_seconds - primaryOriginCap
+      ? opts.extras.at_seconds - primaryMeta.originCap
       : null;
 
-  for (const [slotId, pbId] of Object.entries(opts.secondaryReplayIds)) {
+  for (const [key, pbId] of Object.entries(opts.secondaryReplayIds)) {
     if (!pbId) continue;
-    const target = opts.pane.secondarySlots?.[slotId]?.groupId ?? pbId;
+    const meta = resolveSecondaryClockMeta(key, opts.pane, opts.clockPlan);
+    const target = meta.groupId ?? pbId;
     if (sentTargets.has(target)) continue;
     sentTargets.add(target);
-    send(
-      target,
-      buildSecondaryExtras(
-        opts.pane,
-        opts.clockPlan,
-        slotId,
-        seekDelta,
-        opts.extras,
-      ),
-    );
+    send(target, buildSecondaryExtras(meta, seekDelta, opts.extras));
   }
 }
 

@@ -25,6 +25,7 @@ import {
   createPaneStreamBridge,
   releaseReplayRef,
 } from "./pane-binding-helpers";
+import { clearReplayLedger } from "./pane-replay-ownership";
 import {
   isDerivedSourceActive,
   syncPaneBindings,
@@ -230,6 +231,7 @@ function usePaneStreamBridge(opts: {
       binderRef.current = null;
       streams.dispose();
       void binder.dispose();
+      clearReplayLedger(replayIdRef);
       void releaseReplayRef(replayIdRef, playbackManager);
       releaseSecondaryReplays(secondaryReplayIdsRef, playbackManager);
       releaseDerivedOwnedLeases(derivedOwnedLeasesRef, api);

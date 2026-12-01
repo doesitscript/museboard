@@ -23,7 +23,7 @@ import {
   makeC17Harness,
   makeC17Inventory,
   makeC17Pane,
-} from "./f24-c17-dag-and-offsets.test";
+} from "./f24-c17-test-helpers";
 
 vi.mock("./runtime", () => ({
   loadButterchurnVendor: vi.fn(() =>

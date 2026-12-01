@@ -254,6 +254,15 @@ function buildSlotDetailSection(
         ? "Upstream lineage: unmappable timing (no upstream capture metadata)"
         : `Upstream lineage: ${info.lineageSteps.join(" ← ")}`,
     );
+    for (const cid of info.originatingCaptureIds) {
+      const capClk = plan.captureClocks[cid] as
+        (typeof plan.captureClocks)[string] | undefined;
+      if (capClk) {
+        lines.push(
+          `Capture clock ${cid}: ${formatWindowSpan(capClk.startSeconds ?? null, capClk.endSeconds ?? null)}`,
+        );
+      }
+    }
   }
   return {
     id: `detail-slot-${slot.slotId}`,

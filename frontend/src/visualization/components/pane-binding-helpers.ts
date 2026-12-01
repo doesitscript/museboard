@@ -55,15 +55,19 @@ function replayBoundsOrOffsetChanged(
   );
 }
 
-async function tryReuseExistingReplay(
-  existing: ManagedReplay | undefined,
-  pane: WorkspacePaneModel,
-  capId: string,
-  playbackManager: PlaybackManager,
-): Promise<ManagedReplay | null> {
+async function tryReuseExistingReplay(opts: {
+  readonly existing: ManagedReplay | undefined;
+  readonly pane: WorkspacePaneModel;
+  readonly capId: string;
+  readonly playbackManager: PlaybackManager;
+  readonly onReplaySelected?: (playbackId: string) => void;
+}): Promise<ManagedReplay | null> {
+  const { existing, pane, capId, playbackManager, onReplaySelected } = opts;
   if (!existing || replayBoundsOrOffsetChanged(existing, pane)) return null;
   if (existing.captureId !== capId) return null;
   if (existing.groupId === pane.groupId) {
+    // C20-A: Claim/reserve the exact selected replay BEFORE awaiting control.
+    onReplaySelected?.(existing.playbackId);
     if (existing.loop !== pane.loop || existing.speed !== pane.speed) {
       await playbackManager.control(existing.playbackId, {
         action: existing.paused ? "pause" : "play",
@@ -74,6 +78,7 @@ async function tryReuseExistingReplay(
     return existing;
   }
   if (existing.groupId !== null && pane.groupId === null) {
+    onReplaySelected?.(existing.playbackId);
     await playbackManager.control(existing.playbackId, { action: "unlink" });
     return existing;
   }
@@ -86,18 +91,28 @@ async function reconcileCaptureReplay(opts: {
   readonly playbackManager: PlaybackManager;
   readonly replayIdRef: { current: string | null };
   readonly isAlive: () => boolean;
+  readonly onReplaySelected?: (playbackId: string) => void;
 }): Promise<ManagedReplay | null> {
-  const { pane, capId, playbackManager, replayIdRef, isAlive } = opts;
+  const {
+    pane,
+    capId,
+    playbackManager,
+    replayIdRef,
+    isAlive,
+    onReplaySelected,
+  } = opts;
   const existing = replayIdRef.current
     ? playbackManager.getReplay(replayIdRef.current)
     : undefined;
-  const reused = await tryReuseExistingReplay(
+  const reused = await tryReuseExistingReplay({
     existing,
     pane,
     capId,
     playbackManager,
-  );
+    onReplaySelected,
+  });
   if (reused) return reused;
+  if (!isAlive()) return null;
 
   await releaseReplayRef(replayIdRef, playbackManager);
   if (!isAlive()) return null;
@@ -109,6 +124,8 @@ async function reconcileCaptureReplay(opts: {
     return null;
   }
   replayIdRef.current = started.playbackId;
+  // C20-A: Claim newly created replay before marker/metadata waits.
+  onReplaySelected?.(started.playbackId);
   return started;
 }
 
@@ -120,6 +137,7 @@ async function resolveCaptureBinding(
     readonly instanceManager: PaneInstanceManager;
     readonly replayIdRef: { current: string | null };
     readonly isAlive: () => boolean;
+    readonly onReplaySelected?: (playbackId: string) => void;
   },
   slotId: string,
   projection: ChannelProjectionSpec,
@@ -131,6 +149,7 @@ async function resolveCaptureBinding(
     instanceManager,
     replayIdRef,
     isAlive,
+    onReplaySelected,
   } = args;
   const capId = pane.sourceValue.slice("capture:".length);
   const managed = await reconcileCaptureReplay({
@@ -139,8 +158,9 @@ async function resolveCaptureBinding(
     playbackManager,
     replayIdRef,
     isAlive,
+    onReplaySelected,
   });
-  if (!managed) return null;
+  if (!managed || !isAlive()) return null;
 
   if (markerChannel) {
     const overlays = await markerChannel
@@ -191,6 +211,7 @@ export async function resolvePaneBinding(opts: {
   readonly instanceManager: PaneInstanceManager;
   readonly replayIdRef: { current: string | null };
   readonly isAlive: () => boolean;
+  readonly onReplaySelected?: (playbackId: string) => void;
 }): Promise<UserSlotBinding | null> {
   const {
     pane,

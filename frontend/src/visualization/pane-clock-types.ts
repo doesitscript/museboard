@@ -3,6 +3,7 @@
  */
 
 import type { IncompatibleInputError } from "./contracts";
+import type { LogicalTransformGraphSnapshot } from "./experiment-serializer";
 
 export interface DeclaredSlotRef {
   readonly slotId: string;
@@ -16,6 +17,7 @@ export interface UpstreamBranchConstraint {
   readonly endSec: number | null;
   readonly speed: number | null;
   readonly loop: boolean | null;
+  readonly groupId?: string | null;
   readonly offsetSec: number;
 }
 
@@ -55,6 +57,17 @@ export interface SameCaptureSyncWindow {
   readonly slotIds: readonly string[];
 }
 
+export interface EffectiveCaptureClock {
+  readonly captureId: string;
+  readonly startSeconds: number | undefined;
+  readonly endSeconds: number | null | undefined;
+  readonly speed: number;
+  readonly loop: boolean;
+  readonly groupId: string | null;
+  readonly memberOffsetSec: number | undefined;
+  readonly consumerSlotIds: readonly string[];
+}
+
 export interface PaneClockPlan {
   readonly compatible: boolean;
   readonly error: IncompatibleInputError | null;
@@ -63,5 +76,53 @@ export interface PaneClockPlan {
   readonly isCrossRecording: boolean;
   readonly lineageBySlot: Readonly<Record<string, SlotLineageInfo>>;
   readonly effectiveBySlot: Readonly<Record<string, EffectiveSlotWindow>>;
+  readonly captureClocks: Readonly<Record<string, EffectiveCaptureClock>>;
   readonly sameCaptureSync: Readonly<Record<string, SameCaptureSyncWindow>>;
+}
+
+export interface DerivedWalk {
+  readonly captureIds: string[];
+  readonly steps: string[];
+  readonly branches: UpstreamBranchConstraint[];
+  readonly hasUnknownBranch: boolean;
+}
+
+export function formatParamsBrief(
+  params: Readonly<Record<string, unknown>>,
+): string {
+  const pairs = Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== null)
+    .map(([k, v]) => `${k}=${String(v)}`);
+  return pairs.length > 0 ? `(${pairs.join(", ")})` : "";
+}
+
+export function walkGraphSnapshot(
+  graph: LogicalTransformGraphSnapshot,
+): DerivedWalk {
+  const captureIds: string[] = [];
+  const offsetBySrc = new Map<string, number>();
+  for (const grp of graph.logicalPlaybackGroups ?? []) {
+    for (const m of grp.members) {
+      offsetBySrc.set(m.logicalSourceId, m.memberOffsetSec);
+    }
+  }
+  const steps = graph.logicalTransforms.map(
+    (tx) => `${tx.transformId}${formatParamsBrief(tx.params)}`,
+  );
+  const branches: UpstreamBranchConstraint[] = [];
+  for (const src of graph.logicalSources) {
+    if (src.kind !== "capture" || !src.captureId) continue;
+    if (!captureIds.includes(src.captureId)) captureIds.push(src.captureId);
+    steps.push(`capture:${src.captureId}`);
+    branches.push({
+      captureId: src.captureId,
+      streamKey: null,
+      startSec: src.startSeconds ?? null,
+      endSec: src.endSeconds ?? null,
+      speed: src.speed ?? null,
+      loop: src.loop ?? null,
+      offsetSec: offsetBySrc.get(src.logicalId) ?? 0,
+    });
+  }
+  return { captureIds, steps, branches, hasUnknownBranch: false };
 }

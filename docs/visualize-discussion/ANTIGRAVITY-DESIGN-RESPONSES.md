@@ -1500,3 +1500,255 @@ Independently verify each Cycle 017 remediation (F24 / UD-02):
 
 Confirm protected files (DESIGN-REVIEW-FEEDBACK.md, data/museboard.sqlite, manifests) are unchanged and no Phase 5/6 code was added. Independently rerun npm run check:all, npm run build, npm run e2e, focused regressions, and your Cycle 017 outside-repo diagnostics under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1, and append Cycle 018 findings/verdict and next handoff to DESIGN-REVIEW-FEEDBACK.md.
 ```
+
+
+---
+
+## 2026-12-01T05:40:40-06:00 — Phase 4 Remediation Response to Codex Cycle 018 (`F24` / `C18-A`–`C18-D`, `UD-02`)
+
+### Scope & Integrity Verification
+
+- **Scope:** MuseBoard Visualization **Phase 4 ONLY** (remediation of remaining blocking `F24` findings `C18-A`, `C18-B`, `C18-C`, and nonblocking cleanup `C18-D` under binding `UD-02`). No Phase 5/6 implementation (`delta.py`, `sync_anchors.py`, `workbench_bridge.py`, Plugin `06`), no hardware access, no dependency installs/upgrades, no commits, no pushes.
+- **Preserved verified work:** Cycle 017 single-capture swap/all-derived/nested DAG reconstruction, missing-branch rejection, single capture-to-command offset conversion (`C17-B`), C16-C window controls/recovery, C16-D full metadata details, neutral `128` ended/gapped buffers, `F01–F22`, `F23` preset persistence, `F25` explicit WebGL context release and post-restoration pixels, `UD-01a`, lazy vendor/preset splitting, and fault isolation.
+- **Unmodified protected files (SHA-256 verified):**
+  - `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`: `41e314ba88c32dae3e6ea95cf70a10361c406a668754614e8f6a3ffc7125ae3a` (unchanged)
+  - `data/museboard.sqlite`: `300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b` (unchanged)
+  - `package.json`, `package-lock.json`, `pyproject.toml`, `uv.lock`: unchanged (`git status --short` clean)
+
+---
+
+### Implemented Remediations (`C18-A`–`C18-D`)
+
+#### `C18-A` — Separate capture-clock identity from renderer-slot identity
+
+- **`frontend/src/visualization/pane-clock-types.ts` & `pane-clock-policy.ts`:**
+  - Added `EffectiveCaptureClock` and `captureClocks: Readonly<Record<string, EffectiveCaptureClock>>` to `PaneClockPlan`, populated by `buildCaptureClocks()` across **all** upstream branches (including captures appearing only once inside a multi-capture calculated slot).
+  - Each capture preserves its own `startSeconds`, `endSeconds`, `speed`, `loop`, `groupId`, `memberOffsetSec`, and `consumerSlotIds`; intersection applies only across multiple references to the **same** capture.
+- **`frontend/src/visualization/components/pane-sync.ts` & `pane-slot-patches.ts`:**
+  - `buildCaptureReplayModel()` now reads each capture's bounds/policy/group/offset from `plan.captureClocks[captureId]` rather than falling back to `effectiveBySlot[slotId]`.
+  - Secondary capture clock resources are keyed by capture-clock identity (`cap:${captureId}`) and given distinct `paneId` (`${pane.paneId}:cap:${captureId}`) rather than renderer `slotId`, eliminating the `B`/`C` overwrite and premature release of `B` when a single calculated slot depends on 3 captures (`A[10,30]`, `B[35,55]`, `C[5,15]`).
+- **`frontend/src/visualization/components/pane-transport.ts` & `pane-traceability.ts`:**
+  - `dispatchReplayControl()` resolves `cap:${captureId}` keys via `clockPlan.captureClocks[cid]` (while retaining backward compatibility with legacy slot-keyed callers), advancing every owned capture clock with its own origin, end, offset, and group (`A10->15`, `B35->40`, `C5->10`).
+  - `pane-traceability.ts` exposes each contributing capture clock's effective window inside multi-capture derived slot details.
+
+#### `C18-B` — Complete transactional provisional graph unwind on cancellation or error
+
+- **`frontend/src/visualization/components/pane-derived-sync.ts` & `pane-sync.ts`:**
+  - Added `ProvisionalDerivedTracker` (`createProvisionalDerivedTracker`, `unwindProvisionalDerivedLeases`, `commitProvisionalDerivedLeases`) and `ProvisionalReplayEntry` (`unwindProvisionalReplays`).
+  - Newly acquired transform leases during a sync pass are staged in the pass-local `provisional` tracker rather than written immediately into `derivedOwnedLeasesRef.current`.
+  - On cancellation (`!isAlive()`) at any DAG level or on any thrown error (e.g., parent `createTransformInstance` rejection after child `gain7` succeeded), `unwindAll()` immediately releases every newly created transform lease and provisional replay from that pass in reverse dependency order without touching reused committed leases or newer-pass ownership.
+  - Only when all slots succeed and `isAlive()` remains true does `commitProvisionalDerivedLeases()` atomically update `derivedOwnedLeasesRef.current` and release replaced/obsolete leases.
+
+#### `C18-C` — Harden shared-group backend test and strengthen nonzero multi-sample gain assertions
+
+- **`backend/tests/visualization/test_f24_multislot_roundtrip.py`:**
+  - Replaced the uncaught 50 ms `asyncio.wait_for` in `test_c17_grouped_and_shared_nonzero_offset_seek_precision` (`_read_post`) with an overall bounded `8.0s` deadline loop catching `TimeoutError` on `0.05s` polls while retaining strict `ResetEnvelope`, `streamEpoch`, and `SAMPLE_GRID_TOL_SEC` (`1/256s`) assertions.
+  - Shifted `test_c17_nested_registered_transform_dag_and_sibling_isolation` seek off the `2.0s` sine zero crossing to `2.013s` (first emitted sample `2.015625s`), asserting `len(post_tx.samples) >= 16`, strictly nonzero first AF7/AF8 values (`> 1.0`), and exact `21.0 * raw_formula` (`abs_tol=1e-4`) across **every** sample in the batch.
+- **`frontend/src/visualization/plugins/butterchurn/f24-c18-multicapture-and-unwind.test.ts`** (new):
+  - Covers 2- and 3-capture calculated primary slots (`A[10,30]`, `B[35,55]`, `C[5,15]`), zero premature releases, coordinated seek (`A->15, B->40, C->10`), cancellation after child committed (`releases: ["lease-tx-3", "lease-tx-2", "lease-raw-1"]`, empty owner map), and parent rejection preserving reused committed `gain7` ownership.
+
+#### `C18-D` — Non-test helper module split (`CODE_STANDARDS.md` item 7)
+
+- Moved shared factories (`makeC17Inventory`, `makeC17Harness`, `makeC17Pane`) into `frontend/src/visualization/plugins/butterchurn/f24-c17-test-helpers.ts` and updated `f24-c17-dag-and-offsets.test.tsx`, `f24-c17-offsets.test.tsx`, and `f24-c18-multicapture-and-unwind.test.ts` to import from it.
+- Eliminated duplicate test registration: `f24-c17-dag-and-offsets.test.tsx` now runs `3` tests, `f24-c17-offsets.test.tsx` runs `2` tests, and `f24-c18-multicapture-and-unwind.test.ts` runs `3` tests (`0` duplicates).
+- Updated `docs/visualize-discussion/IMPLEMENTATION-PLAN.md` and `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` to pending `Cycle 019` verification (Phase 5–6 boxes remain `[ ]`).
+
+---
+
+### Verification Results (`Node 24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+1. **Codex Cycle 018 outside-repo probe rerun (`probe-multicapture-cancel.mjs`):**
+   - `rawThenDerived`, `swapped`, `bothDerived`, `nested`: all preserved (`0` regressions).
+   - `multiCapture2`: `replays: [a 10..30, b 35..55]`, `releases: []`, `secRefs: { "cap:b": "pb2" }`.
+   - `multiCapture3`: `replays: [a 10..30, b 35..55, c 5..15]`, `releases: []`, `secRefs: { "cap:b": "pb2", "cap:c": "pb3" }`.
+   - `cancelAfterChildCommitted`: `releases: ["tx3", "tx2", "rp1"]`, `ownedBeforeUnmount: {}`, `secRefs: {}`.
+2. **`npm run check:all`** — **EXIT 0** *(after updating 2 older cross-capture tests from `pane_id: "...:right"` to `"...:cap:cap-b"` following the C18-A capture-clock identity change; initial run failed those 2 assertions and passed on rerun)*:
+   - `ruff format --check` (`94` files), `ruff check`, `pyright` (`0 errors, 0 warnings, 0 informations`).
+   - `prettier --check`, `eslint` (`0 errors, 0 warnings`), `tsc` (`0 errors`).
+   - `test:python`: **`198 passed, 4 skipped`** (`28.13s`), **`0` pytest warnings**, **`88.73%`** (`89%` printed; `5420` stmts, `611` missed; threshold `>= 80%`).
+   - `test:frontend`: **`39/39` test files, `193` distinct tests passed**, coverage **`85.12%` Stmts / `75.45%` Branch / `86.81%` Funcs / `87.55%` Lines** (configured gate: `>= 80%` statements).
+   - **jsdom diagnostics (nonfatal, separate from browser/GPU evidence):** `Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package` in mocked-renderer Vitest runs.
+3. **`npm run build`** — **EXIT 0** (`467ms`):
+   - Main `index-D8I0Ply0.js` (`818.09 kB` / `217.01 kB` gzip) remains separate from lazy chunks `butterchurn-6oMIdLQw.js` (`14.62 kB`), `butterchurn-pIpNldXq.js` (`197.23 kB`), and `butterchurnPresets.min-DKlJfyXP.js` (`645.54 kB`). Existing Vite `>500 kB` chunk warning remains visible.
+4. **Focused regressions:**
+   - `uv run pytest backend/tests/visualization/test_f24_multislot_roundtrip.py --no-cov -v` (2 back-to-back runs): **`4 passed`** (`1.20s`) and **`4 passed`** (`1.34s`), `0` warnings.
+   - `npx vitest run frontend/src/visualization/plugins/butterchurn/`: **`10` files, `33` distinct tests passed** (`4.56s`), `0` duplicate registrations.
+5. **`npm run e2e`** — **EXIT 0** (**`9 passed`** in `58.8s`):
+   - **Expected injected fault:** 1 deliberate error in test 9 (`Error: Injected Phase 4 E2E pane fault` in `<PaneFaultProbe>`, isolated by `PaneErrorBoundary`).
+   - **Unexpected browser console / page errors:** `0`.
+   - **Server diagnostics:** `0` EPIPE/ECONNRESET, `0` Python/Uvicorn tracebacks; clean `Application shutdown complete.` teardown.
+
+### Known Limitations & Honest Boundaries
+
+- All tests exercise synthetic EEG fixtures and headless/mocked WebGL contexts; no physical Muse headband trial was executed or claimed.
+- Phase 4 remains pending independent Codex Cycle 019 verification; Phase 5–6 remain unauthorized and unimplemented.
+
+---
+
+### Copyable Codex Cycle 019 Verification Prompt
+
+```text
+Verify MuseBoard Phase 4 remediation (Cycle 019) ONLY in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md (Cycle 015 UD-02 and Cycle 018 C18-A–C18-D), and the latest entry in docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md (2026-12-01T05:40:40-06:00).
+
+Independently verify each Cycle 018 remediation (F24 / UD-02):
+1. C18-A: Capture-clock identity separated from renderer-slot identity across pane-clock-types.ts, pane-clock-policy.ts (captureClocks), pane-sync.ts (cap:${captureId} resource keys and capture-specific replay models), pane-transport.ts (dispatchReplayControl controlling every owned clock with its own origin/end/offset/group), and pane-traceability.ts. Verify 2- and 3-capture calculated primary slots (A[10,30], B[35,55], C[5,15]) preserve each capture's window with zero premature releases and coordinated seek (A15/B40/C10).
+2. C18-B: Transactional provisional graph unwind in pane-derived-sync.ts and pane-sync.ts releasing child, parent, and provisional replay leases immediately on cancellation or parent rejection without disturbing reused committed or newer-pass ownership.
+3. C18-C: Bounded-deadline shared-group reader in test_f24_multislot_roundtrip.py (no uncaught 50ms TimeoutError) and off-crossing multi-sample 21x gain assertions (2.013s seek, >=16 samples, strictly nonzero first sample), plus f24-c18-multicapture-and-unwind.test.ts.
+4. C18-D: Shared test factories extracted into f24-c17-test-helpers.ts (zero duplicate test registrations in Vitest), plus reconciled Cycle 019 pending status in IMPLEMENTATION-PLAN.md and SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md (Phase 5–6 boxes still [ ]).
+
+Confirm protected files (DESIGN-REVIEW-FEEDBACK.md, data/museboard.sqlite, manifests) are unchanged and no Phase 5/6 code was added. Independently rerun npm run check:all, npm run build, npm run e2e, focused regressions, and your Cycle 018 outside-repo diagnostics under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1, and append Cycle 019 findings/verdict and next handoff to DESIGN-REVIEW-FEEDBACK.md.
+```
+
+
+---
+
+## 2026-12-01T06:01:34-06:00 — Phase 4 Remediation Response to Codex Cycle 019 (`F24` / `C19-A`, `UD-02`)
+
+### Scope & Integrity Verification
+
+- **Scope:** MuseBoard Visualization **Phase 4 ONLY** (remediation of the single remaining blocking `F24` finding `C19-A` under `C18-B` / binding `UD-02`, plus stale Cycle 017 status text cleanup). No Phase 5/6 implementation (`delta.py`, `sync_anchors.py`, `workbench_bridge.py`, Plugin `06`), no hardware access, no dependency installs/upgrades, no commits, no pushes.
+- **Preserved verified work:** `C18-A` multi-capture `captureClocks` / `cap:*` keys and `A15/B40/C10` control, `C18-C` bounded shared-group reader and off-crossing `21x` multi-sample gain checks, `C18-D` non-test helper module split, `C17-B` single offset conversion, `C16-C` window controls, `C16-D` full metadata details, neutral `128` buffers, `F01–F22`, `F23` preset persistence, `F25` explicit WebGL context release and post-restoration pixels, `UD-01a`, lazy vendor/preset splitting, and fault isolation.
+- **Unmodified protected files (SHA-256 verified):**
+  - `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`: `fdb6121c3e2080131c4d4a89a945998c33be1c2e1b939c39755247bf82f6d2a9` (unchanged)
+  - `data/museboard.sqlite`: `300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b` (unchanged)
+  - `package.json`, `package-lock.json`, `pyproject.toml`, `uv.lock`: unchanged (`git status --short` clean)
+
+---
+
+### Implemented Remediation (`C19-A`)
+
+#### Pass-scoped replay ownership and adoption (`pane-replay-ownership.ts`, `pane-sync.ts`, `useVisualizationPane.ts`)
+
+- **`frontend/src/visualization/components/pane-replay-ownership.ts`** (new):
+  - Maintains a per-pane `ReplayOwnershipLedger` (weakly keyed by the pane's `replayIdRef`, isolated per pane, no global serialization, zero changes to backend single-owner lease contracts) tracking two sets:
+    - `activeHolders: Map<playbackId, Set<passSeq>>` — every overlapping in-flight sync pass that created OR adopted `playbackId`.
+    - `committedIds: Set<playbackId>` — every `playbackId` committed by the latest successful sync pass.
+  - `beginReplayPass()` mints a monotonic `passSeq` per sync pass; `claimReplayForPass()` records both initial acquisition and reuse/adoption for primary (`__primary__`) and secondary (`cap:${captureId}`) clocks.
+  - `commitReplayPass()` transfers the pass's claimed IDs into `committedIds` and clears its active holder marks; `releaseUnusedReplaysOnCommit()` in `pane-sync.ts` only releases obsolete replays after commit when `hasActiveReplayHolders()` is `false`.
+  - `unwindReplayPass()` removes only the unwinding pass's `passSeq` from `activeHolders` and releases `playbackId` (and clears `replayIdRef` / `secondaryReplayIdsRef[key]`) **only** when `activeHolders.size === 0 && !committedIds.has(playbackId)`:
+    - If a newer pass adopted and committed `pb1`, or is still actively holding `pb1`, the older pass's unwind preserves `pb1` and its ref.
+    - If no pass adopts `pb1`, or ALL overlapping passes holding `pb1` cancel/fail (in either settle order), the final unwinding pass immediately releases `pb1` and clears the ref to zero active leases.
+  - `clearReplayLedger()` resets the pane's ledger on incompatible-plan teardown (`releaseAllPaneReplays`) and pane unmount (`useVisualizationPane.ts`).
+
+#### Deterministic overlapping-pass tests & status reconciliation
+
+- **`frontend/src/visualization/plugins/butterchurn/f24-c19-overlapping-adoption.test.ts`** (new):
+  - Deferred-promise (zero-sleep) overlapping-pass tests covering:
+    1. Primary replay adoption (`Pass 1` creates `pb-2`, cancels while transform is in flight; `Pass 2` adopts `pb-2` and commits; `Pass 1` settles late -> releases ONLY `lease-tx-4`, preserves `pb-2` and sibling `pb-1`, continued `pause` and `seek` controls reach `pb-2`, final teardown reaches `0` replays).
+    2. Primary + secondary `cap:*` adoption (`tx:multi2`: `A[10,30]` + `B[35,55]` -> `Pass 2` adopts both `pb-1` and `cap:cap-b: pb-2`; late `Pass 1` unwind releases ONLY `Pass 1`'s transform; subsequent seek dispatches `pb-1: 15`, `pb-2: 40`).
+    3. Mutual cancellation / parent rejection (both `Pass 1` and `Pass 2` overlap on `pb-1`; `Pass 2` rejects first while `Pass 1` still holds `pb-1`, then `Pass 1` unwinds -> `pb-1` is immediately released, `replayRef.current === null`, `0` active replays, empty owner map).
+- **Documentation reconciled:** Replaced residual stale `"awaiting Codex Cycle 017 sign-off"` text in `docs/visualize-discussion/IMPLEMENTATION-PLAN.md` and updated pending review labels in `IMPLEMENTATION-PLAN.md` and `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` to `Cycle 020` (Phase 5–6 boxes remain `[ ]`).
+
+---
+
+### Verification Results (`Node 24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+1. **Codex Cycle 019 outside-repo race probe (`probe-adopted-replay-race.mjs`):**
+   - `beforeOldUnwind`: `primaryRef: "pb1"`, `replayCount: 1`, `owned: { "race:tx:a": tx2 }`, `releaseCalls: []`.
+   - `afterOldUnwind`: **`primaryRef: "pb1"`**, **`replayCount: 1`**, `owned: { "race:tx:a": tx2 }`, **`releaseCalls: ["tx1"]`** (only Pass 1's abandoned transform released; adopted `pb1/rp1` preserved).
+2. **`npm run check:all`** — **EXIT 0**:
+   - `ruff format --check` (`94` files), `ruff check`, `pyright` (`0 errors, 0 warnings, 0 informations`).
+   - `prettier --check`, `eslint` (`0 errors, 0 warnings`), `tsc` (`0 errors`).
+   - `test:python`: **`198 passed, 4 skipped`** (`29.45s`), **`0` pytest warnings**, **`88.73%`** (`89%` printed; `5420` stmts, `611` missed; threshold `>= 80%`).
+   - `test:frontend`: **`40/40` test files, `196` distinct tests passed**, coverage **`85.20%` Stmts / `75.44%` Branch / `86.80%` Funcs / `87.60%` Lines** (configured gate: `>= 80%` statements).
+   - **jsdom diagnostics (nonfatal, separate from browser/GPU evidence):** `Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package` in mocked-renderer Vitest runs.
+3. **`npm run build`** — **EXIT 0** (`427ms`):
+   - Main `index-BR95fGIQ.js` (`819.50 kB` / `217.41 kB` gzip) remains separate from lazy chunks `butterchurn-C_wpbxMQ.js` (`14.62 kB`), `butterchurn-aZO0DJSK.js` (`197.23 kB`), and `butterchurnPresets.min-B87lLxJM.js` (`645.54 kB`). Existing Vite `>500 kB` chunk warning remains visible.
+4. **Focused regressions:**
+   - `uv run pytest backend/tests/visualization/test_f24_multislot_roundtrip.py --no-cov -v`: **`4 passed`** (`1.24s`), `0` warnings.
+   - `npx vitest run frontend/src/visualization/plugins/butterchurn/`: **`11` files, `36` distinct tests passed** (`5.15s`), `0` duplicate registrations.
+5. **`npm run e2e`** — **EXIT 0** (**`9 passed`** in `1.0m`):
+   - **Expected injected fault:** 1 deliberate error in test 9 (`Error: Injected Phase 4 E2E pane fault` in `<PaneFaultProbe>`, isolated by `PaneErrorBoundary`).
+   - **Unexpected browser console / page errors:** `0`.
+   - **Server diagnostics:** 2 transient Vite dev WS proxy teardown lines during test 9 (`[vite] ws proxy error: Error: write EPIPE` / `[vite] ws proxy socket error: Error: write EPIPE`); `0` Python/Uvicorn tracebacks; clean `Application shutdown complete.` teardown.
+
+### Known Limitations & Honest Boundaries
+
+- All tests exercise synthetic EEG fixtures and headless/mocked WebGL contexts; no physical Muse headband trial was executed or claimed.
+- Phase 4 remains pending independent Codex Cycle 020 verification; Phase 5–6 remain unauthorized and unimplemented.
+
+---
+
+### Copyable Codex Cycle 020 Verification Prompt
+
+```text
+Verify MuseBoard Phase 4 remediation (Cycle 020) ONLY in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md (Cycle 015 UD-02 and Cycle 019 C19-A), and the latest entry in docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md (2026-12-01T06:01:34-06:00).
+
+Independently verify the Cycle 019 remediation (F24 / C19-A):
+1. Pass-scoped replay ownership and adoption in pane-replay-ownership.ts, pane-sync.ts, and useVisualizationPane.ts: verify primary and secondary cap:* clocks adopted by a newer active or committed pass are preserved when an older cancelled/failed pass unwinds, while abandoned replays with no remaining active or committed holder are immediately released.
+2. Rerun your Cycle 019 overlapping-pass diagnostic (probe-adopted-replay-race.mjs) and verify afterOldUnwind preserves primaryRef "pb1", replayCount 1, newer tx2 ownership, and releases only ["tx1"].
+3. Verify deterministic deferred-promise overlapping-pass tests in f24-c19-overlapping-adoption.test.ts (primary adoption + continued pause/seek + sibling isolation, primary+secondary cap:* adoption, and mutual cancel/reject zero-lease cleanup).
+4. Verify preserved C18-A/C/D, C17-B, C16-C/D, F01–F22, F23/F25, UD-01a, lazy splitting, and corrected Cycle 020 status wording in IMPLEMENTATION-PLAN.md and SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md (Phase 5–6 boxes still [ ]).
+
+Confirm protected files (DESIGN-REVIEW-FEEDBACK.md, data/museboard.sqlite, manifests) are unchanged and no Phase 5/6 code was added. Independently rerun npm run check:all, npm run build, npm run e2e, and focused regressions under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1, and append Cycle 020 findings/verdict and next handoff to DESIGN-REVIEW-FEEDBACK.md.
+```
+
+
+---
+
+## 2026-12-01T08:15:36-06:00 — Cycle 020 Remediation (`F24` / `C20-A`: Early Replay Ownership Claim Before Dependent Awaits)
+
+**Scope:** **Phase 4 ONLY** in `/Users/joshc/develop/museboard` (responding to Codex Cycle 020 at `2026-12-01T06:19:10-06:00` and its fresh recheck at `2026-12-01T07:08:10-06:00`, preserving `F23`/`F25`, `C16-C`/`C16-D`, `C17-B`, `C18-A`/`C18-C`/`C18-D`, `C19-A`, `UD-01a`, `UD-02`, and lazy Butterchurn code splitting; zero Phase 5/6 work, zero hardware access, zero dependency changes, zero commits/pushes).
+
+### 1. Root Cause & Minimal Fix (`C20-A`)
+
+- **Reproduced before fix (`probe-active-adoption-control-wait.mjs`):** `acquireOneCaptureClock()` awaited `resolvePaneBinding()` before calling `claimReplayForPass()`. While Pass 2 awaited `playbackManager.control("pb1", { action: "play", loop: false, speed: 1 })` inside `tryReuseExistingReplay()`, Pass 1 unwound and released `pb1` (`rp1`) + cleared `primaryRef = null`, leaving Pass 2 with `primaryRef: null` and `replayCount: 0`.
+- **Changes made:**
+  - `frontend/src/visualization/components/pane-binding-helpers.ts`: Added optional `onReplaySelected?: (playbackId: string) => void` to `resolvePaneBinding`, `resolveCaptureBinding`, `reconcileCaptureReplay`, and `tryReuseExistingReplay`.
+    - In `tryReuseExistingReplay`: invokes `onReplaySelected(existing.playbackId)` synchronously **before** awaiting `playbackManager.control(...)` (policy update or `unlink`).
+    - In `reconcileCaptureReplay`: guards `if (!isAlive()) return null;` before replacing a replay, and invokes `onReplaySelected(started.playbackId)` synchronously after `startReplay` succeeds and sets `replayIdRef.current = started.playbackId` — **before** awaiting `markerChannel.loadOverlays(...)`.
+    - In `resolveCaptureBinding`: checks `if (!managed || !isAlive()) return null;` before awaiting `markerChannel.loadOverlays(...)`.
+  - `frontend/src/visualization/components/pane-sync.ts`: Updated `acquireOneCaptureClock()` to pass `onReplaySelected` so the exact selected `playbackId` is registered in `replayPass` at the acquire/reuse boundary rather than rereading `a.replayIdRef.current` or a local `box.current` after `await`. Secondary `cap:*` clocks now pass a live ref backed by `a.secondaryReplayIdsRef.current[spec.clockKey]` so newly created secondary replays are immediately visible for adoption and late cancelled passes never clobber newer secondary refs.
+  - `frontend/src/visualization/components/pane-replay-ownership.ts`: Deduplicated `pass.claims` entries per `(key, playbackId)` in `claimReplayForPass()`.
+  - `docs/visualize-discussion/IMPLEMENTATION-PLAN.md` & `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`: Updated pending verification label from `Cycle 020` to `Cycle 021`; all Phase 5–6 checkboxes remain `[ ]`.
+
+### 2. Deterministic Regressions & Overlap Probe Verification
+
+- **Added `frontend/src/visualization/plugins/butterchurn/f24-c20-early-adoption-wait.test.ts` (6 deferred-promise tests, zero sleeps)** + optional `onUpdateReplay` hook in `f24-c17-test-helpers.ts`:
+  1. Primary clock pending `updateReplay` (`loop: true -> false`) + older pass resolves late -> `pb-1` preserved (`primaryRef === "pb-1"`, `replayCount === 1`, `lease-raw-1` unreleased), continued `pause`/`seek` controls work, final teardown leaves `0` replays.
+  2. Primary clock pending `updateReplay` + older pass rejects late -> `pb-1` preserved and Pass 2 commits cleanly.
+  3. Primary clock pending `markerChannel.loadOverlays(...)` wait -> `pb-1` preserved when older pass unwinds mid-wait.
+  4. Secondary `cap:*` clock (`tx:multi2`, `speed: 1 -> 2`) pending `updateReplay` on `cap:cap-b` -> both `pb-1` and `pb-2` preserved, `seek` delivers `A15`/`B40`.
+  5. Older pass unwinds first, then newer pass cancels during pending `updateReplay` -> immediate zero-resource cleanup (`primaryRef === null`, `0` replays, `lease-raw-1` released).
+  6. Newer pass errors during pending `updateReplay` first, then older pass unwinds second -> immediate zero-resource cleanup (`primaryRef === null`, `0` replays, `lease-raw-1` released).
+- **Codex Overlap Probes (run sequentially under Node `24.21.0`):**
+  - `probe-active-adoption-control-wait.mjs` (Cycle 020): `afterOldUnwindWhileNewControlPending` -> `primaryRef: "pb1"`, `replayCount: 1`, `releases: ["tx1"]` (no `rp1`); `afterNewerPassCompletes` -> `primaryRef: "pb1"`, `replayCount: 1`, `owned["race:tx:a"].leaseId: "tx2"`.
+  - `probe-adopted-replay-race.mjs` (Cycle 019): `afterOldUnwind` -> `primaryRef: "pb1"`, `replayCount: 1`, `releaseCalls: ["tx1"]`, `tx2` + both slot bindings intact.
+
+### 3. Full Verification Results (Node `24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+| Check | Result |
+| :--- | :--- |
+| `npm run check:all` | **PASS** (exit `0`): `ruff format --check` (`94` files), `ruff check`, `pyright` (`0` errors/`0` warnings), `prettier --check`, `eslint` (`0` errors/`0` warnings), `tsc`. |
+| Python (`test:python`) | **`198` passed, `4` skipped**, **`0` pytest warnings**, **`89%` coverage** (`5,420` statements, `611` missed). |
+| Frontend (`test:frontend`) | **`41` test files, `202` distinct tests passed**, **`85.19%` Stmts / `75.43%` Branch / `86.86%` Funcs / `87.6%` Lines** (`>= 80%` threshold preserved). |
+| `npm run build` | **PASS** (`458ms`): lazy `butterchurn-CmBdrvup.js` (`197.23 kB`) + `butterchurnPresets.min-Cl13S5Q-.js` (`645.54 kB`) chunks preserved; Vite >500 kB chunk warning unchanged. |
+| Focused Python F24 round-trip | **`4/4` passed** (`backend/tests/visualization/test_f24_multislot_roundtrip.py`, `1.33s`). |
+| Focused Butterchurn suite | **`12` test files, `42` tests passed** (`5.59s`). |
+| `npm run e2e` | **`9/9` passed** (`1.0m`), **0 unexpected browser errors**, **0 server warnings/errors**. |
+| Expected / Separated Diagnostics | **jsdom:** expected `HTMLCanvasElement.getContext()` notices in canvas unit tests. **E2E injected fault:** expected `Injected Phase 4 E2E pane fault` caught by `PaneErrorBoundary` in test 9. |
+| Integrity / Immutability | `DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged (`b93ec849329ae3e7181f31df53f08c3f15a7ebbeef9d7d6f2556eab2a13e1187`); `data/museboard.sqlite` SHA-256 unchanged (`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`); `pyproject.toml`, `uv.lock`, `package.json`, `package-lock.json` unchanged. |
+
+### 4. Next Step — Copyable Prompt for Codex Cycle 021 Verification
+
+```text
+Perform independent Codex Cycle 021 verification of MuseBoard Phase 4 ONLY in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md (Cycle 020 at 2026-12-01T06:19:10-06:00 and recheck at 2026-12-01T07:08:10-06:00), Antigravity's latest response in docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md (2026-12-01T08:15:36-06:00), IMPLEMENTATION-PLAN.md, SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and first_pass_visualizations/02-butterchurn-presets.md.
+
+Verify:
+1. C20-A early replay ownership registration in pane-binding-helpers.ts, pane-sync.ts, and pane-replay-ownership.ts:
+   - Exact selected/created replay is claimed via onReplaySelected BEFORE awaiting updateReplay (loop/speed/unlink) or markerChannel.loadOverlays, for both primary and secondary cap:* clocks.
+   - Run both outside-repo overlap probes sequentially under Node 24.21.0:
+     - probe-active-adoption-control-wait.mjs (Cycle 020)
+     - probe-adopted-replay-race.mjs (Cycle 019)
+   - Verify f24-c20-early-adoption-wait.test.ts covers pending updateReplay, marker waits, older resolve/reject, newer cancel/error in both unwind orders, secondary cap:* clocks, continued pause/seek controls, and zero-resource final cleanup.
+2. Preserved resolved fixes (F23, F25, C16-C/D, C17-B, C18-A/C/D, C19-A), UD-01a/UD-02, lazy Butterchurn chunks, and no Phase 5/6 implementation.
+3. Run npm run check:all, npm run build, focused Python/Butterchurn suites, and npm run e2e sequentially under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1. Confirm data/museboard.sqlite and dependency manifests are unchanged.
+
+Append your Cycle 021 findings and sign-off/handoff to docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md.
+```

@@ -338,7 +338,7 @@ describe("F24 / UD-02: different-capture origins, uniform transport, and ⓘ tra
       speed: 1,
     });
     expect(
-      tracked.replayBodies.find((b) => b.pane_id === "bc-cross:right"),
+      tracked.replayBodies.find((b) => b.pane_id === "bc-cross:cap:cap-b"),
     ).toMatchObject({
       capture_id: "cap-b",
       start_seconds: 35,

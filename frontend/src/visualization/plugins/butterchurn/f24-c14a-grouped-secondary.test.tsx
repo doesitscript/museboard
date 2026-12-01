@@ -452,7 +452,7 @@ describe("F24 / UD-02: cross-capture grouped secondary slot", () => {
       expect(replayBodies).toHaveLength(2);
     });
     expect(
-      replayBodies.find((b) => b.pane_id === "bc-grp:right"),
+      replayBodies.find((b) => b.pane_id === "bc-grp:cap:cap-b"),
     ).toMatchObject({
       capture_id: "cap-b",
       group_id: freshRightGrp,

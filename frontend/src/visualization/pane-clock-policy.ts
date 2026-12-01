@@ -19,30 +19,28 @@ import type {
   WorkspacePaneModel,
 } from "./experiment-serializer";
 
-import type {
-  DeclaredSlotRef,
-  EffectiveSlotWindow,
-  PaneClockPlan,
-  SameCaptureSyncWindow,
-  SlotLineageInfo,
-  UpstreamBranchConstraint,
+import {
+  formatParamsBrief,
+  walkGraphSnapshot,
+  type DeclaredSlotRef,
+  type DerivedWalk,
+  type EffectiveCaptureClock,
+  type EffectiveSlotWindow,
+  type PaneClockPlan,
+  type SameCaptureSyncWindow,
+  type SlotLineageInfo,
+  type UpstreamBranchConstraint,
 } from "./pane-clock-types";
 
 export type {
   DeclaredSlotRef,
+  EffectiveCaptureClock,
   EffectiveSlotWindow,
   PaneClockPlan,
   SameCaptureSyncWindow,
   SlotLineageInfo,
   UpstreamBranchConstraint,
 } from "./pane-clock-types";
-
-interface DerivedWalk {
-  readonly captureIds: string[];
-  readonly steps: string[];
-  readonly branches: UpstreamBranchConstraint[];
-  readonly hasUnknownBranch: boolean;
-}
 
 const EMPTY_WALK: DerivedWalk = {
   captureIds: [],
@@ -57,13 +55,6 @@ function captureDurationOf(
 ): number | null {
   const cap = inventory?.captures.find((c) => c.capture_id === captureId);
   return cap ? cap.elapsed_seconds : null;
-}
-
-function formatParamsBrief(params: Readonly<Record<string, unknown>>): string {
-  const pairs = Object.entries(params)
-    .filter(([, v]) => v !== undefined && v !== null)
-    .map(([k, v]) => `${k}=${String(v)}`);
-  return pairs.length > 0 ? `(${pairs.join(", ")})` : "";
 }
 
 function mergeDerivedWalk(base: DerivedWalk, up: DerivedWalk): DerivedWalk {
@@ -137,37 +128,6 @@ function walkInventoryDerived(
     return { ...acc, hasUnknownBranch: true };
   }
   return acc;
-}
-
-function walkGraphSnapshot(graph: LogicalTransformGraphSnapshot): DerivedWalk {
-  const captureIds: string[] = [];
-  const steps: string[] = [];
-  const branches: UpstreamBranchConstraint[] = [];
-  const offsetBySrc = new Map<string, number>();
-  for (const grp of graph.logicalPlaybackGroups ?? []) {
-    for (const m of grp.members) {
-      offsetBySrc.set(m.logicalSourceId, m.memberOffsetSec);
-    }
-  }
-  for (const tx of graph.logicalTransforms) {
-    steps.push(`${tx.transformId}${formatParamsBrief(tx.params)}`);
-  }
-  for (const src of graph.logicalSources) {
-    if (src.kind === "capture" && src.captureId) {
-      if (!captureIds.includes(src.captureId)) captureIds.push(src.captureId);
-      steps.push(`capture:${src.captureId}`);
-      branches.push({
-        captureId: src.captureId,
-        streamKey: null,
-        startSec: src.startSeconds ?? null,
-        endSec: src.endSeconds ?? null,
-        speed: src.speed ?? null,
-        loop: src.loop ?? null,
-        offsetSec: offsetBySrc.get(src.logicalId) ?? 0,
-      });
-    }
-  }
-  return { captureIds, steps, branches, hasUnknownBranch: false };
 }
 
 function defaultSecondarySelection(
@@ -322,6 +282,8 @@ interface CaptureConstraintRef {
   readonly startSec: number | null;
   readonly endSec: number | null;
   readonly speed: number;
+  readonly loop: boolean;
+  readonly groupId: string | null;
   readonly offsetSec: number;
 }
 
@@ -339,6 +301,8 @@ function collectCaptureConstraints(
         startSec: br.startSec,
         endSec: br.endSec,
         speed: br.speed ?? info.speed,
+        loop: br.loop ?? info.loop,
+        groupId: br.groupId ?? (info.kind === "capture" ? info.groupId : null),
         offsetSec: br.offsetSec,
       });
       byCapture.set(br.captureId, list);
@@ -493,6 +457,29 @@ function checkUnmappableDerived(
   };
 }
 
+function buildCaptureClocks(
+  byCapture: ReadonlyMap<string, readonly CaptureConstraintRef[]>,
+  paneSpeed: number,
+  sameCaptureSync: Readonly<Record<string, SameCaptureSyncWindow>>,
+): Record<string, EffectiveCaptureClock> {
+  const clocks: Record<string, EffectiveCaptureClock> = {};
+  for (const [cid, members] of byCapture.entries()) {
+    const first = members[0];
+    const sync = sameCaptureSync[cid] as SameCaptureSyncWindow | undefined;
+    clocks[cid] = {
+      captureId: cid,
+      startSeconds: sync ? sync.commonStartSec : (first.startSec ?? undefined),
+      endSeconds: sync ? sync.commonEndSec : (first.endSec ?? undefined),
+      speed: paneSpeed,
+      loop: first.loop,
+      groupId: members.find((m) => m.groupId !== null)?.groupId ?? null,
+      memberOffsetSec: first.offsetSec !== 0 ? first.offsetSec : undefined,
+      consumerSlotIds: [...new Set(members.map((m) => m.slotId))],
+    };
+  }
+  return clocks;
+}
+
 /**
  * Evaluate UD-02 clock compatibility and effective runtime windows across all
  * declared user input slots (`N >= 1`) and all contributing upstream branches.
@@ -527,6 +514,11 @@ export function evaluatePaneClockPlan(
     lineageBySlot,
     effectiveBySlot: buildEffectiveBySlot(
       infos,
+      pane.speed,
+      syncResult.sameCaptureSync,
+    ),
+    captureClocks: buildCaptureClocks(
+      byCapture,
       pane.speed,
       syncResult.sameCaptureSync,
     ),
