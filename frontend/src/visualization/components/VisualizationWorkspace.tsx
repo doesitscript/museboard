@@ -373,6 +373,14 @@ export function VisualizationWorkspace({
     setPanes((prev) => {
       const target = prev.find((p) => p.paneId === paneId);
       if (!target) return prev;
+      const clonedSecondary = target.secondarySlots
+        ? Object.fromEntries(
+            Object.entries(target.secondarySlots).map(([k, v]) => [
+              k,
+              { ...v, groupId: null },
+            ]),
+          )
+        : undefined;
       return [
         ...prev,
         {
@@ -380,6 +388,7 @@ export function VisualizationWorkspace({
           paneId: mintUniquePaneId(prev),
           title: `${target.title} (copy)`,
           pluginConfig: { ...target.pluginConfig },
+          ...(clonedSecondary ? { secondarySlots: clonedSecondary } : {}),
           groupId: null,
         },
       ];

@@ -5,6 +5,8 @@
 import type {
   ActiveOutputInventory,
   ChannelProjectionSpec,
+  ExperimentPaneSpec,
+  ExperimentSpec,
   LogicalInputRef,
   LogicalPlaybackGroupSpec,
   LogicalPlaybackMember,
@@ -321,4 +323,99 @@ export function importGraphSnapshot(
     });
   }
   return txMap.get(snapshot.targetTransformId) ?? snapshot.targetTransformId;
+}
+
+export interface GroupMemberMeta {
+  readonly logicalGroupId: string;
+  readonly loop: boolean;
+  readonly speed: number;
+  readonly memberOffsetSec: number;
+}
+
+export interface SlotReconstructDeps {
+  readonly spec: ExperimentSpec;
+  readonly sourceById: ReadonlyMap<string, LogicalSourceSpec>;
+  readonly groupBySource: ReadonlyMap<string, GroupMemberMeta>;
+  readonly resolvedTransformKeys?: ReadonlyMap<string, string>;
+  readonly resolvedGroupIds?: ReadonlyMap<string, string>;
+}
+
+function mapGroupId(
+  rawGroupId: string | null | undefined,
+  resolvedGroupIds?: ReadonlyMap<string, string>,
+): string | null {
+  if (!rawGroupId) return null;
+  return resolvedGroupIds?.get(rawGroupId) ?? rawGroupId;
+}
+
+function defaultSlotMeta(
+  pane: ExperimentPaneSpec,
+  deps: SlotReconstructDeps,
+  isPrimary: boolean,
+) {
+  return {
+    sourceValue: "live",
+    logicalSourceId: null as string | null,
+    logicalTransformGraph: null as LogicalTransformGraphSnapshot | null,
+    startSeconds: isPrimary ? pane.localPlayback.startSeconds : undefined,
+    endSeconds: isPrimary ? pane.localPlayback.endSeconds : undefined,
+    loop: pane.localPlayback.loop,
+    speed: pane.localPlayback.speed,
+    groupId: isPrimary
+      ? mapGroupId(pane.localPlayback.logicalGroupId, deps.resolvedGroupIds)
+      : null,
+    memberOffsetSec: undefined as number | undefined,
+  };
+}
+
+function resolveCaptureSlotMeta(
+  base: ReturnType<typeof defaultSlotMeta>,
+  ref: LogicalInputRef,
+  deps: SlotReconstructDeps,
+) {
+  const src = deps.sourceById.get(ref.logicalId);
+  if (src?.kind !== "capture" || !src.captureId) {
+    return { ...base, logicalSourceId: ref.logicalId };
+  }
+  const grp = deps.groupBySource.get(ref.logicalId);
+  return {
+    ...base,
+    sourceValue: `capture:${src.captureId}`,
+    logicalSourceId: ref.logicalId,
+    startSeconds: src.startSeconds ?? base.startSeconds,
+    endSeconds: src.endSeconds ?? base.endSeconds,
+    loop: grp?.loop ?? src.loop ?? base.loop,
+    speed: grp?.speed ?? src.speed ?? base.speed,
+    groupId: grp
+      ? mapGroupId(grp.logicalGroupId, deps.resolvedGroupIds)
+      : base.groupId,
+    memberOffsetSec: grp?.memberOffsetSec,
+  };
+}
+
+export function resolveReconstructedSlot(
+  pane: ExperimentPaneSpec,
+  ref: LogicalInputRef | null | undefined,
+  deps: SlotReconstructDeps,
+  isPrimary: boolean,
+) {
+  const base = defaultSlotMeta(pane, deps, isPrimary);
+  if (ref?.refKind === "transform") {
+    const runtimeKey =
+      deps.resolvedTransformKeys?.get(ref.logicalId) ??
+      `logical:${ref.logicalId}`;
+    return {
+      ...base,
+      sourceValue: `derived:${runtimeKey}|${ref.outputId}`,
+      logicalTransformGraph: {
+        logicalSources: deps.spec.logicalSources,
+        logicalPlaybackGroups: deps.spec.logicalPlaybackGroups,
+        logicalTransforms: deps.spec.logicalTransforms,
+        targetTransformId: ref.logicalId,
+        outputId: ref.outputId,
+      },
+    };
+  }
+  if (ref?.refKind !== "source") return base;
+  return resolveCaptureSlotMeta(base, ref, deps);
 }

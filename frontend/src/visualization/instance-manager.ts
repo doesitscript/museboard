@@ -112,6 +112,7 @@ export class PaneInstanceManager {
         clockOwnerSlotId: existing.clockOwnerSlotId,
         maxFps: existing.maxFps,
         onStateChange: existing.onStateChange,
+        onConfigUpdate: existing.onConfigUpdate,
       },
       seed,
     );
@@ -210,6 +211,7 @@ export class PaneInstanceManager {
       pane.isStaleInput = false;
       pane.staleDurationSec = 0;
     }
+    this.safeCallPauseState(pane, pane.paused || pane.isStaleInput);
     this.notify(pane);
     this.syncClockState();
   }
@@ -303,6 +305,10 @@ export class PaneInstanceManager {
         onFatalError: (err) => {
           this.isolateRecordError(record, err);
         },
+        onConfigUpdate: (patch) => {
+          record.config = { ...record.config, ...patch };
+          record.onConfigUpdate?.(patch);
+        },
       });
       record.instance = instance;
       await instance.mount(req.container, abortController.signal);
@@ -365,6 +371,7 @@ export class PaneInstanceManager {
       pane.isStaleInput = false;
       pane.staleDurationSec = 0;
       pane.lastRenderMs = null;
+      this.safeCallPauseState(pane, pane.paused);
       this.notify(pane);
       this.syncClockState();
     }
@@ -395,6 +402,7 @@ export class PaneInstanceManager {
       hostTimestampMs,
       this.replaySpeedByPane.get(pane.paneId) ?? 1,
       () => {
+        this.safeCallPauseState(pane, pane.paused || pane.isStaleInput);
         this.notify(pane);
       },
     );
@@ -405,78 +413,66 @@ export class PaneInstanceManager {
     });
   }
 
-  private evictRecordForBudget(record: ManagedPaneRecord): void {
-    if (
-      this.panes.get(record.paneId) !== record ||
-      record.state === "disposed"
-    ) {
-      return;
-    }
-    record.mountAbort?.abort();
-    record.mountAbort = null;
-    record.lastRenderMs = null;
-    this.safeDisposeInstance(record);
-    record.state = "evicted_budget";
-    record.errorMessage =
-      "Evicted while hidden to stay within WebGL context cap.";
-    this.notify(record);
+  private isCurrent(r: ManagedPaneRecord): boolean {
+    return this.panes.get(r.paneId) === r && r.state !== "disposed";
+  }
+
+  private evictRecordForBudget(r: ManagedPaneRecord): void {
+    if (!this.isCurrent(r)) return;
+    r.mountAbort?.abort();
+    r.mountAbort = null;
+    r.lastRenderMs = null;
+    this.safeDisposeInstance(r);
+    r.state = "evicted_budget";
+    r.errorMessage = "Evicted while hidden to stay within WebGL context cap.";
+    this.notify(r);
     this.syncClockState();
   }
 
   private handleContextLost(
-    record: ManagedPaneRecord,
-    instance: VisualizationRendererInstance,
+    r: ManagedPaneRecord,
+    inst: VisualizationRendererInstance,
   ): void {
     if (
-      this.panes.get(record.paneId) !== record ||
-      record.instance !== instance ||
-      (record.state !== "active" && record.state !== "suspended_hidden")
+      !this.isCurrent(r) ||
+      r.instance !== inst ||
+      (r.state !== "active" && r.state !== "suspended_hidden")
     ) {
       return;
     }
-    record.state = "context_lost";
-    record.lastRenderMs = null;
-    record.errorMessage = "WebGL context lost.";
-    this.notify(record);
+    r.state = "context_lost";
+    r.lastRenderMs = null;
+    r.errorMessage = "WebGL context lost.";
+    this.notify(r);
     this.syncClockState();
   }
 
   private handleContextRestored(
-    record: ManagedPaneRecord,
-    instance: VisualizationRendererInstance,
+    r: ManagedPaneRecord,
+    inst: VisualizationRendererInstance,
   ): void {
-    if (
-      this.panes.get(record.paneId) !== record ||
-      record.instance !== instance ||
-      record.state !== "context_lost"
-    ) {
+    if (!this.isCurrent(r) || r.instance !== inst || r.state !== "context_lost")
       return;
+    r.errorMessage = null;
+    r.lastRenderMs = null;
+    r.state = r.visible ? "active" : "suspended_hidden";
+    if (!r.visible) {
+      this.gpuPool.markHidden(r.paneId);
+      this.safeCallVisibility(r, false);
     }
-    record.errorMessage = null;
-    record.lastRenderMs = null;
-    record.state = record.visible ? "active" : "suspended_hidden";
-    if (!record.visible) {
-      this.gpuPool.markHidden(record.paneId);
-      this.safeCallVisibility(record, false);
-    }
-    this.notify(record);
+    this.notify(r);
     this.syncClockState();
   }
 
-  private isolateRecordError(record: ManagedPaneRecord, reason: unknown): void {
-    if (
-      this.panes.get(record.paneId) !== record ||
-      record.state === "disposed"
-    ) {
-      return;
-    }
-    record.state = "error_isolated";
-    record.lastRenderMs = null;
-    record.errorMessage =
+  private isolateRecordError(r: ManagedPaneRecord, reason: unknown): void {
+    if (!this.isCurrent(r)) return;
+    r.state = "error_isolated";
+    r.lastRenderMs = null;
+    r.errorMessage =
       reason instanceof Error ? reason.message : "Renderer error";
-    this.safeDisposeInstance(record);
-    this.gpuPool.release(record.paneId);
-    this.notify(record);
+    this.safeDisposeInstance(r);
+    this.gpuPool.release(r.paneId);
+    this.notify(r);
     this.syncClockState();
   }
 
@@ -490,26 +486,30 @@ export class PaneInstanceManager {
     }
   }
 
-  private safeCallVisibility(
-    record: ManagedPaneRecord,
-    visible: boolean,
-  ): void {
-    const inst = record.instance;
-    if (!inst) return;
-    this.runSafe(record, () => {
-      inst.onVisibilityChange(visible);
-    });
+  private safeCallPauseState(r: ManagedPaneRecord, paused: boolean): void {
+    const fn = r.instance;
+    if (fn?.onPauseStateChange && r.state !== "error_isolated") {
+      this.runSafe(r, () => {
+        fn.onPauseStateChange?.(paused);
+      });
+    }
   }
 
-  private safeDisposeInstance(pane: ManagedPaneRecord): void {
-    disposeManagedInstance(pane);
+  private safeCallVisibility(r: ManagedPaneRecord, visible: boolean): void {
+    const inst = r.instance;
+    if (inst)
+      this.runSafe(r, () => {
+        inst.onVisibilityChange(visible);
+      });
   }
+
+  private safeDisposeInstance = disposeManagedInstance;
+  private snapshotOf = snapshotOfPane;
 
   private hasActiveRunningPane(): boolean {
-    for (const pane of this.panes.values()) {
-      if (pane.state === "active" && !pane.paused) return true;
-    }
-    return false;
+    return [...this.panes.values()].some(
+      (p) => p.state === "active" && !p.paused,
+    );
   }
 
   private syncClockState(): void {
@@ -530,17 +530,12 @@ export class PaneInstanceManager {
   }
 
   private stopClock(): void {
-    if (this.rafHandle !== null) {
-      this.scheduler.cancelFrame(this.rafHandle);
-      this.rafHandle = null;
-    }
+    if (this.rafHandle === null) return;
+    this.scheduler.cancelFrame(this.rafHandle);
+    this.rafHandle = null;
   }
 
-  private snapshotOf(pane: ManagedPaneRecord): PaneStateSnapshot {
-    return snapshotOfPane(pane);
-  }
-
-  private notify(pane: ManagedPaneRecord): void {
-    pane.onStateChange?.(snapshotOfPane(pane));
+  private notify(p: ManagedPaneRecord): void {
+    p.onStateChange?.(snapshotOfPane(p));
   }
 }

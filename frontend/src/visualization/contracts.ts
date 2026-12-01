@@ -457,6 +457,7 @@ export interface VisualizationRendererInstance<
   ): void;
   onConfigChange(nextConfig: TConfig): void;
   onMarkersChange?(markers: readonly MarkerOverlayItem[]): void;
+  onPauseStateChange?(pausedOrStale: boolean): void;
   onVisibilityChange(visible: boolean): void;
   resize(width: number, height: number, dpr: number): void;
   describeMapping(): readonly DriverMappingEntry[];
@@ -489,6 +490,7 @@ export interface VisualizationPluginDescriptor<
     readonly onContextLost?: () => void;
     readonly onContextRestored?: () => void;
     readonly onFatalError?: (err: Error) => void;
+    readonly onConfigUpdate?: (patch: Record<string, unknown>) => void;
   }): VisualizationRendererInstance<TConfig>;
 }
 

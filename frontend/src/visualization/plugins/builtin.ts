@@ -1,8 +1,10 @@
 /**
- * Builtin Phase 3 visualization plugin registrations (01, 03, 04, 05).
+ * Builtin Phase 3 & Phase 4 visualization plugin registrations (01, 02, 03, 04, 05).
  *
- * Phase 4 Butterchurn (02) and Phase 5 Dual Delta (06) are intentionally NOT
- * registered in Phases 1-3 scope.
+ * Plugin 02 (Butterchurn) is registered lazily and dynamically imports stock
+ * butterchurn + butterchurn-presets only on mount so the main bundle stays free
+ * of the ~1.5 MB preset payload. Phase 5 Dual Delta (06) is intentionally NOT
+ * registered in Phase 4 scope.
  */
 
 import { hasPlugin, registerPlugin } from "../registry";
@@ -14,11 +16,19 @@ export const PHASE3_PLUGIN_IDS = [
   "scientific-psd-bands",
 ] as const;
 
+export const PHASE4_PLUGIN_IDS = [...PHASE3_PLUGIN_IDS, "butterchurn"] as const;
+
 export function ensureBuiltinPluginsRegistered(): void {
   if (!hasPlugin("raw-stream")) {
     registerPlugin("raw-stream", async () => {
       const mod = await import("./raw-stream/index");
       return mod.rawStreamPlugin;
+    });
+  }
+  if (!hasPlugin("butterchurn")) {
+    registerPlugin("butterchurn", async () => {
+      const mod = await import("./butterchurn/index");
+      return mod.butterchurnPlugin;
     });
   }
   if (!hasPlugin("scientific-waveform")) {

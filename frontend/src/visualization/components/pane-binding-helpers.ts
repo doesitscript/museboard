@@ -54,6 +54,31 @@ function replayBoundsOrOffsetChanged(
   );
 }
 
+async function tryReuseExistingReplay(
+  existing: ManagedReplay | undefined,
+  pane: WorkspacePaneModel,
+  capId: string,
+  playbackManager: PlaybackManager,
+): Promise<ManagedReplay | null> {
+  if (!existing || replayBoundsOrOffsetChanged(existing, pane)) return null;
+  if (existing.captureId !== capId) return null;
+  if (existing.groupId === pane.groupId) {
+    if (existing.loop !== pane.loop || existing.speed !== pane.speed) {
+      await playbackManager.control(existing.playbackId, {
+        action: existing.paused ? "pause" : "play",
+        loop: pane.loop,
+        speed: pane.speed,
+      });
+    }
+    return existing;
+  }
+  if (existing.groupId !== null && pane.groupId === null) {
+    await playbackManager.control(existing.playbackId, { action: "unlink" });
+    return existing;
+  }
+  return null;
+}
+
 async function reconcileCaptureReplay(opts: {
   readonly pane: WorkspacePaneModel;
   readonly capId: string;
@@ -65,20 +90,13 @@ async function reconcileCaptureReplay(opts: {
   const existing = replayIdRef.current
     ? playbackManager.getReplay(replayIdRef.current)
     : undefined;
-
-  if (existing && !replayBoundsOrOffsetChanged(existing, pane)) {
-    if (existing.captureId === capId && existing.groupId === pane.groupId) {
-      return existing;
-    }
-    if (
-      existing.captureId === capId &&
-      existing.groupId !== null &&
-      pane.groupId === null
-    ) {
-      await playbackManager.control(existing.playbackId, { action: "unlink" });
-      return existing;
-    }
-  }
+  const reused = await tryReuseExistingReplay(
+    existing,
+    pane,
+    capId,
+    playbackManager,
+  );
+  if (reused) return reused;
 
   await releaseReplayRef(replayIdRef, playbackManager);
   if (!isAlive()) return null;

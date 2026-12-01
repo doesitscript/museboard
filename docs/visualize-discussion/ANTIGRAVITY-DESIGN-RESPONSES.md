@@ -887,3 +887,312 @@ user's Phase 4 implementation decision if Phases 1–3 are accepted). Do not edi
 ANTIGRAVITY-DESIGN-RESPONSES.md, access hardware, install/upgrade dependencies,
 commit, or push.
 ```
+
+---
+
+## 2026-11-30T23:37:50-06:00 — Phase 4 Implementation — Butterchurn Preset Engine (Plugin 02) & Fault Isolation
+
+**Scope & Authority:** Explicitly user-authorized **Phase 4 ONLY** (`Butterchurn` Plugin `02` + lazy dynamic `import()` code-splitting + Phase 4 unit tests + Phase 4 Playwright E2E including 2 independent Butterchurn instances and dedicated fault-isolation scenario). Preserves accepted Phases 0–3, resolved `F01–F22` (including Cycle 012 resolution of `F16`), binding `UD-01a`, flexible sources/experiments, sibling panes, acquisition, real recordings/database, manifests, and unchecked Phase 5–6 gates. `DESIGN-REVIEW-FEEDBACK.md` was left completely untouched.
+
+### 1. What Was Implemented
+
+- **Isolated Plugin 02 module family (`frontend/src/visualization/plugins/butterchurn/`):**
+  - `butterchurn-vendor.d.ts`: Minimal strict TypeScript module declarations (zero `any`) for pinned `butterchurn@2.6.7` (`gitHead d90f271be02969d8f16a3ed6b6960c971da6eff9`, MIT) and `butterchurn-presets@2.4.7` (MIT).
+  - `adapter.ts`: Pure plugin-local 1,024-byte EEG waveform adapter (`ButterchurnWaveformAdapter`) with independent `left`/`right` 1,024-sample `Float64Array` rolling rings, explicit `128` (`0 µV`) neutral leading warmup/reset padding, fixed linear quantization (`quantizeToUint8`, `<= ±0.5 LSB`), optional constant detrend, clip counting, mono mix `Math.round((L + R) / 2)`, and zero sample duplication across 60 FPS render ticks (`C2-F`, `C3-D`).
+  - `config.ts`: `ButterchurnConfig` (`vRefUv` `10–500 µV`, `detrendConstant`, `blendSeconds` `0–5 s`, `maxFps` `"60"|"30"|"15"`, `presetName`), `BUTTERCHURN_CAPABILITIES` (`gpuContextKind: "webgl2"`, `gpuContextsRequired: 1`, `supportsSeed: false`, `supportsDynamicNormalizationToggle: false`, `supportsSmoothingToggle: false`, read-only `engineInternalEffects`), and `describeButterchurnMapping()` emitting 7 strictly single-line `ⓘ` entries including 5 concise RED (`severity: "caveat"`) caveats matching `02-butterchurn-presets.md` §4 (`UD-01a`).
+  - `runtime.ts`: Lazy dynamic `import("butterchurn")` and `import("butterchurn-presets")` loader (`loadButterchurnEngine()`) invoked only on `mount()`, clearing the cached promise on rejection so `Reload Pane` can recover from transient load failures.
+  - `renderer.ts`: `ButterchurnRenderer` implementing:
+    - Independent per-pane preset catalog HUD (`<select>` + `Next Preset` button) preserving HUD preset selection across `SettingsDrawer` edits.
+    - Pause/stale gating (`onPauseStateChange()` wired from `PaneInstanceManager` + `render(tick)` guard) invoking `visualizer.render()` **zero** times while paused or stale, capturing a lightweight 2D snapshot synchronously after each active `visualizer.render(...)` while WebGL2's non-preserved drawing buffer holds the frame, CSS-scaling that frozen 2D overlay across pause-resizes, and deferring `setRendererSize()` until resume (`F11`, `F13`).
+    - Accurate `elapsedTime` delta (`Math.max(1e-4, deltaSec)` across `maxFps` throttling, never `0`, never re-multiplied by playback `speed`).
+    - Slot-scoped `reset(ResetEvent)` inspecting `event.scope.deliverySlotId`.
+    - `AbortSignal` mount cancellation, idempotent `dispose()` with `WEBGL_lose_context.loseContext()`, and `webglcontextlost`/`webglcontextrestored` recovery via brand-new `<canvas>` + `createVisualizer` + `setRendererSize` + `loadPreset(activePreset, 0)` + `onFatalError` forwarding (`F11`).
+  - `index.ts`: Lightweight `butterchurnPlugin` descriptor (`pluginId: "butterchurn"`, `userInputSlots` `left`/`right`, `deliverySlots` `left`/`right`, stereo `resolveSubscriptions()`).
+- **Registration, lifecycle & fault-isolation wiring:**
+  - `frontend/src/visualization/plugins/builtin.ts`: Registered `"butterchurn"` lazily via `import("./butterchurn/index")`; Phase 5 Dual Delta (`06`) remains unregistered.
+  - `frontend/src/visualization/contracts.ts` & `frontend/src/visualization/instance-manager.ts`: Added optional `onPauseStateChange?(pausedOrStale: boolean)` hook called on `setPaused()`, stale transition, and stale recovery so `ButterchurnRenderer` reliably freezes/defers resize under the real host RAF clock.
+  - `frontend/src/visualization/components/VisualizationPaneView.tsx`: Added lightweight `PaneFaultProbe` child inside `<PaneErrorBoundary>` listening for null-safe `museboard:inject-pane-fault` events so Playwright E2E can inject a targeted per-pane React exception without polluting `ExperimentSpec` or sibling panes (`C2-H`).
+- **Fresh-subagent strict code review:**
+  - Spawned a fresh read-only `Phase 4 Code Reviewer` subagent before final sign-off; it identified 7 findings (including `ResetScope.deliverySlotId`, `PaneInstanceManager` pause/stale notification + synchronous 2D snapshot capture for `preserveDrawingBuffer: false`, HUD preset preservation across `SettingsDrawer` edits, `maxFps` `elapsedTime` delta, retryable dynamic `import()`, `onFatalError` forwarding on restore failure, and `packet_count > beforeCount` E2E acquisition verification). All 7 were fixed and re-verified.
+
+### 2. Changed Files
+
+- `frontend/src/visualization/plugins/butterchurn/butterchurn-vendor.d.ts` (new)
+- `frontend/src/visualization/plugins/butterchurn/adapter.ts` (new)
+- `frontend/src/visualization/plugins/butterchurn/config.ts` (new)
+- `frontend/src/visualization/plugins/butterchurn/runtime.ts` (new)
+- `frontend/src/visualization/plugins/butterchurn/renderer.ts` (new)
+- `frontend/src/visualization/plugins/butterchurn/index.ts` (new)
+- `frontend/src/visualization/plugins/butterchurn/butterchurn.test.tsx` (new)
+- `frontend/src/visualization/plugins/builtin.ts`
+- `frontend/src/visualization/contracts.ts`
+- `frontend/src/visualization/instance-manager.ts`
+- `frontend/src/visualization/components/VisualizationPaneView.tsx`
+- `e2e/visualization.spec.ts`
+- `docs/visualize-discussion/IMPLEMENTATION-PLAN.md`
+- `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`
+- `docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md`
+
+### 3. Actual Verification Results (`Node v24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+- **`npm run check:all` (`exit 0`):**
+  - `check:python`: `ruff format --check` (`93 files already formatted`), `ruff check` (`All checks passed!`), `pyright` (`0 errors, 0 warnings, 0 informations`).
+  - `check:frontend`: `prettier --check` (`All matched files use Prettier code style!`), `eslint` (`0 errors, 0 warnings`), `tsc` (`0 errors`).
+  - `test:python`: **`194 passed, 4 skipped` in `28.03s`**, **`0` pytest warnings**, **`88%` (`4,792 / 5,420`)** aggregate coverage (`>= 80%`).
+  - `test:frontend`: **`30` test files, `167` tests passed**, **`83.09%` statements / `72.29%` branches / `84.63%` functions / `85.37%` lines** (`>= 80%`); `plugins/butterchurn/` coverage **`88.72%` statements / `91.30%` lines** (`adapter.ts` `100%`, `renderer.ts` `89.30%`, `index.ts` `92.85%`).
+- **`npm run build` (`exit 0`, `423 ms`) — Lazy dynamic `import()` code-splitting verified:**
+  - Main bundle `frontend/dist/assets/index-Bii2Yipe.js`: **`782.29 kB`** (`207.55 kB` gzip) — free of `butterchurn` and `butterchurn-presets` (vs. Phase 3 `781.31 kB` / `207.30 kB` gzip).
+  - Lazy descriptor chunk `frontend/dist/assets/butterchurn-DjERhO30.js`: **`14.13 kB`** (`4.88 kB` gzip).
+  - Lazy engine chunk `frontend/dist/assets/butterchurn-WhWLS3B1.js`: **`197.23 kB`** (`43.85 kB` gzip).
+  - Lazy preset catalog chunk `frontend/dist/assets/butterchurnPresets.min-0YZAYmsp.js`: **`645.54 kB`** (`123.81 kB` gzip).
+- **`npm run e2e` (`exit 0`, unsandboxed loopback):** **`9/9 passed` in `47.3s`**, including the new Phase 4 scenario running 2 independent `Butterchurn Presets` instances alongside `04 Spectrogram` and `01 None (Raw Stream)`, verifying preset cycling, read-only `SettingsDrawer` disclosures, RED `ⓘ` caveats, targeted `PaneErrorBoundary` fault isolation, sibling Butterchurn survival, live acquisition `packet_count > beforeCount` continuity, `Switch to None (Raw)` recovery, **`0` unexpected browser console/page errors** outside the asserted fault-injection boundary, and **`0` server-side `EPIPE`/`ECONNRESET` teardown warnings** on this run.
+- **Focused Butterchurn unit suite:** `vitest run src/visualization/plugins/butterchurn/butterchurn.test.tsx` → **`7/7 passed`** in `1.43s` (jsdom emits its standard unsupported-canvas `getContext()` diagnostic in unit tests; real WebGL2 rendering is exercised by Chromium in `npm run e2e`).
+- **Integrity & untouched artifacts:**
+  - `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`: `SHA-256 3176913dc149316543f53f8e43e1605d5a4cb88aaa763ca6af876d4f0595b57f` (unchanged).
+  - `data/museboard.sqlite`: `SHA-256 300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b` (unchanged).
+  - `package.json`, `package-lock.json`, `uv.lock`, `pyproject.toml`: `git diff --exit-code` = `0` (`MANIFESTS_CLEAN`).
+
+### 4. Limitations & Remaining Unchecked Gates
+
+- Unit tests in jsdom validate adapter packing, pause/resize deferral, `AbortSignal` cancel, `webglcontextlost`/`restored` fresh-canvas recreation, and disclosures with a fake visualizer; browser E2E exercises real `butterchurn@2.6.7` + `butterchurn-presets@2.4.7` under Chromium (synthetic fixture data only, no live MS-03 headband).
+- **Phase 5 (`delta.py`, `sync_anchors.py`, `workbench_bridge.py`, Plugin `06`) and Phase 6 (authorized live MS-03 hardware trial & open `N13`/`N14`/`N17` gates)** remain strictly unchecked and unimplemented pending separate explicit user authorization.
+
+### Copyable Codex Cycle 013 Verification Prompt
+
+```text
+Perform independent Cycle 013 verification of Antigravity's Phase 4 implementation
+(Butterchurn Plugin 02, lazy dynamic import() code-splitting, and fault-isolation E2E)
+for MuseBoard Visualization Phase 4 ONLY in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md (Cycle 012),
+Antigravity's 2026-11-30T23:37:50-06:00 response in
+docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md,
+docs/visualize-discussion/IMPLEMENTATION-PLAN.md,
+docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and
+docs/visualize-discussion/first_pass_visualizations/02-butterchurn-presets.md.
+
+Verify independently by inspecting the production code, build output, and rerunning
+check:all, build, e2e, and focused Butterchurn tests under Node v24.21.0 with
+UV_NO_SYNC=1 UV_OFFLINE=1:
+1. Plugin 02 adapter/renderer/config/runtime under
+   frontend/src/visualization/plugins/butterchurn/: 1,024-byte mono/L/R packing,
+   128 warmup/reset padding, fixed scaling + clip counter, zero sample duplication,
+   independent instances/presets, HUD preset preservation across SettingsDrawer edits,
+   slot-scoped reset, pause/stale gating with 0 visualizer.render() calls across
+   pause-resize (frozen 2D snapshot + deferred setRendererSize via onPauseStateChange),
+   accurate maxFps elapsedTime > 0, AbortSignal mount cancel, idempotent dispose +
+   WEBGL_lose_context, and webglcontextlost/restored fresh-canvas recreation.
+2. Truthful read-only SettingsDrawer disclosures (UD-01a: supportsSeed: false,
+   zero fake AGC/smoothing/onset/seed toggles) and concise single-line RED ⓘ caveats.
+3. Lazy dynamic import() code-splitting keeping main index-*.js free of the
+   butterchurn and butterchurn-presets payloads.
+4. Playwright E2E running 2 independent Butterchurn instances alongside Spectrogram
+   and Raw Stream plus the dedicated per-pane fault-isolation scenario proving
+   PaneErrorBoundary capture, sibling pane + acquisition continuity, recovery, and
+   0 unexpected console/page errors (reporting server diagnostics separately).
+5. Zero regressions to Phases 1–3 (F01–F22), >=80% Python & frontend aggregate
+   coverage, zero pytest warnings, Phase 5–6 boxes unchecked and unimplemented,
+   and untouched data/museboard.sqlite and manifests.
+
+Append a timestamped Cycle 013 entry to
+docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md with explicit Phase 4
+dispositions and include the next copyable handoff prompt (for Antigravity if
+any blocker remains, or for the user's Phase 5 implementation decision if
+Phase 4 is accepted). Do not edit ANTIGRAVITY-DESIGN-RESPONSES.md, access
+hardware, install/upgrade dependencies, commit, or push.
+```
+
+---
+
+## 2026-12-01T00:51:11-06:00 — Cycle 013 Remediation — Phase 4 (`F23`, `F24`, `F25`)
+
+**Scope & Authority:** Already-authorized **Phase 4 ONLY** remediation addressing Codex Cycle 013 (`2026-12-01T00:09:24-06:00`) blocking findings **`F23`–`F25`**, plus the requested stale-tick, mid-import abort, mounted workspace, and real-browser pixel/context-restoration checks. Preserves accepted Phases 0–3, resolved `F01–F22`, binding `UD-01a`, lazy Butterchurn/preset code splitting, all six planned outcomes, real recordings/database, manifests, and unchecked Phase 5–6 gates. `DESIGN-REVIEW-FEEDBACK.md` was left completely untouched.
+
+### 1. Per-ID Remediation & Failing-First Regression Evidence
+
+- **`F23` — Persist HUD preset selection through host-owned configuration:**
+  - *Failing-first evidence:* `f23-f25-regressions.test.tsx` (`F23`) failed with `AssertionError: expected [] to deep equally contain { presetName: 'Preset Beta' }` when selecting `"Preset Beta"` via the HUD `Next Preset` button.
+  - *Fix:*
+    - Added optional generic `onConfigUpdate?: (patch: Record<string, unknown>) => void` to `VisualizationPluginDescriptor.createInstance` (`contracts.ts`), `MountPaneRequest` / `ManagedPaneRecord` (`instance-types.ts`), and `PaneInstanceManager` (`instance-manager.ts` — updating `record.config` immediately so `reactivateEvictedPane()` preserves it and forwarding to `record.onConfigUpdate`, retained across eviction/reactivation).
+    - Wired `onConfigUpdate` in `useVisualizationPane.ts` (`mountLoadedDescriptor`) to patch host `pane.pluginConfig`.
+    - Updated `ButterchurnRenderer` (`plugins/butterchurn/renderer.ts`) so HUD `<select>` and `Next Preset` changes update `this.config.presetName` and emit `onConfigUpdate({ presetName })`.
+    - Updated `experiment-serializer.ts` (`serializeOnePane` / `reconstructOnePane`) to persist `presetId` alongside `pluginConfig.presetName` and restore `pluginConfig.presetName` from `presetId` on reopen.
+  - *Passing verification:* Unit/integration test proves HUD `"Preset Beta"` updates host `pluginConfig`, persists through `buildExperimentSpec()` (`presetId: "Preset Beta"`, `pluginConfig.presetName: "Preset Beta"`), survives `reconstructPanesFromExperiment()`, and mounts `"Preset Beta"` on eviction/reactivation. E2E verifies HUD preset selection survives `SettingsDrawer` inspection/edits in Chromium.
+- **`F24` — Independently selectable & swappable `left`/`right` slots through generic host, binder, and experiment persistence:**
+  - *Failing-first evidence:* `f23-f25-regressions.test.tsx` (`F24`) failed with `AssertionError: expected [ 'signal' ] to deeply equal [ 'left', 'right' ]` when serializing a stereo Butterchurn pane.
+  - *Fix:*
+    - Added optional `PaneSlotSelection` / `secondarySlots?: Readonly<Record<string, PaneSlotSelection>>` to `WorkspacePaneModel` (`experiment-serializer.ts`), keeping single-slot/legacy records `undefined` and backward-compatible.
+    - Updated `experiment-serializer.ts` (`buildPaneSlotRefs`, `reconstructSecondarySlots`, `pickPrimarySlotKey`) to serialize and reconstruct ALL declared `userSlotRefs` (`left` and `right`, including distinct sources/captures/projections) while checking missing captures across all slots.
+    - Extended `InputControls.tsx` and `VisualizationPaneView.tsx` (`buildSecondaryControls`, `buildSecondarySlotPatch`, `buildSwapSlotsPatch`) to generically render secondary slot Source/Channel pickers (`pane-slot-source-<paneId>-<slotId>`, `pane-slot-channel-<paneId>-<slotId>`) and a `Swap (⇄)` button (`pane-swap-slots-<paneId>`) whenever `descriptor.userInputSlots.length > 1`.
+    - Updated `pane-sync.ts` (`syncPaneBindings`, `resolveSecondaryBinding`) and `useVisualizationPane.ts` (`secondaryReplayIdsRef`, `secondarySlotsSig`) to resolve and pass ALL declared user slots to `descriptor.resolveSubscriptions(userBindings, validatedCfg)` (reusing the primary replay when secondary uses the same capture, or owning an independent secondary replay released on change/unmount).
+  - *Passing verification:* Serializer round-trip test verifies distinct `left` (`live`, `TP9`) and `right` (`capture:cap-r`, `TP10`) `userSlotRefs` save and reconstruct. Mounted `VisualizationPaneView` + real `TransformBinder` test verifies changing ONLY `left` channel (`AF7 → TP9`) on the same stream triggers **0** new `acquireLease` calls (reusing the existing backend direct lease without disturbing `right`), and clicking `Swap (⇄)` swaps `left`/`right` (`AF8`/`TP9`). E2E exercises `TP9`/`TP10` selection and `Swap (⇄)` in Chromium.
+- **`F25` — Explicitly release old restored WebGL context before replacement creation:**
+  - *Failing-first evidence:* Instrumented `f23-f25-regressions.test.tsx` (`F25`) failed with `AssertionError: expected +0 to be 1` for `loseCallsByCanvas.get(c0)` after `webglcontextlost` → `webglcontextrestored`.
+  - *Fix:* Updated `createFreshCanvasAndVisualizer()` in `plugins/butterchurn/renderer.ts` to detach listeners, clear `this.visualizer`, **explicitly call `releaseCanvasWebglContext(oldCanvas)` (`WEBGL_lose_context.loseContext()`)**, remove `oldCanvas`, and null `this.canvas` BEFORE allocating the replacement `<canvas>` and `createVisualizer(...)`.
+  - *Passing verification:* Instrumented regression proves two consecutive `webglcontextlost` → `webglcontextrestored` cycles each call `loseContext()` once on the replaced canvas (`loseCallsByCanvas.get(c0) === 1`, `get(c1) === 1`), active context count never exceeds `1` after restoration, stale tick invokes `0` renders and reveals the frozen snapshot, mid-import `AbortSignal` creates `0` visualizers, and final `dispose()` brings active contexts to `0`. Real-browser E2E verifies nonblank rendered Butterchurn pixels and real Chromium `WEBGL_lose_context.loseContext()` → `restoreContext()` replacing the old canvas with a fresh visible canvas within `WebGL Contexts: [1-6]/6`.
+
+### 2. Changed Files
+
+- `frontend/src/visualization/contracts.ts`
+- `frontend/src/visualization/instance-types.ts`
+- `frontend/src/visualization/instance-manager.ts`
+- `frontend/src/visualization/experiment-serializer.ts`
+- `frontend/src/visualization/components/InputControls.tsx`
+- `frontend/src/visualization/components/pane-sync.ts`
+- `frontend/src/visualization/components/useVisualizationPane.ts`
+- `frontend/src/visualization/components/VisualizationPaneView.tsx`
+- `frontend/src/visualization/plugins/butterchurn/renderer.ts`
+- `frontend/src/visualization/plugins/butterchurn/f23-f25-regressions.test.tsx` (new)
+- `e2e/visualization.spec.ts`
+- `docs/visualize-discussion/IMPLEMENTATION-PLAN.md`
+- `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`
+- `docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md`
+
+### 3. Actual Verification Results (`Node v24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+- **`npm run check:all` (`exit 0`):**
+  - `check:python`: `ruff format --check` (`93 files already formatted`), `ruff check` (`All checks passed!`), `pyright` (`0 errors, 0 warnings, 0 informations`).
+  - `check:frontend`: `prettier --check` (`All matched files use Prettier code style!`), `eslint` (`0 errors, 0 warnings`), `tsc` (`0 errors`).
+  - `test:python`: **`194 passed, 4 skipped` in `28.28s`**, **`0` pytest warnings**, **`88%` (`4,791 / 5,420`)** aggregate coverage (`>= 80%`).
+  - `test:frontend`: **`31` test files, `175` tests passed**, **`83.32%` statements / `72.62%` branches / `84.77%` functions / `85.65%` lines** (`>= 80%`); `plugins/butterchurn/` coverage **`91.52%` statements / `93.93%` lines** (`adapter.ts` `100%`, `index.ts` `100%`, `renderer.ts` `92.43%` statements / `95.78%` lines).
+- **`npm run build` (`exit 0`, `453 ms`) — Lazy code-splitting preserved:**
+  - Main bundle `frontend/dist/assets/index-DvWhZzEP.js`: **`787.41 kB`** (`208.92 kB` gzip) — free of `butterchurn` and `butterchurn-presets`.
+  - Lazy chunks: `butterchurn-04lAmOb_.js` (`14.44 kB`), `butterchurn-DnyXrckm.js` (`197.23 kB`), `butterchurnPresets.min-DYvUyvN5.js` (`645.54 kB`).
+- **`npm run e2e` (`exit 0`, unsandboxed loopback):** **`9/9 passed` in `59.7s`** (including `F23` preset persistence, `F24` left/right channel selection & swap, nonblank Butterchurn pixel check, real Chromium `WEBGL_lose_context` loss/restore fresh-canvas check, and targeted `PaneErrorBoundary` fault isolation with live acquisition `packet_count > beforeCount` continuity). Expected injected fault (`Injected Phase 4 E2E pane fault` / `PaneFaultProbe`) was explicitly asserted & filtered; **`0` unexpected browser console/page errors** occurred outside that boundary; **`0` server-side `EPIPE`/`ECONNRESET` teardown warnings** occurred in this passing run.
+- **Focused Butterchurn unit suite:** `vitest run src/visualization/plugins/butterchurn/butterchurn.test.tsx src/visualization/plugins/butterchurn/f23-f25-regressions.test.tsx` → **`2` files / `15` passed** in `2.08s` (note: `f23-f25-regressions.test.tsx` imports `createFakeVizApi` from `stream-playback-markers.test.ts`, so 3 of the 8 executions in that file are imported stream/playback tests alongside the 5 new `F23–F25` tests).
+- **Integrity & untouched artifacts:**
+  - `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`: `SHA-256 7b196c85133246b1a14a1377c50eba66dd063804524f01dbbb303545dfd2628d` (unchanged).
+  - `data/museboard.sqlite`: `SHA-256 300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b` (unchanged).
+  - `package.json`, `package-lock.json`, `uv.lock`, `pyproject.toml`: `git diff --exit-code` = `0` (`MANIFESTS_CLEAN`).
+
+### 4. Limitations & Remaining Unchecked Gates
+
+- Real-browser E2E verifies nonblank Butterchurn output via the synchronous 2D snapshot buffer, real `WEBGL_lose_context` loss/restore fresh-canvas replacement, and React `PaneErrorBoundary` fault isolation on synthetic fixture data (not live MS-03 hardware and not a real thrown exception inside stock `visualizer.render()`).
+- **Phase 5 (`delta.py`, `sync_anchors.py`, `workbench_bridge.py`, Plugin `06`) and Phase 6 (authorized live MS-03 hardware trial & open `N13`/`N14`/`N17` gates)** remain strictly unchecked and unimplemented pending separate explicit user authorization.
+
+### Copyable Codex Cycle 014 Verification Prompt
+
+```text
+Perform independent Cycle 014 verification of Antigravity's Cycle 013 Phase 4
+remediation (F23, F24, F25) for MuseBoard Visualization Phase 4 ONLY in
+/Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md (Cycles 012–013),
+Antigravity's 2026-12-01T00:51:11-06:00 response in
+docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md,
+docs/visualize-discussion/IMPLEMENTATION-PLAN.md,
+docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and
+docs/visualize-discussion/first_pass_visualizations/02-butterchurn-presets.md.
+
+Verify independently by inspecting the production code, build output, and rerunning
+check:all, build, e2e, and focused Butterchurn tests under Node v24.21.0 with
+UV_NO_SYNC=1 UV_OFFLINE=1:
+1. F23: HUD preset changes propagate through the generic onConfigUpdate seam into
+   PaneInstanceManager record.config and host pane.pluginConfig, persisting across
+   SettingsDrawer edits, buildExperimentSpec/reconstructPanesFromExperiment
+   (pluginConfig.presetName and presetId), Duplicate Pane/Experiment, and budget
+   eviction/reactivation.
+2. F24: Generic InputControls, VisualizationPaneView, pane-sync.ts, and
+   experiment-serializer.ts expose independently selectable & swappable left/right
+   source/channel bindings, serialize/reconstruct all userSlotRefs, preserve legacy
+   single-slot records, and reuse existing direct leases when only left channel
+   changes on the same stream without disturbing right or sibling panes.
+3. F25: createFreshCanvasAndVisualizer() explicitly detaches listeners and calls
+   releaseCanvasWebglContext(oldCanvas) before removing the old canvas and
+   allocating its replacement, keeping active context count <= 1 across repeated
+   restorations and 0 after final dispose(), plus real-browser nonblank pixels and
+   WEBGL_lose_context loss/restore recovery in E2E.
+4. Confirm zero regressions to accepted Phases 1–3 (F01–F22), UD-01a disclosures,
+   lazy vendor/preset code splitting, >=80% Python & frontend aggregate coverage,
+   zero pytest warnings, 0 unexpected browser console/page errors in E2E (reporting
+   expected injected faults and server teardown diagnostics separately), Phase 5–6
+   boxes unchecked and unimplemented, and untouched data/museboard.sqlite and
+   manifests.
+
+Append a timestamped Cycle 014 entry to
+docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md with explicit dispositions
+for F23–F25 and overall Phase 4 acceptance status, and include the next copyable
+handoff prompt (for Antigravity if any blocker remains, or for the user's Phase 5
+implementation decision if Phase 4 is accepted). Do not edit
+ANTIGRAVITY-DESIGN-RESPONSES.md, access hardware, install/upgrade dependencies,
+commit, or push.
+```
+
+
+---
+
+## 2026-12-01T01:50:20-06:00 — Cycle 014 Phase 4 Remediation (`F24` / `C14-A`, Post-Restoration Pixel Check & Status Sync)
+
+### Scope & Authorization
+- Executed **strictly within already-authorized MuseBoard Visualization Phase 4 ONLY** (`/Users/joshc/develop/museboard`).
+- Preserved accepted Phases 0–3 (`F01–F22`), Cycle 014 resolved findings (`F23`, `F25`), binding `UD-01a` read-only disclosures, lazy dynamic `import()` splitting for `butterchurn` + `butterchurn-presets`, manifests (`package.json`, `package-lock.json`, `pyproject.toml`, `uv.lock`), `data/museboard.sqlite`, and Codex's untouched feedback log (`DESIGN-REVIEW-FEEDBACK.md`).
+- Zero Phase 5/6 work, zero hardware access, zero dependency changes, zero commits or pushes.
+
+### Per-ID Disposition & Accounting
+
+| ID | Status | Summary of Remediation / Preservation |
+| :--- | :--- | :--- |
+| **`F01–F22`** | Preserved (Accepted in Cycles 008 & 012) | All Phase 0–3 contracts, backend leases/replay/Welch transforms, and frontend workspace behavior preserved intact. |
+| **`F23`** | Preserved (Resolved in Cycle 014) | Host-owned `onConfigUpdate` preset persistence across settings edits, save/reopen, duplicate, and eviction/reactivation remains intact. |
+| **`F25`** | Preserved (Resolved in Cycle 014) | Explicit `releaseCanvasWebglContext(oldCanvas)` before replacement canvas allocation across repeated context restorations remains intact; additionally verified with post-restoration fresh-frame pixel capture in E2E. |
+| **`F24` / `C14-A`** | **Remediated (awaiting Codex Cycle 015 verification)** | Enriched `PaneSlotSelection` and `WorkspacePaneModel.primaryLogicalSourceId` in `experiment-serializer.ts` / `experiment-serializer-helpers.ts` to preserve complete per-slot logical source/playback identity (`logicalSourceId`, `startSeconds`, `endSeconds`, `loop`, `speed`, `groupId`, `memberOffsetSec`, `logicalTransformGraph`) through load, swap, bind, and resave. Updated `pane-sync.ts` (`shouldSharePrimaryReader`, `resolveSecondaryBinding`) so two distinct windows/readers of the same capture remain distinct backend replays while intentional sharing (`S-shared` or implicit default) still shares one reader. Updated `pane-binding-helpers.ts` (`tryReuseExistingReplay`) to reconcile `loop`/`speed` without unnecessary teardown, `useVisualizationPane.ts` to track `pane.primaryLogicalSourceId`, `VisualizationPaneView.tsx` (`buildSwapSlotsPatch`, `buildSecondarySlotPatch`, primary `onSourceChange`) to swap full slot metadata and clear stale bounds on source changes, and `VisualizationWorkspace.tsx` (`duplicatePane`) to clear `groupId` on duplicated secondary slots (H8). |
+| **Cycle 014 Nonblocking Precision Checks** | **Addressed** | (1) Updated `e2e/visualization.spec.ts` (`assertButterchurnPixelsAndContextRestore`) to explicitly clear `butterchurn-frozen-snapshot` after `ext.restoreContext()` and poll until fresh post-restoration non-zero RGB pixels appear (`> 0`). (2) Corrected stale `Key Assumptions #2` and status headers in `IMPLEMENTATION-PLAN.md` and `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`; all Phase 5–6 boxes remain unchecked `[ ]`. |
+
+### Changed Files
+- `frontend/src/visualization/experiment-serializer.ts`
+- `frontend/src/visualization/experiment-serializer-helpers.ts`
+- `frontend/src/visualization/components/pane-sync.ts`
+- `frontend/src/visualization/components/pane-binding-helpers.ts`
+- `frontend/src/visualization/components/useVisualizationPane.ts`
+- `frontend/src/visualization/components/VisualizationPaneView.tsx`
+- `frontend/src/visualization/components/VisualizationWorkspace.tsx`
+- `frontend/src/visualization/plugins/butterchurn/f23-f25-regressions.test.tsx` (updated serializer shape assertion for enriched `PaneSlotSelection`)
+- `frontend/src/visualization/plugins/butterchurn/f24-c14a-multislot.test.tsx` (new mounted `C14-A` counterexample + swap + channel-only lease reuse + sibling isolation + intentional sharing + cleanup regressions)
+- `frontend/src/visualization/plugins/butterchurn/f24-c14a-grouped-secondary.test.tsx` (new grouped secondary slot fresh runtime group ID + offset preservation regression)
+- `backend/tests/visualization/test_f24_multislot_roundtrip.py` (new real-backend `ExperimentStore` + `ResourceLeaseManager` + `CaptureReplaySourceProvider` round-trip emitting distinct coordinates for two windows of the same capture + sibling continuity + zero-lease cleanup)
+- `e2e/visualization.spec.ts` (post-restoration snapshot clear + fresh non-zero RGB pixel poll)
+- `docs/visualize-discussion/IMPLEMENTATION-PLAN.md`
+- `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`
+- `docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md`
+
+### Verification Results (Node `24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+- **Failing-first confirmation:** Before fixes, `f24-c14a-multislot.test.tsx` failed 3/3 on dropped secondary `startSeconds`/`endSeconds`/`loop`/`speed`/`logicalSourceId`, split intentional sharing on resave (`2` vs `1`), and dropped secondary `groupId`/`memberOffsetSec`.
+- **`npm run check:all`:** **PASS (exit `0`)**
+  - `ruff format --check` (`94` files), `ruff check`, `pyright` (`0 errors, 0 warnings, 0 informations`).
+  - `prettier --check`, `eslint` (`0 errors, 0 warnings`), `tsc` (`0 errors`).
+  - `pytest`: **`195 passed, 4 skipped`** in `29.80s`, **`88%`** aggregate coverage (`5420` stmts, `632` missed), **`0` warnings**.
+  - `vitest`: **`33` test files / `178` passed**, aggregate coverage **`83.49%` stmts / `73.69%` branches / `84.92%` funcs / `85.82%` lines** (`butterchurn`: `91.52%` stmts / `93.93%` lines; `experiment-serializer.ts`: `90.38%` stmts; `experiment-serializer-helpers.ts`: `96.66%` stmts).
+- **`npm run build`:** **PASS (exit `0`, `453 ms`)**
+  - Lazy chunks remain cleanly separated from main `index-C7rVUhzl.js` (`790.47 kB`): `butterchurn-CHto1MQT.js` (`14.44 kB`), `butterchurn-DirS3VSK.js` (`197.23 kB`), `butterchurnPresets.min-CpV4EDr8.js` (`645.54 kB`).
+- **`npm run e2e`:** **PASS (`9/9 passed` in `1.0m`)**
+  - **Expected injected fault:** `Error: Injected Phase 4 E2E pane fault` (`PaneFaultProbe`, isolated by `PaneErrorBoundary` while sibling panes and live fixture acquisition continued uninterrupted).
+  - **Unexpected browser console/page errors:** **`0`**.
+  - **Server teardown proxy diagnostics:** **`0`** (no `EPIPE`/`ECONNRESET` logged in this run).
+  - **Post-restoration pixel verification:** `butterchurn-frozen-snapshot` cleared after `ext.restoreContext()` and verified to draw fresh non-zero RGB pixels (`> 0`) from the replacement Butterchurn WebGL2 canvas.
+- **Focused regressions:**
+  - `pytest backend/tests/visualization/test_f24_multislot_roundtrip.py --no-cov -q`: **`1 passed`** (`0.55s`, `0` warnings).
+  - `vitest run src/visualization/plugins/butterchurn/`: **`4` files / `18` passed** (`2.97s`).
+- **Integrity checks:**
+  - `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged: `0ff0037d1ce5b80562f7ccff31a15b757fa0272672249680efe8306b0e60a1b0`.
+  - `data/museboard.sqlite` SHA-256 unchanged: `300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`.
+  - `git status --short package.json package-lock.json pyproject.toml uv.lock`: clean (empty).
+
+### Known Limitations
+- All verification uses synthetic fixtures and isolated temporary SQLite databases; live MS-03 hardware trial remains gated on Phase 6 authorization (`N13`, `N14`, `N17`, `N18`).
+- Phase 5 (`delta.py`, `sync_anchors.py`, `workbench_bridge.py`, Plugin `06`) and Phase 6 remain unimplemented and unchecked until separate explicit user authorization.
+
+### Copyable Codex Cycle 015 Verification Prompt
+
+```text
+Perform independent Codex Cycle 015 verification of MuseBoard Phase 4 remediation (`F24` / `C14-A`, plus the Cycle 014 post-restoration pixel check and status corrections) in `/Users/joshc/develop/museboard`.
+
+Read `AGENTS.md`, `docs/visualize-discussion/IMPLEMENTATION-PLAN.md`, `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`, `docs/visualize-discussion/first_pass_visualizations/02-butterchurn-presets.md`, your Cycle 014 review + recheck in `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`, and Antigravity's `2026-12-01T01:50:20-06:00` response in `docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md`.
+
+Independently verify:
+1. `F24` / `C14-A`: per-slot logical source/playback identity (`logicalSourceId`, `startSeconds`, `endSeconds`, `loop`, `speed`, `groupId`, `memberOffsetSec`, `logicalTransformGraph`) is preserved through `reconstructPanesFromExperiment()`, `VisualizationPaneView` Swap (`⇄`), `syncPaneBindings()` / `resolveSecondaryBinding()`, and `buildExperimentSpec()` resave; distinct windows of the same capture remain distinct backend replays while intentional sharing (`S-shared` / implicit default) still shares one reader; channel-only edits reuse direct leases without disturbing the other slot or sibling panes; grouped secondary slots allocate fresh runtime group IDs and preserve offsets; unmount releases all leases.
+2. Preservation of accepted Phases 0–3 (`F01–F22`), resolved `F23` (HUD preset persistence) and `F25` (explicit old WebGL context release across restoration), truthful `UD-01a` disclosures, lazy `butterchurn` + `butterchurn-presets` code splitting, and strict Phase 4 boundary (no Phase 5/6, no hardware/DB/manifest changes).
+3. Post-restoration fresh-frame pixel check in `e2e/visualization.spec.ts` and reconciled status/assumptions wording in `IMPLEMENTATION-PLAN.md` and `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md` (with all Phase 5–6 boxes still `[ ]`).
+4. Independently rerun `npm run check:all`, `npm run build`, `npm run e2e`, and focused `C14-A` / Butterchurn tests under Node `24.21.0` with `UV_NO_SYNC=1 UV_OFFLINE=1`, reporting expected injected faults, unexpected browser errors, and any server diagnostics separately.
+
+Append your Cycle 015 findings, disposition (`F24` / Phase 4 acceptance or remaining blockers), and next-step handoff prompt to `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`.
+```

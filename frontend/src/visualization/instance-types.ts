@@ -42,6 +42,7 @@ export interface MountPaneRequest {
   readonly clockOwnerSlotId?: string;
   readonly maxFps?: number;
   readonly onStateChange?: (snapshot: PaneStateSnapshot) => void;
+  readonly onConfigUpdate?: (patch: Record<string, unknown>) => void;
 }
 
 export interface CachedPaneSeed {
@@ -60,6 +61,7 @@ export interface ManagedPaneRecord {
   readonly clockOwnerSlotId: string;
   readonly maxFps: number;
   readonly onStateChange?: (snapshot: PaneStateSnapshot) => void;
+  readonly onConfigUpdate?: (patch: Record<string, unknown>) => void;
   config: Record<string, unknown>;
   state: PaneLifecycleState;
   instance: VisualizationRendererInstance | null;
@@ -120,6 +122,7 @@ export function createManagedPaneRecord(
     clockOwnerSlotId: req.clockOwnerSlotId ?? firstSlot ?? "primary",
     maxFps: req.maxFps ?? 60,
     onStateChange: req.onStateChange,
+    onConfigUpdate: req.onConfigUpdate,
     config: validatedConfig,
     state: "acquiring_gpu",
     instance: null,

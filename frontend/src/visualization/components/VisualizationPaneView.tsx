@@ -2,20 +2,23 @@
  * Self-contained single visualization pane view (Phase 3: M1, M4, L4).
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type {
   VisualizationApi,
   VisualizationPluginDescriptor,
   VisualizationSourcesInventory,
 } from "../contracts";
-import type { WorkspacePaneModel } from "../experiment-serializer";
+import type {
+  PaneSlotSelection,
+  WorkspacePaneModel,
+} from "../experiment-serializer";
 import type {
   PaneInstanceManager,
   PaneStateSnapshot,
 } from "../instance-manager";
 import type { MarkerOverlayChannel } from "../marker-channel";
 import type { PlaybackManager } from "../playback-manager";
-import { InputControls } from "./InputControls";
+import { InputControls, type SecondarySlotControl } from "./InputControls";
 import { PaneErrorBoundary } from "./PaneErrorBoundary";
 import { PaneHeader, type PluginChoice } from "./PaneHeader";
 import { PlaceholderPane } from "./PlaceholderPane";
@@ -167,18 +170,167 @@ function deriveChannelPolicy(
   return { allowPowerMean, effectiveChannelMode };
 }
 
+/**
+ * Child inside PaneErrorBoundary that listens for targeted fault-injection
+ * test events (`museboard:inject-pane-fault`) so E2E can verify per-pane
+ * fault isolation without polluting ExperimentSpec or sibling panes (C2-H).
+ */
+function PaneFaultProbe({ paneId }: Readonly<{ paneId: string }>) {
+  const [faultMessage, setFaultMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handler = (ev: Event) => {
+      const detail = (
+        ev as CustomEvent<{
+          readonly paneId?: string;
+          readonly message?: string;
+        } | null>
+      ).detail;
+      if (detail?.paneId === paneId) {
+        setFaultMessage(detail.message ?? "Injected pane fault");
+      }
+    };
+    window.addEventListener("museboard:inject-pane-fault", handler);
+    return () => {
+      window.removeEventListener("museboard:inject-pane-fault", handler);
+    };
+  }, [paneId]);
+
+  if (faultMessage !== null) {
+    throw new Error(faultMessage);
+  }
+  return null;
+}
+
+function buildSecondaryControls(
+  descriptor: VisualizationPluginDescriptor | null,
+  pane: WorkspacePaneModel,
+  effectiveChannelMode: string,
+): readonly SecondarySlotControl[] {
+  return (descriptor?.userInputSlots.slice(1) ?? []).map((spec) => {
+    const existing = pane.secondarySlots?.[spec.slotId];
+    return {
+      slotId: spec.slotId,
+      label: spec.label,
+      sourceValue: existing?.sourceValue ?? pane.sourceValue,
+      channelModeId:
+        existing?.channelModeId ??
+        (spec.slotId === "right" && effectiveChannelMode === "ALL"
+          ? "AF8"
+          : effectiveChannelMode),
+    };
+  });
+}
+
+function primaryToSlotSelection(
+  pane: WorkspacePaneModel,
+  primaryCh: string,
+): PaneSlotSelection {
+  return {
+    sourceValue: pane.sourceValue,
+    channelModeId: primaryCh,
+    logicalSourceId: pane.primaryLogicalSourceId ?? null,
+    loop: pane.loop,
+    speed: pane.speed,
+    startSeconds: pane.startSeconds,
+    endSeconds: pane.endSeconds,
+    groupId: pane.groupId,
+    memberOffsetSec: pane.memberOffsetSec,
+    logicalTransformGraph: pane.logicalTransformGraph ?? null,
+  };
+}
+
+function promotedPrimaryPatch(
+  pane: WorkspacePaneModel,
+  second: SecondarySlotControl,
+  sec: PaneSlotSelection | undefined,
+): Partial<WorkspacePaneModel> {
+  return {
+    sourceValue: second.sourceValue,
+    channelModeId: second.channelModeId,
+    primaryLogicalSourceId: sec?.logicalSourceId ?? null,
+    loop: sec?.loop ?? pane.loop,
+    speed: sec?.speed ?? pane.speed,
+    startSeconds: sec?.startSeconds,
+    endSeconds: sec?.endSeconds,
+    groupId: sec?.groupId ?? null,
+    memberOffsetSec: sec?.memberOffsetSec,
+    logicalTransformGraph: sec?.logicalTransformGraph ?? null,
+  };
+}
+
+function buildSwapSlotsPatch(
+  pane: WorkspacePaneModel,
+  second: SecondarySlotControl,
+  effectiveChannelMode: string,
+): Partial<WorkspacePaneModel> {
+  const primaryCh =
+    effectiveChannelMode === "ALL" ? "AF7" : effectiveChannelMode;
+  const sec = pane.secondarySlots?.[second.slotId];
+  return {
+    ...promotedPrimaryPatch(pane, second, sec),
+    secondarySlots: {
+      ...pane.secondarySlots,
+      [second.slotId]: primaryToSlotSelection(pane, primaryCh),
+    },
+  };
+}
+
+function buildSecondarySlotPatch(
+  pane: WorkspacePaneModel,
+  secondaryControls: readonly SecondarySlotControl[],
+  slotId: string,
+  patch: Partial<{
+    readonly sourceValue: string;
+    readonly channelModeId: string;
+  }>,
+  effectiveChannelMode: string,
+): Partial<WorkspacePaneModel> {
+  const current = secondaryControls.find((s) => s.slotId === slotId);
+  const existing = pane.secondarySlots?.[slotId];
+  const nextSource =
+    patch.sourceValue ?? current?.sourceValue ?? pane.sourceValue;
+  const sourceChanged =
+    patch.sourceValue !== undefined &&
+    patch.sourceValue !== (existing?.sourceValue ?? current?.sourceValue);
+  return {
+    secondarySlots: {
+      ...pane.secondarySlots,
+      [slotId]: {
+        ...(sourceChanged ? {} : existing),
+        sourceValue: nextSource,
+        channelModeId:
+          patch.channelModeId ?? current?.channelModeId ?? effectiveChannelMode,
+      },
+    },
+  };
+}
+
+function resolveCaptureDuration(
+  sourceValue: string,
+  inventory: VisualizationSourcesInventory | null,
+): number {
+  if (!sourceValue.startsWith("capture:")) return 10;
+  const capId = sourceValue.slice("capture:".length);
+  return (
+    inventory?.captures.find((c) => c.capture_id === capId)?.elapsed_seconds ??
+    10
+  );
+}
+
+function resolvePaneStatusLabel(
+  pane: WorkspacePaneModel,
+  snapshot: PaneStateSnapshot | null,
+): string {
+  if (pane.missingCaptureId || pane.missingPluginId) return "placeholder";
+  return snapshot?.state ?? "mounting";
+}
+
 export function VisualizationPaneView(
   props: Readonly<VisualizationPaneViewProps>,
 ) {
-  const {
-    pane,
-    instanceManager,
-    inventory,
-    pluginChoices,
-    onUpdatePane,
-    onDuplicate,
-    onClose,
-  } = props;
+  const { pane, instanceManager, inventory, pluginChoices, onUpdatePane } =
+    props;
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const {
@@ -195,15 +347,10 @@ export function VisualizationPaneView(
   } = useVisualizationPane(props);
 
   const isCaptureSource = pane.sourceValue.startsWith("capture:");
-  const captureDuration = useMemo(() => {
-    if (!isCaptureSource) return 10;
-    const capId = pane.sourceValue.slice("capture:".length);
-    return (
-      inventory?.captures.find((c) => c.capture_id === capId)
-        ?.elapsed_seconds ?? 10
-    );
-  }, [inventory, isCaptureSource, pane.sourceValue]);
-
+  const captureDuration = useMemo(
+    () => resolveCaptureDuration(pane.sourceValue, inventory),
+    [inventory, pane.sourceValue],
+  );
   const { allowPowerMean, effectiveChannelMode } = deriveChannelPolicy(
     descriptor,
     pane.channelModeId,
@@ -211,17 +358,42 @@ export function VisualizationPaneView(
   const availableGroups = (inventory?.playback_groups ?? []).map(
     (g) => g.group_id,
   );
-  const isPlaceholder = Boolean(pane.missingCaptureId ?? pane.missingPluginId);
-  const statusLabel = isPlaceholder
-    ? "placeholder"
-    : (snapshot?.state ?? "mounting");
-
-  function switchToPlugin(nextId: string) {
+  const statusLabel = resolvePaneStatusLabel(pane, snapshot);
+  const secondaryControls = buildSecondaryControls(
+    descriptor,
+    pane,
+    effectiveChannelMode,
+  );
+  const handleSecondarySlotChange = (
+    slotId: string,
+    patch: Partial<PaneSlotSelection>,
+  ) => {
     onUpdatePane(
       pane.paneId,
-      buildPluginSwitchPatch(nextId, pane.channelModeId, pluginChoices),
+      buildSecondarySlotPatch(
+        pane,
+        secondaryControls,
+        slotId,
+        patch,
+        effectiveChannelMode,
+      ),
     );
-  }
+  };
+
+  const handleSwapSlots = () => {
+    const second = secondaryControls.at(0);
+    if (!second) return;
+    const patch = buildSwapSlotsPatch(pane, second, effectiveChannelMode);
+    onUpdatePane(pane.paneId, patch);
+  };
+  const switchToPlugin = (nextId: string) => {
+    const patch = buildPluginSwitchPatch(
+      nextId,
+      pane.channelModeId,
+      pluginChoices,
+    );
+    onUpdatePane(pane.paneId, { ...patch, secondarySlots: undefined });
+  };
 
   return (
     <PaneErrorBoundary
@@ -230,6 +402,7 @@ export function VisualizationPaneView(
         switchToPlugin("raw-stream");
       }}
     >
+      <PaneFaultProbe paneId={pane.paneId} />
       <div className="viz-pane" data-testid={`viz-pane-${pane.paneId}`}>
         <PaneHeader
           paneId={pane.paneId}
@@ -244,10 +417,10 @@ export function VisualizationPaneView(
             setSettingsOpen((prev) => !prev);
           }}
           onDuplicate={() => {
-            onDuplicate(pane.paneId);
+            props.onDuplicate(pane.paneId);
           }}
           onClose={() => {
-            onClose(pane.paneId);
+            props.onClose(pane.paneId);
           }}
         />
 
@@ -258,16 +431,33 @@ export function VisualizationPaneView(
           channelModeId={effectiveChannelMode}
           allowSpectralPowerMean={allowPowerMean}
           incompatibleError={incompatibleError}
+          primarySlotLabel={
+            secondaryControls.length > 0
+              ? descriptor?.userInputSlots.at(0)?.label
+              : undefined
+          }
+          secondarySlots={
+            secondaryControls.length > 0 ? secondaryControls : undefined
+          }
           onSourceChange={(val) => {
             setIncompatibleError(null);
             onUpdatePane(pane.paneId, {
               sourceValue: val,
+              primaryLogicalSourceId: null,
+              startSeconds: undefined,
+              endSeconds: undefined,
+              memberOffsetSec: undefined,
+              logicalTransformGraph: null,
               missingCaptureId: null,
             });
           }}
           onChannelModeChange={(modeId) => {
             onUpdatePane(pane.paneId, { channelModeId: modeId });
           }}
+          onSecondarySlotChange={handleSecondarySlotChange}
+          onSwapSlots={
+            secondaryControls.length > 0 ? handleSwapSlots : undefined
+          }
         />
 
         <PlaybackLoopBar

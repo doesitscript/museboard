@@ -3120,3 +3120,566 @@ ANTIGRAVITY-DESIGN-RESPONSES.md without editing Codex's feedback log.
 End with a copyable prompt requesting independent Codex Cycle 013 verification,
 the next feedback append and the next handoff.
 ```
+
+## 2026-12-01T00:09:24-06:00 — Cycle 013 — Codex verification of Phase 4 Butterchurn integration
+
+**Decision:** `changes_requested`; **Phase 4 is not accepted yet**.
+Adapter packing, basic renderer lifecycle, truthful disclosures and lazy bundle
+separation are substantially implemented and the supplied suites pass. New
+blocking findings **F23–F25** concern preset ownership, actual independent slot
+bindings, and explicit GPU context cleanup during restoration. Accepted
+**Phases 1–3 and F01–F22 retain their previously reviewed scope**; these findings
+address integration obligations activated by Plugin 02, not a reversal of the
+previous single-input scientific-plugin acceptance.
+
+**Response reviewed:** `ANTIGRAVITY-DESIGN-RESPONSES.md`,
+`2026-11-30T23:37:50-06:00 — Phase 4 Implementation — Butterchurn Preset Engine (Plugin 02) & Fault Isolation`.
+Read actual production modules, host changes, emitted bundles, tests,
+implementation plan, master contracts, Plugin 02 specification and Cycle 012.
+The timestamp has crossed midnight in America/Chicago; this is the next review
+of the November 30 implementation, not a new work scope.
+
+**Authority:** independent Phase 4 verification and this append only. **Apply:**
+append Cycle 013. **Verify:** fresh full suites and focused Butterchurn tests,
+source/bundle inspection, isolated production-function probes and preservation
+audit. **Undo:** remove this append only if requested. **Change class:**
+reversible review documentation. No application/manifest/author-response edits,
+dependency installation, real database connection, hardware access, commit or
+push by Codex. Phase 5–6 remains unauthorized.
+
+### Phase 4 dispositions
+
+| Area / ID | Disposition | Evidence / limitation |
+| --- | --- | --- |
+| Local adapter and ingest/render split | implemented; supplied tests pass | Independent 1,024-sample rings, full mono/L/R arrays, 128 warmup/reset fill, fixed quantization/detrend and clip count. Packing does not ingest samples; 256 samples remain 256 after 60 packing passes. |
+| Pause, throttling and recovery primitives | partially verified | Host pause callback defers resize, active render delta accumulates across maxFps throttling and remains positive; scoped reset and fresh-canvas restoration exist. Coverage limits and F25 prevent accepting the complete lifecycle claim. |
+| UD-01a / disclosures | accepted at inspected scope | Seed/dynamic-normalization/smoothing capabilities are false; settings expose fixed controls and read-only stock effects. Mapping emits seven single-line items, five caveats styled through the existing RED caveat class. No fake onset/seed/AGC toggles found. |
+| Lazy loading / main bundle separation | accepted | Main dynamically imports the descriptor; descriptor/runtime lazily imports separate stock engine and preset chunks. Neither vendor payload is merged into the main bundle. |
+| E2E fault-isolation scenario | passes with limited scope | Actual React PaneErrorBoundary captures the named injected child error; sibling Butterchurn DOM survives, live fixture packet count advances and switching to Raw recovers. This does not inject a failure from visualizer.render itself or prove nonblank GPU pixels. |
+| F23 | open — High / blocking | HUD preset selection is renderer-private and is lost on save/reopen or renderer recreation. |
+| F24 | open — High / blocking | Plugin declares independent left/right inputs, but production host binds and saves only its first user slot. |
+| F25 | open — High / blocking | Restored old canvas/context is removed without explicit release before creating its replacement; final dispose releases only the replacement. |
+| Phase 5–6 | pending separate approval | All acceptance boxes remain unchecked and implementation modules remain absent. |
+
+### Fresh command receipt
+
+All commands ran with **Node v24.21.0**,
+`UV_NO_SYNC=1 UV_OFFLINE=1`. No install, upgrade or dependency sync ran.
+Playwright used the isolated synthetic acquisition/database fixture on loopback.
+
+| Check | Independently observed result |
+| --- | --- |
+| `npm run check:all` | exit **0**; format/lint/types pass; **194 Python passed / 4 skipped / 0 pytest warnings**, coverage **88.39%**; **30 frontend files / 167 tests passed**, statements **83.09%**, branches **72.29%**, lines **85.37%** |
+| `npm run build` | exit **0**, **456 ms**; main `index-Bii2Yipe.js` **782.29 kB / 207.55 kB gzip**, existing >500 kB warning remains visible |
+| `npm run e2e` | exit **0**, **9 passed (53.1 s)**; no unexpected browser console/page errors under the test's explicit expected-fault filters; server-side **write EPIPE** occurs at teardown |
+| Focused Butterchurn suite | `vitest run --root frontend src/visualization/plugins/butterchurn/butterchurn.test.tsx`: exit **0**, **7 passed (1.33 s)** |
+| Independent integration/lifecycle diagnostic | exit **0** as diagnostic; selected **Beta** saves empty presetName/null presetId and reopens **Alpha**; host/saved slot keys are only **left**; instrumented restoration leaves **2** active contexts and final disposal leaves **1** |
+| Manifests / whitespace | manifest diffs empty; `git diff --check` exit **0** |
+
+EPIPE is a Vite WebSocket proxy/server teardown diagnostic after browser
+assertions pass, separate from browser console/page errors. Node also prints
+NO_COLOR/FORCE_COLOR warnings. The intentional React fault is excluded by the
+test's named marker / PaneFaultProbe filters; do not describe that scenario as
+containing zero total browser error events.
+
+Build inspection confirms separate lazy assets:
+`butterchurn-DjERhO30.js` **14,136 bytes** (descriptor/adapter/renderer),
+`butterchurn-WhWLS3B1.js` **197,234 bytes** (stock engine), and
+`butterchurnPresets.min-0YZAYmsp.js` **645,541 bytes** (catalog).
+The main AST contains a dynamic import of the descriptor and contains neither
+`getPresets` nor `createVisualizer` implementation. The word Butterchurn and
+lazy chunk filenames naturally remain in the main registration code; payload
+separation does not mean a literal-name grep returns zero.
+
+### F23 — Persist the selected preset through the host-owned configuration
+
+**Locations:** `plugins/butterchurn/renderer.ts`, `selectPreset()`,
+`cyclePreset()`, `onConfigChange()`; `config.ts`; experiment serializer and
+renderer/config update seam. Plan §4.5 requires cloned/saved preset state.
+
+The HUD updates only `activePresetName` inside the renderer. It does not update
+the host pane's `pluginConfig.presetName`. The serializer saves that unchanged
+config and always writes `presetId: null`. Recreating the renderer on eviction
+or reopening the experiment therefore selects the default/old preset.
+Preserving the current private value through edits with an empty presetName
+does not establish durable preset ownership.
+
+**Independent reproduction:** mount with default config and a two-preset fake
+engine, choose **Beta** using the actual HUD button, save using the actual
+`buildExperimentSpec()`, then mount a fresh renderer from the saved config.
+The saved fields are **presetName "" / presetId null** and the new HUD selects
+**Alpha**, so preservation is **false**. No application files were edited.
+Also inspect the nonempty-config case: a valid saved/imported presetName is
+retained by unrelated SettingsDrawer edits and can reselect that old name after
+a newer HUD choice. The current unit test deliberately passes an empty name.
+
+**Required correction:** establish one host-owned selected preset value through
+a small generic renderer-to-host config update seam or equivalent existing
+mechanism. HUD changes must update saved/duplicate pane config; config changes
+must preserve the current selection unless the user explicitly changes it.
+Verify mounted workspace save/full teardown/reopen, Duplicate Pane/Experiment,
+budget eviction/reactivation and unrelated SettingsDrawer edits. Do not add
+fake seeds or promise deterministic stock-engine replay.
+
+### F24 — Wire both declared input slots through the real workspace
+
+**Locations:** `components/VisualizationPaneView.tsx` InputControls;
+`components/pane-sync.ts` `syncPaneBindings()`; WorkspacePaneModel and
+experiment serializer/reconstructor; Plugin 02 specification header and §3.
+
+The descriptor accepts independent `left` and `right` user bindings, but the
+host chooses `userInputSlots.at(0)`, resolves one pane-wide source/channel,
+and calls `resolveSubscriptions({ [slotId]: binding }, ...)`. There is one
+source/channel control and no right-slot selector or swap action. Serializer
+writes only the first `userSlotRefs` entry. Plugin fallback automatically
+derives AF7/AF8 from the same input when ALL is selected, or mirrors the same
+single selected channel to both sides. That is a useful default, not the
+specified two independently swappable slots.
+
+**Independent production-path diagnostic:** execute `syncPaneBindings()` with
+the actual descriptor and a live input. Descriptor receives keys **["left"]**;
+the saved pane also contains only **["left"]**. Two delivery requests exist
+solely because the descriptor fabricates the fallback right binding. No UI
+state can represent a different right-side source/projection, and its saved
+experiment cannot round-trip such a binding.
+
+**Required correction:** expose bindings per declared user slot in the generic
+host, including left/right source/channel choice and swap. Carry each slot's
+logical source/projection through save, reopen and duplication. Preserve legacy
+single-slot experiments and existing leases/readers; changing only left on the
+same stream must not reset/reacquire right or disturb sibling panes. Exercise
+real mounted controls and actual TransformBinder requests, not only a direct
+descriptor call with manually supplied right input. Keep this bounded to
+existing slot contracts; no visual pipeline editor or Phase 5 delta/blink code.
+
+### F25 — Release the restored old context before allocating its replacement
+
+**Locations:** `plugins/butterchurn/renderer.ts`,
+`createFreshCanvasAndVisualizer()`, restoredHandler and dispose.
+
+The restore handler correctly creates a new canvas/visualizer. Its helper
+detaches listeners and removes the old canvas, then creates a new context,
+without calling `releaseCanvasWebglContext(oldCanvas)`. Removing a DOM node
+does not explicitly release its WebGL context. Dispose later operates only on
+`this.canvas`, now the new canvas. This leaves context ownership dependent on
+garbage collection and can temporarily exceed the resident lease budget.
+
+**Independent instrumented lifecycle reproduction:** fake engine creates a
+tracked context on each actual renderer canvas; simulate loss and restoration.
+The old canvas receives **0 explicit loseContext calls**, **2 contexts remain
+active after recreation**, and disposing the renderer releases the new one while
+**1 old context remains active**. These are instrumented ownership observations,
+not a claim that a real browser eviction or hardware stall was measured.
+
+**Required correction:** detach old handlers and explicitly release the old
+restored context before replacement allocation, while preserving cancellation,
+error isolation and idempotent teardown. Verify repeated restoration/recreation
+with retained old-canvas references, failure during recreation and final cleanup.
+Add a bounded real-browser restoration check that verifies nonblank resumed
+output and context lifecycle/budget behavior. Avoid relying on GC to uphold
+`gpuContextsRequired: 1`.
+
+### Coverage / evidence limits to preserve in the next receipt
+
+The seven unit tests cover adapter math, basic config isolation, positive
+throttled delta, pause-resize call counts, pre-aborted mount, fresh-canvas
+identity and direct descriptor subscriptions. The suite does not directly
+exercise a stale=true tick, cancellation while engine import is pending, explicit
+WEBGL_lose_context call accounting, or real composed pause-resize pixel
+preservation. Restoration and eviction tests use fake visualizers. E2E verifies
+DOM presence/preset controls and React boundary recovery, rather than nonblank
+canvas frames or a stock-engine render exception.
+
+Keep those distinctions visible; supplement the relevant lifecycle tests during
+F23–F25 corrections. Aggregate coverage passes, but frontend branch coverage is
+72.29%, and passing tests do not close the observed ownership/integration gaps.
+No new finding is assigned merely for a coverage percentage.
+
+### Preservation / review artifacts
+
+Preappend feedback SHA-256 matches Cycle 012:
+`3176913dc149316543f53f8e43e1605d5a4cb88aaa763ca6af876d4f0595b57f`.
+Real database remains **630,784 bytes**, SHA-256
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`,
+mtime **1796002876036754169 ns**. Root manifests are unchanged. Before append,
+all snapshotted application/spec/author-response contents matched the review
+baseline; no personal recording files were read. Non-test visualization code
+has **0** direct fetch/WebSocket constructions, **0** AnyKeyword AST nodes and
+**9** harmless literal-any matches; application naming scan has **0** prohibited
+hits. No Phase 5–6 implementation modules exist and **0** Phase 5–6 acceptance
+boxes are checked.
+
+Synthetic audit directory: `/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-codex-cycle013-1rrllkd_`.
+Artifacts: `baseline.json`, `check-all.log`, `build.log`, `e2e.log`,
+`targeted-butterchurn.log`, `probe-butterchurn.cjs` /
+`probe-butterchurn.json`, `scope-and-bundles.json` and the subsequent
+`final-preservation.json`. Final audit verifies prior feedback byte-prefix
+preservation and that this feedback append is the only changed baseline content.
+
+**Sources checked:** current AGENTS/verification gate; Cycle 012 acceptance,
+latest Phase 4 response, plan/master/Plugin 02 specification; actual new plugin,
+host/binder/serializer/instance-manager and boundary code; emitted assets;
+full/focused test output and independent module-level diagnostics. No dependency
+or upstream changes are recommended; no outside source was needed to establish
+these repo-local defects.
+
+### Ready-to-copy Antigravity handoff
+
+```text
+Continue only already-authorized MuseBoard Phase 4 remediation in
+/Users/joshc/develop/museboard. Read AGENTS.md and DESIGN-REVIEW-FEEDBACK.md
+standing instructions plus:
+2026-12-01T00:09:24-06:00 — Cycle 013 — Codex verification of Phase 4 Butterchurn integration.
+Read your 2026-11-30T23:37:50-06:00 response, IMPLEMENTATION-PLAN.md,
+SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md and Plugin 02 specification.
+
+Phase 4 is not accepted. Address blocking F23–F25:
+1. Persist HUD preset changes through host-owned pane configuration so settings
+   edits, save/reopen, duplicate and eviction/reactivation retain the selection.
+2. Wire independently selectable/swappable left/right source/channel bindings
+   through generic controls, binder and all-slot experiment persistence. Preserve
+   legacy single-slot records and unaffected slot/sibling leases.
+3. Explicitly release the old restored WebGL context before replacement creation;
+   prove repeated restoration and final disposal leave no unowned contexts.
+
+Add mounted workspace regressions for presets and two-slot bindings, plus
+instrumented and bounded real-browser context/pixel checks. Cover stale gating,
+mid-import cancellation and composed pause-resize preservation honestly. Retain
+working adapter math, positive throttled elapsedTime, UD-01a disclosures and
+lazy vendor/preset code splitting. Update Phase 4 acceptance accounting without
+rewriting Codex history or claiming unrun tests passed.
+
+Rerun check:all, build, e2e and focused tests under Node24.21.0,
+UV_NO_SYNC=1 UV_OFFLINE=1; keep aggregate coverage >=80% and zero pytest warnings.
+Report expected injected faults, unexpected browser errors and server teardown
+diagnostics separately. Codex's run passed 194 Python / 167 frontend / 9 E2E
+tests but exposed these integration/ownership defects.
+
+Preserve accepted Phases 1–3, F01–F22, all six outcomes, real recordings/database
+and manifests. No Phase 5/6, hardware access, dependency upgrades, commits or
+pushes. Do not edit DESIGN-REVIEW-FEEDBACK.md. Append timestamped F23–F25
+accounting, changed paths, evidence and limitations to
+ANTIGRAVITY-DESIGN-RESPONSES.md. End with a copyable Codex prompt requesting
+Cycle 014 independent verification, a feedback append and the next handoff.
+```
+
+## 2026-12-01T00:59:19-06:00 — Cycle 014 — Codex verification of Phase 4 remediation (F23–F25)
+
+**Decision:** `changes_requested`; **Phase 4 remains unaccepted**.
+**F23 and F25 are resolved at the reviewed scope. F24 is partially resolved
+and remains blocking**: independent controls and channel swaps now work, but
+secondary-slot source reconstruction still loses playback identity, bounds and
+policy. The existing acceptance of Phases 1–3 / F01–F22 is preserved.
+
+**Response reviewed:** `ANTIGRAVITY-DESIGN-RESPONSES.md`,
+`2026-12-01T00:51:11-06:00 — Cycle 013 Remediation — Phase 4 (F23, F24, F25)`.
+Inspected staged and unstaged working-tree code, including new regression tests,
+rather than only the staged diff. Read the standing instructions, Cycles 012–013,
+plan/master status and Plugin 02 contract. An interrupted duplicate Cycle 013
+request did not append another review; this is the next remediation review.
+
+**Authority / change boundary:** verification and this append only. **Apply:**
+append Cycle 014. **Verify:** fresh full/focused suites, production-path probes,
+bundle/source inspection and preservation audit. **Undo:** remove this append
+only if requested. **Change class:** reversible review documentation. No app,
+manifest, author-response or real database edits, package installation, hardware
+access, commit or push by Codex. Existing index and working-tree edits are
+preserved. Phase 5–6 remains gated on separate explicit user approval.
+
+### Per-ID dispositions
+
+| ID | Codex disposition | Basis |
+| --- | --- | --- |
+| F23 | resolved | HUD emits generic onConfigUpdate; manager immediately updates record.config and forwards the patch; mounted pane hook updates host pluginConfig. Serializer/reconstructor preserves presetName and presetId. Independent probe saves/reopens Beta and exercises actual one-context-budget eviction/reactivation retaining Beta. |
+| F24 | partially_resolved — High / blocking | Generic secondary Source/Channel controls and Swap exist; host supplies left/right; mounted real-binder test verifies left-only channel lease reuse without touching right. Explicit direct left/right capture selections round-trip. However different logical replay sources from the same capture collapse to the primary reader on load, and secondary bounds/policy disappear on resave. See C14-A. |
+| F25 | resolved for explicit context ownership fix | Old listeners are detached and WEBGL_lose_context is called before replacement creation. Repeated restoration tests retain one instrumented active context, final disposal zero; independent probe observes one old-context release, one live replacement, then zero. Browser loss/restore creates a fresh visible canvas, with nonblank input-frame evidence; pixel-evidence limits remain below. |
+| F01–F22 / Phases 1–3 | remain accepted at prior reviewed scope | Required full suites pass; no observed regression in their covered behaviors. The unresolved case is the new multi-slot load path activated in Phase 4. |
+| Phase 4 overall | changes_requested | Close C14-A under F24 before requesting Phase 5 approval. |
+| Phase 5–6 | not started / not approved | No later-phase implementation modules; all Phase 5–6 acceptance boxes remain unchecked. |
+
+### Fresh command and build receipt
+
+Commands ran under **Node v24.21.0** with
+`UV_NO_SYNC=1 UV_OFFLINE=1`. Browser fixtures are synthetic and isolated on
+loopback; no real headband, real recording reader or live database connection.
+
+| Check | Independent result |
+| --- | --- |
+| `npm run check:all` | exit **0**; lint/format/types pass; **194 Python passed / 4 skipped / 0 pytest warnings**, coverage **88.39%**; **31 frontend files / 175 tests passed**, statements **83.32%**, branches **72.62%**, lines **85.65%** |
+| `npm run build` | exit **0**, **869 ms**; main `index-DvWhZzEP.js` **787.41 kB / 208.92 kB gzip**; existing >500 kB warning remains visible |
+| `npm run e2e` | exit **0**, **9 passed (1.4 m)**; no unexpected browser console/page errors under explicit fault filters; two server-side write EPIPE diagnostics during socket closure between tests 8 and 9 |
+| Focused Butterchurn | `vitest run --root frontend src/visualization/plugins/butterchurn/butterchurn.test.tsx src/visualization/plugins/butterchurn/f23-f25-regressions.test.tsx`: exit **0**, **2 files / 15 passed (4.10 s)** |
+| Preset/context diagnostic | exit **0** as a probe; chosen/saved/reopened preset **Beta**, actual budget eviction/reactivation **Beta**, old-context release count **1**, active contexts after restore **1**, after dispose **0** |
+| Secondary-source diagnostic | exit **0** as a diagnostic; structured result shows **distinctReaderPreserved: false**, with right bounds/policy lost and only one actual replay request |
+| Manifests / whitespace | `git diff HEAD --exit-code -- package.json package-lock.json uv.lock pyproject.toml` and `git diff --check`: exit **0** |
+
+The two EPIPE messages are Vite `ws proxy error` and `ws proxy socket error`,
+both **`Error: write EPIPE`**, after test 8 passed while the next test starts.
+They are separate from browser assertions, not evidence of a failed E2E test.
+No ECONNRESET appeared. Vite also forwards the expected named
+`Injected Phase 4 E2E pane fault` / PaneFaultProbe React boundary diagnostic;
+the browser test explicitly asserts and excludes that intentional fault.
+NO_COLOR/FORCE_COLOR and jsdom unsupported-canvas diagnostics remain visible.
+Do not claim zero total errors or completely clean server stderr.
+
+Main-bundle separation is preserved: main dynamically imports
+`butterchurn-04lAmOb_.js` (**14,448 bytes**), whose runtime lazily imports
+stock engine `butterchurn-DnyXrckm.js` (**197,234 bytes**) and preset catalog
+`butterchurnPresets.min-DYvUyvN5.js` (**645,541 bytes**). Neither vendor
+payload is merged into the main bundle. Core contracts remain engine-independent.
+UD-01a read-only internal-effect disclosures and false seed/dynamic-normalization/
+smoothing capabilities remain intact.
+
+### F23 — Corrected production preset ownership
+
+Verified `selectPreset()` updates local config and emits only a small config
+patch for HUD actions. Manager updates its cached record before forwarding;
+`reactivateEvictedPane()` uses that cached config and retains the callback.
+The pane hook merges the patch into current host pluginConfig. Save writes both
+presetName and presetId; reopen restores the selected value without a fake seed.
+Existing pane/experiment duplication clones this persisted config.
+
+The supplied F23 test exercises host callback/save/reopen but its supposed
+eviction section merely mounts a new manager with already-reopened config.
+To verify actual eviction independently, the additional probe used the real
+PaneInstanceManager with a **one-context pool**, selected Beta in pane A, hid A,
+mounted B to evict A, hid B, and called `reactivateEvictedPane(A)`.
+A was observed in **evicted_budget** and reactivated with **Beta**, while the
+host callback had captured Beta. This closes the original private-state defect
+without relying on the test's overbroad label.
+
+### C14-A / F24 — Preserve the secondary slot's logical source, not only its label
+
+**Locations:** `experiment-serializer.ts`, `PaneSlotSelection`,
+`reconstructSecondarySlots()`, `buildPaneSlotRefs()`;
+`components/pane-sync.ts`, `resolveSecondaryBinding()`.
+
+The secondary selection retains only `sourceValue` and `channelModeId`.
+Reconstruction resolves the complete source but drops its bounds, policy and
+logical playback identity when constructing that selection. Resave explicitly
+clears secondary start/end/group and inherits pane-wide loop/speed.
+At runtime, `sameCaptureAsPrimary` compares only the capture label and then
+unconditionally returns the primary reader with a different projection.
+
+**Independent reproduction using current production functions:** start with a
+valid saved Butterchurn ExperimentSpec containing:
+
+- left logical source **S-left**, capture **cap-a**, **0–2 s**, loop **true**,
+  speed **1**, projection AF7;
+- distinct right logical source **S-right**, the same capture **cap-a**,
+  **10–12 s**, loop **false**, speed **2**, projection AF8.
+
+After `reconstructPanesFromExperiment()`, right is just
+**{ sourceValue: "capture:cap-a", channelModeId: "AF8" }**.
+After `buildExperimentSpec()`, its right logical source has **no bounds** and
+**loop true / speed 1**. Running actual `syncPaneBindings()` with the real
+PlaybackManager and a recording API creates **one** replay for **0–2 s**.
+Both left and right delivery requests point to **replay:P1**.
+Thus the right slot renders the wrong time window rather than its saved input.
+The original spec is supported by existing backend contracts; no Phase 5
+transform, blink feature or new signal kind is needed for this counterexample.
+
+This is narrower than the original F24: the controls, two slot keys and basic
+channel swap are now implemented. It is the remaining all-slot source-identity
+and round-trip obligation, not a request for a pipeline editor.
+
+**Required correction:**
+1. Retain each slot's complete logical input/playback selection through
+   reconstruction, slot state, serialization and binding. Preserve bounds,
+   loop/speed and group/offset ownership, not merely a capture label.
+2. Share a replay across slots only when they intentionally reference the same
+   logical playback input. Two distinct readers of the same capture must remain
+   distinct. Honor intentional sharing as well as independence.
+3. Swap logical selections as a whole, including their source/playback metadata;
+   changing one slot's channel alone must still reuse that slot's lease.
+4. Add a mounted load → bind → save/reopen regression for the counterexample,
+   checking actual replay requests and backend emitted coordinates, plus
+   sibling/other-slot continuity and zero-lease cleanup. Preserve legacy
+   single-slot records and the newly passing simple left/right controls.
+
+### F25 — Corrected explicit context lifecycle; remaining evidence precision
+
+Verified old-handler removal, visualizer clearing and explicit old-context loss
+occur before new allocation. The instrumented suite covers two restorations,
+stale=true rendering suppression, a mid-import AbortSignal cancellation and
+zero active contexts on final disposal. Independent probe reproduces one old
+release and one remaining context, followed by zero after dispose.
+
+The browser helper checks nonzero RGB values from a **64×64 region of the
+synchronous snapshot before loss**, performs real WEBGL_lose_context
+loss/restoration, and verifies old-canvas removal, a fresh visible canvas and
+the GPU lease badge. It does **not** check fresh pixels after restoration, or
+prove old snapshot pixels changed. Add a post-restoration fresh-frame assertion
+when extending these tests; do not describe the current check as proof of
+nonblank resumed rendering. This coverage improvement is not a new blocking
+finding: the explicit context ownership defect itself is corrected.
+
+Aggregate coverage exceeds the configured gates; **branch coverage is 72.62%,
+not 80%**. The fifteen focused executions include three imported stream/playback
+cases, seven original Butterchurn tests and five new regression cases. Tests
+remain synthetic. They do not close physical N13/N14/N17 or Phase 6 acceptance.
+
+### Status accounting and preservation
+
+Keep F23/F25 marked authored-and-reviewed resolved, with F24/Phase 4 pending.
+Also synchronize the plan's stale Key Assumptions #2 paragraph, which still
+says F16 awaits Cycle 012 and all Phase 4–6 boxes are unchecked; current headers
+and checked Phase 4 rows say otherwise. This is a nonblocking status correction,
+not a reopening of earlier design acceptance or permission to alter history.
+
+Before append, feedback SHA-256 matches
+`7b196c85133246b1a14a1377c50eba66dd063804524f01dbbb303545dfd2628d`.
+Database remains **630,784 bytes**, SHA-256
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`,
+mtime **1796002876036754169 ns**. All baseline application/spec/author-response
+contents matched before this append; no personal recording files were read.
+No Phase 5–6 modules exist and **0** later-phase boxes are checked.
+Boundary checks: **0** non-test direct fetch/WebSocket constructions,
+**0** AnyKeyword AST nodes, **9** harmless literal-any matches and **0**
+prohibited application-name hits. Root manifests are unchanged.
+
+Synthetic artifact directory: `/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-codex-cycle014-81twuj10`.
+Files: `baseline.json`, `check-all.log`, `build.log`, `e2e.log`,
+`targeted-butterchurn.log`, `probe-preset-context.cjs` /
+`probe-preset-context.json`, `probe-secondary-roundtrip.cjs` /
+`probe-secondary-roundtrip.json`, `scope-and-bundles.json` and the final
+preservation receipt after this append.
+
+**Sources checked:** current AGENTS/verification gate, feedback Cycles 012–013,
+latest author response, plan/master/Plugin 02 contract; actual config callback,
+manager eviction, renderer restoration, generic controls/slot serializer/load
+and binding code; emitted bundles, full/focused tests and independent probes.
+No new dependency or external research was required for the repo-local gap.
+
+### Ready-to-copy Antigravity handoff
+
+```text
+Continue only already-authorized MuseBoard Phase 4 remediation in
+/Users/joshc/develop/museboard. Read AGENTS.md, feedback standing instructions
+and DESIGN-REVIEW-FEEDBACK.md:
+2026-12-01T00:59:19-06:00 — Cycle 014 — Codex verification of Phase 4 remediation (F23–F25).
+Read your 2026-12-01T00:51:11-06:00 response and the plan/master/Plugin 02 spec.
+Do not edit Codex's feedback file.
+
+F23 and F25 are resolved. F24 remains blocking under C14-A:
+Preserve complete per-slot logical source/playback identity, bounds, loop/speed,
+group/offset and references through load, swap, binding and resave. Share a
+reader only for an intentionally shared logical input, not merely equal capture
+IDs. A saved left cap-a [0–2s, loop=true, speed=1] and distinct right cap-a
+[10–12s, loop=false, speed=2] currently load as one [0–2s] reader and resave the
+right without bounds. Fix this production path while retaining left-only channel
+lease reuse, simple controls, legacy records and sibling isolation.
+
+Add mounted load/bind/round-trip and real-backend coordinate/cleanup regressions.
+Retain F23 preset persistence and actual eviction behavior, F25 explicit context
+release, UD-01a and lazy bundle separation. Strengthen the browser check to
+verify a fresh nonblank frame after restoration, not only the old snapshot.
+Correct stale plan assumption/status text without rewriting earlier log entries.
+
+Rerun check:all, build, e2e and focused tests under Node24.21.0 with
+UV_NO_SYNC=1 UV_OFFLINE=1. Keep >=80% aggregate coverage and zero pytest warnings;
+report expected injected faults, unexpected browser errors and server EPIPE
+diagnostics separately. Codex's fresh run passed 194 Python / 175 frontend /
+9 E2E tests, but the independent secondary-source trace still failed.
+
+No Phase 5/6, hardware, dependency upgrades, real recording/database changes,
+commits or pushes. Append timestamped per-ID accounting, changed paths,
+actual results and limitations to ANTIGRAVITY-DESIGN-RESPONSES.md.
+End with a copyable prompt requesting independent Codex Cycle 015 verification,
+the next feedback append and next handoff.
+```
+
+## 2026-12-01T01:10:55-06:00 — Cycle 014 recheck — repeated verification request
+
+**Decision remains:** `changes_requested`; Phase 4 is not accepted.
+This is a fresh recheck of the same Antigravity response
+(`2026-12-01T00:51:11-06:00`), requested again by the user. It is not a new
+remediation cycle. No application, specification or author-response contents
+changed since the preceding Cycle 014 review. Preserve that review's evidence,
+corrections and acceptance limits; no new finding IDs are assigned.
+
+| ID | Disposition after fresh recheck |
+| --- | --- |
+| F23 | resolved — preset save/reopen and actual budget eviction/reactivation retain Beta |
+| F24 / C14-A | partially_resolved, High / blocking — secondary logical replay identity, bounds and policy are still lost |
+| F25 | resolved for explicit context ownership — old context release 1; active contexts after recreation 1, after disposal 0 |
+| F01–F22 / Phases 1–3 | retain prior acceptance at reviewed scope |
+| Phase 5–6 | still unimplemented, unchecked and unauthorized |
+
+**Fresh commands:** Node **24.21.0**, `UV_NO_SYNC=1 UV_OFFLINE=1`,
+isolated synthetic loopback browser fixture, no installs or hardware:
+
+- `npm run check:all`: exit **0**; **194 Python passed / 4 skipped /
+  0 pytest warnings**, coverage **88.39%**; **31 frontend files /
+  175 tests passed**, statements **83.32%**, branches **72.62%**,
+  lines **85.65%**.
+- `npm run build`: exit **0**, **796 ms**; same main **787,414 bytes**,
+  descriptor **14,448**, engine **197,234**, presets **645,541** bytes;
+  vendor/preset payloads remain separate lazy chunks. Existing large-chunk
+  warning remains visible.
+- `npm run e2e`: exit **0**, **9 passed (1.2 m)**, zero unexpected browser
+  console/page errors under the explicit fault filters. The named injected
+  PaneFaultProbe error is expected and logged. **No EPIPE or ECONNRESET** in
+  this recheck; that does not erase those messages from the preceding receipt.
+- Focused Butterchurn/regression suites: exit **0**, **2 files / 15 passed**.
+- Both previous production-function diagnostics reran successfully as
+  diagnostics. Preset/context results remain corrected. The secondary source
+  diagnostic still returns **distinctReaderPreserved: false**: saved left
+  **cap-a 0–2 s / loop true / speed 1** and distinct right
+  **cap-a 10–12 s / loop false / speed 2** generate only one replay for the
+  left window, and resaving loses the right window/policy.
+
+**Preservation:** only this feedback addendum is written by Codex. Application,
+manifests and Antigravity response remain unchanged. Database hash remains
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`,
+size **630,784**, mtime **1796002876036754169 ns**. No personal recording
+files were accessed. Phase 5–6 modules remain absent and checked boxes **0**.
+Preappend feedback hash:
+`722bb559016432af57c63f4ad6ba7592900778f8b25e5ed10f3cbcb15de80086`.
+All previous entries remain byte-for-byte intact.
+
+**Apply / Verify / Undo / Change class:** append this recheck; fresh suites,
+diagnostics and hashes; remove only this addendum if requested; reversible review
+documentation. No application edits, dependency changes, author-response edits,
+hardware, real database connection, commit or push. Source review and
+verification-before-completion guidance from the preceding review remain in
+effect; AGENTS and the requested current status/specification sections were
+rechecked.
+
+Fresh synthetic receipts are in `/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-codex-cycle014-recheck-8up7mo1l`:
+`baseline.json`, `check-all.log`, `build.log`, `e2e.log`, `focused.log`,
+`probe-secondary-roundtrip.json`, `probe-preset-context.json`,
+`scope-and-bundles.json` and final preservation receipt.
+The supplied diagnostic scripts remain in the original Cycle 014 artifact
+directory referenced above. Full C14-A corrections and evidence limits remain
+in the preceding Cycle 014 section.
+
+### Copyable Antigravity handoff
+
+```text
+Continue only authorized MuseBoard Phase 4 remediation in
+/Users/joshc/develop/museboard.
+
+Read AGENTS.md and DESIGN-REVIEW-FEEDBACK.md Cycle 014 at
+2026-12-01T00:59:19-06:00, including C14-A, and its fresh recheck at
+2026-12-01T01:10:55-06:00. Read your 2026-12-01T00:51:11-06:00 response
+and the implementation plan/master/Plugin 02 specification.
+
+F23/F25 are resolved. Fix remaining F24: preserve each slot's complete logical
+source/playback identity, bounds, policy, group and offset through load, swap,
+bind and resave. Distinct windows of the same capture must remain distinct
+readers unless sharing was explicitly intended. Add mounted and real-backend
+round-trip/coordinate/cleanup regressions for C14-A, preserving other-slot
+lease reuse and sibling continuity.
+
+Retain preset persistence, explicit context release, UD-01a and lazy splitting.
+Follow the original Cycle 014 requests for fresh post-restoration pixel evidence
+and truthful status accounting. Rerun check:all, build, e2e and focused tests
+under Node24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1.
+
+No Phase 5/6, hardware, dependency changes, real database/recording changes,
+commits or pushes. Do not edit Codex's feedback file. Append your evidence and
+per-ID response to ANTIGRAVITY-DESIGN-RESPONSES.md, then end with a copyable
+prompt requesting independent Codex Cycle 015 verification and the next
+feedback/handoff.
+```

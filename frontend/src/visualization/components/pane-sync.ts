@@ -4,18 +4,23 @@
  */
 
 import { useEffect, type RefObject } from "react";
+import { CHANNEL_MODE_PRESETS } from "../channel-modes";
 import type {
   DriverMappingEntry,
   IncompatibleInputError,
+  UserSlotBinding,
   VisualizationPluginDescriptor,
+  VisualizationSourcesInventory,
 } from "../contracts";
-import type { WorkspacePaneModel } from "../experiment-serializer";
+import type {
+  PaneSlotSelection,
+  WorkspacePaneModel,
+} from "../experiment-serializer";
 import type { PaneInstanceManager } from "../instance-manager";
 import type { MarkerOverlayChannel } from "../marker-channel";
 import type { PlaybackManager } from "../playback-manager";
 import type { TransformBinder } from "../transform-binder";
-import type { VisualizationSourcesInventory } from "../contracts";
-import { resolvePaneBinding } from "./pane-binding-helpers";
+import { releaseReplayRef, resolvePaneBinding } from "./pane-binding-helpers";
 
 /** Observe the pane host and forward size changes to the instance manager. */
 export function usePaneResize(
@@ -52,6 +57,7 @@ export interface SyncPaneBindingsArgs {
   readonly markerChannel: MarkerOverlayChannel | null;
   readonly instanceManager: PaneInstanceManager;
   readonly replayIdRef: RefObject<string | null>;
+  readonly secondaryReplayIdsRef?: RefObject<Record<string, string | null>>;
   readonly isAlive: () => boolean;
   readonly setIncompatibleError: (
     e: IncompatibleInputError | string | null,
@@ -59,15 +65,136 @@ export interface SyncPaneBindingsArgs {
   readonly setMappingEntries: (m: readonly DriverMappingEntry[]) => void;
 }
 
-/** Resolve the pane's source, validate it, and reconcile subscriptions. */
+function defaultSecondarySelection(
+  pane: WorkspacePaneModel,
+  slotId: string,
+): PaneSlotSelection {
+  return (
+    pane.secondarySlots?.[slotId] ?? {
+      sourceValue: pane.sourceValue,
+      channelModeId:
+        slotId === "right" && pane.channelModeId === "ALL"
+          ? "AF8"
+          : pane.channelModeId,
+    }
+  );
+}
+
+function sameSlotBounds(
+  pane: WorkspacePaneModel,
+  sel: PaneSlotSelection,
+): boolean {
+  return (
+    (sel.startSeconds ?? null) === (pane.startSeconds ?? null) &&
+    (sel.endSeconds ?? null) === (pane.endSeconds ?? null) &&
+    (sel.memberOffsetSec ?? 0) === (pane.memberOffsetSec ?? 0)
+  );
+}
+
+function sameSlotPlaybackPolicy(
+  pane: WorkspacePaneModel,
+  sel: PaneSlotSelection,
+): boolean {
+  return (
+    sameSlotBounds(pane, sel) &&
+    (sel.loop ?? pane.loop) === pane.loop &&
+    (sel.speed ?? pane.speed) === pane.speed &&
+    (sel.groupId ?? null) === (pane.groupId ?? null)
+  );
+}
+
+function shouldSharePrimaryReader(
+  pane: WorkspacePaneModel,
+  sel: PaneSlotSelection,
+  hasExplicitSecondary: boolean,
+): boolean {
+  if (
+    !sel.sourceValue.startsWith("capture:") ||
+    sel.sourceValue !== pane.sourceValue
+  ) {
+    return false;
+  }
+  if (!hasExplicitSecondary) return true;
+  if (sel.logicalSourceId || pane.primaryLogicalSourceId) {
+    return (
+      sel.logicalSourceId === pane.primaryLogicalSourceId &&
+      sameSlotPlaybackPolicy(pane, sel)
+    );
+  }
+  return sameSlotPlaybackPolicy(pane, sel);
+}
+
+async function resolveSecondaryBinding(
+  a: SyncPaneBindingsArgs,
+  slotId: string,
+  primaryBinding: UserSlotBinding | null,
+): Promise<UserSlotBinding | null> {
+  const hasExplicit = a.pane.secondarySlots?.[slotId] !== undefined;
+  const sel = defaultSecondarySelection(a.pane, slotId);
+  const slotReplayBox = {
+    current: a.secondaryReplayIdsRef?.current[slotId] ?? null,
+  };
+  if (primaryBinding && shouldSharePrimaryReader(a.pane, sel, hasExplicit)) {
+    await releaseReplayRef(slotReplayBox, a.playbackManager);
+    if (a.secondaryReplayIdsRef) {
+      a.secondaryReplayIdsRef.current[slotId] = null;
+    }
+    const projection =
+      CHANNEL_MODE_PRESETS.find((m) => m.id === sel.channelModeId)
+        ?.projection ?? CHANNEL_MODE_PRESETS[0].projection;
+    return { ...primaryBinding, slotId, projection };
+  }
+  const binding = await resolvePaneBinding({
+    pane: {
+      ...a.pane,
+      paneId: `${a.pane.paneId}:${slotId}`,
+      sourceValue: sel.sourceValue,
+      channelModeId: sel.channelModeId,
+      primaryLogicalSourceId: sel.logicalSourceId ?? null,
+      loop: sel.loop ?? a.pane.loop,
+      speed: sel.speed ?? a.pane.speed,
+      groupId: sel.groupId ?? null,
+      startSeconds: sel.startSeconds,
+      endSeconds: sel.endSeconds,
+      memberOffsetSec: sel.memberOffsetSec,
+      logicalTransformGraph: sel.logicalTransformGraph ?? null,
+    },
+    slotId,
+    inventory: a.inventory,
+    playbackManager: a.playbackManager,
+    markerChannel: null,
+    instanceManager: a.instanceManager,
+    replayIdRef: slotReplayBox,
+    isAlive: a.isAlive,
+  });
+  if (a.secondaryReplayIdsRef) {
+    a.secondaryReplayIdsRef.current[slotId] = slotReplayBox.current;
+  }
+  return binding;
+}
+
+function buildDeliveryLabelMap(
+  descriptor: VisualizationPluginDescriptor,
+  userBindings: Readonly<Record<string, UserSlotBinding | null>>,
+  primaryBinding: UserSlotBinding | null,
+): Record<string, string> {
+  const labelMap: Record<string, string> = {};
+  for (const ds of descriptor.deliverySlots) {
+    const matched = userBindings[ds.deliverySlotId] ?? primaryBinding;
+    if (matched) labelMap[ds.deliverySlotId] = matched.sourceLabel ?? "";
+  }
+  return labelMap;
+}
+
+/** Resolve all declared pane user slots, validate them, and reconcile subscriptions. */
 export async function syncPaneBindings(a: SyncPaneBindingsArgs): Promise<void> {
   const { descriptor, pane, binder, instanceManager, isAlive } = a;
   if (!binder) return;
-  const slotSpec = descriptor.userInputSlots.at(0);
-  const slotId = slotSpec?.slotId ?? "signal";
-  const binding = await resolvePaneBinding({
+  const primarySpec = descriptor.userInputSlots.at(0);
+  const primarySlotId = primarySpec?.slotId ?? "signal";
+  const primaryBinding = await resolvePaneBinding({
     pane,
-    slotId,
+    slotId: primarySlotId,
     inventory: a.inventory,
     playbackManager: a.playbackManager,
     markerChannel: a.markerChannel,
@@ -77,35 +204,43 @@ export async function syncPaneBindings(a: SyncPaneBindingsArgs): Promise<void> {
   });
   if (!isAlive()) return;
   if (
-    binding &&
-    slotSpec &&
-    !slotSpec.acceptedKinds.includes(binding.payloadKind)
+    primaryBinding &&
+    primarySpec &&
+    !primarySpec.acceptedKinds.includes(primaryBinding.payloadKind)
   ) {
     a.setIncompatibleError({
       code: "incompatible_payload_kind",
-      slotId: slotSpec.slotId,
-      expected: slotSpec.acceptedKinds.join(" | "),
-      actual: binding.payloadKind,
-      message: `${descriptor.displayName} does not accept ${binding.payloadKind}`,
+      slotId: primarySpec.slotId,
+      expected: primarySpec.acceptedKinds.join(" | "),
+      actual: primaryBinding.payloadKind,
+      message: `${descriptor.displayName} does not accept ${primaryBinding.payloadKind}`,
     });
     await binder.reconcile([]);
     return;
+  }
+  const userBindings: Record<string, UserSlotBinding | null> = {
+    [primarySlotId]: primaryBinding,
+  };
+  for (const extraSpec of descriptor.userInputSlots.slice(1)) {
+    const extraBinding = await resolveSecondaryBinding(
+      a,
+      extraSpec.slotId,
+      primaryBinding,
+    );
+    if (!isAlive()) return;
+    userBindings[extraSpec.slotId] = extraBinding;
   }
   const validatedCfg = descriptor.validateConfig({
     ...descriptor.defaultConfig(),
     ...pane.pluginConfig,
   });
   instanceManager.setConfig(pane.paneId, validatedCfg);
-  const reqs = descriptor.resolveSubscriptions(
-    { [slotId]: binding },
-    validatedCfg,
+  const reqs = descriptor.resolveSubscriptions(userBindings, validatedCfg);
+  const labelMap = buildDeliveryLabelMap(
+    descriptor,
+    userBindings,
+    primaryBinding,
   );
-  const labelMap: Record<string, string> = {};
-  if (binding) {
-    for (const ds of descriptor.deliverySlots) {
-      labelMap[ds.deliverySlotId] = binding.sourceLabel ?? "";
-    }
-  }
   await binder.reconcile(reqs, labelMap);
   const inst = instanceManager.getInstance(pane.paneId);
   if (isAlive() && inst) a.setMappingEntries(inst.describeMapping());
