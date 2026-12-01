@@ -18,8 +18,14 @@ import type {
 } from "../experiment-serializer";
 import type { PaneInstanceManager } from "../instance-manager";
 import type { MarkerOverlayChannel } from "../marker-channel";
+import {
+  evaluatePaneClockPlan,
+  type EffectiveSlotWindow,
+  type PaneClockPlan,
+} from "../pane-clock-policy";
 import type { PlaybackManager } from "../playback-manager";
 import type { TransformBinder } from "../transform-binder";
+import type { SecondarySlotControl } from "./InputControls";
 import { releaseReplayRef, resolvePaneBinding } from "./pane-binding-helpers";
 
 /** Observe the pane host and forward size changes to the instance manager. */
@@ -80,61 +86,68 @@ function defaultSecondarySelection(
   );
 }
 
-function sameSlotBounds(
-  pane: WorkspacePaneModel,
-  sel: PaneSlotSelection,
-): boolean {
-  return (
-    (sel.startSeconds ?? null) === (pane.startSeconds ?? null) &&
-    (sel.endSeconds ?? null) === (pane.endSeconds ?? null) &&
-    (sel.memberOffsetSec ?? 0) === (pane.memberOffsetSec ?? 0)
-  );
+async function releaseAllPaneReplays(a: SyncPaneBindingsArgs): Promise<void> {
+  await releaseReplayRef(a.replayIdRef, a.playbackManager);
+  if (!a.secondaryReplayIdsRef) return;
+  for (const [slotId, pbId] of Object.entries(
+    a.secondaryReplayIdsRef.current,
+  )) {
+    if (pbId) {
+      a.secondaryReplayIdsRef.current[slotId] = null;
+      await a.playbackManager.releaseReplay(pbId);
+    }
+  }
 }
 
-function sameSlotPlaybackPolicy(
+function buildSecondaryPaneModel(
   pane: WorkspacePaneModel,
+  slotId: string,
   sel: PaneSlotSelection,
-): boolean {
-  return (
-    sameSlotBounds(pane, sel) &&
-    (sel.loop ?? pane.loop) === pane.loop &&
-    (sel.speed ?? pane.speed) === pane.speed &&
-    (sel.groupId ?? null) === (pane.groupId ?? null)
-  );
-}
-
-function shouldSharePrimaryReader(
-  pane: WorkspacePaneModel,
-  sel: PaneSlotSelection,
-  hasExplicitSecondary: boolean,
-): boolean {
-  if (
-    !sel.sourceValue.startsWith("capture:") ||
-    sel.sourceValue !== pane.sourceValue
-  ) {
-    return false;
-  }
-  if (!hasExplicitSecondary) return true;
-  if (sel.logicalSourceId || pane.primaryLogicalSourceId) {
-    return (
-      sel.logicalSourceId === pane.primaryLogicalSourceId &&
-      sameSlotPlaybackPolicy(pane, sel)
-    );
-  }
-  return sameSlotPlaybackPolicy(pane, sel);
+  eff: EffectiveSlotWindow | undefined,
+): WorkspacePaneModel {
+  const base: WorkspacePaneModel = {
+    ...pane,
+    paneId: `${pane.paneId}:${slotId}`,
+    sourceValue: sel.sourceValue,
+    channelModeId: sel.channelModeId,
+    primaryLogicalSourceId: sel.logicalSourceId ?? null,
+    loop: sel.loop ?? pane.loop,
+    speed: pane.speed,
+    groupId: sel.groupId ?? null,
+    startSeconds: sel.startSeconds,
+    endSeconds: sel.endSeconds,
+    memberOffsetSec: sel.memberOffsetSec,
+    logicalTransformGraph: sel.logicalTransformGraph ?? null,
+  };
+  if (!eff) return base;
+  return {
+    ...base,
+    loop: eff.loop,
+    speed: eff.speed,
+    groupId: eff.groupId,
+    startSeconds: eff.startSeconds,
+    endSeconds: eff.endSeconds,
+    memberOffsetSec: eff.memberOffsetSec,
+  };
 }
 
 async function resolveSecondaryBinding(
   a: SyncPaneBindingsArgs,
   slotId: string,
   primaryBinding: UserSlotBinding | null,
+  eff: EffectiveSlotWindow | undefined,
 ): Promise<UserSlotBinding | null> {
-  const hasExplicit = a.pane.secondarySlots?.[slotId] !== undefined;
   const sel = defaultSecondarySelection(a.pane, slotId);
   const slotReplayBox = {
     current: a.secondaryReplayIdsRef?.current[slotId] ?? null,
   };
-  if (primaryBinding && shouldSharePrimaryReader(a.pane, sel, hasExplicit)) {
+  // UD-02 Rule 2: direct raw inputs from the SAME capture in one pane share
+  // one synchronized capture-time cursor over their common support window.
+  const sameRawCapture =
+    primaryBinding !== null &&
+    sel.sourceValue.startsWith("capture:") &&
+    sel.sourceValue === a.pane.sourceValue;
+  if (sameRawCapture) {
     await releaseReplayRef(slotReplayBox, a.playbackManager);
     if (a.secondaryReplayIdsRef) {
       a.secondaryReplayIdsRef.current[slotId] = null;
@@ -145,20 +158,7 @@ async function resolveSecondaryBinding(
     return { ...primaryBinding, slotId, projection };
   }
   const binding = await resolvePaneBinding({
-    pane: {
-      ...a.pane,
-      paneId: `${a.pane.paneId}:${slotId}`,
-      sourceValue: sel.sourceValue,
-      channelModeId: sel.channelModeId,
-      primaryLogicalSourceId: sel.logicalSourceId ?? null,
-      loop: sel.loop ?? a.pane.loop,
-      speed: sel.speed ?? a.pane.speed,
-      groupId: sel.groupId ?? null,
-      startSeconds: sel.startSeconds,
-      endSeconds: sel.endSeconds,
-      memberOffsetSec: sel.memberOffsetSec,
-      logicalTransformGraph: sel.logicalTransformGraph ?? null,
-    },
+    pane: buildSecondaryPaneModel(a.pane, slotId, sel, eff),
     slotId,
     inventory: a.inventory,
     playbackManager: a.playbackManager,
@@ -186,14 +186,43 @@ function buildDeliveryLabelMap(
   return labelMap;
 }
 
-/** Resolve all declared pane user slots, validate them, and reconcile subscriptions. */
+function applyEffectivePrimary(
+  pane: WorkspacePaneModel,
+  plan: PaneClockPlan,
+  primarySlotId: string,
+): WorkspacePaneModel {
+  const eff = plan.effectiveBySlot[primarySlotId] as
+    EffectiveSlotWindow | undefined;
+  if (!eff) return pane;
+  return {
+    ...pane,
+    startSeconds: eff.startSeconds,
+    endSeconds: eff.endSeconds,
+    speed: eff.speed,
+    loop: eff.loop,
+  };
+}
+
+/** Resolve all declared pane user slots, validate UD-02 clock rules, and reconcile subscriptions. */
 export async function syncPaneBindings(a: SyncPaneBindingsArgs): Promise<void> {
   const { descriptor, pane, binder, instanceManager, isAlive } = a;
   if (!binder) return;
+  const plan = evaluatePaneClockPlan(
+    pane,
+    descriptor.userInputSlots,
+    a.inventory,
+  );
+  if (!plan.compatible && plan.error) {
+    a.setIncompatibleError(plan.error);
+    await releaseAllPaneReplays(a);
+    await binder.reconcile([]);
+    return;
+  }
+  a.setIncompatibleError(null);
   const primarySpec = descriptor.userInputSlots.at(0);
   const primarySlotId = primarySpec?.slotId ?? "signal";
   const primaryBinding = await resolvePaneBinding({
-    pane,
+    pane: applyEffectivePrimary(pane, plan, primarySlotId),
     slotId: primarySlotId,
     inventory: a.inventory,
     playbackManager: a.playbackManager,
@@ -226,6 +255,7 @@ export async function syncPaneBindings(a: SyncPaneBindingsArgs): Promise<void> {
       a,
       extraSpec.slotId,
       primaryBinding,
+      plan.effectiveBySlot[extraSpec.slotId],
     );
     if (!isAlive()) return;
     userBindings[extraSpec.slotId] = extraBinding;
@@ -256,4 +286,122 @@ export function isDerivedSourceActive(
   return Boolean(
     inventory?.active_outputs.some((o) => o.stream_output_key === key),
   );
+}
+
+export function buildSecondaryControls(
+  descriptor: VisualizationPluginDescriptor | null,
+  pane: WorkspacePaneModel,
+  effectiveChannelMode: string,
+): readonly SecondarySlotControl[] {
+  return (descriptor?.userInputSlots.slice(1) ?? []).map((spec) => {
+    const existing = pane.secondarySlots?.[spec.slotId];
+    return {
+      slotId: spec.slotId,
+      label: spec.label,
+      sourceValue: existing?.sourceValue ?? pane.sourceValue,
+      channelModeId:
+        existing?.channelModeId ??
+        (spec.slotId === "right" && effectiveChannelMode === "ALL"
+          ? "AF8"
+          : effectiveChannelMode),
+    };
+  });
+}
+
+function primaryToSlotSelection(
+  pane: WorkspacePaneModel,
+  primaryCh: string,
+): PaneSlotSelection {
+  return {
+    sourceValue: pane.sourceValue,
+    channelModeId: primaryCh,
+    logicalSourceId: pane.primaryLogicalSourceId ?? null,
+    loop: pane.loop,
+    speed: pane.speed,
+    startSeconds: pane.startSeconds,
+    endSeconds: pane.endSeconds,
+    groupId: pane.groupId,
+    memberOffsetSec: pane.memberOffsetSec,
+    logicalTransformGraph: pane.logicalTransformGraph ?? null,
+  };
+}
+
+function promotedPrimaryPatch(
+  pane: WorkspacePaneModel,
+  second: SecondarySlotControl,
+  sec: PaneSlotSelection | undefined,
+): Partial<WorkspacePaneModel> {
+  return {
+    sourceValue: second.sourceValue,
+    channelModeId: second.channelModeId,
+    primaryLogicalSourceId: sec?.logicalSourceId ?? null,
+    loop: sec?.loop ?? pane.loop,
+    speed: sec?.speed ?? pane.speed,
+    startSeconds: sec?.startSeconds,
+    endSeconds: sec?.endSeconds,
+    groupId: sec?.groupId ?? null,
+    memberOffsetSec: sec?.memberOffsetSec,
+    logicalTransformGraph: sec?.logicalTransformGraph ?? null,
+  };
+}
+
+export function buildSwapSlotsPatch(
+  pane: WorkspacePaneModel,
+  second: SecondarySlotControl,
+  effectiveChannelMode: string,
+): Partial<WorkspacePaneModel> {
+  const primaryCh =
+    effectiveChannelMode === "ALL" ? "AF7" : effectiveChannelMode;
+  const sec = pane.secondarySlots?.[second.slotId];
+  return {
+    ...promotedPrimaryPatch(pane, second, sec),
+    secondarySlots: {
+      ...pane.secondarySlots,
+      [second.slotId]: primaryToSlotSelection(pane, primaryCh),
+    },
+  };
+}
+
+export function buildSecondarySlotPatch(
+  pane: WorkspacePaneModel,
+  secondaryControls: readonly SecondarySlotControl[],
+  slotId: string,
+  patch: Partial<{
+    readonly sourceValue: string;
+    readonly channelModeId: string;
+  }>,
+  effectiveChannelMode: string,
+): Partial<WorkspacePaneModel> {
+  const current = secondaryControls.find((s) => s.slotId === slotId);
+  const existing = pane.secondarySlots?.[slotId];
+  const nextSource =
+    patch.sourceValue ?? current?.sourceValue ?? pane.sourceValue;
+  const sourceChanged =
+    patch.sourceValue !== undefined &&
+    patch.sourceValue !== (existing?.sourceValue ?? current?.sourceValue);
+  return {
+    secondarySlots: {
+      ...pane.secondarySlots,
+      [slotId]: {
+        ...(sourceChanged ? {} : existing),
+        sourceValue: nextSource,
+        channelModeId:
+          patch.channelModeId ?? current?.channelModeId ?? effectiveChannelMode,
+      },
+    },
+  };
+}
+
+export function patchUniformPlayback(
+  pane: WorkspacePaneModel,
+  patch: Partial<{ readonly loop: boolean; readonly speed: number }>,
+): Partial<WorkspacePaneModel> {
+  if (!pane.secondarySlots) return patch;
+  const secondarySlots = Object.fromEntries(
+    Object.entries(pane.secondarySlots).map(([k, v]) => [
+      k,
+      { ...v, ...patch },
+    ]),
+  );
+  return { ...patch, secondarySlots };
 }

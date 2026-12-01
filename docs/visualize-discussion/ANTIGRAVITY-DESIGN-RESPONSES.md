@@ -1196,3 +1196,86 @@ Independently verify:
 
 Append your Cycle 015 findings, disposition (`F24` / Phase 4 acceptance or remaining blockers), and next-step handoff prompt to `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`.
 ```
+
+
+---
+
+## 2026-12-01T03:04:56-06:00 — Cycle 015 Phase 4 Remediation (`F24` Revised Under Binding `UD-02` / `C15-A`–`C15-D`)
+
+### Scope & Authorization
+- Executed **strictly within already-authorized MuseBoard Visualization Phase 4 ONLY** (`/Users/joshc/develop/museboard`).
+- Preserved accepted Phases 0–3 (`F01–F22`), Cycle 014 resolved findings (`F23`, `F25` including fresh post-restoration E2E pixel verification), binding `UD-01a` read-only disclosures, lazy dynamic `import()` splitting for `butterchurn` + `butterchurn-presets`, manifests (`package.json`, `package-lock.json`, `pyproject.toml`, `uv.lock`), `data/museboard.sqlite`, and Codex's untouched feedback log (`DESIGN-REVIEW-FEEDBACK.md`).
+- Zero Phase 5/6 implementation, zero hardware access, zero dependency installs/upgrades, zero commits or pushes. Does not declare Codex acceptance or Phase 5 authorization.
+
+### Per-ID & `UD-02` Clock Mapping Accounting
+
+| ID / Rule | Status | Implementation & Verification Summary |
+| :--- | :--- | :--- |
+| **`F24` / `UD-02` (`C15-A`–`C15-D`)** | **Implemented (awaiting Codex Cycle 016 verification)** | Added pure general `N`-slot clock planner [`pane-clock-policy.ts`](../../frontend/src/visualization/pane-clock-policy.ts) and per-input traceability builder [`pane-traceability.ts`](../../frontend/src/visualization/pane-traceability.ts), wired into [`pane-sync.ts`](../../frontend/src/visualization/components/pane-sync.ts), [`pane-binding-helpers.ts`](../../frontend/src/visualization/components/pane-binding-helpers.ts), [`useVisualizationPane.ts`](../../frontend/src/visualization/components/useVisualizationPane.ts), [`VisualizationPaneView.tsx`](../../frontend/src/visualization/components/VisualizationPaneView.tsx), and [`contracts.ts`](../../frontend/src/visualization/contracts.ts). |
+| **Rule 1 (Independent Selection & Cross-Recording)** | Implemented | Each Butterchurn pane independently selects/swaps left and right sources, channels, and windows across same or different captures/sessions; full per-slot metadata persists through load, swap, save, reopen, and duplicate (legacy single-slot records preserved). |
+| **Rule 2 (Same-Capture Synchronization & Overlap Validity)** | Implemented | Inputs originating from the **same capture** within a pane (raw OR behind a derived transform wrapper) share one capture-time cursor keyed by originating `captureId`. Overlapping windows (`[10, 30]` & `[20, 40]`) synchronize over common capture-time support `[20, 30]` while preserving original selected windows in pane state and resaves. Disjoint windows (`[0, 2]` & `[10, 12]`, including derived same-capture) and conflicting same-capture `memberOffsetSec` are rejected (`incompatible_same_capture_windows` / `incompatible_same_capture_offset`), release pane replays, preserve user selections for correction, and leave sibling panes unaffected. |
+| **Rule 3 (Different-Capture Origins & Uniform Rate)** | Implemented | Different captures keep independent starting origins (`cap-a [10..30s]` + `cap-b [35..55s]`). Uniform playback rate is enforced across all capture-backed slots (`incompatible_playback_rate` rejects conflicting legacy per-slot rates without silently normalizing). `Pause`, `Restart`, `Loop`, `Speed`, and `Seek` (`A10/B35 → A15/B40` on `+5s` seek delta) dispatch uniformly across all active replays in the pane; non-original rates are disclosed in `ⓘ` while render `maxFps` stays separate. |
+| **Rule 4 (Independent Pane Clocks & Resource Reuse)** | Implemented | Clock ownership stays per-pane (`evaluatePaneClockPlan`); logical selection identity, capture-clock identity, and physical lease/reader sharing are separated; channel-only edits reuse direct leases without disturbing other slots/siblings; unmount cleans up all leases/replays to zero. |
+| **Rule 5 (Derived Lineage & `N`-Slot Generality)** | Implemented | `evaluatePaneClockPlan` operates over any `N >= 1` declared `userInputSlots` (unit-tested with 3 slots), walks `inventory.active_outputs` (`input_bindings`) and `logicalTransformGraph` snapshots to resolve originating capture(s) and transform params, and preserves `shared_clock` restrictions (cross-recording mixing is explicitly disclosed as exploratory `not shared_clock`). |
+| **Rule 6 (Per-Input Traceability in `ⓘ`)** | Implemented | `usePaneTraceabilityEntries` loads persisted markers for every unique capture in the pane via `MarkerOverlayChannel` and exposes per-slot source/recording, channel/projection, selected window, original/current capture timestamps, derived upstream lineage, attached persisted markers/tags/ranges, same-capture overlap window, uniform rate, and cross-recording `not shared_clock` caveat in `ⓘ` (zero fabricated labels or detectors). |
+| **`F23`, `F25`, `F01–F22`** | Preserved | HUD preset persistence (`F23`), explicit old WebGL context release + fresh post-restoration E2E pixels (`F25`), `UD-01a`, lazy `butterchurn` + `butterchurn-presets` splitting, and accepted Phases 0–3 (`F01–F22`) all remain green. |
+
+### Changed Files
+- `frontend/src/visualization/contracts.ts`
+- `frontend/src/visualization/pane-clock-policy.ts` (new)
+- `frontend/src/visualization/pane-traceability.ts` (new)
+- `frontend/src/visualization/components/pane-sync.ts`
+- `frontend/src/visualization/components/pane-binding-helpers.ts`
+- `frontend/src/visualization/components/useVisualizationPane.ts`
+- `frontend/src/visualization/components/VisualizationPaneView.tsx`
+- `frontend/src/visualization/plugins/butterchurn/f24-c14a-multislot.test.tsx` (replaced disjoint same-capture positive test with incompatibility regression + same-capture overlap synchronization)
+- `frontend/src/visualization/plugins/butterchurn/f24-ud02-cross-capture.test.tsx` (new mounted cross-capture `A10/B35 → A15/B40`, uniform pause/restart/speed, `ⓘ` traceability & cleanup regression)
+- `frontend/src/visualization/plugins/butterchurn/f24-c14a-grouped-secondary.test.tsx` (updated for conflicting legacy rates, same-capture offsets, derived same-capture disjoint rejection, 3-slot generality, and cross-capture grouped secondary slot)
+- `backend/tests/visualization/test_f24_multislot_roundtrip.py` (real-backend same-capture overlap `[2.0..3.0s]` + different-capture independent origins `cap-a [1.0..3.0s]` / `cap-b [3.5..5.5s]` + sibling continuity + zero-lease cleanup)
+- `docs/visualize-discussion/IMPLEMENTATION-PLAN.md`
+- `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`
+- `docs/visualize-discussion/first_pass_visualizations/02-butterchurn-presets.md`
+- `docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md`
+
+### Verification Results (Node `24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+- **Failing-first confirmation:** Before implementing `pane-clock-policy.ts` / `pane-traceability.ts`, `f24-c14a-multislot.test.tsx` failed 3/3 (disjoint same-capture windows were not rejected, overlapping windows were not intersected to `[20..30s]`, and cross-capture seek/traceability failed) and `f24-c14a-grouped-secondary.test.tsx` failed on missing `pane-clock-policy`.
+- **`npm run check:all`:** **PASS (exit `0`)**
+  - Python: `ruff format --check` (`94` files), `ruff check`, `pyright` (`0 errors, 0 warnings, 0 informations`), `pytest`: **`196 passed, 4 skipped`** in `29.81s`, **`88%`** aggregate coverage (`5420` stmts, `629` missed), **`0` warnings**.
+  - Frontend: `prettier --check`, `eslint` (`0 errors, 0 warnings`), `tsc` (`0 errors`), `vitest`: **`34` files / `180` passed**, aggregate coverage **`84.10%` stmts / `73.92%` branches / `86.10%` funcs / `86.46%` lines** (`pane-clock-policy.ts`: `84.37%` stmts; `pane-traceability.ts`: `97.95%` stmts / `100%` lines; `butterchurn/`: `92.09%` stmts / `94.54%` lines).
+- **`npm run build`:** **PASS (exit `0`, `453 ms`)** — lazy chunks remain separated (`butterchurn-l1iOmzYO.js` `14.44 kB`, `butterchurn-B2lmYfc6.js` `197.23 kB`, `butterchurnPresets.min-Dm5-NDmR.js` `645.54 kB`) from main `index-Cb0GOaVp.js` (`801.89 kB`).
+- **`npm run e2e`:** **PASS (`9/9 passed` in `1.2m`)**
+  - **Expected injected fault:** `Error: Injected Phase 4 E2E pane fault` (`PaneFaultProbe`, isolated by `PaneErrorBoundary` while sibling panes and live fixture acquisition continued uninterrupted).
+  - **Unexpected browser console/page errors:** **`0`**.
+  - **Server proxy teardown diagnostics:** **`0`** (no `EPIPE`/`ECONNRESET`).
+  - **Post-restoration pixel verification:** `butterchurn-frozen-snapshot` cleared after `ext.restoreContext()` and confirmed to draw fresh non-zero RGB pixels (`> 0`).
+- **Focused regressions:**
+  - `pytest backend/tests/visualization/test_f24_multislot_roundtrip.py --no-cov -q`: **`2 passed`** (`0.62s`, `0` warnings).
+  - `vitest run src/visualization/plugins/butterchurn/`: **`5` files / `20` passed** (`2.73s`).
+- **Integrity checks:**
+  - `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged: `17afd20ba9fc4394e5c071f107023e55421fc7911aa62ceb3b1b4d7092d26252`.
+  - `data/museboard.sqlite` SHA-256 unchanged: `300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`.
+  - `git status --short package.json package-lock.json pyproject.toml uv.lock`: clean (empty).
+
+### Known Limitations & Honest Boundaries
+- **Playback UI window-editing controls:** Per-slot capture windows (`startSeconds`/`endSeconds`) are preserved through ExperimentSpec load/swap/save/reopen/duplicate and evaluated at runtime by `pane-clock-policy.ts`; dedicated inline UI sliders to edit per-slot start/end bounds directly in the toolbar are not yet added (users currently correct incompatible saved windows via ExperimentSpec or by choosing a different recording/full capture in the slot dropdown).
+- **End/gap cross-capture independence:** When one capture in a cross-recording pair reaches EOF (`ended`) or experiences a gap (`gapped`), `StreamManager` surfaces that slot's status without fabricating samples or shifting the other capture's origin; automated cross-capture loop-length harmonization is intentionally not invented.
+- **Hardware & Phase 5–6:** All verification uses synthetic fixtures and isolated temporary SQLite databases; live MS-03 hardware trial (`N13`, `N14`, `N17`, `N18`) and Phase 5 (`delta.py`, `sync_anchors.py`, `workbench_bridge.py`, Plugin `06`) remain unimplemented and unchecked pending separate explicit user authorization.
+
+### Copyable Codex Cycle 016 Verification Prompt
+
+```text
+Perform independent Codex Cycle 016 verification of MuseBoard Phase 4 remediation (`F24` revised under binding `UD-02` / `C15-A`–`C15-D`) in `/Users/joshc/develop/museboard`.
+
+Read `AGENTS.md`, `docs/visualize-discussion/IMPLEMENTATION-PLAN.md`, `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`, `docs/visualize-discussion/first_pass_visualizations/02-butterchurn-presets.md`, your Cycle 015 clarification in `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`, and Antigravity's `2026-12-01T03:04:56-06:00` response in `docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md`.
+
+Independently verify:
+1. `UD-02` / `C15-A`–`C15-C` runtime and contract compliance:
+   - Same-capture synchronization & overlap validity (`pane-clock-policy.ts`, `pane-sync.ts`): `[10, 30]` + `[20, 40]` synchronize on common `[20, 30]` while preserving user-selected logical windows; disjoint `[0, 2]` + `[10, 12]` (raw or behind a transform wrapper) and conflicting same-capture offsets are rejected as incompatible while preserving selections and leaving sibling panes running.
+   - Different-capture independent origins (`cap-a [10..30s]` + `cap-b [35..55s]`): independent starting origins, uniform playback rate across all inputs (conflicting legacy per-slot rates rejected as `incompatible_playback_rate`), uniform pause/restart/seek (`A10/B35 → A15/B40`)/loop/speed dispatch, and `not shared_clock` exploratory caveat.
+   - `N`-slot generality (`3+` declared slots), derived upstream lineage, and per-input `ⓘ` traceability (`pane-traceability.ts`, `useVisualizationPane.ts`) reusing existing capture/marker metadata paths without fabricated labels.
+   - Full per-slot persistence through load, swap, save, reopen, duplicate, legacy single-slot compatibility, channel-only direct lease reuse, and zero-lease cleanup.
+2. Preservation of accepted Phases 0–3 (`F01–F22`), resolved `F23` (HUD preset persistence) and `F25` (explicit old WebGL context release + fresh post-restoration E2E pixels), `UD-01a` read-only disclosures, lazy `butterchurn` + `butterchurn-presets` code splitting, and strict Phase 4 boundary (no Phase 5/6, no hardware/DB/manifest changes).
+3. Independently rerun `npm run check:all`, `npm run build`, `npm run e2e`, and focused `UD-02` / Butterchurn tests under Node `24.21.0` with `UV_NO_SYNC=1 UV_OFFLINE=1`, reporting coverage, pytest warnings, expected injected faults, unexpected browser errors, and server diagnostics separately.
+
+Append your Cycle 016 findings, disposition (`F24` / `UD-02` / Phase 4 acceptance or remaining blockers), and next-step handoff prompt to `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`.
+```

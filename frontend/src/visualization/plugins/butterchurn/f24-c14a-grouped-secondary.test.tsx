@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 /**
- * Cycle 014 C14-A / F24 regression: grouped secondary slot allocates a fresh
- * runtime group ID and preserves memberOffsetSec, loop, and speed through
- * load, bind, and resave.
+ * Cycle 015 / UD-02 F24 edge & generality regressions:
+ * 1. Conflicting legacy per-slot playback rates -> incompatible_playback_rate.
+ * 2. Conflicting legacy same-capture member offsets -> incompatible_same_capture_offset.
+ * 3. Derived/transformed input from same capture cannot bypass disjoint window rejection,
+ *    and exposes upstream lineage in traceability.
+ * 4. N-slot generality (3 declared slots) in evaluatePaneClockPlan.
+ * 5. Different-capture grouped secondary slot allocates fresh runtime group ID & preserves offset.
  */
 
 import { cleanup, render, waitFor } from "@testing-library/react";
@@ -22,16 +26,19 @@ import { allocateFreshGroupIds } from "../../experiment-reconstructor";
 import {
   buildExperimentSpec,
   reconstructPanesFromExperiment,
+  type WorkspacePaneModel,
 } from "../../experiment-serializer";
 import { GpuContextLeasePool } from "../../gpu-budget";
 import { PaneInstanceManager } from "../../instance-manager";
+import { evaluatePaneClockPlan } from "../../pane-clock-policy";
+import { buildPaneTraceabilityEntries } from "../../pane-traceability";
 import { PlaybackManager } from "../../playback-manager";
 import { ensureBuiltinPluginsRegistered } from "../builtin";
 
 vi.mock("./runtime", () => ({
-  loadButterchurnRuntime: () =>
+  loadButterchurnEngine: () =>
     Promise.resolve({
-      presets: { "Preset Alpha": { alpha: true } },
+      getPresets: () => ({ "Preset Alpha": { alpha: true } }),
       createVisualizer: () => ({
         loadPreset: vi.fn(),
         setRendererSize: vi.fn(),
@@ -49,14 +56,58 @@ const INVENTORY: VisualizationSourcesInventory = {
     {
       capture_id: "cap-a",
       status: "completed",
-      sample_count: 4096,
-      elapsed_seconds: 16,
+      sample_count: 15360,
+      elapsed_seconds: 60,
       started_at: "2026-12-01T00:00:00Z",
       mode: "continuous",
       marker_ranges: [],
     },
+    {
+      capture_id: "cap-b",
+      status: "completed",
+      sample_count: 15360,
+      elapsed_seconds: 60,
+      started_at: "2026-12-01T00:05:00Z",
+      mode: "continuous",
+      marker_ranges: [],
+    },
   ],
-  active_outputs: [],
+  active_outputs: [
+    {
+      stream_output_key: "replay:cap-a:r1",
+      resource_kind: "replay",
+      label: "Replay cap-a",
+      output_ids: { raw: "time_series" },
+      units_by_output: { raw: "uV" },
+      channels: ["TP9", "AF7", "AF8", "TP10"],
+      capture_id: "cap-a",
+      transform_id: null,
+      transform_version: null,
+      start_seconds: 10,
+      end_seconds: 12,
+      loop: true,
+      speed: 1,
+    },
+    {
+      stream_output_key: "tx:welch:1",
+      resource_kind: "transform",
+      label: "Welch PSD (cap-a)",
+      output_ids: { psd: "psd_spectrum" },
+      units_by_output: { psd: "uV^2/Hz" },
+      channels: ["AF8"],
+      capture_id: "cap-a",
+      transform_id: "welch_psd",
+      transform_version: "1.0.0",
+      transform_params: { window_samples: 256, hop_samples: 64 },
+      input_bindings: {
+        signal: {
+          stream_output_key: "replay:cap-a:r1",
+          output_id: "raw",
+          projection: { channels: ["AF8"], aggregationKind: "single_channel" },
+        },
+      },
+    },
+  ],
   playback_groups: [],
 };
 
@@ -67,7 +118,7 @@ function makeApi(replayBodies: CreateReplayBody[]): VisualizationApi {
       Promise.resolve({
         enabled: true,
         live_run_id: null,
-        capture_count: 1,
+        capture_count: 2,
         active_leases: 0,
         active_replays: 0,
         active_transforms: 0,
@@ -133,34 +184,171 @@ function makeApi(replayBodies: CreateReplayBody[]): VisualizationApi {
   };
 }
 
-describe("F24 / C14-A: grouped secondary slot fresh group & offset", () => {
+describe("F24 / UD-02: legacy conflicts, derived lineage, N-slot generality, and cross-capture groups", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
   });
 
-  it("allocates fresh runtime group ID and preserves offset for a grouped secondary slot", async () => {
+  it("rejects conflicting legacy playback rates, same-capture offsets, and derived same-capture disjoint windows; supports 3+ slots", () => {
+    const twoSlots = [
+      { slotId: "left", label: "Left" },
+      { slotId: "right", label: "Right" },
+    ];
+    const basePane: WorkspacePaneModel = {
+      paneId: "p-1",
+      title: "Test",
+      pluginId: "butterchurn",
+      pluginConfig: {},
+      sourceValue: "capture:cap-a",
+      channelModeId: "AF7",
+      loop: true,
+      speed: 1,
+      groupId: null,
+      startSeconds: 0,
+      endSeconds: 2,
+    };
+
+    // 1. Conflicting playback rates across slots
+    const ratePlan = evaluatePaneClockPlan(
+      {
+        ...basePane,
+        secondarySlots: {
+          right: {
+            sourceValue: "capture:cap-b",
+            channelModeId: "AF8",
+            speed: 2,
+          },
+        },
+      },
+      twoSlots,
+      INVENTORY,
+    );
+    expect(ratePlan.compatible).toBe(false);
+    expect(ratePlan.error?.code).toBe("incompatible_playback_rate");
+
+    // 2. Conflicting same-capture member offsets
+    const offsetPlan = evaluatePaneClockPlan(
+      {
+        ...basePane,
+        memberOffsetSec: 0,
+        secondarySlots: {
+          right: {
+            sourceValue: "capture:cap-a",
+            channelModeId: "AF8",
+            startSeconds: 0,
+            endSeconds: 2,
+            memberOffsetSec: 2.5,
+          },
+        },
+      },
+      twoSlots,
+      INVENTORY,
+    );
+    expect(offsetPlan.compatible).toBe(false);
+    expect(offsetPlan.error?.code).toBe("incompatible_same_capture_offset");
+
+    // 3. Transform wrapper on cap-a [10..12s] cannot bypass same-capture disjoint check against cap-a [0..2s]
+    const derivedPane: WorkspacePaneModel = {
+      ...basePane,
+      secondarySlots: {
+        right: {
+          sourceValue: "derived:tx:welch:1|psd",
+          channelModeId: "AF8",
+        },
+      },
+    };
+    const derivedPlan = evaluatePaneClockPlan(derivedPane, twoSlots, INVENTORY);
+    expect(derivedPlan.compatible).toBe(false);
+    expect(derivedPlan.error?.code).toBe("incompatible_same_capture_windows");
+
+    // Traceability exposes derived upstream lineage & transform params
+    const trace = buildPaneTraceabilityEntries({
+      pane: derivedPane,
+      slots: twoSlots,
+      plan: derivedPlan,
+      inventory: INVENTORY,
+      markersByCapture: {},
+      slotTimestampsSec: {},
+    });
+    expect(trace.some((e) => e.line.includes("welch_psd"))).toBe(true);
+    expect(trace.some((e) => e.line.includes("cap-a"))).toBe(true);
+
+    // 4. N-slot generality: 3 declared slots (two overlapping on cap-a, one on cap-b)
+    const threeSlotPlan = evaluatePaneClockPlan(
+      {
+        ...basePane,
+        startSeconds: 10,
+        endSeconds: 30,
+        secondarySlots: {
+          mid: {
+            sourceValue: "capture:cap-a",
+            channelModeId: "AF8",
+            startSeconds: 20,
+            endSeconds: 40,
+            speed: 1,
+          },
+          ref: {
+            sourceValue: "capture:cap-b",
+            channelModeId: "TP9",
+            startSeconds: 5,
+            endSeconds: 25,
+            speed: 1,
+          },
+        },
+      },
+      [
+        { slotId: "left", label: "Left" },
+        { slotId: "mid", label: "Middle" },
+        { slotId: "ref", label: "Reference" },
+      ],
+      INVENTORY,
+    );
+    expect(threeSlotPlan.compatible).toBe(true);
+    expect(threeSlotPlan.effectiveBySlot.left).toMatchObject({
+      startSeconds: 20,
+      endSeconds: 30,
+    });
+    expect(threeSlotPlan.effectiveBySlot.mid).toMatchObject({
+      startSeconds: 20,
+      endSeconds: 30,
+    });
+    expect(threeSlotPlan.effectiveBySlot.ref).toMatchObject({
+      startSeconds: 5,
+      endSeconds: 25,
+    });
+  });
+});
+
+describe("F24 / UD-02: cross-capture grouped secondary slot", () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("allocates fresh runtime group ID and preserves offset for a different-capture grouped secondary slot", async () => {
     ensureBuiltinPluginsRegistered();
     const spec: ExperimentSpec = {
       experimentSchemaVersion: 1,
-      name: "Grouped Secondary",
-      description: "Grouped secondary slot",
+      name: "Cross-Capture Grouped Secondary",
+      description:
+        "Right slot on cap-b belongs to a playback group with offset",
       logicalSources: [
         {
           logicalId: "S-l",
           kind: "capture",
           captureId: "cap-a",
           startSeconds: 0,
-          endSeconds: 2,
-          loop: true,
-          speed: 1,
+          endSeconds: 20,
+          loop: false,
+          speed: 1.5,
         },
         {
           logicalId: "S-r",
           kind: "capture",
-          captureId: "cap-a",
-          startSeconds: 0,
-          endSeconds: 8,
+          captureId: "cap-b",
+          startSeconds: 10,
+          endSeconds: 30,
           loop: false,
           speed: 1.5,
         },
@@ -177,7 +365,7 @@ describe("F24 / C14-A: grouped secondary slot fresh group & offset", () => {
       panes: [
         {
           paneId: "bc-grp",
-          title: "Grouped Secondary",
+          title: "Grouped Cross-Capture",
           pluginId: "butterchurn",
           pluginVersion: "1.0.0",
           configSchemaVersion: 1,
@@ -204,10 +392,10 @@ describe("F24 / C14-A: grouped secondary slot fresh group & offset", () => {
             },
           },
           localPlayback: {
-            loop: true,
-            speed: 1,
+            loop: false,
+            speed: 1.5,
             startSeconds: 0,
-            endSeconds: 2,
+            endSeconds: 20,
             logicalGroupId: null,
           },
         },
@@ -234,18 +422,16 @@ describe("F24 / C14-A: grouped secondary slot fresh group & offset", () => {
     const freshRightGrp = freshGroups.get("grp-right");
     expect(freshRightGrp).toBeTruthy();
     expect(freshRightGrp).not.toBe("grp-right");
-    expect(reconstructed[0].secondarySlots?.right.groupId).toBe(freshRightGrp);
-    expect(reconstructed[0].secondarySlots?.right.memberOffsetSec).toBe(2.5);
 
     const replayBodies: CreateReplayBody[] = [];
     const api = makeApi(replayBodies);
     const instanceManager = new PaneInstanceManager(new GpuContextLeasePool(2));
-    const playbackManager = new PlaybackManager(api, "c14a-grp");
+    const playbackManager = new PlaybackManager(api, "ud02-grp");
 
     const { unmount } = render(
       <VisualizationPaneView
         pane={reconstructed[0]}
-        clientId="c14a-grp"
+        clientId="ud02-grp"
         api={api}
         instanceManager={instanceManager}
         playbackManager={playbackManager}
@@ -268,7 +454,7 @@ describe("F24 / C14-A: grouped secondary slot fresh group & offset", () => {
     expect(
       replayBodies.find((b) => b.pane_id === "bc-grp:right"),
     ).toMatchObject({
-      capture_id: "cap-a",
+      capture_id: "cap-b",
       group_id: freshRightGrp,
       member_offset_sec: 2.5,
       loop: false,

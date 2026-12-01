@@ -18,7 +18,13 @@ import type {
 } from "../instance-manager";
 import type { MarkerOverlayChannel } from "../marker-channel";
 import type { PlaybackManager } from "../playback-manager";
-import { InputControls, type SecondarySlotControl } from "./InputControls";
+import { InputControls } from "./InputControls";
+import {
+  buildSecondaryControls,
+  buildSecondarySlotPatch,
+  buildSwapSlotsPatch,
+  patchUniformPlayback,
+} from "./pane-sync";
 import { PaneErrorBoundary } from "./PaneErrorBoundary";
 import { PaneHeader, type PluginChoice } from "./PaneHeader";
 import { PlaceholderPane } from "./PlaceholderPane";
@@ -202,110 +208,6 @@ function PaneFaultProbe({ paneId }: Readonly<{ paneId: string }>) {
   return null;
 }
 
-function buildSecondaryControls(
-  descriptor: VisualizationPluginDescriptor | null,
-  pane: WorkspacePaneModel,
-  effectiveChannelMode: string,
-): readonly SecondarySlotControl[] {
-  return (descriptor?.userInputSlots.slice(1) ?? []).map((spec) => {
-    const existing = pane.secondarySlots?.[spec.slotId];
-    return {
-      slotId: spec.slotId,
-      label: spec.label,
-      sourceValue: existing?.sourceValue ?? pane.sourceValue,
-      channelModeId:
-        existing?.channelModeId ??
-        (spec.slotId === "right" && effectiveChannelMode === "ALL"
-          ? "AF8"
-          : effectiveChannelMode),
-    };
-  });
-}
-
-function primaryToSlotSelection(
-  pane: WorkspacePaneModel,
-  primaryCh: string,
-): PaneSlotSelection {
-  return {
-    sourceValue: pane.sourceValue,
-    channelModeId: primaryCh,
-    logicalSourceId: pane.primaryLogicalSourceId ?? null,
-    loop: pane.loop,
-    speed: pane.speed,
-    startSeconds: pane.startSeconds,
-    endSeconds: pane.endSeconds,
-    groupId: pane.groupId,
-    memberOffsetSec: pane.memberOffsetSec,
-    logicalTransformGraph: pane.logicalTransformGraph ?? null,
-  };
-}
-
-function promotedPrimaryPatch(
-  pane: WorkspacePaneModel,
-  second: SecondarySlotControl,
-  sec: PaneSlotSelection | undefined,
-): Partial<WorkspacePaneModel> {
-  return {
-    sourceValue: second.sourceValue,
-    channelModeId: second.channelModeId,
-    primaryLogicalSourceId: sec?.logicalSourceId ?? null,
-    loop: sec?.loop ?? pane.loop,
-    speed: sec?.speed ?? pane.speed,
-    startSeconds: sec?.startSeconds,
-    endSeconds: sec?.endSeconds,
-    groupId: sec?.groupId ?? null,
-    memberOffsetSec: sec?.memberOffsetSec,
-    logicalTransformGraph: sec?.logicalTransformGraph ?? null,
-  };
-}
-
-function buildSwapSlotsPatch(
-  pane: WorkspacePaneModel,
-  second: SecondarySlotControl,
-  effectiveChannelMode: string,
-): Partial<WorkspacePaneModel> {
-  const primaryCh =
-    effectiveChannelMode === "ALL" ? "AF7" : effectiveChannelMode;
-  const sec = pane.secondarySlots?.[second.slotId];
-  return {
-    ...promotedPrimaryPatch(pane, second, sec),
-    secondarySlots: {
-      ...pane.secondarySlots,
-      [second.slotId]: primaryToSlotSelection(pane, primaryCh),
-    },
-  };
-}
-
-function buildSecondarySlotPatch(
-  pane: WorkspacePaneModel,
-  secondaryControls: readonly SecondarySlotControl[],
-  slotId: string,
-  patch: Partial<{
-    readonly sourceValue: string;
-    readonly channelModeId: string;
-  }>,
-  effectiveChannelMode: string,
-): Partial<WorkspacePaneModel> {
-  const current = secondaryControls.find((s) => s.slotId === slotId);
-  const existing = pane.secondarySlots?.[slotId];
-  const nextSource =
-    patch.sourceValue ?? current?.sourceValue ?? pane.sourceValue;
-  const sourceChanged =
-    patch.sourceValue !== undefined &&
-    patch.sourceValue !== (existing?.sourceValue ?? current?.sourceValue);
-  return {
-    secondarySlots: {
-      ...pane.secondarySlots,
-      [slotId]: {
-        ...(sourceChanged ? {} : existing),
-        sourceValue: nextSource,
-        channelModeId:
-          patch.channelModeId ?? current?.channelModeId ?? effectiveChannelMode,
-      },
-    },
-  };
-}
-
 function resolveCaptureDuration(
   sourceValue: string,
   inventory: VisualizationSourcesInventory | null,
@@ -484,11 +386,11 @@ export function VisualizationPaneView(
             controlReplay("seek", { at_seconds: atSeconds });
           }}
           onToggleLoop={(loop) => {
-            onUpdatePane(pane.paneId, { loop });
+            onUpdatePane(pane.paneId, patchUniformPlayback(pane, { loop }));
             controlReplay(snapshot?.paused ? "pause" : "play", { loop });
           }}
           onSpeedChange={(speed) => {
-            onUpdatePane(pane.paneId, { speed });
+            onUpdatePane(pane.paneId, patchUniformPlayback(pane, { speed }));
             controlReplay(snapshot?.paused ? "pause" : "play", { speed });
           }}
           onGroupChange={(groupId) => {

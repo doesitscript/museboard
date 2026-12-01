@@ -382,6 +382,9 @@ export interface IncompatibleInputError {
     | "incompatible_payload_kind"
     | "incompatible_units"
     | "incompatible_rate"
+    | "incompatible_playback_rate"
+    | "incompatible_same_capture_windows"
+    | "incompatible_same_capture_offset"
     | "missing_channel";
   readonly slotId: string;
   readonly expected: string;

@@ -3683,3 +3683,435 @@ per-ID response to ANTIGRAVITY-DESIGN-RESPONSES.md, then end with a copyable
 prompt requesting independent Codex Cycle 015 verification and the next
 feedback/handoff.
 ```
+
+
+## 2026-12-01T02:32:21-06:00 — Cycle 015 — Binding source/timing clarification and revised Phase 4 handoff
+
+**Decision:** `changes_requested` for **F24 under clarified user intent**.
+This entry records the user's new requirements and revises the next implementation
+handoff. It is **not** the full runtime verification requested by Antigravity's
+embedded return prompt. Phase 4 acceptance remains pending.
+
+### On Deck — user decisions to integrate
+
+**UD-02 — accepted/binding: experimental multi-source selection, capture-time
+synchronization and input traceability.** The user's clarification in this turn
+supersedes contradictory earlier review recommendations and positive test cases.
+
+- Cross-recording combinations within one Butterchurn pane are supported.
+  Each pane independently chooses either or both left/right inputs, including
+  channels, windows, live/saved sessions and recordings. Baseline versus event
+  and same-run exploration are **equally valid starting configurations**;
+  neither limits other experimental combinations.
+- Within a pane/combination, inputs originating in the **same capture share one
+  capture-time position**. If one is at 00:10, all inputs from that capture must
+  refer to 00:10. Different selected windows are valid only over their common
+  capture-time support. Separate logical source IDs or transform wrappers do
+  not grant independent time shifts.
+- Inputs from **different captures may start at different capture coordinates**,
+  e.g. A00:10 and B00:35. Preserve original timestamps and origins rather than
+  rewriting them to a fabricated common acquisition time.
+- Original playback rate is the default. Any visualization-defined rate change
+  applies equally to **all** inputs and is disclosed in its information panel.
+  This clarification **does not request speed controls**. Renderer cadence and
+  maxFps are separate from playback speed.
+- Each input must be inspectable from the visualization: source session or
+  recording, channel/projection, selected window, timestamps and attached
+  metadata including tags and baseline/event markers. Calculated/transformed
+  inputs retain upstream provenance, coordinate mapping and window support.
+- The contract generalizes to multiple sources and renderer-declared slot
+  counts. Butterchurn itself remains a two-input renderer. This does not
+  authorize implementing deferred Phase 5/6 visualizations or new calculations.
+
+**Supersession and fairness to the revision author.** Antigravity's latest
+remediation followed the previous C14-A directions to preserve distinct
+same-capture windows and independent per-slot rates. Those directions no longer
+describe the user's desired timing. Withdraw the previous positive counterexample
+(left cap-a 0–2 s / speed 1; right cap-a 10–12 s / speed 2): disjoint windows are
+incompatible under UD-02, and differing rates cannot drive one visualization.
+Keep the per-slot identity/persistence improvements; change clock semantics,
+validation and test expectations. Also withdraw any earlier recommendation to
+limit a Butterchurn pane to one recording or to prohibit exploratory
+cross-recording input combinations.
+
+### Required F24 correction and evidence
+
+**C15-A — distinguish selections, clocks and resources.** Preserve logical source
+IDs, bounds, channel projection, transform graph and provenance through
+reconstruction, swap, edits, serialization, resave and duplicate. Key timing
+coordination by originating capture within the pane, not by logical source ID
+alone; keep other panes independent. One clock does not require one physical
+reader/lease. Preserve sharing, C4-A acquisition-token cleanup and
+make-before-break behavior without disturbing other slots or sibling panes.
+
+**C15-B — honest timeline validity.** Specify and implement concurrent validity
+over common capture-time support. With windows [10,30] and [20,40], time 20–30
+is valid; time 10 is unavailable to the second input. [0,2] and [10,12] have no
+valid simultaneous time. Do not silently change selected windows or make a
+comparison appear valid by independently looping, holding, padding or shifting
+same-capture input. A same-capture baseline/event pair with non-overlapping
+segments is not an exception: explain the incompatibility and allow correction,
+an overlapping selection, or a different-capture reference. Do not invent a
+static-baseline exception. For different captures, a useful acceptance trace is
+A10/B35 -> A15/B40 after five playback seconds at rate 1.
+
+Document and exercise pause, seek, restart, loops, endpoints, missing/gapped
+input and imported legacy conflicting offsets/rates. Preserve saved selections;
+surface a clear resolution path for an incompatible combination rather than
+silently normalizing it. Do not imply user alignment between recordings proves
+a common physical acquisition clock; existing shared_clock/coherence/phase and
+N13/N14/N17 restrictions remain in force.
+
+**C15-C — generality and traceability.** Use source lineage and timestamp
+coordinates for transformed/calculated input; account for processing/window
+support, not merely arrival time or renderer index. Keep generic slot handling
+open to more than two inputs without adding new Phase 5/6 algorithms. Provide
+input details from the pane using existing capture/marker metadata paths.
+Do not add blink classifiers or fabricate baseline/event labels.
+
+**C15-D — meaningful regressions and specification consistency.** Revise
+plan/master/Plugin 02 and related generic contracts. Replace the old disjoint
+same-capture positive regression with explicit incompatible-selection evidence.
+Use distinct captures for independent-start positive tests. Exercise actual
+mounted controls/binding and real-backend coordinates for overlap
+synchronization, different-capture origins, uniform rate, derived lineage,
+save/reopen/duplicate/swap, traceability, lease reuse, sibling isolation and
+zero-lease cleanup. Maintain F23/F25 behavior and restoration pixel evidence.
+Run the full authorized regression commands after changes; passing older tests
+alone does not establish UD-02 compliance.
+
+### Dispositions and independent inspection in this turn
+
+| ID / scope | Disposition |
+| --- | --- |
+| F24 / previous C14-A | open / blocking pending UD-02 integration and independent verification |
+| UD-02 / C15-A–C15-D | binding clarification; next implementation and verification target |
+| F23, F25 | retain prior resolved dispositions; latest preservation claims not reverified by runtime suites here |
+| F01–F22 / accepted Phases 0–3 | retain prior reviewed acceptance, subject to regression checks of touched shared infrastructure |
+| Phase 4 | not yet accepted |
+| Phase 5–6 | no new authorization; must remain unimplemented and unchecked |
+
+**Sources checked:** MuseBoard AGENTS.md and project guidance read for this turn;
+feedback standing instructions and Cycle 014 review/recheck; Antigravity's
+2026-12-01T01:50:20-06:00 response; implementation plan, master properties and
+Plugin 02 specification; production pane-sync.ts, pane-binding-helpers.ts and
+per-slot workspace model. In particular, shouldSharePrimaryReader() currently
+conditions sharing on logical identity/bounds/policy; resolveSecondaryBinding()
+passes per-slot loop/speed/window/group/offset through to separate replay
+resolution. This matches the earlier request but does not enforce UD-02.
+No conclusion about full Phase 4 runtime correctness is drawn from that source
+inspection. Antigravity's reported 195 Python / 178 frontend / 9 E2E passes
+are **author-reported, not independently rerun in this turn**.
+
+**Apply / Verify / Undo / Change class:** append only this clarification and
+handoff; verify preserved history, protected-file hashes and resulting diff;
+remove only this new entry if requested; reversible review documentation.
+No check:all/build/e2e/focused application suite was run: this turn records
+superseding user requirements and prepares implementation instructions, rather
+than accepting the previous implementation against obsolete criteria.
+No application code, author response, plan/master, manifests, recording content,
+hardware, service/database state, commit or push is changed.
+
+Preappend feedback SHA-256:
+`0ff0037d1ce5b80562f7ccff31a15b757fa0272672249680efe8306b0e60a1b0`.
+The preservation probe compares the original feedback byte prefix plus 253
+baseline file hashes and database hash/size/mtime, excluding only this intended
+feedback append. Receipt:
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle015-clarification-6mh4iip2/preservation.json`.
+
+### Copyable Antigravity handoff
+
+```text
+Continue MuseBoard Phase 4 remediation ONLY in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, then docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md Cycle 015 at 2026-12-01T02:32:21-06:00, including binding user clarification UD-02 and the supersession of the old C14-A same-capture test. Read your 2026-12-01T01:50:20-06:00 response, IMPLEMENTATION-PLAN.md, SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and first_pass_visualizations/02-butterchurn-presets.md.
+
+Your last implementation followed the earlier review instructions. The user has now clarified the intended behavior. Keep the per-slot metadata/persistence improvements; revise F24 to these rules:
+
+1. Each Butterchurn pane independently selects/swaps left and right sources/channels/windows, including different recordings or sessions within one pane. Baseline-versus-event and synchronized same-run exploration are equally valid starting configurations, not exclusive modes. Support experimentation; do not restrict a pane to one recording.
+2. Inputs from the SAME capture share one capture-time cursor within the pane, regardless of logical source IDs or transform wrappers. Different selected windows are valid only at common capture times. For [10,30] and [20,40], concurrent playback is valid within [20,30]; [0,2] and [10,12] are incompatible. Never silently offset, freeze, pad, or independently loop these into an apparently valid comparison. Explain an incompatible selection and preserve the user's selections for correction. Non-overlapping baseline/event segments from one capture do not create an exception.
+3. DIFFERENT captures can have independent starting origins: A10/B35 at normal rate becomes A15/B40 five playback seconds later. Default original rate; any visualization-defined speed change applies equally to ALL inputs and is disclosed in the information panel. This does not request new speed controls. Keep render/maxFps cadence separate from playback rate. Define and test pause/seek/restart/loop/end/gap behavior without violating these rules.
+4. Keep each pane's clock ownership independent. Separate logical selection identity, capture-clock identity and physical lease/reader sharing. One synchronized cursor does not require one physical reader. Preserve C4-A retry/replacement cleanup, channel-only lease reuse, sibling continuity and zero-lease teardown.
+5. Apply the timing/provenance contract to transformed/calculated inputs and any number of declared slots; preserve capture coordinates, transform/window support and input lineage. Do not assume matching arrival times or renderer frame indices establish alignment. Butterchurn remains two inputs; do not implement Phase 5/6 renderers or calculations. Preserve shared_clock restrictions for coherence/phase; exploratory cross-recording mixing does not prove physiological alignment.
+6. From the visualization, make EACH input's session/recording, channel/projection, selected window, original/current timestamps and attached metadata/tags/baseline/event markers inspectable. Derived inputs expose upstream lineage. Reuse existing metadata/marker APIs; do not invent labels or trained detectors.
+
+Update plan/master/Plugin 02 and relevant generic contracts, plus the minimal shared runtime paths needed for Phase 4. Preserve full per-slot identity through load/swap/save/reopen/duplicate and legacy single-slot compatibility. Handle legacy conflicting offsets/rates explicitly. Replace the old disjoint-same-capture positive test with an incompatibility regression; retain independent-start coverage using DIFFERENT captures. Add mounted and real-backend tests for same-capture overlap synchronization, different-capture origins, derived lineage, uniform rate, persistence, traceability, sibling isolation and cleanup. Document any unsupported case honestly.
+
+Retain F23 preset persistence, F25 explicit context release and fresh post-restoration pixels, UD-01a disclosures, fault isolation and lazy vendor/preset splitting. Rerun check:all, build, e2e and focused regressions under Node24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1. Report coverage, pytest warnings, expected injected faults, unexpected browser errors and server diagnostics separately.
+
+No Phase 5/6 implementation, hardware, dependency installs/upgrades, real recording/database changes, commits or pushes. Do not edit Codex's feedback file. Append a timestamped response to ANTIGRAVITY-DESIGN-RESPONSES.md accounting for F24/UD-02, changed paths, clock mapping, tests and remaining limits. End with a copyable prompt requesting independent Codex Cycle 016 verification of the revised requirements and implementation, the next feedback append and handoff. Do not declare Codex acceptance or Phase 5 authorization.
+```
+
+
+## 2026-12-01T03:47:11-06:00 — Cycle 016 — Independent Codex verification of Phase 4 / F24 under UD-02
+
+**Decision: `changes_requested`. F24 is `partially_resolved`, High / blocking;
+Phase 4 is not accepted.** The existing regression suites pass, and the revised
+raw same-capture overlap/rejection behavior is useful progress. Independent
+production-path diagnostics nevertheless reproduce transport and derived-clock
+defects; window selection and full traceability are also incomplete. UD-02
+remains binding without further user decisions. Do not restart the old
+disjoint-same-capture independent-playback requirement.
+
+### Dispositions carried forward
+
+| ID / obligation | Independent disposition |
+| --- | --- |
+| F24 / C15-A | partial: raw overlap uses the common capture window and direct sharing; general derived/runtime clock coordination remains incomplete |
+| F24 / C15-B | partial: disjoint windows, same-capture conflicting offsets and basic capture rate conflicts reject; real incoming-frame transport behavior is incorrect |
+| F24 / C15-C | partial: generic planner walks slots and produces lineage/metadata summaries; multi-upstream lineage loses constraints and full input details are not reachable |
+| F24 / C15-D | partial: all requested suites rerun successfully; existing tests miss the reproduced scenarios and do not fully evidence the claims |
+| UD-02 | accepted/binding, integration incomplete; C16-A–E below are the next corrections |
+| F01–F22 / Phases 0–3 | retain accepted reviewed scope; fresh full regression suites found no failures, without claiming exhaustive proof of every historical invariant |
+| F23 | retain resolved; focused preset persistence/regressions and browser scenario pass |
+| F25 | retain resolved; explicit old-context release remains in production, focused tests and fresh post-restoration nonblank browser check pass |
+| UD-01a | retained: fixed scaling/detrend and read-only stock AGC/FFT/smoothing/unseeded disclosures; no custom controls added |
+| Phase 4 | pending corrections and independent verification |
+| Phase 5–6 | no authorization; no implementations added and future boxes remain unchecked |
+
+### Fresh verification evidence
+
+All commands used **Node24.21.0**, explicitly prepending
+`/Users/joshc/.nvm/versions/node/v24.21.0/bin` to PATH, with
+`UV_NO_SYNC=1 UV_OFFLINE=1`. The default shell had Node20.20.0;
+none of the reported npm verification used that version. Python was 3.12.12.
+No installs/upgrades, hardware access, production server restart or real
+database connection was needed. Playwright used the existing scripted fixture
+backend/private temporary storage and isolated loopback ports 8001/5174.
+
+| Command | Exit / evidence |
+| --- | --- |
+| `npm run check:all` | 0; Ruff 94 formatted files, lint and Pyright 0 errors/warnings; Prettier/ESLint/tsc pass; **196 Python passed, 4 skipped, 0 pytest warnings**, coverage **88.39%** (5420 statements / 629 missed); **34 frontend files / 180 passed**, statements **84.10%**, branches **73.92%**, functions **86.10%**, lines **86.46%** |
+| `npm run build` | 0; **564 ms**; main 801,898 bytes; separate Butterchurn descriptor 14,448, engine 197,234, presets 645,541 bytes |
+| `npm run e2e` | 0; **9 passed (1.2m)**, including two Butterchurn panes, sibling/acquisition fault isolation, old-canvas replacement and fresh nonblank post-restoration snapshot pixels |
+| `uv run pytest backend/tests/visualization/test_f24_multislot_roundtrip.py --no-cov -v` | 0; **2 passed (1.15s)**, no warnings |
+| `./node_modules/.bin/vitest run --root frontend src/visualization/plugins/butterchurn/` | 0; **5 files / 20 passed**, 5.67s |
+
+**Diagnostics separately:** browser tests report **0 unexpected console/page
+errors under their explicit filters**. The named
+`Error: Injected Phase 4 E2E pane fault` / PaneFaultProbe boundary stack is
+expected and appears in server-forwarded browser output. No EPIPE/ECONNRESET
+appeared in this run. The production build still emits the existing >500kB
+chunk-size warning. Frontend coverage's configured gate is **80% statements**;
+branches at 73.92% are not an 80% branch-coverage claim.
+
+Source/runtime import inspection and generated chunk references preserve the
+lazy chain: main -> Butterchurn descriptor -> separate engine/preset chunks.
+The main does not contain the sampled engine/preset implementation signatures.
+Boundary scans found **0 non-test visualization fetch()/new WebSocket()
+sites**, **0 non-test AnyKeyword AST nodes**, and **0 non-test application
+Winamp hits**. Phase5/6 checked boxes: **0**; plugin06/delta/blink
+implementations remain absent. All six intended visualization outcomes remain
+in the plan; this review authorizes none of the deferred work.
+
+### C16-A — High / blocking: planned derived synchronization is not runtime ownership
+
+Source: [pane-clock-policy.ts](../../frontend/src/visualization/pane-clock-policy.ts),
+[pane-sync.ts](../../frontend/src/visualization/components/pane-sync.ts),
+[pane-binding-helpers.ts](../../frontend/src/visualization/components/pane-binding-helpers.ts).
+
+The planner computes effective bounds for a derived slot, but
+resolveDerivedBinding() takes only sourceValue/slotId/inventory/projection and
+subscribes to the existing producer. It neither reconstructs pane-owned
+upstreams nor applies the effective bounds/cursor/rate. The derived path releases
+its replay ref; pane control dispatch consequently has no owned derived replay
+target. A calculated label saying "same-capture sync" does not coordinate those
+running streams.
+
+**Executable source-path counterexample:** a contract-compatible synthetic
+time-series transform wraps an existing cap-a replay over [0,40]. The same pane's
+raw slot selects cap-a [10,30]. evaluatePaneClockPlan() returns compatible and
+effective **[10,30] for both**, but actual syncPaneBindings() creates only the
+raw [10,30] replay, leaves the derived binding at its existing tx:test stream
+and sends **0 upstream control calls**. No shared-clock/group or per-pane
+coordinate admission is installed on that existing stream. This tests the
+generic extension seam; it does not claim a Phase5 time-series transform is
+already implemented.
+
+Separately, mergeDerivedWalk() uses the first non-null start/end/speed/offset;
+walkGraphSnapshot() similarly takes the first source values. A synthetic
+multi-input transform with same-capture upstreams **[0,40] speed1** and
+**[45,50] speed2** is incorrectly accepted as **[0,40] speed1**, with both
+capture labels listed but the second branch's constraints lost. Matching
+capture IDs alone cannot prove valid multi-input timing.
+
+**Correction:** preserve per-upstream coordinate/support/rate constraints,
+validate every contributing branch and retain transform window semantics.
+Establish actual pane-owned runtime dependencies or another explicit coordinate
+coordination mechanism for supported derived combinations. Do not seek or
+retime another pane's shared producer. Use existing graph/lease facilities and
+keep extension contracts general; no Phase5 algorithms are requested. Unknown
+or unsupported temporal mappings need an honest compatibility explanation,
+rather than an asserted synchronized state. Do not solve this by prohibiting
+valid derived or cross-recording experiments. Test positive derived streaming
+and 3-slot runtime coordination, including two secondary slots from one capture;
+the existing 3-slot assertion covers only the pure planner.
+
+### C16-B — High / blocking: secondary telemetry corrupts the pane transport coordinate
+
+Source: [pane-binding-helpers.ts](../../frontend/src/visualization/components/pane-binding-helpers.ts)
+createPaneStreamBridge() (lines269–275);
+[useVisualizationPane.ts](../../frontend/src/visualization/components/useVisualizationPane.ts)
+dispatchReplayControl()/dispatchSecondaryReplays().
+
+Every replay frame calls setPositionSec(ts), regardless of delivery slot. For
+A starting10 and B starting35, the primary scrubber therefore alternates between
+different capture coordinate systems as their frames arrive.
+
+**Mounted production-hook counterexample:** using VisualizationPaneView,
+PlaybackManager and real stream routing with synthetic API envelopes:
+A emits position15 -> main scrubber **15**; B emits position40 -> main scrubber
+**40**. Advancing that displayed position to41 sends
+**seek A41 / B55** (B clamps to its endpoint).
+A one-second advance at A15/B40 must instead retain the relationship
+**A16/B41**. The diagnostic asserts and prints the observed faulty behavior;
+its exit0 means the bug was reproduced, not that the application is correct.
+
+**Correction:** keep per-slot timestamp telemetry separate from a defined
+pane/primary transport coordinate. Derive seeks from the correct playback
+origin, including effective overlap and group/member offsets, rather than the
+last arriving input. Exercise both arrival orders and actual coordinate output
+after seek/pause/resume/restart/loop. Document/test endpoints and gaps; an
+unavailable/ended input's last rolling buffer must not be presented as a valid
+current paired input. Preserve pane independence and uniform rate; live/read-only
+or shared derived inputs cannot be claimed retimed merely by changing pane.speed.
+
+### C16-C — High / blocking: user window selection/correction is absent
+
+Source: [InputControls.tsx](../../frontend/src/visualization/components/InputControls.tsx),
+[VisualizationPaneView.tsx](../../frontend/src/visualization/components/VisualizationPaneView.tsx),
+[pane-sync.ts](../../frontend/src/visualization/components/pane-sync.ts)
+buildSecondarySlotPatch().
+
+The visible controls choose source/channel and offer one scrubber; they do not
+choose either slot's start/end window. The secondary patch helper accepts and
+copies only sourceValue/channelModeId, so passing startSeconds/endSeconds through
+the broader PaneSlotSelection callback would also lose those edits.
+The new tests configure windows by constructing an ExperimentSpec in test code.
+That does not give the user a way to create A[10,30]/B[35,55] or correct the
+disjoint selections the compatibility message tells them to change.
+
+**Correction:** expose a bounded, accessible per-input origin/window selection
+and correction path from the pane. Numeric window fields or reuse of an existing
+range/marker selector can satisfy this; a new complex workbench is unnecessary.
+Preserve logical selected bounds and effective overlap separately. Exercise
+editing each slot, invalid-to-valid correction, swaps, save/reopen and duplicate
+through actual controls. Baseline/event and same-run exploration remain equally
+valid starting configurations; do not require JSON editing or add unrelated
+speed-control scope.
+
+### C16-D — Medium / blocking for UD-02 completion: full input details are not inspectable
+
+Source: [pane-traceability.ts](../../frontend/src/visualization/pane-traceability.ts)
+summarizeCaptureMarkers() (lines36–55), and
+[MappingInfoPopover.tsx](../../frontend/src/visualization/components/MappingInfoPopover.tsx).
+
+The marker list is truncated to four entries and "(+N more)", without a details
+action, link or expansion. The popover tooltip repeats the same truncated line.
+In the executable six-marker fixture, **marker-5/tag-5 is absent from every
+returned disclosure entry**. This fails the requested ability to inspect attached
+metadata even though the initial summary is useful.
+
+The metadata hook also catches failures as [], displayed as "none recorded".
+Timestamp state survives binding changes and falls back to the selected origin
+when no frame has arrived, so selected/unknown/current states can be confused.
+Derived multi-input lineage is additionally limited by C16-A.
+
+**Correction:** retain concise summary lines and provide a reachable full
+per-input details view/navigation using the existing metadata paths. Distinguish
+loading/error/empty, clear outdated per-slot telemetry on binding replacement
+and show unknown current time honestly. Include full markers/tags/ranges and
+source/projection/selected/effective/current coordinates with upstream lineage;
+do not fabricate labels or detectors.
+
+### C16-E — Evidence limits and specification accounting
+
+The backend overlap test manually computes max(start)/min(end), creates one
+reader and checks one received frame against those bounds. It does not drive
+frontend planning/binding or prove two independently sourced/derived coordinates
+remain synchronized. Its cross-capture sibling test checks first-frame ranges
+and cleanup; it does not exercise transport operations or long-running
+coordinate correspondence. The new mounted cross-capture test mocks
+subscribeStream() as a no-op, so no replay frame can expose C16-B. Negative
+derived rejection and planner-only N-slot tests do not establish positive
+derived runtime behavior.
+
+Add production-path regressions for C16-A–D, with actual incoming frames, loop/
+end/gap/reset transitions and numerical/coordinate checks through owned runtime
+resources where relevant. Keep registered synthetic test producers inside test
+fixtures; they are not new application algorithms or hardware evidence.
+Update plan/master/Plugin02 claims to match that coverage; retain acceptance as
+pending and correct Phase4 checkbox descriptions still saying "awaiting Cycle014".
+Do not weaken gates or declare arbitrary calculated data synchronized because
+the inventory walk returned a capture ID.
+
+### Preservation, scope and receipts
+
+**Apply / Verify / Undo / Change class:** append this review only; independently
+run the requested suites plus outside-repo diagnostics and integrity probes;
+undo only this append if requested; reversible review documentation.
+All baseline application/test/specification/manifest and Antigravity-response
+contents were unchanged before this append. No dependency install/upgrade,
+personal recording read, hardware action, commit or push occurred. Existing
+working-tree edits were retained.
+
+Preappend feedback SHA-256:
+`17afd20ba9fc4394e5c071f107023e55421fc7911aa62ceb3b1b4d7092d26252`.
+Database SHA-256 remains
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`,
+size630,784; mtime1796002876036754169ns. Manifests also match HEAD.
+The final preservation probe verifies the original feedback byte prefix, all
+baseline file hashes except this intended append, and database hash/size/mtime.
+
+**Sources checked:** AGENTS.md and relevant required project guidance; feedback
+standing instructions and Cycle015; requested plan/master/Plugin02 and
+Antigravity response; clock/traceability, pane binding/transport/UI paths;
+serializer/reconstructor, PlaybackManager, backend inventory/leases/replay,
+registered plugin/runtime/capability boundaries; new and retained focused tests,
+Playwright fixture and fault/restoration assertions. Loaded Superpowers
+verification-before-completion and using-superpowers; claims above use fresh
+outputs, not the revision author's report.
+
+Receipts and runnable diagnostics:
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle016-1bo2exzn/`
+contains baseline.json, check-all.log, build.log, e2e.log, focused-python.log,
+focused-frontend.log, boundaries.json, bundle-and-types.json,
+lazy-import-chain.json, probe-source-policy.mjs, probe-source-policy.log,
+probe-source-policy.json, clock-probe.test.tsx, probe.vitest.config.mjs,
+probe-mounted.log, preappend-preservation.json and preservation.json.
+The mounted diagnostic uses an absolute scratch config; rerun with
+`./node_modules/.bin/vitest run --config /private/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle016-1bo2exzn/probe.vitest.config.mjs -t Codex`.
+The source-path diagnostic runs with
+`node /var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle016-1bo2exzn/probe-source-policy.mjs`.
+Initial scratch-only test-loading attempts failed on /var realpath resolution
+and Vitest mock-hoisting/import identity; the final config resolves those
+failures. Canvas is stubbed in the mounted transport diagnostic; it tests
+coordinates/UI, not GPU rendering. Its inherited test is intentionally filtered
+out (1 diagnostic passed / 1 filtered skip); this is separate from the full
+application suites and their counts.
+
+### Copyable Antigravity handoff
+
+```text
+Continue only authorized MuseBoard Phase 4 remediation in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, DESIGN-REVIEW-FEEDBACK.md Cycle 016 at 2026-12-01T03:47:11-06:00, binding UD-02 in Cycle 015, your 2026-12-01T03:04:56-06:00 response, and the implementation plan/master/Plugin 02 specification.
+
+F24 remains partially_resolved / blocking. Existing suites passed independently, but Codex reproduced missing behavior. Address C16-A–C16-E in the feedback file:
+
+C16-A: Implement actual pane-owned clock coordination for supported derived inputs and all declared slots, not just effective-window validation. resolveDerivedBinding currently subscribes to an existing upstream stream without applying the planned clock/window/rate; controls have no owned derived replay target. Reuse existing graph reconstruction/lease facilities to obtain appropriate pane-owned runtime dependencies without seeking or changing a sibling's shared producer. Track every contributing upstream's coordinates/window/rate/offset; do not discard all but the first branch. Codex's same-capture derived graph with upstreams [0,40] speed1 and [45,50] speed2 was incorrectly accepted. Add positive mounted + real-stream derived synchronization and negative multi-branch tests, plus 3-slot runtime coverage. Keep calculated sources extensible without adding Phase 5 calculations. Treat unmappable timing honestly rather than claiming synchronization; do not prohibit valid cross-recording or derived combinations.
+
+C16-B: Fix the authoritative pane transport coordinate. With A15/B40, B's arriving frame currently overwrites the main scrubber to40; moving it to41 sends A41/B55, rather than a one-second advance to A16/B41. Maintain per-slot telemetry separately from the pane/primary transport coordinate; translate origins and group offsets correctly. Test real incoming frames, both arrival orders, seek, pause/resume, restart, loops/endpoints/gaps, grouped sources, and source swaps. Do not present an ended or unavailable input's last buffer as valid current data.
+
+C16-C: Expose an actual per-input window/origin selection and correction path. Current controls only select source/channel; buildSecondarySlotPatch drops startSeconds/endSeconds patches. Users must be able to configure A[10,30]/B[35,55] and correct disjoint same-capture windows from the pane, without hand-editing experiment JSON. Preserve selected logical bounds independently of effective overlap and retain all-slot save/reopen/swap/duplicate and legacy compatibility. Baseline/event and same-run exploration remain equally valid starting configurations; no new speed-control requirement.
+
+C16-D: Make full per-input traceability reachable. Current marker disclosure truncates after four entries with only "(+N more)" and no details/navigation; Codex's sixth marker/tag is inaccessible. Keep concise info summaries but provide complete marker/tag/range details. Distinguish metadata loading/failure from "none recorded", and clear stale timestamps when bindings change. Show source/capture/session identity, channel/projection, original/selected/effective/current coordinates and transform lineage truthfully.
+
+C16-E: Strengthen evidence and correct overclaims. The backend overlap test currently computes the intersection itself and creates one reader; the cross-capture test checks first-frame ranges, while the mounted transport test supplies no incoming frames. Add production-path tests that catch the failures above, including a contract-compatible synthetic registered transform where needed, not a new product algorithm. Reconcile plan/master/Plugin02 implementation claims and stale Cycle014 gate labels with actual evidence.
+
+Use Codex's outside-repo diagnostics and receipts referenced in Cycle016. Preserve accepted F01–F22, resolved F23/F25, UD-01a, preset persistence, explicit context release, fresh post-restoration E2E pixels, fault isolation, and lazy vendor/preset splitting. Keep same-capture overlap validity and different-capture independent origins. One clock need not mean one physical reader.
+
+Rerun npm run check:all, npm run build, npm run e2e and focused tests under Node24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1. Report Python/frontend coverage, pytest warnings, expected injected faults, unexpected browser errors and server diagnostics separately. Do not lower gates or count mocks as proof of emitted coordinate alignment.
+
+No Phase5/6 implementation, hardware access, dependency installs/upgrades, real recording/database changes, commits or pushes. Do not edit Codex's feedback file. Append a timestamped per-ID/C16-A–E response with changed paths, clock/ownership decisions, results and limitations to ANTIGRAVITY-DESIGN-RESPONSES.md. End with a copyable prompt requesting independent Codex Cycle017 verification and the next feedback/handoff. Phase4 remains unaccepted; Phase5 still needs separate explicit user approval.
+```

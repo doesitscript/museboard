@@ -244,6 +244,7 @@ export function createPaneStreamBridge(opts: {
     err: IncompatibleInputError | string | null,
   ) => void;
   readonly setPositionSec: (sec: number) => void;
+  readonly onSlotTimestamp?: (slotId: string, sec: number) => void;
   readonly setMappingEntries: (entries: readonly DriverMappingEntry[]) => void;
 }) {
   const {
@@ -254,6 +255,7 @@ export function createPaneStreamBridge(opts: {
     onInventoryDirty,
     setIncompatibleError,
     setPositionSec,
+    onSlotTimestamp,
     setMappingEntries,
   } = opts;
   const streams = new StreamManager(api, {
@@ -264,8 +266,14 @@ export function createPaneStreamBridge(opts: {
         instanceManager.setPaused(paneId, true);
       } else if (event.frame) {
         setIncompatibleError(null);
-        if (event.frame.kind === "time_series" && event.frame.replay) {
-          setPositionSec(event.frame.replay.playbackPositionSec);
+        if (event.frame.kind === "time_series") {
+          const ts =
+            event.frame.replay?.playbackPositionSec ??
+            event.frame.elapsedSecs.at(-1);
+          if (ts !== undefined) {
+            onSlotTimestamp?.(event.deliverySlotId, ts);
+            if (event.frame.replay) setPositionSec(ts);
+          }
         }
       }
       instanceManager.ingest(paneId, event);

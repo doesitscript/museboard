@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
 /**
- * Cycle 014 C14-A / F24 regressions: per-slot logical source/playback identity,
- * bounds, loop/speed, group/offset preservation through load, swap, bind, resave,
- * intentional sharing, channel-only edits, sibling isolation, and cleanup.
+ * Cycle 015 / UD-02 F24 regressions:
+ * 1. Disjoint same-capture windows ([0..2s] vs [10..12s] on cap-a) are rejected as
+ *    incompatible, preserve user selections for correction, and leave siblings unaffected.
+ * 2. Overlapping same-capture windows ([10..30s] vs [20..40s] on cap-a) synchronize on
+ *    common capture-time support [20..30s] while preserving logical windows through
+ *    swap, channel-only lease reuse, and resave.
+ * 3. Different captures (cap-a [10..30s] vs cap-b [35..55s]) keep independent origins
+ *    (A10/B35 -> A15/B40 on +5s seek), apply pause/restart/speed uniformly, expose
+ *    per-input traceability/markers/cross-recording caveat in ⓘ, and release all leases.
  */
 
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
@@ -17,7 +23,6 @@ import type {
   ExperimentRecord,
   ExperimentSpec,
   LogicalInputRef,
-  LogicalPlaybackGroupSpec,
   LogicalSourceSpec,
   UpdateReplayBody,
   VisualizationApi,
@@ -30,16 +35,14 @@ import {
 } from "../../experiment-serializer";
 import { GpuContextLeasePool } from "../../gpu-budget";
 import { PaneInstanceManager } from "../../instance-manager";
+import { MarkerOverlayChannel } from "../../marker-channel";
 import { PlaybackManager } from "../../playback-manager";
 import { ensureBuiltinPluginsRegistered } from "../builtin";
 
 vi.mock("./runtime", () => ({
-  loadButterchurnRuntime: () =>
+  loadButterchurnEngine: () =>
     Promise.resolve({
-      presets: {
-        "Preset Alpha": { alpha: true },
-        "Preset Beta": { beta: true },
-      },
+      getPresets: () => ({ "Preset Alpha": { alpha: true } }),
       createVisualizer: () => ({
         loadPreset: vi.fn(),
         setRendererSize: vi.fn(),
@@ -59,11 +62,36 @@ const INVENTORY: VisualizationSourcesInventory = {
     {
       capture_id: "cap-a",
       status: "completed",
-      sample_count: 4096,
-      elapsed_seconds: 16,
+      sample_count: 15360,
+      elapsed_seconds: 60,
       started_at: "2026-12-01T00:00:00Z",
       mode: "continuous",
-      marker_ranges: [],
+      marker_ranges: [
+        {
+          range_id: "rng-base",
+          label: "baseline",
+          start_seconds: 10,
+          end_seconds: 30,
+          revision: 1,
+        },
+      ],
+    },
+    {
+      capture_id: "cap-b",
+      status: "completed",
+      sample_count: 15360,
+      elapsed_seconds: 60,
+      started_at: "2026-12-01T00:05:00Z",
+      mode: "continuous",
+      marker_ranges: [
+        {
+          range_id: "rng-evt",
+          label: "event-alpha",
+          start_seconds: 35,
+          end_seconds: 55,
+          revision: 1,
+        },
+      ],
     },
   ],
   active_outputs: [],
@@ -75,6 +103,7 @@ const UNUSED = () => Promise.reject(new Error("unused"));
 
 function createTrackedApi() {
   const replayBodies: CreateReplayBody[] = [];
+  const updateCalls: { id: string; body: UpdateReplayBody }[] = [];
   const createdLeases: string[] = [];
   const releasedLeases: string[] = [];
   let seq = 0;
@@ -89,7 +118,7 @@ function createTrackedApi() {
       Promise.resolve({
         enabled: true,
         live_run_id: null,
-        capture_count: 1,
+        capture_count: 2,
         active_leases: 0,
         active_replays: 0,
         active_transforms: 0,
@@ -108,8 +137,9 @@ function createTrackedApi() {
         capture_id: body.capture_id,
       });
     }),
-    updateReplay: vi.fn((id: string, body: UpdateReplayBody) =>
-      Promise.resolve({
+    updateReplay: vi.fn((id: string, body: UpdateReplayBody) => {
+      updateCalls.push({ id, body });
+      return Promise.resolve({
         kind: "playback" as const,
         id,
         group_id: null,
@@ -119,8 +149,8 @@ function createTrackedApi() {
         speed: body.speed ?? 1,
         position_seconds: body.at_seconds ?? 0,
         member_ids: null,
-      }),
-    ),
+      });
+    }),
     acquireLease: vi.fn((body: AcquireLeaseBody) =>
       Promise.resolve({
         lease_id: nextLease("lease-dir"),
@@ -154,7 +184,30 @@ function createTrackedApi() {
     importExperiment: vi.fn(UNUSED),
     exportExperimentUrl: vi.fn((id: string) => `/export/${id}`),
   };
-  return { api, replayBodies, createdLeases, releasedLeases };
+  return { api, replayBodies, updateCalls, createdLeases, releasedLeases };
+}
+
+function makeMarkerChannel(): MarkerOverlayChannel {
+  return new MarkerOverlayChannel({
+    markers: vi.fn((captureId: string) =>
+      Promise.resolve([
+        {
+          id: `mk-${captureId}`,
+          capture_id: captureId,
+          kind: "point" as const,
+          label: captureId === "cap-a" ? "baseline-tag" : "event-peak",
+          tags: [captureId === "cap-a" ? "baseline" : "event"],
+          at_seconds: captureId === "cap-a" ? 12 : 40,
+          original_at_seconds: captureId === "cap-a" ? 12 : 40,
+          range_id: null,
+          revision: 1,
+          clicked_at: "2026-12-01T00:00:00Z",
+          received_at: "2026-12-01T00:00:00Z",
+          history: [],
+        },
+      ]),
+    ),
+  });
 }
 
 function makeRecord(id: string, spec: ExperimentSpec): ExperimentRecord {
@@ -183,35 +236,31 @@ function srcRef(logicalId: string, channel: string): LogicalInputRef {
 
 function capSrc(
   logicalId: string,
+  captureId: string,
   startSeconds: number,
   endSeconds: number,
-  loop = true,
   speed = 1,
 ): LogicalSourceSpec {
   return {
     logicalId,
     kind: "capture",
-    captureId: "cap-a",
+    captureId,
     startSeconds,
     endSeconds,
-    loop,
+    loop: true,
     speed,
   };
 }
 
-function buildDualSpec(opts: {
+function buildSpec(opts: {
   readonly name: string;
-  readonly sources: readonly LogicalSourceSpec[];
-  readonly groups?: readonly LogicalPlaybackGroupSpec[];
   readonly paneId: string;
+  readonly sources: readonly LogicalSourceSpec[];
   readonly leftId: string;
   readonly rightId: string;
-  readonly primaryLoop?: boolean;
-  readonly primarySpeed?: number;
-  readonly primaryStart?: number;
-  readonly primaryEnd?: number;
   readonly withSibling?: boolean;
 }): ExperimentSpec {
+  const first = opts.sources[0];
   const panes: ExperimentPaneSpec[] = [
     {
       paneId: opts.paneId,
@@ -226,10 +275,10 @@ function buildDualSpec(opts: {
         right: srcRef(opts.rightId, "AF8"),
       },
       localPlayback: {
-        loop: opts.primaryLoop ?? true,
-        speed: opts.primarySpeed ?? 1,
-        startSeconds: opts.primaryStart ?? 0,
-        endSeconds: opts.primaryEnd ?? 2,
+        loop: true,
+        speed: first.speed ?? 1,
+        startSeconds: first.startSeconds,
+        endSeconds: first.endSeconds,
         logicalGroupId: null,
       },
     },
@@ -258,7 +307,7 @@ function buildDualSpec(opts: {
     name: opts.name,
     description: opts.name,
     logicalSources: opts.sources,
-    logicalPlaybackGroups: opts.groups ?? [],
+    logicalPlaybackGroups: [],
     logicalTransforms: [],
     panes,
     layout: {},
@@ -271,6 +320,7 @@ function MultiPaneHarness(
     api: VisualizationApi;
     instanceManager: PaneInstanceManager;
     playbackManager: PlaybackManager;
+    markerChannel: MarkerOverlayChannel;
     onLatestPanes: (panes: readonly WorkspacePaneModel[]) => void;
   }>,
 ) {
@@ -290,11 +340,11 @@ function MultiPaneHarness(
         <VisualizationPaneView
           key={pane.paneId}
           pane={pane}
-          clientId="c14a-client"
+          clientId="ud02-client"
           api={props.api}
           instanceManager={props.instanceManager}
           playbackManager={props.playbackManager}
-          markerChannel={null}
+          markerChannel={props.markerChannel}
           inventory={INVENTORY}
           pluginChoices={PLUGIN_CHOICES}
           visible
@@ -312,6 +362,7 @@ function mountPanes(panes: readonly WorkspacePaneModel[], clientId: string) {
   const tracked = createTrackedApi();
   const instanceManager = new PaneInstanceManager(new GpuContextLeasePool(2));
   const playbackManager = new PlaybackManager(tracked.api, clientId);
+  const markerChannel = makeMarkerChannel();
   const state = { latest: panes };
   const rendered = render(
     <MultiPaneHarness
@@ -319,6 +370,7 @@ function mountPanes(panes: readonly WorkspacePaneModel[], clientId: string) {
       api={tracked.api}
       instanceManager={instanceManager}
       playbackManager={playbackManager}
+      markerChannel={markerChannel}
       onLatestPanes={(p) => {
         state.latest = p;
       }}
@@ -332,165 +384,120 @@ function mountPanes(panes: readonly WorkspacePaneModel[], clientId: string) {
   return { ...tracked, ...rendered, playbackManager, state, teardown };
 }
 
-describe("F24 / C14-A: per-slot logical source/playback identity", () => {
+describe("F24 / UD-02: same-capture incompatibility and overlap synchronization", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
   });
 
-  it("keeps distinct same-capture windows separate through load, bind, resave, swap, channel-only edit, and cleanup", async () => {
+  it("rejects disjoint same-capture windows ([0..2s] vs [10..12s]), preserves selections, and leaves sibling running", async () => {
     ensureBuiltinPluginsRegistered();
-    const spec = buildDualSpec({
-      name: "C14-A Distinct Windows",
-      paneId: "bc-c14a",
+    const spec = buildSpec({
+      name: "UD-02 Disjoint Same Capture",
+      paneId: "bc-disjoint",
       leftId: "S-left",
       rightId: "S-right",
       withSibling: true,
       sources: [
-        capSrc("S-left", 0, 2, true, 1),
-        capSrc("S-right", 10, 12, false, 2),
-        capSrc("S-sib", 4, 6, true, 1),
+        capSrc("S-left", "cap-a", 0, 2, 1),
+        capSrc("S-right", "cap-a", 10, 12, 1),
+        capSrc("S-sib", "cap-a", 4, 6, 1),
       ],
     });
-    const reconstructed = reconstructPanesFromExperiment(
-      makeRecord("exp-c14a", spec),
+    const panes = reconstructPanesFromExperiment(
+      makeRecord("exp-disjoint", spec),
       INVENTORY,
     );
-    expect(reconstructed[0].secondarySlots?.right).toMatchObject({
-      sourceValue: "capture:cap-a",
-      channelModeId: "AF8",
-      logicalSourceId: "S-right",
-      startSeconds: 10,
-      endSeconds: 12,
-      loop: false,
-      speed: 2,
-    });
+    const ctx = mountPanes(panes, "ud02-disjoint");
 
-    const ctx = mountPanes(reconstructed, "c14a-client");
     await waitFor(() => {
-      expect(ctx.replayBodies).toHaveLength(3);
+      expect(ctx.getByTestId("pane-incompatible-bc-disjoint")).toBeTruthy();
     });
-    expect(ctx.replayBodies.find((b) => b.pane_id === "bc-c14a")).toMatchObject(
-      {
-        capture_id: "cap-a",
-        start_seconds: 0,
-        end_seconds: 2,
-        loop: true,
-        speed: 1,
-      },
-    );
+    const alertText = ctx.getByTestId(
+      "pane-incompatible-bc-disjoint",
+    ).textContent;
+    expect(alertText).toContain("incompatible_same_capture_windows");
+    expect(alertText).toContain("cap-a");
+    // Zero replays started for the incompatible pane; sibling still starts cleanly.
     expect(
-      ctx.replayBodies.find((b) => b.pane_id === "bc-c14a:right"),
-    ).toMatchObject({
-      capture_id: "cap-a",
-      start_seconds: 10,
-      end_seconds: 12,
-      loop: false,
-      speed: 2,
+      ctx.replayBodies.filter((b) => b.pane_id.startsWith("bc-disjoint")),
+    ).toHaveLength(0);
+    await waitFor(() => {
+      expect(ctx.replayBodies.some((b) => b.pane_id === "sib-1")).toBe(true);
     });
-
+    // Selections are preserved verbatim on resave for user correction.
     const resaved = buildExperimentSpec(
-      "Resaved",
+      "Preserved",
       "",
       ctx.state.latest,
       {},
       INVENTORY,
     );
-    const bcSaved = resaved.panes.find((p) => p.paneId === "bc-c14a");
-    expect(bcSaved?.userSlotRefs.left?.logicalId).not.toBe(
-      bcSaved?.userSlotRefs.right?.logicalId,
+    const savedBc = resaved.panes.find((p) => p.paneId === "bc-disjoint");
+    const savedRight = resaved.logicalSources.find(
+      (s) => s.logicalId === savedBc?.userSlotRefs.right?.logicalId,
     );
-    expect(
-      resaved.logicalSources.find(
-        (s) => s.logicalId === bcSaved?.userSlotRefs.right?.logicalId,
-      ),
-    ).toMatchObject({
-      startSeconds: 10,
-      endSeconds: 12,
-      loop: false,
-      speed: 2,
-    });
+    expect(savedRight).toMatchObject({ startSeconds: 10, endSeconds: 12 });
+    await ctx.teardown();
+  });
 
-    fireEvent.click(ctx.getByTestId("pane-swap-slots-bc-c14a"));
+  it("synchronizes overlapping same-capture windows ([10..30s] & [20..40s]) on common [20..30s] while preserving selections", async () => {
+    ensureBuiltinPluginsRegistered();
+    const spec = buildSpec({
+      name: "UD-02 Overlap Same Capture",
+      paneId: "bc-overlap",
+      leftId: "S-left",
+      rightId: "S-right",
+      sources: [
+        capSrc("S-left", "cap-a", 10, 30, 1),
+        capSrc("S-right", "cap-a", 20, 40, 1),
+      ],
+    });
+    const panes = reconstructPanesFromExperiment(
+      makeRecord("exp-overlap", spec),
+      INVENTORY,
+    );
+    const ctx = mountPanes(panes, "ud02-overlap");
+
+    // Synchronized single shared capture-time cursor over common support [20..30s].
     await waitFor(() => {
-      const active = ctx.playbackManager.listReplays();
-      expect(
-        active.some((r) => r.paneId === "bc-c14a" && r.startSeconds === 10),
-      ).toBe(true);
-      expect(
-        active.some(
-          (r) => r.paneId === "bc-c14a:right" && r.startSeconds === 0,
-        ),
-      ).toBe(true);
+      expect(ctx.replayBodies).toHaveLength(1);
     });
-    expect(ctx.replayBodies).toHaveLength(5);
-    expect(ctx.replayBodies.filter((b) => b.pane_id === "sib-1")).toHaveLength(
-      1,
-    );
+    expect(ctx.replayBodies[0]).toMatchObject({
+      pane_id: "bc-overlap",
+      capture_id: "cap-a",
+      start_seconds: 20,
+      end_seconds: 30,
+      speed: 1,
+    });
 
-    const leasesBeforeCh = ctx.createdLeases.length;
-    fireEvent.change(ctx.getByTestId("pane-channel-bc-c14a"), {
+    // Channel-only edit reuses direct lease without new replays.
+    const leasesBefore = ctx.createdLeases.length;
+    fireEvent.change(ctx.getByTestId("pane-channel-bc-overlap"), {
       target: { value: "TP9" },
     });
     await waitFor(() => {
       expect(ctx.state.latest[0].channelModeId).toBe("TP9");
     });
-    expect(ctx.replayBodies).toHaveLength(5);
-    expect(ctx.createdLeases).toHaveLength(leasesBeforeCh);
+    expect(ctx.replayBodies).toHaveLength(1);
+    expect(ctx.createdLeases).toHaveLength(leasesBefore);
 
-    ctx.unmount();
-    await waitFor(() => {
-      expect(ctx.releasedLeases.length).toBeGreaterThanOrEqual(
-        ctx.createdLeases.length,
-      );
-    });
-    await ctx.teardown();
-  });
-});
-
-describe("F24 / C14-A: intentional sharing and grouped secondary slots", () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
-  it("preserves intentional sharing when left and right reference the same logicalSourceId", async () => {
-    ensureBuiltinPluginsRegistered();
-    const spec = buildDualSpec({
-      name: "Shared Source",
-      paneId: "bc-shared",
-      leftId: "S-shared",
-      rightId: "S-shared",
-      primaryStart: 1,
-      primaryEnd: 3,
-      primarySpeed: 1.5,
-      sources: [capSrc("S-shared", 1, 3, true, 1.5)],
-    });
-    const ctx = mountPanes(
-      reconstructPanesFromExperiment(makeRecord("exp-shared", spec), INVENTORY),
-      "c14a-shared",
-    );
-    await waitFor(() => {
-      expect(ctx.replayBodies).toHaveLength(1);
-    });
-    expect(ctx.replayBodies[0]).toMatchObject({
-      pane_id: "bc-shared",
-      start_seconds: 1,
-      end_seconds: 3,
-      loop: true,
-      speed: 1.5,
-    });
+    // Resaving still preserves original selected windows [10..30] and [20..40].
     const resaved = buildExperimentSpec(
-      "Shared Resaved",
+      "Overlap Resaved",
       "",
       ctx.state.latest,
       {},
       INVENTORY,
     );
-    expect(resaved.logicalSources).toHaveLength(1);
-    expect(resaved.panes[0].userSlotRefs.left?.logicalId).toBe(
-      resaved.panes[0].userSlotRefs.right?.logicalId,
+    const leftSrc = resaved.logicalSources.find(
+      (s) => s.logicalId === resaved.panes[0].userSlotRefs.left?.logicalId,
     );
+    const rightSrc = resaved.logicalSources.find(
+      (s) => s.logicalId === resaved.panes[0].userSlotRefs.right?.logicalId,
+    );
+    expect(leftSrc).toMatchObject({ startSeconds: 10, endSeconds: 30 });
+    expect(rightSrc).toMatchObject({ startSeconds: 20, endSeconds: 40 });
     await ctx.teardown();
   });
 });

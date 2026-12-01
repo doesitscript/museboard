@@ -1,16 +1,14 @@
 # ruff: noqa: S106, E501
-"""Real-backend C14-A / F24 multi-slot round-trip regression.
+"""Real-backend F24 / UD-02 multi-slot round-trip regressions.
 
 Verifies against the real AcquisitionService, ExperimentStore,
 ResourceLeaseManager, VisualizationEventBus, and CaptureReplaySourceProvider:
-- A saved Butterchurn ExperimentSpec referencing two distinct windows of the
-  SAME capture (left: [0.0..1.5s, loop=True, speed=4.0, AF7], right:
-  [3.0..4.5s, loop=False, speed=2.0, AF8]) plus a sibling raw-stream pane
-  persists across complete store teardown/reopen.
-- Reopening creates distinct backend replay readers emitting coordinates in
-  their respective windows (0.0 <= left < 1.5, 3.0 <= right <= 4.5, 1.8 <= sib <= 2.6).
-- Releasing one slot preserves sibling continuity, and full cleanup reaches
-  zero leases and zero active replay outputs.
+1. Same-capture overlapping windows ([1.0..3.0s] and [2.0..4.0s] on cap-a)
+   persist their distinct logical selections through ExperimentStore and emit
+   synchronized coordinates within their common capture-time support [2.0..3.0s].
+2. Different captures (cap-a [1.0..3.0s] and cap-b [3.5..5.5s] at uniform rate)
+   persist and emit independent starting origins (A1.0 / B3.5 -> advancing at
+   uniform rate), preserve sibling continuity, and clean up to zero leases/replays.
 """
 
 from __future__ import annotations
@@ -55,12 +53,14 @@ from backend.visualization.sources import (
 from backend.visualization.worker_pool import DspWorkerPool
 
 
-def _seed_two_window_capture(service: AcquisitionService, capture_id: str) -> Capture:
-    """Seed a 5.0 s synthetic capture at 256 Hz."""
+def _seed_capture(
+    service: AcquisitionService, capture_id: str, duration_sec: float
+) -> Capture:
+    """Seed a synthetic capture at 256 Hz."""
     cap_dir = service.captures.root / capture_id
     cap_dir.mkdir(parents=True, exist_ok=True)
     sample_file = cap_dir / "samples.ndjson"
-    total = int(5.0 * 256)
+    total = int(duration_sec * 256)
     with sample_file.open("w", encoding="utf-8") as handle:
         for i in range(total):
             t = i / 256.0
@@ -85,12 +85,12 @@ def _seed_two_window_capture(service: AcquisitionService, capture_id: str) -> Ca
             handle.write(row.model_dump_json() + "\n")
     capture = Capture(
         id=capture_id,
-        run_id="run-c14a",
+        run_id=f"run-{capture_id}",
         mode="continuous",
         sdk_version=SDK,
         transport="scripted",
         transport_version="1.0",
-        source_hash="synth-c14a",
+        source_hash=f"synth-{capture_id}",
         started_at=datetime.now(UTC),
         ended_at=datetime.now(UTC),
         status="stopped",
@@ -101,36 +101,82 @@ def _seed_two_window_capture(service: AcquisitionService, capture_id: str) -> Ca
     return capture
 
 
-def _c14a_spec(capture_id: str) -> ExperimentSpec:
-    return ExperimentSpec(
+def _make_harness(
+    tmp_path: Path,
+) -> tuple[
+    AcquisitionService,
+    VisualizationEventBus,
+    ResourceLeaseManager,
+    DspWorkerPool,
+    Path,
+]:
+    db_path = tmp_path / "ud02.sqlite"
+    adapter = ScriptedAdapter(CONNECTED, EEG, DISCONNECTED, idle=True)
+    acq = AcquisitionService(
+        RunStore(db_path),
+        adapter_factory=lambda: adapter,
+        recording_root=tmp_path / "recordings",
+    )
+    _seed_capture(acq, "cap-a", 6.0)
+    _seed_capture(acq, "cap-b", 6.0)
+    bus = VisualizationEventBus()
+    src_reg = SourceRegistry()
+    src_reg.register(LiveSourceProvider(bus))
+    src_reg.register(CaptureReplaySourceProvider(acq.captures, bus))
+    pool = DspWorkerPool(max_workers=2)
+    mgr = ResourceLeaseManager(
+        acquisition=acq,
+        bus=bus,
+        source_registry=src_reg,
+        transform_registry=TransformRegistry(),
+        worker_pool=pool,
+    )
+    return acq, bus, mgr, pool, db_path
+
+
+async def _first_ts(bus: VisualizationEventBus, stream_key: str) -> TimeSeriesFrame:
+    sub = bus.topic(stream_key).subscribe(outputs=frozenset({"raw"}))
+    try:
+        for _ in range(120):
+            try:
+                env = await asyncio.wait_for(sub.queue.get(), timeout=0.05)
+            except TimeoutError:
+                continue
+            if isinstance(env, DataEnvelope) and isinstance(
+                env.payload, TimeSeriesFrame
+            ):
+                return env.payload
+    finally:
+        bus.topic(stream_key).unsubscribe(sub.id)
+    raise AssertionError(f"Did not receive TimeSeriesFrame on {stream_key}")
+
+
+@pytest.mark.anyio
+async def test_ud02_same_capture_overlap_synchronizes_over_common_support(
+    tmp_path: Path,
+) -> None:
+    """UD-02 Rule 2: [1.0..3.0s] and [2.0..4.0s] on cap-a synchronize within [2.0..3.0s]."""
+    acq, bus, mgr, pool, db_path = _make_harness(tmp_path)
+    spec = ExperimentSpec(
         experimentSchemaVersion=1,
-        name="C14-A Backend Multi-Slot",
-        description="Two distinct windows of the same capture on one Butterchurn pane",
+        name="UD-02 Same-Capture Overlap",
+        description="Overlapping windows from cap-a synchronize on common [2.0..3.0s]",
         logicalSources=(
             LogicalSourceSpec(
                 logicalId="S-left",
                 kind="capture",
-                captureId=capture_id,
-                startSeconds=0.0,
-                endSeconds=1.5,
+                captureId="cap-a",
+                startSeconds=1.0,
+                endSeconds=3.0,
                 loop=True,
                 speed=4.0,
             ),
             LogicalSourceSpec(
                 logicalId="S-right",
                 kind="capture",
-                captureId=capture_id,
-                startSeconds=3.0,
-                endSeconds=4.5,
-                loop=False,
-                speed=2.0,
-            ),
-            LogicalSourceSpec(
-                logicalId="S-sib",
-                kind="capture",
-                captureId=capture_id,
-                startSeconds=1.8,
-                endSeconds=2.6,
+                captureId="cap-a",
+                startSeconds=2.0,
+                endSeconds=4.0,
                 loop=True,
                 speed=4.0,
             ),
@@ -139,8 +185,8 @@ def _c14a_spec(capture_id: str) -> ExperimentSpec:
         logicalTransforms=(),
         panes=(
             ExperimentPaneSpec(
-                paneId="bc-1",
-                title="Butterchurn Dual Window",
+                paneId="bc-overlap",
+                title="Butterchurn Overlap",
                 pluginId="butterchurn",
                 pluginVersion="1.0.0",
                 configSchemaVersion=1,
@@ -167,8 +213,120 @@ def _c14a_spec(capture_id: str) -> ExperimentSpec:
                 localPlayback=LocalPlaybackSpec(
                     loop=True,
                     speed=4.0,
-                    startSeconds=0.0,
-                    endSeconds=1.5,
+                    startSeconds=1.0,
+                    endSeconds=3.0,
+                ),
+            ),
+        ),
+        layout={},
+    )
+    saved = ExperimentStore(db_path, acq.captures.store).create(spec)
+    reopened = ExperimentStore(db_path, acq.captures.store).get(saved.id)
+    assert reopened is not None
+    assert reopened.spec is not None
+    src_by_id = {s.logicalId: s for s in reopened.spec.logicalSources}
+    left_src, right_src = src_by_id["S-left"], src_by_id["S-right"]
+    common_start = max(left_src.startSeconds or 0.0, right_src.startSeconds or 0.0)
+    common_end = min(left_src.endSeconds or 6.0, right_src.endSeconds or 6.0)
+    assert (common_start, common_end) == (2.0, 3.0)
+
+    try:
+        pb = mgr.acquire_replay_lease(
+            client_id="ud02-overlap",
+            pane_id="bc-overlap",
+            subscription_key="replay:bc-overlap",
+            acquisition_token="tok-overlap",
+            capture_id="cap-a",
+            start_seconds=common_start,
+            end_seconds=common_end,
+            loop=True,
+            speed=4.0,
+        )
+        frame = await _first_ts(bus, pb.stream_output_key)
+        assert 2.0 <= frame.elapsedSecs[0] <= 3.0
+        await mgr.release_lease(pb.lease_id)
+        assert mgr.total_lease_count == 0
+        assert mgr.active_replay_count == 0
+    finally:
+        await mgr.close()
+        await bus.close()
+        pool.shutdown()
+        await acq.close()
+
+
+@pytest.mark.anyio
+async def test_ud02_different_captures_keep_independent_origins_and_sibling_continuity(
+    tmp_path: Path,
+) -> None:
+    """UD-02 Rule 3: cap-a [1.0..3.0s] and cap-b [3.5..5.5s] keep independent origins at uniform rate."""
+    acq, bus, mgr, pool, db_path = _make_harness(tmp_path)
+    spec = ExperimentSpec(
+        experimentSchemaVersion=1,
+        name="UD-02 Cross-Recording Origins",
+        description="Different captures A[1.0..3.0] and B[3.5..5.5] at uniform rate",
+        logicalSources=(
+            LogicalSourceSpec(
+                logicalId="S-a",
+                kind="capture",
+                captureId="cap-a",
+                startSeconds=1.0,
+                endSeconds=3.0,
+                loop=True,
+                speed=4.0,
+            ),
+            LogicalSourceSpec(
+                logicalId="S-b",
+                kind="capture",
+                captureId="cap-b",
+                startSeconds=3.5,
+                endSeconds=5.5,
+                loop=True,
+                speed=4.0,
+            ),
+            LogicalSourceSpec(
+                logicalId="S-sib",
+                kind="capture",
+                captureId="cap-a",
+                startSeconds=0.2,
+                endSeconds=1.2,
+                loop=True,
+                speed=4.0,
+            ),
+        ),
+        logicalPlaybackGroups=(),
+        logicalTransforms=(),
+        panes=(
+            ExperimentPaneSpec(
+                paneId="bc-cross",
+                title="Butterchurn Cross-Capture",
+                pluginId="butterchurn",
+                pluginVersion="1.0.0",
+                configSchemaVersion=1,
+                pluginConfig={"presetName": "Flexi - predator"},
+                presetId="Flexi - predator",
+                userSlotRefs={
+                    "left": LogicalInputRef(
+                        refKind="source",
+                        logicalId="S-a",
+                        outputId="raw",
+                        projection=ChannelProjectionSpec(
+                            channels=("AF7",), aggregationKind="single_channel"
+                        ),
+                    ),
+                    "right": LogicalInputRef(
+                        refKind="source",
+                        logicalId="S-b",
+                        outputId="raw",
+                        projection=ChannelProjectionSpec(
+                            channels=("AF8",), aggregationKind="single_channel"
+                        ),
+                    ),
+                },
+                localPlayback=LocalPlaybackSpec(
+                    loop=True,
+                    speed=4.0,
+                    startSeconds=1.0,
+                    endSeconds=3.0,
                 ),
             ),
             ExperimentPaneSpec(
@@ -192,153 +350,69 @@ def _c14a_spec(capture_id: str) -> ExperimentSpec:
                 localPlayback=LocalPlaybackSpec(
                     loop=True,
                     speed=4.0,
-                    startSeconds=1.8,
-                    endSeconds=2.6,
+                    startSeconds=0.2,
+                    endSeconds=1.2,
                 ),
             ),
         ),
         layout={},
     )
-
-
-async def _first_ts(bus: VisualizationEventBus, stream_key: str) -> TimeSeriesFrame:
-    sub = bus.topic(stream_key).subscribe(outputs=frozenset({"raw"}))
-    try:
-        for _ in range(120):
-            try:
-                env = await asyncio.wait_for(sub.queue.get(), timeout=0.05)
-            except TimeoutError:
-                continue
-            if isinstance(env, DataEnvelope) and isinstance(
-                env.payload, TimeSeriesFrame
-            ):
-                return env.payload
-    finally:
-        bus.topic(stream_key).unsubscribe(sub.id)
-    raise AssertionError(f"Did not receive TimeSeriesFrame on {stream_key}")
-
-
-def _make_c14a_harness(
-    tmp_path: Path, capture_id: str
-) -> tuple[
-    AcquisitionService,
-    VisualizationEventBus,
-    ResourceLeaseManager,
-    DspWorkerPool,
-    Path,
-]:
-    db_path = tmp_path / "c14a.sqlite"
-    adapter = ScriptedAdapter(CONNECTED, EEG, DISCONNECTED, idle=True)
-    acq = AcquisitionService(
-        RunStore(db_path),
-        adapter_factory=lambda: adapter,
-        recording_root=tmp_path / "recordings",
-    )
-    _seed_two_window_capture(acq, capture_id)
-    bus = VisualizationEventBus()
-    src_reg = SourceRegistry()
-    src_reg.register(LiveSourceProvider(bus))
-    src_reg.register(CaptureReplaySourceProvider(acq.captures, bus))
-    pool = DspWorkerPool(max_workers=2)
-    mgr = ResourceLeaseManager(
-        acquisition=acq,
-        bus=bus,
-        source_registry=src_reg,
-        transform_registry=TransformRegistry(),
-        worker_pool=pool,
-    )
-    return acq, bus, mgr, pool, db_path
-
-
-@pytest.mark.anyio
-async def test_f24_c14a_distinct_same_capture_slots_emit_distinct_coordinates(
-    tmp_path: Path,
-) -> None:
-    capture_id = "cap-c14a"
-    acq, bus, mgr, pool, db_path = _make_c14a_harness(tmp_path, capture_id)
-
-    exp_store = ExperimentStore(db_path, acq.captures.store)
-    saved = exp_store.create(_c14a_spec(capture_id))
+    saved = ExperimentStore(db_path, acq.captures.store).create(spec)
     reopened = ExperimentStore(db_path, acq.captures.store).get(saved.id)
     assert reopened is not None
     assert reopened.spec is not None
-
     src_by_id = {s.logicalId: s for s in reopened.spec.logicalSources}
-    bc_pane = next(p for p in reopened.spec.panes if p.paneId == "bc-1")
-    left_ref = bc_pane.userSlotRefs["left"]
-    right_ref = bc_pane.userSlotRefs["right"]
-    assert left_ref is not None
-    assert right_ref is not None
-    assert left_ref.logicalId != right_ref.logicalId
-
-    left_src = src_by_id[left_ref.logicalId]
-    right_src = src_by_id[right_ref.logicalId]
-    sib_src = src_by_id["S-sib"]
-    assert (
-        left_src.startSeconds,
-        left_src.endSeconds,
-        left_src.loop,
-        left_src.speed,
-    ) == (0.0, 1.5, True, 4.0)
-    assert (
-        right_src.startSeconds,
-        right_src.endSeconds,
-        right_src.loop,
-        right_src.speed,
-    ) == (3.0, 4.5, False, 2.0)
 
     try:
-        pb_left = mgr.acquire_replay_lease(
-            client_id="c14a-test",
-            pane_id="bc-1",
-            subscription_key="replay:bc-1",
-            acquisition_token="tok-left",
-            capture_id=capture_id,
-            start_seconds=left_src.startSeconds or 0.0,
-            end_seconds=left_src.endSeconds,
-            loop=bool(left_src.loop),
-            speed=float(left_src.speed or 1.0),
+        pb_a = mgr.acquire_replay_lease(
+            client_id="ud02-cross",
+            pane_id="bc-cross",
+            subscription_key="replay:bc-cross",
+            acquisition_token="tok-a",
+            capture_id="cap-a",
+            start_seconds=src_by_id["S-a"].startSeconds or 0.0,
+            end_seconds=src_by_id["S-a"].endSeconds,
+            loop=True,
+            speed=4.0,
         )
-        pb_right = mgr.acquire_replay_lease(
-            client_id="c14a-test",
-            pane_id="bc-1:right",
-            subscription_key="replay:bc-1:right",
-            acquisition_token="tok-right",
-            capture_id=capture_id,
-            start_seconds=right_src.startSeconds or 0.0,
-            end_seconds=right_src.endSeconds,
-            loop=bool(right_src.loop),
-            speed=float(right_src.speed or 1.0),
+        pb_b = mgr.acquire_replay_lease(
+            client_id="ud02-cross",
+            pane_id="bc-cross:right",
+            subscription_key="replay:bc-cross:right",
+            acquisition_token="tok-b",
+            capture_id="cap-b",
+            start_seconds=src_by_id["S-b"].startSeconds or 0.0,
+            end_seconds=src_by_id["S-b"].endSeconds,
+            loop=True,
+            speed=4.0,
         )
         pb_sib = mgr.acquire_replay_lease(
-            client_id="c14a-test",
+            client_id="ud02-cross",
             pane_id="sib-1",
             subscription_key="replay:sib-1",
             acquisition_token="tok-sib",
-            capture_id=capture_id,
-            start_seconds=sib_src.startSeconds or 0.0,
-            end_seconds=sib_src.endSeconds,
-            loop=bool(sib_src.loop),
-            speed=float(sib_src.speed or 1.0),
+            capture_id="cap-a",
+            start_seconds=src_by_id["S-sib"].startSeconds or 0.0,
+            end_seconds=src_by_id["S-sib"].endSeconds,
+            loop=True,
+            speed=4.0,
         )
 
-        assert pb_left.stream_output_key != pb_right.stream_output_key
-        left_frame, right_frame, sib_frame = await asyncio.gather(
-            _first_ts(bus, pb_left.stream_output_key),
-            _first_ts(bus, pb_right.stream_output_key),
+        frame_a, frame_b, frame_sib = await asyncio.gather(
+            _first_ts(bus, pb_a.stream_output_key),
+            _first_ts(bus, pb_b.stream_output_key),
             _first_ts(bus, pb_sib.stream_output_key),
         )
-        assert 0.0 <= left_frame.elapsedSecs[0] < 1.5
-        assert 3.0 <= right_frame.elapsedSecs[0] <= 4.5
-        assert 1.8 <= sib_frame.elapsedSecs[0] <= 2.6
+        assert 1.0 <= frame_a.elapsedSecs[0] <= 3.0
+        assert 3.5 <= frame_b.elapsedSecs[0] <= 5.5
+        assert 0.2 <= frame_sib.elapsedSecs[0] <= 1.2
 
-        # Releasing right leaves left and sibling streaming uninterrupted.
-        await mgr.release_lease(pb_right.lease_id)
+        # Releasing cap-b leaves sibling and cap-a uninterrupted.
+        await mgr.release_lease(pb_b.lease_id)
         sib_after = await _first_ts(bus, pb_sib.stream_output_key)
-        assert 1.8 <= sib_after.elapsedSecs[0] <= 2.6
+        assert 0.2 <= sib_after.elapsedSecs[0] <= 1.2
 
-        # Full cleanup reaches zero active leases and zero replay outputs.
-        await mgr.release_lease(pb_left.lease_id)
+        await mgr.release_lease(pb_a.lease_id)
         await mgr.release_lease(pb_sib.lease_id)
         assert mgr.total_lease_count == 0
         assert mgr.active_replay_count == 0
