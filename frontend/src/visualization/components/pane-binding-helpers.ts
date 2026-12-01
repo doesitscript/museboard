@@ -1,0 +1,260 @@
+/**
+ * Helper functions for useVisualizationPane: source/replay/derived binding
+ * resolution and StreamManager + TransformBinder bridge creation.
+ */
+
+import { CHANNEL_MODE_PRESETS } from "../channel-modes";
+import type {
+  ChannelProjectionSpec,
+  DriverMappingEntry,
+  IncompatibleInputError,
+  UserSlotBinding,
+  VisualizationApi,
+  VisualizationSourcesInventory,
+} from "../contracts";
+import type { WorkspacePaneModel } from "../experiment-serializer";
+import type { PaneInstanceManager } from "../instance-manager";
+import type { MarkerOverlayChannel } from "../marker-channel";
+import type { PlaybackManager } from "../playback-manager";
+import { StreamManager } from "../stream-manager";
+import { TransformBinder } from "../transform-binder";
+
+export async function releaseReplayRef(
+  replayIdRef: { current: string | null },
+  playbackManager: PlaybackManager,
+): Promise<void> {
+  if (!replayIdRef.current) return;
+  const oldId = replayIdRef.current;
+  replayIdRef.current = null;
+  await playbackManager.releaseReplay(oldId);
+}
+
+async function resolveCaptureBinding(
+  args: {
+    readonly pane: WorkspacePaneModel;
+    readonly playbackManager: PlaybackManager;
+    readonly markerChannel: MarkerOverlayChannel | null;
+    readonly instanceManager: PaneInstanceManager;
+    readonly replayIdRef: { current: string | null };
+    readonly isAlive: () => boolean;
+  },
+  slotId: string,
+  projection: ChannelProjectionSpec,
+): Promise<UserSlotBinding | null> {
+  const {
+    pane,
+    playbackManager,
+    markerChannel,
+    instanceManager,
+    replayIdRef,
+    isAlive,
+  } = args;
+  const capId = pane.sourceValue.slice("capture:".length);
+  const existing = replayIdRef.current
+    ? playbackManager.getReplay(replayIdRef.current)
+    : undefined;
+  let managed = existing;
+
+  if (
+    existing?.captureId === capId &&
+    existing.groupId !== null &&
+    pane.groupId === null
+  ) {
+    await playbackManager.control(existing.playbackId, { action: "unlink" });
+  } else if (
+    existing?.captureId !== capId ||
+    existing.groupId !== pane.groupId
+  ) {
+    await releaseReplayRef(replayIdRef, playbackManager);
+    if (!isAlive()) return null;
+    const started = await playbackManager.startReplay({
+      paneId: pane.paneId,
+      subscriptionKey: `replay:${pane.paneId}`,
+      captureId: capId,
+      groupId: pane.groupId,
+      loop: pane.loop,
+      speed: pane.speed,
+    });
+    if (!isAlive()) {
+      await playbackManager.releaseReplay(started.playbackId);
+      return null;
+    }
+    replayIdRef.current = started.playbackId;
+    managed = started;
+  }
+  if (!managed) return null;
+
+  if (markerChannel) {
+    const overlays = await markerChannel
+      .loadOverlays({ captureId: capId })
+      .catch(() => []);
+    if (isAlive()) instanceManager.setMarkers(pane.paneId, overlays);
+  }
+  return {
+    slotId,
+    sourceLabel: `Capture ${capId}`,
+    streamOutputKey: managed.streamOutputKey,
+    outputId: "raw",
+    payloadKind: "time_series",
+    units: "uV",
+    projection,
+  };
+}
+
+function resolveDerivedBinding(
+  sourceValue: string,
+  slotId: string,
+  inventory: VisualizationSourcesInventory | null,
+  projection: ChannelProjectionSpec,
+): UserSlotBinding | null {
+  const [streamKey, outId] = sourceValue.slice("derived:".length).split("|");
+  const activeOut = inventory?.active_outputs.find(
+    (o) => o.stream_output_key === streamKey,
+  );
+  const kind = activeOut?.output_ids[outId];
+  if (!activeOut || !kind) return null;
+  return {
+    slotId,
+    sourceLabel: activeOut.label,
+    streamOutputKey: streamKey,
+    outputId: outId,
+    payloadKind: kind,
+    units: activeOut.units_by_output[outId] ?? "uV",
+    projection,
+  };
+}
+
+export async function resolvePaneBinding(opts: {
+  readonly pane: WorkspacePaneModel;
+  readonly slotId: string;
+  readonly inventory: VisualizationSourcesInventory | null;
+  readonly playbackManager: PlaybackManager;
+  readonly markerChannel: MarkerOverlayChannel | null;
+  readonly instanceManager: PaneInstanceManager;
+  readonly replayIdRef: { current: string | null };
+  readonly isAlive: () => boolean;
+}): Promise<UserSlotBinding | null> {
+  const {
+    pane,
+    slotId,
+    inventory,
+    playbackManager,
+    instanceManager,
+    replayIdRef,
+  } = opts;
+  const projection =
+    CHANNEL_MODE_PRESETS.find((m) => m.id === pane.channelModeId)?.projection ??
+    CHANNEL_MODE_PRESETS[0].projection;
+
+  if (pane.sourceValue === "live") {
+    await releaseReplayRef(replayIdRef, playbackManager);
+    instanceManager.setMarkers(pane.paneId, []);
+    const live = inventory?.live;
+    if (!live) return null;
+    return {
+      slotId,
+      sourceLabel: `Live (${live.run_id})`,
+      streamOutputKey: live.stream_output_key,
+      outputId: live.output_id,
+      payloadKind: live.payload_kind,
+      units: live.units,
+      projection,
+    };
+  }
+  if (pane.sourceValue.startsWith("capture:")) {
+    return resolveCaptureBinding(opts, slotId, projection);
+  }
+  await releaseReplayRef(replayIdRef, playbackManager);
+  instanceManager.setMarkers(pane.paneId, []);
+  if (pane.sourceValue.startsWith("derived:")) {
+    return resolveDerivedBinding(
+      pane.sourceValue,
+      slotId,
+      inventory,
+      projection,
+    );
+  }
+  return null;
+}
+
+export function createPaneStreamBridge(opts: {
+  readonly paneId: string;
+  readonly clientId: string;
+  readonly api: VisualizationApi;
+  readonly instanceManager: PaneInstanceManager;
+  readonly onInventoryDirty: () => void;
+  readonly setIncompatibleError: (
+    err: IncompatibleInputError | string | null,
+  ) => void;
+  readonly setPositionSec: (sec: number) => void;
+  readonly setMappingEntries: (entries: readonly DriverMappingEntry[]) => void;
+}) {
+  const {
+    paneId,
+    clientId,
+    api,
+    instanceManager,
+    onInventoryDirty,
+    setIncompatibleError,
+    setPositionSec,
+    setMappingEntries,
+  } = opts;
+  const streams = new StreamManager(api, {
+    onIngest: (event) => {
+      if (event.slotState === "incompatible" || event.slotState === "error") {
+        setIncompatibleError(event.error);
+      } else if (event.slotState === "paused") {
+        instanceManager.setPaused(paneId, true);
+      } else if (event.frame) {
+        setIncompatibleError(null);
+        if (event.frame.kind === "time_series" && event.frame.replay) {
+          setPositionSec(event.frame.replay.playbackPositionSec);
+        }
+      }
+      instanceManager.ingest(paneId, event);
+    },
+    onReset: (resetEv) => {
+      instanceManager.reset(paneId, resetEv);
+    },
+    onError: (_slot, msg) => {
+      setIncompatibleError(msg);
+    },
+  });
+  const binder = new TransformBinder(api, clientId, paneId, {
+    onSlotActivated: (lease, rev, resetEvents) => {
+      for (const r of resetEvents) instanceManager.reset(paneId, r);
+      streams.attachLease({
+        streamOutputKey: lease.streamOutputKey,
+        leaseId: lease.leaseId,
+        initialStreamEpoch: lease.streamEpoch,
+        paneBindingRevision: rev,
+        routes: lease.routes.map((rt) => ({
+          deliverySlotId: rt.deliverySlotId,
+          outputId: rt.outputId,
+          clientProjection: lease.mode === "direct" ? rt.projection : null,
+        })),
+      });
+      onInventoryDirty();
+    },
+    onSlotDeactivated: (slotId) => {
+      streams.detachSlot(slotId);
+    },
+    onProjectionSwapped: (lease, rev, resetEv) => {
+      streams.updateClientProjection(
+        lease.deliverySlotId,
+        lease.projection,
+        rev,
+      );
+      instanceManager.reset(paneId, resetEv);
+    },
+    onBindingsChange: (meta, rev) => {
+      instanceManager.setBindings(paneId, meta, rev);
+      const inst = instanceManager.getInstance(paneId);
+      if (inst) setMappingEntries(inst.describeMapping());
+    },
+    onBindingError: (_slot, msg) => {
+      setIncompatibleError(msg);
+    },
+  });
+  return { streams, binder };
+}

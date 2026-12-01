@@ -313,51 +313,51 @@ frontend/src/
 
 Build `backend/visualization/` (`contracts.py`, `registry.py`, `leases.py`, `event_bus.py`, `worker_pool.py`, `sources.py`, `transforms/welch_psd.py`, `experiment_store.py`, `api.py`), additive `blocks_start` seek index in `backend/capture/store.py`, and the single non-blocking `try/except` hook in `backend/acquisition/service.py`.
 
-- [ ] `uv run pytest backend/tests/visualization/test_contracts_batching_and_isolation.py` passes (`C2-B`, `C2-D`, `C2-E`):
+- [x] `uv run pytest backend/tests/visualization/test_contracts_batching_and_isolation.py` passes (`C2-B`, `C2-D`, `C2-E`):
   - Validates strict `FiniteFloat` rejection of `NaN`/`Infinity` and `StreamEnvelope` (`data`/`status`/`reset`/`end`) decoding
   - Proves batch boundaries (`≤ 64` samples) never alter numerical/marker timing and a discontinuity inside an input stream splits the batch immediately before the break, preserving exact original per-sample coordinates (`C2-B`)
   - Proves `AcquisitionService._observe` catches visualization exceptions without blocking acquisition, and a saturated DSP worker cannot accumulate unbounded pending jobs (`max_pending = 4` / `max_global_pending = 32`), cannot reorder a stateful processor (`1 in-flight`), and discards obsolete results after seek/close epoch bumps (`C2-D`, `C2-E`)
-- [ ] `uv run pytest backend/tests/visualization/test_registries_leases_and_groups.py` passes (`C2-A`, `C2-C`, `C3-A`, `C3-B`, `C3-C`, `C4-A`):
+- [x] `uv run pytest backend/tests/visualization/test_registries_leases_and_groups.py` passes (`C2-A`, `C2-C`, `C3-A`, `C3-B`, `C3-C`, `C4-A`):
   - Registers a fixture `SourceProvider` and custom `TransformDefinition` using the documented protocols with zero edits to orchestration/API (`C3-A`)
   - Proves `POST /api/visualization/leases` acquires a live Raw consumer lease without constructing a Welch transform, and allows a second pane to attach directly to an existing derived delta output so it survives its creator pane closing and tears down cleanly when the last lease releases while acquisition continues (`C3-B`)
   - Proves 4-tuple `(client_id, pane_id, subscription_key, acquisition_token)` retry/conflict/tombstone rules (`C4-A`): identical-payload retry returns the same `lease_id`, changed-payload reuse of the same `acquisition_token` returns `409` (`acquisition_token_payload_mismatch`), retrying a released `acquisition_token` returns `409` (`acquisition_token_released`), and Welch `256 → 512` replacement acquires a new `SharingKey` lease while a second pane retaining Welch `256` stays valid; closing all consumers drives leases/dependencies to `0` while acquisition continues
   - Proves unequal valid epochs coexist (Live `0`, Replay `3`, Processor `1`), reset-before-data handshake holds on reconnect, and ONE slow WS subscriber receives isolated `scope: "subscriber_ws"` drop notices without bumping upstream `streamEpoch` or affecting healthy sibling WS subscribers (`C3-C`)
   - Proves two **different** captures share a `PlaybackGroup` clock without sharing a file reader, seek affects only intended group members, and `CaptureStore` seek handles both `blocks_start` index and unindexed recording tails (`C2-C`, `C2-H`)
-- [ ] `uv run pytest backend/tests/visualization/test_welch_channel_mix.py` passes (`C2-B`, `C3-A`, `F02`, `F08`):
+- [x] `uv run pytest backend/tests/visualization/test_welch_channel_mix.py` passes (`C2-B`, `C3-A`, `F02`, `F08`):
   - Synthetic `10 Hz + 20 Hz` 256 Hz EEG recovers peaks within `±0.5 Hz`; `4×` unclipped float amplitude yields `16×` PSD power (`rtol = 1e-12`); flat/warming-up/gapped windows emit `null` + status without `NaN`
   - Proves canonical `SharingKey` and `BaselineCacheKey`: two Welch requests differing ONLY in `channels`/`aggregationKind` or spectral parameters (`window_samples`/`hop_samples`/`detrend`/`version`) do NOT share; identical requests DO share; presentation-only changes do NOT duplicate processors (`C3-A`)
   - Two opposite-phase channels explicitly prove `waveform_mix_mean` (`PSD(mean(channels)) ≈ 0`) differs from `spectral_power_mean` (`mean(PSD(channels)) > 0`) with distinct provenance (`C2-B`)
-- [ ] `uv run pytest backend/tests/visualization/test_experiment_store.py` passes (`C2-G`):
+- [x] `uv run pytest backend/tests/visualization/test_experiment_store.py` passes (`C2-G`):
   - CRUD, Duplicate Experiment (consistent logical ID remapping preserving internal sharing), JSON Export (`GET .../export`) & Import (`POST .../import`), cyclic-DAG rejection (`422`), newer-schema overwrite rejection (`409`), zero raw EEG stored, and `data/museboard.sqlite` mtime unchanged
-- [ ] OpenAPI schema test + `MUSEBOARD_ENABLE_VISUALIZATION=0` (`404` on viz routes, existing acquisition/capture tests unaffected) pass
-- [ ] Fresh-subagent code review completed; `npm run check:all` passes (`≥ 80%` Python coverage)
+- [x] OpenAPI schema test + `MUSEBOARD_ENABLE_VISUALIZATION=0` (`404` on viz routes, existing acquisition/capture tests unaffected) pass
+- [x] Fresh-subagent code review completed; `npm run check:all` passes (`≥ 80%` Python coverage)
 
 ### Phase 2: Frontend API Client, Decoder, `TransformBinder`, Lease Hub, Marker Channel & Resident GPU Pool
 
 Centralize HTTP/WS calls in `frontend/src/api.ts`; add `contracts.ts`, `decode.ts`, `math/scaling.ts`, `transform-binder.ts`, `stream-manager.ts`, `playback-manager.ts`, `marker-channel.ts`, `gpu-budget.ts`, `registry.ts`, and `instance-manager.ts`.
 
-- [ ] `vitest` covers `decode.ts` & `math/scaling.ts`: all 4 `TypedSignalFrame` kinds + `StreamEnvelope` (`data`/`status`/`reset`/`end`), rejection of `NaN`/`Infinity`, exact `4×` unclipped float linear scale, `±1 LSB` 8-bit quantization bound, and clamped `symlog` clipping above `ΔP_max` (`C2-B`)
-- [ ] `vitest` covers `transform-binder.ts`, `stream-manager.ts`, `playback-manager.ts`, and `marker-channel.ts` (`C2-A`, `C2-E`, `C2-H`, `C3-A`, `C3-B`, `C3-C`, `C4-A`):
+- [x] `vitest` covers `decode.ts` & `math/scaling.ts`: all 4 `TypedSignalFrame` kinds + `StreamEnvelope` (`data`/`status`/`reset`/`end`), rejection of `NaN`/`Infinity`, exact `4×` unclipped float linear scale, `±1 LSB` 8-bit quantization bound, and clamped `symlog` clipping above `ΔP_max` (`C2-B`)
+- [x] `vitest` covers `transform-binder.ts`, `stream-manager.ts`, `playback-manager.ts`, and `marker-channel.ts` (`C2-A`, `C2-E`, `C2-H`, `C3-A`, `C3-B`, `C3-C`, `C4-A`):
   - Declarative `resolveSubscriptions` starting from zero active transforms for Live → Raw (`POST /leases`, zero Welch), Live → Spectrogram, two sources → Dual Delta (all 5 `deliverySlots`), and derived residual → another renderer
   - **Rapid source-switch & Welch replacement race test (`C4-A`):** in one open pane, switch `slot:traceA` `Live A → Replay B → Live A` and change Welch `256 → 512` with interleaved true retries and out-of-order `POST` completions; assert final binding/processor matches latest choice, each true retry has one lease, stale out-of-order responses release their own leases without attaching or deleting the active lease, unchanged `slot:traceB` is uninterrupted, a second pane retaining the old derived output stays valid, presentation-only edits trigger zero backend calls, and closing last consumers drives visualization leases to `0` while acquisition continues
   - **Stereo channel-projection test (`C3-A`, `C4-A`):** bind `left = live.AF7` and `right = live.AF8` on the same live stream, switch ONLY `left` to `TP9`, and verify client-side projection delivers `TP9` while reusing the existing backend direct lease, `onBindingsChange` updates `describeMapping()`, slot-scoped `ResetEvent` flushes only `left`, and `right` (`AF8`) continues uninterrupted
   - **Unequal-epoch & drop-isolation test (`C3-C`):** independent slots at unequal valid `streamEpoch` values (`0` and `3`), common top-level `envelope.streamEpoch` decoding across `data`/`status`/`reset`/`end`, and subscriber-local drop isolation
   - Single speed-conversion rule (no double multiplication) and `MarkerOverlayChannel` mapping existing `GET /api/captures/{id}/markers` through range bounds and `sync_offset_us`
-- [ ] `vitest` covers `gpu-budget.ts` & `instance-manager.ts` (`C2-D`, `C2-E`, `C3-D`):
+- [x] `vitest` covers `gpu-budget.ts` & `instance-manager.ts` (`C2-D`, `C2-E`, `C3-D`):
   - Resident-context lease acquired before `mount()`, `suspended_hidden` (resident, `render()` stopped, `ingest()` continues updating bounded rings) vs `evicted_budget` (`dispose()` + `WEBGL_lose_context`), repeatedly opening/hiding/activating more panes than `maxResidentWebGLContexts` never exceeds resident limit, close during `mount(AbortSignal)`, seek `A → B → A` via scoped `reset(ResetEvent)`, idempotent `dispose()`, and `webglcontextlost`/`restored`
   - **Unique-sample ingest vs. render-tick test (`C3-D`):** deliver `256` samples as four `64`-sample batches across `60` RAF render ticks; assert the ingest ring contains **exactly `256` unique samples** (zero duplication), render cadence remains smooth, pause adds neither samples nor engine steps, stale live input (`> 5 s`) adds no samples and stops Butterchurn stepping, and hide/show (`suspended_hidden`) causes zero duplicated samples
-- [ ] Boundary grep checks pass: `0` matches for `fetch(|new WebSocket(` in `frontend/src/visualization/`, `0` matches for `\bany\b` in `frontend/src/visualization/`, `0` matches for `winamp` (case-insensitive) in `backend/` and `frontend/src/`
-- [ ] Fresh-subagent code review completed; `npm run check:all && npm run build` passes (`≥ 80%` frontend coverage)
+- [x] Boundary grep checks pass: `0` matches for `fetch(|new WebSocket(` in `frontend/src/visualization/`, `0` matches for `\bany\b` in `frontend/src/visualization/`, `0` matches for `winamp` (case-insensitive) in `backend/` and `frontend/src/`
+- [x] Fresh-subagent code review completed; `npm run check:all && npm run build` passes (`≥ 80%` frontend coverage)
 
 ### Phase 3: Multi-Pane Workspace, Generic `SettingsDrawer`, Logical Saved Experiments & Plugins 01, 03, 04, 05
 
 Build Dockview host, `PaneHeader`, `MappingInfoPopover` (`ⓘ`), `InputControls`, `PlaybackLoopBar`, schema-driven `SettingsDrawer`, `ExperimentBar`, `PaneErrorBoundary`, `PlaceholderPane`, plus Plugins `01` (`raw-stream`), `03` (`scientific-waveform`), `04` (`scientific-spectrogram`), and `05` (`scientific-psd-bands`).
 
-- [ ] `vitest` covers **extensibility & generic settings (`C2-A`)**: registers a fixture plugin with one custom editable setting (`windowMs`) via `registry.ts` only — editable and validated in `SettingsDrawer` with zero workspace/drawer edits
-- [ ] `vitest` covers **logical experiment save/stop/reopen/duplicate (`C2-G`)**: save experiment, tear down all runtime handles/leases/backend state, reopen reconstructing fresh runtime leases/keys with zero stale runtime IDs, duplicate preserving intended sharing, plus unsupported-version banner and `PlaceholderPane` recovery for missing capture or removed plugin
-- [ ] `vitest` covers **accepted `UD-01a` truthful UI & `ⓘ` popover**: zero custom dynamic-norm/smoothing/onset toggles in v1, strictly 1 concise line per item, RED caveats, `waveform_mix_mean` vs `spectral_power_mean` disclosure, and `IncompatibleInputError` banner
-- [ ] Playwright `e2e/visualization.spec.ts` passes against isolated backend + synthetic capture: opens `01 None (Raw)` + `03 Waveform` + `04 Spectrogram` + `05 PSD & 5-Band` simultaneously, runs independent cursors and linked `PlaybackGroup`, switches a pane across live/replay/derived outputs, tests hidden tab vs GPU budget eviction/reactivation, saves/reloads/duplicates an experiment — **0 unexpected console/page errors**
-- [ ] Fresh-subagent code review completed; `npm run check:all && npm run build && npm run e2e` passes
+- [x] `vitest` covers **extensibility & generic settings (`C2-A`)**: registers a fixture plugin with one custom editable setting (`windowMs`) via `registry.ts` only — editable and validated in `SettingsDrawer` with zero workspace/drawer edits
+- [x] `vitest` covers **logical experiment save/stop/reopen/duplicate (`C2-G`)**: save experiment, tear down all runtime handles/leases/backend state, reopen reconstructing fresh runtime leases/keys with zero stale runtime IDs, duplicate preserving intended sharing, plus unsupported-version banner and `PlaceholderPane` recovery for missing capture or removed plugin
+- [x] `vitest` covers **accepted `UD-01a` truthful UI & `ⓘ` popover**: zero custom dynamic-norm/smoothing/onset toggles in v1, strictly 1 concise line per item, RED caveats, `waveform_mix_mean` vs `spectral_power_mean` disclosure, and `IncompatibleInputError` banner
+- [x] Playwright `e2e/visualization.spec.ts` passes against isolated backend + synthetic capture: opens `01 None (Raw)` + `03 Waveform` + `04 Spectrogram` + `05 PSD & 5-Band` simultaneously, runs independent cursors and linked `PlaybackGroup`, switches a pane across live/replay/derived outputs, tests hidden tab vs GPU budget eviction/reactivation, saves/reloads/duplicates an experiment — **0 unexpected console/page errors**
+- [x] Fresh-subagent code review completed; `npm run check:all && npm run build && npm run e2e` passes
 
 ### Phase 4: `Butterchurn` Exploratory Engine & Preset Cycling (Plugin 02)
 
@@ -370,6 +370,8 @@ Integrate stock `butterchurn@2.6.7` + `butterchurn-presets@2.4.7` using plugin-l
 ### Phase 5: Dual-Input Delta Transform & Plugin 06, Blink Sync Anchors & Workbench Bridge Seam
 
 Implement `transforms/delta.py`, `sync_anchors.py`, `workbench_bridge.py`, and Plugin `06` (`scientific-dual-delta`), plus update [`docs/CAPABILITY-MAP.md`](../CAPABILITY-MAP.md) and [`docs/STATUS.md`](../STATUS.md).
+
+> **User Clarification for Phase 5 Blink Detection (`2026-11-30`):** Start with an inspectable peak-based candidate detector (per MNE's bad-data/EOG peak-detection starting point) and user-confirmed markers, retaining manual anchor selection; an obvious spike stays a candidate until explicitly confirmed. When implementing Phase 5, plan a short guided, labeled capture with the user (quiet baseline periods, deliberate single blinks, a distinctive triple-blink sequence, and eye/head movement distractors to tune false positives); hardware capture requires separate authorization. Confirmed blink cues provide relative event alignment (`linked_playback_offset`), **not** a shared acquisition clock (`shared_clock`). No trained model or blink dataset is a prerequisite for Phases 1–3.
 
 - [ ] `uv run pytest backend/tests/visualization/test_delta_and_sync.py` passes (`C2-B`, `C2-C`, `F02`, `F08`):
   - Explicitly verifies **`PSD(B − A)` ≠ `PSD(B) − PSD(A)`** (distinct output IDs, kinds, units, and values on out-of-phase sines)

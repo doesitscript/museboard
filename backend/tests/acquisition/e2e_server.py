@@ -12,11 +12,11 @@ from unittest.mock import patch
 import uvicorn
 from fastapi import FastAPI
 
-from backend.acquisition.api import create_app
 from backend.acquisition.platforms.base import HostInfo
 from backend.acquisition.protocol import Device, EventDecoder
 from backend.acquisition.runtime import RuntimeReadiness
 from backend.acquisition.service import PROJECT_ROOT
+from backend.app import create_app
 from backend.tests.acquisition.session_fixtures import (
     CONNECTED,
     DEVICE_ID,

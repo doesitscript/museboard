@@ -492,3 +492,192 @@ Append-only revision response log paired with [`DESIGN-REVIEW-FEEDBACK.md`](DESI
   - `docs/CAPABILITY-MAP.md` provenance entry (Phase 1)
   - Lazy dynamic `import()` code-splitting & Pause-Resize Frozen-Snapshot / Post-Restoration Recreation product tests (Phase 4)
   - All Phase 1–6 implementation and acceptance gates (`0` checked) — **Phase 1+ remains gated on separate explicit user implementation approval** even after Codex verifies Phase 0.
+
+---
+
+## 2026-11-30T17:36:08-06:00 — Phases 1–3 implementation & verification (explicitly authorized: Phases 1–3 ONLY)
+
+Authorization honored: Phases 1–3 only. **Phases 4–6 are not implemented** (no `butterchurn` plugin `02`, no `delta.py`, `sync_anchors.py`, `workbench_bridge.py`, Plugin `06`, or live MS-03 trial). No acquisition hardware accessed, no dependency installed/upgraded, no commit/push, `data/museboard.sqlite` untouched.
+
+### 1. Changed paths
+
+**Phase 1 (backend):** `backend/app.py` (new), `backend/main.py`, `backend/acquisition/api.py`, `backend/acquisition/service.py` (optional non-blocking observers only; zero `backend.visualization` imports in `backend/acquisition/`), `backend/capture/store.py` (additive `blocks_start` seek index), `backend/tests/acquisition/e2e_server.py`, `backend/visualization/{__init__,contracts,registry,event_bus,worker_pool,sources,leases,experiment_store,api}.py`, `backend/visualization/transforms/welch_psd.py`, `backend/tests/visualization/test_{contracts_batching_and_isolation,registries_leases_and_groups,welch_channel_mix,experiment_store}.py`. Flag: `MUSEBOARD_ENABLE_VISUALIZATION=0` removes the routes.
+
+**Phase 2 (frontend core):** `frontend/src/api.ts` (centralised visualization HTTP+WS, `ApiHttpError`), `frontend/src/visualization/{contracts,experiment-contracts,decode-primitives,decode,decode-delta,decode-experiments,decode-api,stream-manager,transform-binder,transform-binder-helpers,playback-manager,marker-channel,gpu-budget,registry,instance-types,instance-manager}.ts`, `math/scaling.ts`, plus Vitest suites. `maxResidentWebGLContexts = 6`.
+
+**Phase 3 (workspace + plugins 01/03/04/05):** `frontend/src/visualization/components/` (`VisualizationWorkspace`, `VisualizationPaneView`, `useVisualizationPane`, `pane-binding-helpers`, `pane-sync`, `useWorkspaceCatalog`, `useWorkspaceExperiments`, `PaneHeader`, `MappingInfoPopover`, `InputControls`, `PlaybackLoopBar`, `SettingsDrawer`, `ExperimentBar`, `PaneErrorBoundary`, `PlaceholderPane`), `experiment-serializer.ts`, `channel-modes.ts`, `visualization.css`, `plugins/{builtin,raw-stream/index,scientific/{waveform,waveform-helpers,spectrogram,spectrogram-config,spectrogram-gl,psd-bands}}.ts`, `frontend/src/App.tsx` (view toggle, hidden when the flag is off), `e2e/visualization.spec.ts`, Vitest suites (`Phase3Workspace`, `Phase3Plugins`, `Phase3Lifecycle`, `Phase3WorkspaceHost`, `ExperimentBar`, `spectrogram-gl`, `stream-manager-edges`).
+
+**Docs:** `docs/visualize-discussion/IMPLEMENTATION-PLAN.md` (Phase 1–3 gates checked; Phase 4–6 remain `[ ]`), `docs/CAPABILITY-MAP.md` (visualization row with removal boundary), this log. `DESIGN-REVIEW-FEEDBACK.md` unchanged.
+
+### 2. Independent fresh-subagent reviews (all findings fixed)
+
+- Phase 1 backend: 21 findings fixed.
+- Phase 2 frontend core: 20 findings fixed (H1–H10, M1–M6, L1–L4).
+- Phase 3 UI/plugins: 23 findings fixed (8 High, 10 Medium, 5 Low), e.g. real WebGL2 spectrogram texture renderer, gap line-breaking in the waveform, live context counter, Dockview tab-close sync, stale-binding cleanup, experiment round-trip of derived outputs and layout.
+
+### 3. Defects found in the final verification pass (fixed)
+
+- Playwright exposed a React StrictMode defect: the workspace disposed its memoised `PaneInstanceManager`/`PlaybackManager` on the synthetic unmount and then remounted panes against a disposed manager (`PaneInstanceManager is disposed`). Disposal is now deferred one tick and cancelled if the effect re-runs.
+- My first `e2e/visualization.spec.ts` wrongly assumed a capture id `fixture-capture`. It now seeds its own synthetic recording through the fixture backend (`fixture-observations` device, `POST /api/captures`, wait for >512 samples, stop). It is synthetic and does not certify any real-recording result (TODO N18 retained).
+- Lint size limits were met by extracting `pane-sync.ts`, `useWorkspaceCatalog.ts` and a channel-policy helper (no behaviour change). Coverage was raised with real behavioural tests; no threshold or lint rule was lowered or disabled.
+
+### 4. Actual verification results
+
+| Check | Result |
+| --- | --- |
+| `npm run check:all` | exit 0: `ruff format/check`, `pyright` 0 errors; `pytest` 184 passed, 4 skipped, Python coverage 87.43%; frontend Prettier, ESLint, `tsc` clean; Vitest 25 files / 145 tests passed, frontend statements 80.5% (≥ 80% gate) |
+| `npm run build` | passed (Vite build, ~0.4 s; main chunk >500 kB warning only; Butterchurn not yet bundled) |
+| `npm run e2e` (loopback, needs unsandboxed run) | 8 passed, including `visualization.spec.ts` with 0 console/page errors (4 plugins, linked/independent replay, derived Welch output, save/load/duplicate experiment, >6 WebGL panes → hidden eviction + reactivation) |
+| `DESIGN-REVIEW-FEEDBACK.md` SHA-256 | `655ab0357b8e138a6122f2f5bf24b1bc034e454881fc4150a62bfa3f006b77b8` (unchanged) |
+| `data/museboard.sqlite` | unchanged (`Nov 29 19:41`, 630,784 bytes) |
+| `package.json`, `package-lock.json`, `uv.lock`, `pyproject.toml` | `git diff --exit-code` exit 0 |
+| Boundary greps | 0 matches `fetch(`/`new WebSocket(` in `frontend/src/visualization/` (non-test); 0 TypeScript `any`; 0 `winamp` in `backend/`+`frontend/src/` |
+
+### 5. Not run / remaining limitations
+
+- Not run: any Phase 4–6 gate, live MS-03 hardware validation (Phase 6), Butterchurn lazy-import splitting, Pause-resize product tests.
+- Frontend branch/function coverage is moderate (70.67% branches); weakest files are `spectrogram.ts`, `waveform.ts`, `psd-bands.ts` and pane-view glue, exercised mainly through Playwright rather than unit tests.
+- WebGL in Vitest uses a recording fake context; real GL is covered by Chromium/Playwright (SwiftShader/headless as configured).
+- Synthetic fixtures only; no user data or real recording was used.
+
+### 6. Phase 5 blink-detection clarification (recorded; no Phase 5 code written)
+
+- Start with an inspectable peak-based candidate detector (the MNE bad-data/EOG peak-detection approach is the starting point) plus user-confirmed markers. Manual anchor selection remains available. An obvious spike stays a candidate until confirmed.
+- When Phase 5 is reached, plan a short guided, labeled capture with the user: quiet baseline, single blinks, a distinctive triple-blink sequence, and eye/head-movement distractors. Hardware capture requires separate authorization.
+- Matching blink cues in separate recordings align them relative to those events (`linked_playback_offset`); this does not establish a shared recording clock (`shared_clock`). No trained model or blink dataset is a prerequisite for Phases 1–3.
+
+### 7. Status
+
+Phases 1–3 implemented and self-verified, awaiting Codex independent verification. **Phase 4+ requires separate explicit user approval.**
+
+### Ready-to-copy Codex prompt
+
+```text
+Independently verify MuseBoard visualization Phases 1–3 in /Users/joshc/develop/museboard.
+Read AGENTS.md, then docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md standing instructions,
+IMPLEMENTATION-PLAN.md, SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md and the newest entry
+(2026-11-30T17:36:08-06:00 "Phases 1–3 implementation & verification") in
+ANTIGRAVITY-DESIGN-RESPONSES.md.
+
+Do not modify application code. Independently re-run: npm run check:all, npm run build, npm run e2e
+(loopback requires an unsandboxed run), the boundary greps (fetch(/new WebSocket( in
+frontend/src/visualization non-test, TS any, winamp), and confirm: DESIGN-REVIEW-FEEDBACK.md SHA-256
+before your append is 655ab0357b8e138a6122f2f5bf24b1bc034e454881fc4150a62bfa3f006b77b8,
+data/museboard.sqlite is unchanged, package/uv manifests are unchanged, and no Phase 4–6 files exist.
+Review against the six visualization outcomes, UD-01a, extensible sources/transforms/renderers,
+independent panes, single-owner leases, epoch/retry (C4-A) behavior, the StrictMode disposal fix in
+VisualizationWorkspace.tsx, and that the Phase 1–3 checked gates are actually evidenced (Phase 4–6 must
+remain unchecked). Report weak coverage honestly.
+
+Append "Cycle 009 — Codex verification of Phases 1–3" to DESIGN-REVIEW-FEEDBACK.md with findings
+(blocking vs non-blocking), then the next Antigravity handoff prompt. Phase 4+ needs separate explicit
+user approval; do not start it. No commit or push.
+```
+
+---
+
+## 2026-11-30T21:13:28-06:00 — Cycle 009 remediation (F14–F20, Phases 1–3 ONLY)
+
+**Addressing:** `DESIGN-REVIEW-FEEDBACK.md` Cycle 009 (`2026-11-30T20:08:59-06:00`, `changes_requested`: blocking **F14–F19**, nonblocking **F20**).
+**Authority:** Phases 1–3 corrections only. No Phase 4+ code (`butterchurn` plugin `02`, `delta.py`, `sync_anchors.py`, `workbench_bridge.py`, Plugin `06`, live hardware trial), no acquisition hardware access, no dependency upgrades, no commits/pushes, `data/museboard.sqlite` untouched, `DESIGN-REVIEW-FEEDBACK.md` unchanged.
+
+### 1. Per-ID Fixes & Failing-First Regression Evidence
+
+- **F14 (Blocking — Single top-level visualization composition & disabled-flag import isolation):**
+  - Removed unconditional `backend.visualization` imports, `VisualizationService` lifespan instantiation, and `attach_visualization(app)` from `backend/acquisition/api.py`. `backend/app.py` is now the sole composition owner.
+  - Added failing-first regressions in `backend/tests/visualization/test_f14_f15_regressions.py`:
+    - `test_f14_single_visualization_service_reaper_and_zero_duplicate_openapi_warnings`: proves `backend.app.create_app` constructs **1** `VisualizationService`, **1** lease-reaper task, cancels the reaper on shutdown, and emits **0** `Duplicate Operation ID` OpenAPI warnings (full `pytest` suite now reports **0 warnings**, down from 16).
+    - `test_f14_disabled_flag_imports_zero_visualization_modules`: proves in a fresh subprocess with `MUSEBOARD_ENABLE_VISUALIZATION=0` that importing `backend.app` / `backend.acquisition.api` and calling `create_app()` loads **0** `backend.visualization*` modules into `sys.modules`.
+
+- **F15 (Blocking — Bounded enqueue-only live acquisition observer seam):**
+  - Reworked `VisualizationEventBus` (`backend/visualization/event_bus.py`) and `VisualizationService` (`backend/visualization/api.py`) so `offer_live_eeg()` and `end_live_session()` perform strictly O(1) bounded `deque` enqueue + `asyncio.Event.set()` only. Batch construction, `StreamTopic.publish()`, and internal listener fan-out execute exclusively on the bus's owned `_run_live_consumer` task (`start()` / `drain_live()` / `close()`). Saturated queues drop oldest sample items (never dropping `end` sentinels), increment `live_ingest_drop_count`, emit `ResetEnvelope(scope="upstream_stream", reason="viz_queue_drop")`, and record `vizTransportDropCountBeforeBatch` on the next batch.
+  - Added failing-first regressions in `backend/tests/visualization/test_f14_f15_regressions.py`:
+    - `test_f15_slow_internal_listener_does_not_block_offer_live_eeg`: 40 ms sleeping internal listener; `offer_live_eeg` returns in `< 15 ms` and sample still delivers via consumer task.
+    - `test_f15_bounded_ingest_drops_and_preserves_end_ordering`: saturates `live_ingest_maxsize=4` with 10 samples + `end_live_session`; verifies drops counted, `vizTransportDropCountBeforeBatch > 0`, and `EndEnvelope` arrives last in FIFO order.
+
+- **F16 (Blocking — Faithful experiment DAG serialization & topological runtime reconstruction):**
+  - Backend `ResourceLeaseManager` (`backend/visualization/leases.py`) now includes normalized `transform_params` and `input_bindings` on `OutputDescriptor` and `GET /api/visualization/sources` `active_outputs`.
+  - Updated `frontend/src/visualization/experiment-contracts.ts`, `frontend/src/visualization/experiment-serializer.ts`, `frontend/src/visualization/experiment-reconstructor.ts` (new), `frontend/src/visualization/components/useWorkspaceExperiments.ts`, and `frontend/src/visualization/components/VisualizationWorkspace.tsx`:
+    - `buildExperimentSpec` recursively walks `active_outputs` (and offline `logicalTransformGraph` snapshots), persisting exact `transformId`, `transformVersion`, normalized `params`, shared `logicalTransformId` identity, transform-of-transform `inputRefs`, and the plugin's declared primary `userInputSlots[0].slotId`.
+    - `reconstructPanesFromExperiment` never collapses `refKind === "transform"` to a plain `capture:<id>` source.
+    - `reconstructExperimentGraph` topologically instantiates fresh replays and chained transforms via `createTransformInstance({ ..., input_bindings, params })` after complete runtime teardown, preserving non-default upstream params (e.g. Welch `256` even when a pane's inactive local config is `512`) and sharing identity.
+  - Added failing-first regressions in `frontend/src/visualization/f16-experiment-graph.test.ts` reproducing Codex's exact `256` vs `512` counterexample, shared consumer identity, transform-of-transform chaining, and post-teardown topological reconstruction.
+
+- **F17 (Blocking — `SourceRegistry` runtime provider lifecycle):**
+  - Added `ManagedSourceStream`, `acquire_source_lease()`, `_start_source_stream()`, and `_teardown_source_stream()` to `backend/visualization/leases.py`, plus `POST /api/visualization/sources/open` and `providers` discovery in `GET /api/visualization/sources` (`backend/visualization/api.py`).
+  - Registered `SourceProvider`s open via `provider.open_stream(validated_params, cancel_event)`, publish to `bus.topic(stream_output_key)`, register in `self._outputs` so any `TransformDefinition` can consume them with an internal dependency lease, and cancel/close cleanly when the last lease releases.
+  - Added failing-first regression `test_f17_registered_fixture_source_streams_through_welch_and_cleans_up` in `backend/tests/visualization/test_f17_f18_regressions.py` proving a real-yielding `fixture_sine@1.0.0` provider streams through `welch_psd@1.0.0` (recovering the 10 Hz peak) and cleans up to `total_lease_count == 0` / `closed_count == 1`.
+
+- **F18 (Blocking — Bounded replay read-ahead & advancing `PlaybackGroup` virtual clock):**
+  - Replaced full-capture loading in `CaptureReplayInstance._run_loop` (`backend/visualization/sources.py`) with bounded `read_capture_chunk(..., max_rows=256)` preserving `CaptureStore.block_before()` + unindexed tail scanning.
+  - Upgraded `PlaybackGroup` to an advancing `monotonic()` virtual clock (`current_position_sec()`, `snapshot_anchor()`, `seek_to()`, `set_paused()`, `set_speed()`, `eof_member_ids`). Late joiners initialize at `group.current_position_sec() + member_offset_sec`; grouped members pace against `group.current_position_sec()`, wait across gaps without drift, and coordinate `loop_wrap` across unequal ranges once all group members reach EOF; ungrouped replays pace by actual elapsed-coordinate deltas and remain unaffected by group controls.
+  - Added failing-first regressions in `backend/tests/visualization/test_f17_f18_regressions.py`: bounded chunk-size spy on a 2,000-sample capture (`max(chunk_sizes) <= 256`), advancing virtual clock + late join + pause + unaffected independent replay, and gapped/unequal-range group alignment.
+
+- **F19 (Blocking — Fixed absolute band scaling, elapsed-time waveform axis & positioned marker overlays):**
+  - `frontend/src/visualization/plugins/scientific/psd-bands.ts`: replaced `Math.max(...bands)` auto-scaling in absolute mode with fixed calibrated `absoluteBandMaxUv2` (default `500` µV², configurable `10–5000` µV²), preserving exact proportional bar ratios (16× power → 16× width) and setting `data-clipped="true"` + `(clipped >500)` disclosure on overflow while keeping explicit relative mode (`0–100%`) separate.
+  - `frontend/src/visualization/plugins/scientific/waveform.ts`, `waveform-helpers.ts`, and `visualization.css`: preserved `elapsedSecs[]` coordinates alongside channel buffers, mapped WebGL2 and Canvas2D X positions via `computeTimeXNormalized(elapsedSec, winStart, winSpan)` so gaps retain their true elapsed width, and added positioned point and paired `range_start`/`range_end` marker overlay rendering (`[data-testid="waveform-marker-overlay"]`).
+  - Added failing-first regressions in `frontend/src/visualization/plugins/scientific/f19-scientific-display.test.ts` verifying 16× absolute band bar ratio, clipping disclosure, gap time-axis coordinates, and exact positioned point (50%) and range (left 20%, width 60%) marker overlays.
+
+- **F20 (Nonblocking — Runtime-identity-scoped StrictMode disposal):**
+  - Updated `useStrictModeSafeDisposal` in `frontend/src/visualization/components/VisualizationWorkspace.tsx` to key deferred one-tick cleanup timers by exact `PaneInstanceManager` / `PlaybackManager` object identity in a `Map`, so StrictMode synthetic remount cancels only cleanup of the same runtime while prop-driven runtime replacement still disposes the retired runtime once.
+  - Added explicit StrictMode double-mount + `maxResidentWebGLContexts` prop-replacement + unmount regression in `frontend/src/visualization/components/Phase3WorkspaceHost.test.tsx`.
+
+### 2. Actual Verification Results
+
+| Check | Actual result |
+| --- | --- |
+| `npm run check:all` | exit **0** — `ruff format --check` (92 files), `ruff check`, `pyright` (0 errors); `pytest` **192 passed, 4 skipped, 0 warnings** (down from 16 duplicate OpenAPI warnings), Python coverage **88.11%**; Prettier, ESLint (0 errors, 0 warnings), `tsc` (0 errors); Vitest **27 files / 153 tests passed**, frontend statements **81.75%**, branches **71.24%** (`waveform.ts` 72.93%, `waveform-helpers.ts` 84.31%, `VisualizationWorkspace.tsx` 85.03%, `psd-bands.ts` 69.8%, `spectrogram.ts` 52.68%) |
+| `npm run build` | exit **0** in `392 ms`; main JS chunk `775.56 kB` (`> 500 kB` Vite warning remains; Butterchurn not yet bundled) |
+| `npm run e2e` (unsandboxed loopback) | exit **0** — **8 passed (29.2 s)**, `0` browser console/page errors. Server-side Vite dev-proxy teardown logged nonblocking `ws proxy error: Error: read ECONNRESET` / `Error: write EPIPE` during browser/server shutdown after test 8 passed (reported separately from clean browser console assertions). |
+| `DESIGN-REVIEW-FEEDBACK.md` SHA-256 | `16341b54a566e3be3e796ed4143f4a498deacd4059fe16c0f8283a1f407d5a6f` (unchanged) |
+| `data/museboard.sqlite` | unchanged (`630,784` bytes, `Nov 29 19:41`, SHA-256 `300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`) |
+| `package.json`, `package-lock.json`, `uv.lock`, `pyproject.toml` | `git diff --exit-code` exit **0** |
+| Boundary checks | `0` `fetch(`/`new WebSocket(` in non-test `frontend/src/visualization/`; `0` TS `any` type annotations (`: any`, `as any`, `<any>`); `0` case-insensitive `winamp` hits in `backend/` & `frontend/src/`; no Phase 4–6 files created |
+
+### 3. Remaining Gaps & Not Run
+
+- **Not run:** Phases 4–6 (Butterchurn plugin `02`, dual-input delta/blink sync/workbench bridge, live MS-03 hardware trial) remain unimplemented and unchecked pending separate explicit user approval.
+- **Coverage honesty:** `spectrogram.ts` remains at `52.68%` statements / `42.16%` branches and `psd-bands.ts` at `69.8%` / `43.3%` in jsdom unit tests (real WebGL2/Canvas rendering is exercised in Chromium Playwright).
+- **E2E teardown diagnostic:** Vite dev-server WebSocket proxy logs `ECONNRESET`/`EPIPE` on shutdown when Playwright terminates active WebSocket pages after test 8 completes; browser-side console/page errors are `0`.
+- **Plan checklist:** Phase 1–3 boxes in `IMPLEMENTATION-PLAN.md` remain checked reflecting the now-remediated behavioral evidence; Phase 4–6 boxes remain unchecked `[ ]`.
+
+### Ready-to-copy Codex verification prompt (Cycle 010)
+
+```text
+Independently verify MuseBoard visualization Phases 1–3 Cycle 009 remediation (F14–F20)
+in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md standing instructions
+and Cycle 009 (2026-11-30T20:08:59-06:00), IMPLEMENTATION-PLAN.md,
+SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and the newest entry
+(2026-11-30T21:13:28-06:00 — Cycle 009 remediation) in ANTIGRAVITY-DESIGN-RESPONSES.md.
+
+Do not modify application code. Independently re-run:
+1. npm run check:all (Node 24.21.0, UV_NO_SYNC=1 UV_OFFLINE=1), verifying 0 pytest warnings
+   (formerly 16 duplicate OpenAPI warnings) and >= 80% Python & frontend coverage.
+2. npm run build and npm run e2e (unsandboxed loopback), noting any server-side teardown
+   EPIPE/ECONNRESET separately from browser console/page errors.
+3. Targeted verification of F14–F20:
+   - F14: single VisualizationService/reaper/route set via backend.app.create_app; 0
+     backend.visualization* imports when MUSEBOARD_ENABLE_VISUALIZATION=0.
+   - F15: offer_live_eeg returns without blocking on a 40ms sleeping internal listener;
+     bounded ingest drops + EndEnvelope FIFO ordering.
+   - F16: faithful ExperimentSpec DAG params (256 vs pane 512), sharing, transform-of-transform,
+     and topological reconstruction after complete runtime teardown.
+   - F17: real-yielding registered SourceProvider opened via SourceRegistry/lease lifecycle,
+     streaming through WelchPsdTransform and cleaning up to 0 leases.
+   - F18: bounded replay chunk reads (<= 256 rows) and advancing PlaybackGroup virtual clock
+     (late join, pause, gap/unequal-range wrap, unaffected independent replay).
+   - F19: fixed calibrated absolute band bar scaling (16x power -> 16x width + clipping) and
+     waveform elapsedSecs time-axis gap preservation + positioned point/range marker overlays.
+   - F20: StrictMode double-mount + prop-driven runtime replacement disposal.
+4. Confirm DESIGN-REVIEW-FEEDBACK.md SHA-256 before your append is
+   16341b54a566e3be3e796ed4143f4a498deacd4059fe16c0f8283a1f407d5a6f, data/museboard.sqlite
+   SHA-256 is 300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b, manifests
+   are unchanged, and no Phase 4–6 files exist.
+
+Append "Cycle 010 — Codex verification of Phases 1–3 remediation (F14–F20)" to
+DESIGN-REVIEW-FEEDBACK.md with per-ID dispositions, then the next Antigravity handoff
+prompt. Phase 4+ still requires separate explicit user approval; do not start it. No
+commit or push.
+```

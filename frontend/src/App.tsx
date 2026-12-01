@@ -12,6 +12,7 @@ import EegPanel from "./EegPanel";
 import RuntimeStatus from "./RuntimeStatus";
 import { useAcquisitionView } from "./acquisition/useAcquisitionView";
 import SessionRecovery from "./recovery/SessionRecovery";
+import { VisualizationWorkspace } from "./visualization/components/VisualizationWorkspace";
 
 export default function App({ client }: Readonly<{ client: AcquisitionApi }>) {
   const [runtime, setRuntime] = useState<RuntimeView | null>(null);
@@ -32,6 +33,10 @@ export default function App({ client }: Readonly<{ client: AcquisitionApi }>) {
   const [liveReady, setLiveReady] = useState(false);
   const [recordingStatus, setRecordingStatus] =
     useState<RecordingStatus | null>(null);
+  const [vizEnabled, setVizEnabled] = useState(false);
+  const [activeView, setActiveView] = useState<"acquisition" | "visualization">(
+    "acquisition",
+  );
 
   const {
     run,
@@ -64,6 +69,16 @@ export default function App({ client }: Readonly<{ client: AcquisitionApi }>) {
       .catch((reason: unknown) => {
         if (alive) setError(message(reason));
       });
+    if (client.visualization) {
+      void client.visualization
+        .status()
+        .then((vizStatus) => {
+          if (alive) setVizEnabled(vizStatus.enabled);
+        })
+        .catch(() => {
+          if (alive) setVizEnabled(false);
+        });
+    }
     return () => {
       alive = false;
     };
@@ -122,61 +137,106 @@ export default function App({ client }: Readonly<{ client: AcquisitionApi }>) {
   }
 
   return (
-    <main>
+    <main className={activeView === "visualization" ? "viz-wide" : undefined}>
       <PageHeader state={state} />
-      <SessionStatus
-        active={run !== null}
-        connected={state === "Connected"}
-        lastEegAt={lastEegAt}
-        recording={recordingStatus}
-        onLiveReadyChange={setLiveReady}
-      />
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
+      {vizEnabled && client.visualization && (
+        <WorkspaceViewTabs activeView={activeView} onChange={setActiveView} />
       )}
-      {notice && (
-        <p role="status" aria-label="Operation status">
-          {notice}
-        </p>
-      )}
-      <DevicePanel
-        runtime={runtime}
-        devices={devices}
-        device={device}
-        busy={busy || recoveryBusy}
-        active={run !== null}
-        onDevice={setDevice}
-        onScan={scan}
-        onConnect={connect}
-        onDisconnect={disconnect}
-      />
-      <SessionRecovery
-        client={client}
-        deviceId={device}
-        disabled={busy}
-        onRestore={restoreRun}
-        onBusyChange={setRecoveryBusy}
-      />
-      <EegPanel samples={samples} count={count} />
-      {client.capture && (
-        <CapturePanel
-          client={client.capture}
-          runId={run?.id ?? null}
-          connected={state === "Connected" && liveReady}
-          refreshKey={viewRevision}
-          onRecordingStatus={setRecordingStatus}
+      {activeView === "visualization" && vizEnabled && client.visualization ? (
+        <VisualizationWorkspace
+          client={client.visualization}
+          captureApi={client.capture}
         />
+      ) : (
+        <>
+          <SessionStatus
+            active={run !== null}
+            connected={state === "Connected"}
+            lastEegAt={lastEegAt}
+            recording={recordingStatus}
+            onLiveReadyChange={setLiveReady}
+          />
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          {notice && (
+            <p role="status" aria-label="Operation status">
+              {notice}
+            </p>
+          )}
+          <DevicePanel
+            runtime={runtime}
+            devices={devices}
+            device={device}
+            busy={busy || recoveryBusy}
+            active={run !== null}
+            onDevice={setDevice}
+            onScan={scan}
+            onConnect={connect}
+            onDisconnect={disconnect}
+          />
+          <SessionRecovery
+            client={client}
+            deviceId={device}
+            disabled={busy}
+            onRestore={restoreRun}
+            onBusyChange={setRecoveryBusy}
+          />
+          <EegPanel samples={samples} count={count} />
+          {client.capture && (
+            <CapturePanel
+              client={client.capture}
+              runId={run?.id ?? null}
+              connected={state === "Connected" && liveReady}
+              refreshKey={viewRevision}
+              onRecordingStatus={setRecordingStatus}
+            />
+          )}
+          <RuntimeStatus
+            runtime={runtime}
+            runs={runs}
+            refreshing={busy}
+            onRefresh={refreshChecks}
+          />
+          <ConnectionLogs owner={streamOwner} logs={logs} />
+        </>
       )}
-      <RuntimeStatus
-        runtime={runtime}
-        runs={runs}
-        refreshing={busy}
-        onRefresh={refreshChecks}
-      />
-      <ConnectionLogs owner={streamOwner} logs={logs} />
     </main>
+  );
+}
+
+function WorkspaceViewTabs({
+  activeView,
+  onChange,
+}: Readonly<{
+  activeView: "acquisition" | "visualization";
+  onChange: (view: "acquisition" | "visualization") => void;
+}>) {
+  return (
+    <nav className="viz-mode-tabs" aria-label="Workspace views">
+      <button
+        type="button"
+        aria-pressed={activeView === "acquisition"}
+        data-testid="tab-acquisition"
+        onClick={() => {
+          onChange("acquisition");
+        }}
+      >
+        Acquisition &amp; Capture
+      </button>
+      <button
+        type="button"
+        aria-pressed={activeView === "visualization"}
+        data-testid="tab-visualization"
+        onClick={() => {
+          onChange("visualization");
+        }}
+      >
+        Visualization Workspace
+      </button>
+    </nav>
   );
 }
 

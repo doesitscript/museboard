@@ -2160,3 +2160,347 @@ issues and user decisions. Ask Codex to independently inspect the work, append
 the next timestamped feedback section and provide the next Antigravity prompt.
 Until approval arrives, wait; do not infer authorization for Phase 1+.
 ```
+
+---
+
+## 2026-11-30T20:08:59-06:00 — Cycle 009 — Codex verification of Phases 1–3
+
+**Decision:** `changes_requested`. The requested command suites pass, but
+**Phases 1–3 are not accepted as complete**. Independent isolated probes and
+source inspection expose unmet ownership, acquisition isolation, experiment
+reconstruction, source extension, replay and scientific-display obligations.
+Blocking implementation findings are **F14–F19**; **F20** is a nonblocking
+runtime-replacement lifecycle edge. Phase 4+ remains unauthorized.
+
+**Response reviewed:** `ANTIGRAVITY-DESIGN-RESPONSES.md`,
+`2026-11-30T17:36:08-06:00 — Phases 1–3 implementation & verification`.
+Reviewed the actual application paths, new tests and checked plan gates. The
+author's fresh-review counts are reported history, not independent evidence
+that every scenario was exercised or every issue fixed.
+
+**Authority:** independent verification and this append only. No application,
+manifest or author-response changes by Codex. The user's Phase 1–3 authorization
+does not authorize Phase 4–6, acquisition hardware, commits or pushes. Preserve
+all six eventual visualization outcomes, accepted architecture and UD-01a.
+**Apply:** append this review. **Verify:** requested suites/greps, isolated
+synthetic diagnostics, source/spec/test comparison, database/manifests/hashes.
+**Undo:** remove only this append if requested. **Change class:** reversible
+review documentation and isolated verification; no product implementation.
+
+### Carried dispositions
+
+F01–F13 remain **resolved at their reviewed design/Phase 0 scope**. This does
+not imply that the new implementation satisfies those contracts. New concrete
+implementation findings retain separate IDs:
+
+| ID | Disposition | Severity / blocking |
+| --- | --- | --- |
+| F14 | open | High / blocking — duplicate app composition and acquisition-to-visualization coupling |
+| F15 | open | High / blocking — visualization fan-out executes on acquisition's call stack |
+| F16 | open | High / blocking — saved derived experiments lose their actual graph/parameters |
+| F17 | open | High / blocking — registered source providers are not wired into acquisition/delivery |
+| F18 | open | Medium / blocking acceptance — unbounded replay reads and incomplete common-clock behavior |
+| F19 | open | High / blocking — scientific display semantics and marker/time contracts are incomplete |
+| F20 | open | Medium / nonblocking default path — deferred disposal cancels cleanup of replaced runtimes |
+
+### Fresh command results and preserved boundaries
+
+All requested commands ran under Node **24.21.0**, with `UV_NO_SYNC=1` /
+`UV_OFFLINE=1` for Python-backed checks and the isolated browser fixture:
+
+| Check | Independently observed result |
+| --- | --- |
+| `npm run check:all` | exit **0**; **184 Python passed, 4 skipped, 16 warnings**, total coverage **87.43%**; **25 Vitest files / 145 tests passed**, frontend statements **80.5%**, branches **70.67%**; formatting/lint/type checks pass |
+| `npm run build` | exit **0**, **484 ms**; plugin chunks emitted, main JS **770.85 kB** with visible large-chunk warning |
+| `npm run e2e` | exit **0**, **8 passed in 29.4 s**; isolated loopback backend and synthetic recordings, no acquisition hardware; server-side `Error: write EPIPE` appeared during final teardown |
+| Non-test visualization network boundary | **0** `fetch(...)` / `new WebSocket(...)` calls |
+| TypeScript `any` | **0 actual `AnyKeyword` AST nodes** in non-test visualization TS/TSX. A literal `\bany\b` grep has eight harmless comments/domain-string occurrences, including `channelArity: "any"`; do not present that literal grep as zero or rename valid domain strings to hide it |
+| Application naming boundary | **0** case-insensitive `winamp` hits in backend Python/frontend source files |
+| Manifest boundary | `git diff --exit-code -- package.json package-lock.json uv.lock pyproject.toml` exited **0** |
+| Phase 4–6 scope | No Butterchurn plugin, delta transform, sync-anchor module, workbench-bridge module or scientific dual-delta plugin found; Phase 4–6 plan boxes remain unchecked |
+
+The **16 pytest warnings are duplicate visualization OpenAPI operation IDs**,
+including `Duplicate Operation ID get_visualization_status`; they support F14.
+They must not be dropped from the verification receipt merely because pytest
+exited 0. The E2E browser error assertions pass, but server stderr is a separate
+surface: `ws proxy error: Error: write EPIPE` / `ws proxy socket error: Error:
+write EPIPE` occurred after the visualization test passed. Treat that as a
+nonblocking teardown diagnostic to explain or clean up, not a clean-server-log
+claim or evidence of a failed browser assertion.
+
+Before the append, feedback SHA-256 exactly matches the requested value:
+`655ab0357b8e138a6122f2f5bf24b1bc034e454881fc4150a62bfa3f006b77b8`
+(**143,916 bytes**). `data/museboard.sqlite` remains **630,784 bytes**, with
+mtime **2026-11-30T01:41:16.037Z** (Nov 29 19:41 local), and SHA-256
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`.
+Its hash, size and mtime were unchanged across verification. This proves this
+review did not change it and agrees with the author's reported size/mtime;
+there is no pre-implementation database hash in the response to independently
+prove that earlier interval. No SQLite connection to the real database was made.
+
+### F14 — Blocking: compose the optional visualization capability exactly once
+
+**Locations:** `backend/acquisition/api.py:29–30,47–59,79–80`;
+`backend/app.py:33–60`; `backend/main.py`; the OpenAPI test.
+
+Acquisition imports visualization unconditionally, creates a VisualizationService
+in its lifespan and attaches its router. The new top-level app calls that app
+factory and then creates another VisualizationService and attaches the router
+again. This contradicts both the claimed zero acquisition imports and the
+reviewed single-owner/removal boundary.
+
+**Isolated reproduction:** with `backend.app.create_app`, a temporary SQLite
+database and ScriptedAdapter, instrumenting the service constructor observed
+**2 VisualizationService instances, 2 active lease-reaper tasks, 1 acquisition
+owner**, while `/api/visualization/status` returned 200. The second service
+overwrites the first's observer registration and app-state handle. A separate
+fresh interpreter with `MUSEBOARD_ENABLE_VISUALIZATION=0` still imported eleven
+`backend.visualization*` modules through acquisition. Duplicate routes are also
+visible as the sixteen warnings in the required full suite.
+
+**Correction:** put visualization import/mount/lifespan ownership in the
+top-level composition layer once; acquisition keeps only the neutral optional
+observer seam. With the flag disabled, acquisition/app import must not depend
+on importing the optional visualization package. Add a canonical-entrypoint
+startup/shutdown test asserting exactly one service/reaper/route set and complete
+shutdown, plus disabled-import isolation. Do not suppress the duplicate warnings.
+
+### F15 — Blocking: make the acquisition hook a genuinely bounded enqueue
+
+**Locations:** `backend/visualization/api.py:85–88`;
+`backend/visualization/event_bus.py:315–328,361–399`;
+`backend/acquisition/service.py:148–161,570`.
+
+The acquisition callback calls `offer_live_eeg` synchronously. That function
+constructs batches/envelopes and calls `StreamTopic.publish`, which iterates
+subscribers and executes internal callbacks inline. The docstring's "Strictly
+O(1)" claim is false with respect to visualization fan-out. Catching exceptions
+does not isolate acquisition from slow callback work.
+
+**Isolated reproduction:** register one synthetic internal topic listener that
+sleeps **40 ms**, set batch size to one and call the installed live observer
+path. `offer_live_eeg` took **47.29 ms** before returning. No hardware or running
+service was used. This directly demonstrates that visualization work can stall
+the acquisition caller despite all current tests passing.
+
+**Correction:** acquisition's observer does only bounded nonblocking enqueue;
+batch construction, delivery and transform fan-out happen in an owned consumer
+task. Define/drop-count/reset behavior on saturation, preserve end/flush and
+shutdown ordering, and test slow/failing/saturated consumers without blocking
+recording/acquisition. The existing failing-observer test covers exceptions,
+not this latency/resource boundary.
+
+### F16 — Blocking: reconstruct the saved graph, not an approximation of its first source
+
+**Locations:** `frontend/src/visualization/experiment-serializer.ts:80–120,
+170,205–215,239–258`; `useWorkspaceExperiments.ts:93–127`;
+runtime output inventory/serialization metadata.
+
+Derived serialization writes `params: {}` and a guessed first backing source.
+Reconstruction resolves only the first transform input, then returns a plain
+`capture:<id>` or `live` source for the pane. It never reconstructs the recorded
+transform topology. The serializer also hardcodes one `signal` user slot.
+This loses computation parameters and sharing identity even though the stored
+backend JSON is structurally valid and contains no stale runtime IDs.
+
+**Pure isolated TS-module reproduction:** save a PSD pane bound directly to
+`derived:tx:welch256|psd`, with its own inactive Welch setting `windowSamples=512`.
+The actual upstream transform is 256. `buildExperimentSpec` records transform
+parameters **`{}`**; `reconstructPanesFromExperiment` returns
+**`sourceValue: "capture:cap-a"`**, retaining the pane's own setting **512**.
+Reopening therefore changes the computation rather than reconstructing the
+selected 256-sample derived output. This probe transpiled/read existing modules
+in memory; it did not modify source files or access real recordings.
+
+**Correction:** persist validated logical source/playback/transform inputs,
+versions, projections and normalized parameters from the actual bound graph;
+reconstruct resources topologically with fresh handles, preserving sharing and
+all declared slots. Do not infer a graph from a display label or collapse a
+derived ref to a raw source. Add save/complete-runtime-teardown/reopen tests
+asserting topology, settings, source identity and numerical outputs, including
+a nondefault transform, a shared consumer and a transform-of-transform. The
+current tab-count/notice E2E assertions do not establish semantic round-trip.
+
+### F17 — Blocking: connect SourceRegistry to the runtime provider lifecycle
+
+**Locations:** `backend/visualization/registry.py:33–56`;
+`backend/visualization/leases.py:166,267–302` and replay construction;
+`backend/visualization/api.py:65–72,292`; source-provider test at lines 113–198.
+
+Source providers are registered and described, but no runtime consumer invokes
+their `open_stream` protocol. `_source_registry` is assigned in the lease manager
+and never read. Live/replay resources are instead resolved/constructed through
+hardcoded paths. The fixture-provider test's generator never yields; the test
+only checks `register/get/describe`. Registering a source does not make it an
+acquirable stream feeding a renderer/transform through the documented seam.
+
+**Correction:** wire a small generic provider open/cancel/close/describe path
+into discovery and the single-owner lease lifecycle. Keep built-ins and a
+real-yielding fixture on the same path. Demonstrate a registered fixture source
+being acquired, streamed through a registered transform to a pane and cleaned
+up after last release, without editing API/orchestrator branching for that
+provider. No additional sensor, network transport or plugin platform is requested.
+
+### F18 — Blocking acceptance: bound replay reads and honor the common timeline
+
+**Locations:** `backend/visualization/sources.py:63–101,293–380`;
+`leases.py` group updates; group test at lines 401–503.
+
+`load_capture_window_rows` appends every remaining row through the selected
+range/EOF to a Python list. The replay task does that before delivering its
+first batch and repeats it after seeks/loops. Bounded downstream queues do not
+bound this per-reader allocation for large recordings or many independent panes.
+Calling the reader "bounded" is misleading; an omitted end bound means the
+whole remaining capture.
+
+The PlaybackGroup is shared control state, not an advancing virtual clock:
+members run independent sleep loops, and `group_position_sec` is not advanced
+during playback. Replay pacing uses sample count divided by a fixed 256 Hz,
+not source elapsed-coordinate differences. The current group test establishes
+group seek/epoch behavior, not late joins, unequal/gapped ranges or maintained
+alignment during playback.
+
+**Correction:** stream bounded chunks with cancellation/backpressure, preserving
+the sparse seek/tail behavior. Implement the accepted shared-clock ownership
+for linked playback while keeping member readers independent; preserve the
+chosen gap/range/offset semantics and rate provenance. Add tests for bounded
+read-ahead on a large fixture, late join during playback, unequal ranges/gaps,
+group play/pause/seek/loop and unaffected independent replay. Do not implement
+the Phase 5 comparison math or manufacture shared acquisition clocks.
+
+### F19 — Blocking: keep scientific display behavior faithful to its declared units/time
+
+**Locations:** `plugins/scientific/psd-bands.ts:351–374`;
+`plugins/scientific/waveform.ts:278–301,386,438–439`; relevant Plugin 03/05 specs.
+
+- Absolute band bars divide every window by its largest current band
+  (`Math.max(...bands[k])`). Multiplying all powers by sixteen leaves bar heights
+  unchanged. Numeric labels remain absolute, but the graphic silently rescales,
+  contradicting fixed calibrated visual scaling / UD-01a's no custom dynamic
+  normalization policy. Use fixed declared units/range and clipping disclosure
+  for absolute mode; retain explicit relative mode separately.
+- Waveform ingestion discards `elapsedSecs[]`/sample timestamps; X coordinates
+  are rebuilt solely from sample index. Missing intervals are broken visually
+  but their elapsed duration is collapsed. Marker input is reduced to a HUD
+  count (`Markers: N`), rather than markers positioned on the time axis. The
+  accepted per-sample clock/marker-overlay path is therefore not delivered.
+
+**Correction:** preserve the actual coordinates in renderer buffers, render
+calibrated time/units and marker overlays, and test known marker positions and
+gaps with controlled clocks. Add an absolute-band amplitude-ratio test and
+separate relative-mode expectations. These are Phase 3 scientific-view promises,
+not requests for artistic mappings or new neurological interpretation.
+
+### F20 — Nonblocking default path: scope StrictMode cancellation to the same runtime
+
+**Locations:** `VisualizationWorkspace.tsx:241–261,315–329`.
+
+The one-tick delayed cleanup addresses the reported initial StrictMode
+synthetic unmount/remount. Fresh Playwright runs the actual StrictMode root and
+passes, so that narrow startup fix has evidence. However, its shared timeout
+ref is also cancelled when dependencies change to a **different** instance or
+playback manager (e.g. changing `client` or the graphics cap). That cancels
+cleanup of the retired runtime, not just synthetic cleanup of the same one.
+
+Add explicit StrictMode mount/unmount and runtime-prop-replacement tests; cancel
+only a synthetic disposal for the same runtime identity and dispose replaced
+runtimes exactly once. Treat this edge as nonblocking for the current stable-
+prop application entrypoint, but retain it in the response accounting.
+
+### Checked gates, coverage and what the passing tests actually establish
+
+Reconcile checked plan gates with the findings: keep genuinely proven unit and
+integration checks checked, but restore unfulfilled behavioral criteria to
+unchecked/partial status until corrected. Do not replace the tests with keyword
+or component-presence checks, lower thresholds or suppress warnings.
+
+Useful existing evidence includes C4-A token retry/conflict/released-token API
+tests, frontend delayed-attempt tests, bounded DSP/obsolete-completion tests,
+fixture numerical Welch/mix tests, generic settings, pane lifecycle and a browser
+workspace smoke. These do not establish a correct saved computation graph or
+generic runtime source provider merely because their names mention those goals.
+The group test does not compare two streams' coordinates through playback.
+The browser test switches tabs and checks notices/labels/counts; it does not
+verify graph equivalence, calibrated axes, marker placement or pixel correctness
+for every renderer. Its default layout is tabbed; it does not by itself prove
+four simultaneously visible/drawing scientific panels.
+
+Vitest's current statements/branches are **80.5% / 70.67%** overall. Specific
+weak renderer coverage: `spectrogram.ts` **52.68% statements / 42.16% branches**,
+`waveform.ts` **56.17% / 45.16%**, `psd-bands.ts` **69.38% / 39.31%**. Real browser
+execution is useful but does not replace assertions for these uncovered
+semantic paths. The absence of Phase 4/5 plugins is correct for this handoff;
+the four Phase 3 plugins are present, and all six eventual outcomes remain in
+scope. Blink detection remains a later candidate/manual-confirmation workflow
+with separately authorized real-data capture; no trained model is required now.
+
+### Verification record and next action
+
+Evidence directory: `/tmp/museboard-codex-cycle009-t0Ff1N/` contains the 233-file
+`baseline.json`, `check-all.log`, `build.log` and `e2e.log`. Isolated constructor,
+disabled-import, slow-listener and pure serializer probes produced the concrete
+results recorded above. All real-data checks used hashes/stat metadata only;
+fixture diagnostics used temporary stores or synthetic in-memory data.
+
+Sources checked: MuseBoard AGENTS/process guidance; standing instructions and
+prior feedback; current implementation plan/master and relevant first-pass
+contracts; author's newest response; actual source/diffs and focused tests;
+full requested command outputs and warnings; verification-before-completion
+skill. This is a bounded review, not an exhaustive certification of every
+branch of the new code. No fresh hardware/Phase 4–6 work was run.
+
+**Next action:** Antigravity corrects F14–F19 within the already authorized
+Phases 1–3 scope, addresses or explicitly accounts for F20, and repairs the
+evidence/checklist claims. Do not start Phase 4+ to compensate for missing
+Phase 1–3 behavior. Codex modified no application code or author response file.
+
+### Next Antigravity prompt — correct Phases 1–3; do not start Phase 4
+
+```text
+Continue the MuseBoard implementation correction loop in
+/Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md standing
+instructions and its new section:
+2026-11-30T20:08:59-06:00 — Cycle 009 — Codex verification of Phases 1–3.
+Read your 2026-11-30T17:36:08-06:00 implementation response and the active
+IMPLEMENTATION-PLAN.md / SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md.
+
+Codex decision: changes_requested. All requested suites passed, but Phases 1–3
+are not accepted complete. Address blocking F14–F19:
+1. Single top-level visualization composition; remove acquisition imports and
+   duplicate services/routes/reapers, including flag-disabled import isolation.
+2. A bounded enqueue-only acquisition seam with off-caller batching/fan-out.
+3. Faithful logical experiment DAG/parameter/topology reconstruction after
+   complete runtime teardown, including derived/shared/nondefault transforms.
+4. Actual SourceRegistry provider opening/delivery/cancellation through the
+   lease lifecycle, proved by a real-yielding registered fixture end to end.
+5. Bounded replay read-ahead and the accepted linked virtual-clock behavior.
+6. Fixed absolute-band scaling, sample-coordinate time axes and real positioned
+   marker overlays for the scientific views.
+Use the exact source locations, counterexamples and acceptance requirements in
+Cycle 009. Also address or explicitly account for nonblocking F20, the StrictMode
+runtime-replacement disposal edge. Keep the already evidenced startup fix.
+
+Write meaningful failing regressions before fixes and run each proving check.
+Reconcile checked gates with actual evidence; do not suppress duplicate warnings
+or mark component-presence tests as semantic validation. Explain the E2E teardown
+EPIPE separately from browser-console results. Use the plan's independent review
+requirements, and preserve accepted design/Phase 0 findings F01–F13 and UD-01a.
+
+Authority remains PHASES 1–3 corrections only. Preserve all six eventual outcomes,
+real recordings and unrelated work. No Phase 4+, acquisition hardware, dependency
+upgrades, real database/service changes, commits or pushes. Check for active
+capture before edits that can reload a live backend; do not interrupt recording.
+Leave Codex's feedback log unchanged.
+
+Run npm run check:all, npm run build, npm run e2e in the proper Node environment,
+plus targeted regressions, semantic boundary checks and database/manifest hash
+guards. Append a timestamped per-ID F14–F20 response with changed paths, actual
+results, warnings, checks not run and remaining gaps to
+docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md. Preserve prior entries.
+
+End with a filled-in copyable Codex prompt requesting independent verification,
+an appended Cycle 010 feedback entry and the next Antigravity handoff. Stop
+before Phase 4; it still requires separate explicit user approval.
+```

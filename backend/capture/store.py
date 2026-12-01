@@ -41,6 +41,10 @@ class CaptureStore:
                 "CREATE INDEX IF NOT EXISTS blocks_time "
                 "ON sample_blocks(capture_id, end_seconds)"
             )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS blocks_start "
+                "ON sample_blocks(capture_id, start_seconds, byte_offset)"
+            )
 
     def save(self, capture: Capture) -> None:
         with closing(sqlite3.connect(self.database)) as connection, connection:
@@ -120,7 +124,8 @@ class CaptureStore:
         with closing(sqlite3.connect(self.database)) as connection:
             row = connection.execute(
                 "SELECT byte_offset FROM sample_blocks WHERE capture_id=? AND "
-                "start_seconds<=? ORDER BY byte_offset DESC LIMIT 1",
+                "start_seconds<=? ORDER BY start_seconds DESC, byte_offset DESC "
+                "LIMIT 1",
                 (capture_id, start),
             ).fetchone()
         return row[0] if row else 0

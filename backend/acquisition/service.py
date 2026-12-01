@@ -10,6 +10,7 @@ import asyncio
 import os
 from collections import deque
 from collections.abc import AsyncGenerator, AsyncIterator, Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -22,7 +23,7 @@ from backend.acquisition.diagnostics import acquisition_error_message
 from backend.acquisition.models import configured_sdk_target
 from backend.acquisition.platforms.base import probe_host
 from backend.acquisition.platforms.native_build import NativeBuildResult
-from backend.acquisition.protocol import Device, NativeEvent, ProtocolError
+from backend.acquisition.protocol import Device, EegEvent, NativeEvent, ProtocolError
 from backend.acquisition.runtime import (
     OPENMUSE_COMMIT,
     OPENMUSE_VERSION,
@@ -138,9 +139,25 @@ class AcquisitionService:
         self._latest: _Session | None = None
         self._scanning = False
         self._cleanup_failed = False
+        self._eeg_observer: Callable[[str, EegEvent], None] | None = None
+        self._session_end_observer: Callable[[str], None] | None = None
         self.transport = (
             "scripted" if adapter_factory is not None else configured_transport()
         )
+
+    def set_visualization_observers(
+        self,
+        eeg_observer: Callable[[str, EegEvent], None] | None,
+        session_end_observer: Callable[[str], None] | None = None,
+    ) -> None:
+        """Register optional non-blocking visualization observers (seam)."""
+        self._eeg_observer = eeg_observer
+        self._session_end_observer = session_end_observer
+
+    def _notify_eeg_observer(self, run_id: str, event: EegEvent) -> None:
+        if self._eeg_observer is not None:
+            with suppress(Exception):
+                self._eeg_observer(run_id, event)
 
     @classmethod
     def from_environment(
@@ -466,6 +483,9 @@ class AcquisitionService:
         try:
             await asyncio.to_thread(self.store.save, session.run)
         finally:
+            if self._session_end_observer is not None:
+                with suppress(Exception):
+                    self._session_end_observer(session.run.id)
             session.notify()
         return session.run
 
@@ -546,6 +566,8 @@ class AcquisitionService:
             # Activity capture boundary: manager/writer own recording, while this
             # service keeps session/viewer ownership. See docs/CAPABILITY-MAP.md.
             self.captures.offer(session.run.id, event)
+            # Visualization seam: non-blocking O(1) offer; failures are isolated.
+            self._notify_eeg_observer(session.run.id, event)
         session.retained.append(event)
         session.notify()
         if event.type == "error":

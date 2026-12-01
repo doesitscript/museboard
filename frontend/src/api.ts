@@ -7,6 +7,21 @@ import * as decode from "./api-decode";
 import * as captureDecode from "./capture-decode";
 import type { CaptureApi } from "./capture-types";
 import { createReviewApi } from "./observations/review-api";
+import type { VisualizationApi } from "./visualization/contracts";
+import {
+  decodeExperimentRecord,
+  decodeExperimentSummary,
+  decodeStreamEnvelope,
+} from "./visualization/decode";
+import {
+  decodeAcquireLeaseReply,
+  decodeCreateReplayReply,
+  decodeCreateTransformReply,
+  decodeTransformDescriptors,
+  decodeUpdateReplayReply,
+  decodeVisualizationSources,
+  decodeVisualizationStatus,
+} from "./visualization/decode-api";
 
 const API_ROOT = "/api";
 const SESSIONS = "/sessions";
@@ -62,6 +77,7 @@ export type NativeEvent =
     };
 export interface AcquisitionApi {
   capture?: CaptureApi;
+  visualization?: VisualizationApi;
   currentSession?: () => Promise<Run | null>;
   runtime(): Promise<RuntimeView>;
   scan(): Promise<Device[]>;
@@ -83,6 +99,162 @@ export interface EventSocket {
   close: () => void;
 }
 
+export class ApiHttpError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+
+  constructor(message: string, status: number, code: string | null = null) {
+    super(message);
+    this.name = "ApiHttpError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function extractApiErrorInfo(
+  value: unknown,
+  status: number,
+): { readonly message: string; readonly code: string | null } {
+  const fromDecode = decode.backendError(value);
+  let code: string | null = null;
+  let detailMsg = fromDecode;
+  if (typeof value === "object" && value !== null) {
+    const record = value as Record<string, unknown>;
+    if (typeof record.code === "string" && record.code.length > 0) {
+      code = record.code;
+    }
+    if (!detailMsg && Array.isArray(record.detail)) {
+      const msgs = record.detail
+        .map((item) =>
+          typeof item === "object" &&
+          item !== null &&
+          typeof (item as Record<string, unknown>).msg === "string"
+            ? String((item as Record<string, unknown>).msg)
+            : null,
+        )
+        .filter((s): s is string => s !== null);
+      if (msgs.length > 0) detailMsg = msgs.join("; ");
+    }
+  }
+  return {
+    message: detailMsg ?? `Backend returned HTTP ${String(status)}`,
+    code,
+  };
+}
+
+type RequestFn = (
+  path: string,
+  method?: string,
+  body?: object,
+) => Promise<unknown>;
+
+function createVisualizationHttpApi(
+  request: RequestFn,
+  socketFactory: (url: string) => EventSocket,
+): VisualizationApi {
+  const vizRoot = "/visualization";
+  const vizExpPath = (id: string) =>
+    `${vizRoot}/experiments/${encodeURIComponent(id)}`;
+  return {
+    status: async () =>
+      decodeVisualizationStatus(await request(`${vizRoot}/status`)),
+    sources: async () =>
+      decodeVisualizationSources(await request(`${vizRoot}/sources`)),
+    listTransforms: async () =>
+      decodeTransformDescriptors(await request(`${vizRoot}/transforms`)),
+    acquireLease: async (body) =>
+      decodeAcquireLeaseReply(await request(`${vizRoot}/leases`, "POST", body)),
+    createReplay: async (body) =>
+      decodeCreateReplayReply(await request(`${vizRoot}/replay`, "POST", body)),
+    updateReplay: async (id, body) =>
+      decodeUpdateReplayReply(
+        await request(
+          `${vizRoot}/replay/${encodeURIComponent(id)}`,
+          "PATCH",
+          body,
+        ),
+      ),
+    createTransformInstance: async (body) =>
+      decodeCreateTransformReply(
+        await request(`${vizRoot}/transforms/instances`, "POST", body),
+      ),
+    releaseLease: async (leaseId) => {
+      await request(
+        `${vizRoot}/leases/${encodeURIComponent(leaseId)}`,
+        "DELETE",
+      );
+    },
+    listExperiments: async () =>
+      decode.array(
+        await request(`${vizRoot}/experiments`),
+        decodeExperimentSummary,
+      ),
+    createExperiment: async (spec) =>
+      decodeExperimentRecord(
+        await request(`${vizRoot}/experiments`, "POST", spec),
+      ),
+    getExperiment: async (id) =>
+      decodeExperimentRecord(await request(vizExpPath(id))),
+    updateExperiment: async (id, spec) =>
+      decodeExperimentRecord(await request(vizExpPath(id), "PUT", spec)),
+    duplicateExperiment: async (id, name) =>
+      decodeExperimentRecord(
+        await request(
+          `${vizExpPath(id)}/duplicate`,
+          "POST",
+          name ? { name } : undefined,
+        ),
+      ),
+    exportExperimentUrl: (id) => `${API_ROOT}${vizExpPath(id)}/export`,
+    importExperiment: async (spec) =>
+      decodeExperimentRecord(
+        await request(`${vizRoot}/experiments/import`, "POST", spec),
+      ),
+    deleteExperiment: async (id) => {
+      await request(vizExpPath(id), "DELETE");
+    },
+    subscribeStream: (streamOutputKey, leaseId, outputs, callbacks) => {
+      const url = new URL(
+        `${API_ROOT}${vizRoot}/ws/${encodeURIComponent(streamOutputKey)}`,
+        window.location.origin,
+      );
+      url.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      url.searchParams.set("lease_id", leaseId);
+      if (outputs.length > 0) {
+        url.searchParams.set("outputs", outputs.join(","));
+      }
+      const socket = socketFactory(url.toString());
+      socket.onmessage = (message) => {
+        try {
+          if (typeof message.data !== "string") {
+            throw new Error("Invalid visualization stream frame");
+          }
+          const parsed: unknown = JSON.parse(message.data);
+          callbacks.onEnvelope(decodeStreamEnvelope(parsed));
+        } catch (reason: unknown) {
+          callbacks.onError(
+            reason instanceof Error
+              ? reason.message
+              : "Invalid visualization stream frame",
+          );
+        }
+      };
+      socket.onerror = () => {
+        callbacks.onError("Visualization stream connection failed");
+      };
+      socket.onclose = (event) => {
+        callbacks.onClose({ code: event.code, reason: event.reason });
+      };
+      return () => {
+        socket.onmessage = null;
+        socket.onclose = null;
+        socket.onerror = null;
+        socket.close();
+      };
+    },
+  };
+}
+
 export function createHTTPApi(
   fetcher: typeof fetch = fetch,
   socketFactory: (url: string) => EventSocket = (url) => new WebSocket(url),
@@ -102,16 +274,17 @@ export function createHTTPApi(
         : {}),
     });
     const value: unknown = await response.json().catch(() => null);
-    if (!response.ok)
-      throw new Error(
-        decode.backendError(value) ??
-          `Backend returned HTTP ${String(response.status)}`,
-      );
+    if (!response.ok) {
+      const info = extractApiErrorInfo(value, response.status);
+      throw new ApiHttpError(info.message, response.status, info.code);
+    }
     return value;
   }
   const sessionPath = (id: string) => `${SESSIONS}/${encodeURIComponent(id)}`;
   const capturePath = (id: string) => `/captures/${encodeURIComponent(id)}`;
+  const visualization = createVisualizationHttpApi(request, socketFactory);
   return {
+    visualization,
     currentSession: async () => {
       const current = await request(`${SESSIONS}/current`);
       return current === null ? null : decode.run(current);
