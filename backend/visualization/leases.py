@@ -901,6 +901,8 @@ class ResourceLeaseManager:
         self, input_bindings: dict[str, TransformInputBinding]
     ) -> tuple[str, ...]:
         """Compute declared output channel IDs from the primary input projection."""
+        if "slotA" in input_bindings and "slotB" in input_bindings:
+            return ()
         primary = input_bindings.get("signal") or next(iter(input_bindings.values()))
         upstream = self._resolve_output(primary.stream_output_key)
         names = (

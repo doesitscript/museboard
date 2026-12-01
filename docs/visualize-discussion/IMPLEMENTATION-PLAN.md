@@ -374,14 +374,14 @@ Implement `transforms/delta.py`, `sync_anchors.py`, `workbench_bridge.py`, and P
 
 > **User Clarification for Phase 5 Blink Detection (`2026-11-30`):** Start with an inspectable peak-based candidate detector (per MNE's bad-data/EOG peak-detection starting point) and user-confirmed markers, retaining manual anchor selection; an obvious spike stays a candidate until explicitly confirmed. When implementing Phase 5, plan a short guided, labeled capture with the user (quiet baseline periods, deliberate single blinks, a distinctive triple-blink sequence, and eye/head movement distractors to tune false positives); hardware capture requires separate authorization. Confirmed blink cues provide relative event alignment (`linked_playback_offset`), **not** a shared acquisition clock (`shared_clock`). No trained model or blink dataset is a prerequisite for Phases 1–3.
 
-- [ ] `uv run pytest backend/tests/visualization/test_delta_and_sync.py` passes (`C2-B`, `C2-C`, `F02`, `F08`):
+- [x] `uv run pytest backend/tests/visualization/test_delta_and_sync.py` passes (`C2-B`, `C2-C`, `F02`, `F08`):
   - Explicitly verifies **`PSD(B − A)` ≠ `PSD(B) − PSD(A)`** (distinct output IDs, kinds, units, and values on out-of-phase sines)
   - Verifies coordinate-based pairing under delayed/reordered arrival (no mispairing; skew beyond `maxSkewSamples = 64` emits `"gapped"`), exact offset sign + `appliedSampleLag` + `subSampleResidualUs`, mismatched rates → `422`, non-looping unequal lengths → `"insufficient_data"`
   - Verifies **Live-vs-Saved policy (`C2-C`)**: `waveform_residual` blocked (`"blocked_independent_streams"`), `signed_spectral_delta` works under both `fixed_range_mean` and `live_window_vs_replay_window` with distinct `inputWindowA`/`inputWindowB` coordinates
   - Verifies **hard shared-clock gate**: `coherence` & `phaseDiffRad` valid under `shared_clock` only; strictly `null` + `"blocked_independent_clocks"` on separate recordings even with confirmed blink-sync offset; `null` + `"zero_denominator"` / `"flat"` with zero `NaN`/`Infinity`; synthetic 3-blink `AF7`+`AF8` detection (`offset_us ≈ 500_000`, `409` on empty capture)
-- [ ] `vitest` & Playwright E2E verify Plugin `06` receives all declared `deliverySlots` (`traceA`, `traceB`, `residual`, `spectralDelta`, `relational`) through `TransformBinder`, AND verify cross-pane reuse: `signed_spectral_delta` → `04 Spectrogram` (diverging `Linear Signed`/`Clamped Symlog`, zero `NaN` on negative values) and `waveform_residual` → `02 Butterchurn` / `03 Waveform` — **0 unexpected console/page errors**
-- [ ] [`docs/CAPABILITY-MAP.md`](../CAPABILITY-MAP.md) and [`docs/STATUS.md`](../STATUS.md) updated with module tree, pinned upstream SHAs/integrity hashes, `ExternalWorkbenchBridge` seam, and removal order
-- [ ] Whole-branch fresh-subagent strict code review completed; `npm run check:all && npm run build && npm run e2e` passes
+- [x] `vitest` & Playwright E2E verify Plugin `06` receives all declared `deliverySlots` (`traceA`, `traceB`, `residual`, `spectralDelta`, `relational`) through `TransformBinder`, AND verify cross-pane reuse: `signed_spectral_delta` → `04 Spectrogram` (diverging `Linear Signed`/`Clamped Symlog`, zero `NaN` on negative values) and `waveform_residual` → `02 Butterchurn` / `03 Waveform` — **0 unexpected console/page errors**
+- [x] [`docs/CAPABILITY-MAP.md`](../CAPABILITY-MAP.md) and [`docs/STATUS.md`](../STATUS.md) updated with module tree, pinned upstream SHAs/integrity hashes, `ExternalWorkbenchBridge` seam, and removal order
+- [x] Whole-branch fresh-subagent strict code review completed; `npm run check:all && npm run build && npm run e2e` passes
 
 ### Phase 6: Optional Authorized Live MS-03 Hardware Acceptance *(Separate from Portable Gate)*
 

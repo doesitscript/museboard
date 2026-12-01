@@ -1771,3 +1771,34 @@ Append your Cycle 021 findings and sign-off/handoff to docs/visualize-discussion
 - Verified `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged (`0700a5e859bc56337634dc12febd35dc3bd650bc09f82f42fd0961ec1621da48`), `data/museboard.sqlite` SHA-256 unchanged (`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`), and zero application/test/manifest changes in this pass.
 
 **Next Gate:** **Phase 5 requires separate explicit user implementation approval.** Waiting for that approval before starting any Phase 5 or Phase 6 work.
+
+
+---
+
+## 2026-12-01T09:32:10-06:00 — Phase 5 Implementation Complete (Portable Scope Verified; Ready for Authorized Phase 6 Hardware Trial)
+
+**Authorization:** Implemented Phase 5 under explicit user approval (`2026-12-01T09:00:14-06:00`) for Phases 5 and 6.
+
+### Implemented Modules & Docs
+- **Backend:**
+  - `backend/visualization/transforms/delta.py` (`dual_delta@1.0.0`): `waveform_residual`, `signed_spectral_delta` (`paired_window`, `fixed_range_mean` with canonical `BaselineCacheKey`, `live_window_vs_replay_window`), `relational_metrics` (hard `shared_clock` gate on coherence & Hilbert phase), coordinate pairing (`maxSkewSamples = 64`), exact `appliedSampleLag`/`subSampleResidualUs`, mismatched-rate rejection, and EOF `"insufficient_data"`.
+  - `backend/visualization/sync_anchors.py` + `POST /api/visualization/captures/{capture_id}/sync-candidates` in `backend/visualization/api.py`: off-loop `AF7+AF8` peak/triple-blink candidate detector (`confirmed: false`, `linked_playback_offset` only, HTTP `409` on empty capture).
+  - `backend/visualization/workbench_bridge.py`: clean, removable `ExternalWorkbenchBridge` protocol + `WorkbenchBridgeRegistry`.
+  - `backend/visualization/worker_pool.py` & `backend/visualization/leases.py`: FIFO worker-thread `EndEnvelope` forwarding and multi-slot output channel derivation.
+  - `backend/tests/visualization/test_delta_and_sync.py` (`6/6` passed).
+- **Frontend & E2E:**
+  - `frontend/src/visualization/plugins/scientific/dual-delta.ts` + `dual-delta-config.ts` (Plugin 06 `scientific-dual-delta`, Canvas2D `0` WebGL contexts, all 5 `deliverySlots` multiplexed via `TransformBinder`).
+  - `frontend/src/visualization/plugins/builtin.ts`: registered `scientific-dual-delta` lazily (`PHASE5_PLUGIN_IDS`).
+  - `frontend/src/visualization/plugins/scientific/dual-delta.test.ts` (`3/3` passed) and `e2e/visualization-phase5.spec.ts` (full browser Dual Delta + cross-pane `signed_spectral_delta` → `04 Spectrogram` and `waveform_residual` → `03 Waveform`).
+- **Docs:** Updated `docs/CAPABILITY-MAP.md`, `docs/STATUS.md`, and checked off Phase 5 items in `docs/visualize-discussion/IMPLEMENTATION-PLAN.md` (Phase 6 hardware item remains `[ ]`).
+
+### Fresh-Subagent Review & Verification (`Node 24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+- **Fresh-subagent strict code review:** Found 2 concrete defects (post-reset stale `_last_frame_*` in `DualDeltaProcessor.reset()`, and event-loop `EndEnvelope` race in `BoundedProcessorRunner`); both fixed and re-verified.
+- **`npm run check:all`:** Exit `0` (`ruff`, `pyright` `0` errors/`0` warnings, `prettier`, `eslint` `0` errors/`0` warnings, `tsc`).
+  - **Python:** `204` passed, `4` skipped, `0` warnings, **`89%` coverage** (`6,019` statements).
+  - **Frontend:** `42` test files, `205` tests passed, **`85.6%` Stmts / `75.53%` Branch / `87.22%` Funcs / `88.05%` Lines**.
+- **`npm run build`:** Exit `0` (`427ms`); lazy `dual-delta` (`9.41 kB`), `butterchurn` (`197.23 kB`), and `butterchurnPresets.min` (`645.54 kB`) chunks preserved.
+- **`npm run e2e`:** **`10/10` passed** (`1.2m`), `0` unexpected browser errors, `0` server errors/warnings.
+- **Protected files:** `data/museboard.sqlite` and `DESIGN-REVIEW-FEEDBACK.md` untouched.
+
+**Phase 6 Status:** Ready to run the authorized live MS-03 hardware trial once the user confirms the headband is powered on and ready.

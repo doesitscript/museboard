@@ -23,6 +23,7 @@ from dataclasses import dataclass
 
 from backend.visualization.contracts import (
     DataEnvelope,
+    EndEnvelope,
     ResetEnvelope,
     ResetReason,
     SlotState,
@@ -40,9 +41,10 @@ DEFAULT_WORKER_THREADS = 2
 @dataclass(frozen=True)
 class _QueuedBatch:
     slot_id: str
-    frame: TypedSignalFrame
+    frame: TypedSignalFrame | None
     submitted_processor_epoch: int
     submitted_dependency_epochs: tuple[tuple[str, int], ...]
+    is_slot_end: bool = False
 
 
 class BoundedProcessorRunner:
@@ -121,6 +123,19 @@ class BoundedProcessorRunner:
                     loop_epoch=envelope.loopEpoch,
                     playback_position_sec=envelope.playbackPositionSec,
                 )
+            return
+        if isinstance(envelope, EndEnvelope):
+            if self._pool.try_acquire_global_slot():
+                self._mailbox.append(
+                    _QueuedBatch(
+                        slot_id=slot_id,
+                        frame=None,
+                        submitted_processor_epoch=self.processor_epoch,
+                        submitted_dependency_epochs=self._dep_snapshot(),
+                        is_slot_end=True,
+                    )
+                )
+                self._schedule_next()
             return
         if isinstance(envelope, DataEnvelope):
             prev_dep = self.dependency_epochs.get(slot_id)
@@ -225,6 +240,11 @@ class BoundedProcessorRunner:
     ) -> dict[str, TypedSignalFrame]:
         if pending_reset is not None:
             self._processor.reset(pending_reset)
+        if batch.is_slot_end or batch.frame is None:
+            marker = getattr(self._processor, "mark_slot_ended", None)
+            if callable(marker):
+                marker(batch.slot_id)
+            return {}
         return self._processor.process(
             {batch.slot_id: batch.frame},
             stream_epoch=batch.submitted_processor_epoch,

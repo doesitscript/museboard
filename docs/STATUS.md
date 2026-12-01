@@ -114,3 +114,15 @@ explanations and override reset clarify long observations. Restore / Reconnect
 checks backend ownership before new discovery/start and never silently restarts
 recording. [Operator guide](observations/BOOKMARKS-AND-RANGES.md). A scan during
 this work found no Muse advertiser; physical reconnection remains unverified.
+
+
+Visualization Workspace (Phases 0–5 portable software scope): implemented under
+[IMPLEMENTATION-PLAN.md](visualize-discussion/IMPLEMENTATION-PLAN.md) with
+engine-independent typed signal/transform contracts, bounded DSP worker pool,
+single-owner leases, logical saved experiments, and all 6 first-pass plugins
+(`01 None Raw`, `02 Butterchurn` lazy-split, `03 Waveform`, `04 Spectrogram`,
+`05 Welch PSD & 5-Band`, `06 Dual Delta` with `dual_delta@1.0.0`, off-loop
+`AF7+AF8` blink-sync candidate detection, and the `ExternalWorkbenchBridge`
+seam). Hardware validation gates (`N13`, `N14`, `N17`) remain open and disclosed
+in every pane's `ⓘ` popover; optional Phase 6 live MS-03 hardware trial is
+tracked separately from portable software checks.

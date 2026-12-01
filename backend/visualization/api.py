@@ -49,7 +49,16 @@ from backend.visualization.sources import (
     CaptureReplaySourceProvider,
     LiveSourceProvider,
 )
+from backend.visualization.sync_anchors import (
+    DEFAULT_MIN_DISTANCE_SEC,
+    DEFAULT_THRESHOLD_UV,
+    BlinkSyncCandidatesResponse,
+    EmptyCaptureSyncError,
+    detect_blink_candidates_for_capture,
+)
+from backend.visualization.transforms.delta import DualDeltaTransform
 from backend.visualization.transforms.welch_psd import WelchPsdTransform
+from backend.visualization.workbench_bridge import WorkbenchBridgeRegistry
 from backend.visualization.worker_pool import DspWorkerPool
 
 WS_CLOSE_NOT_FOUND = 4404
@@ -71,6 +80,8 @@ class VisualizationService:
             CaptureReplaySourceProvider(acquisition.captures, self.bus)
         )
         self.transform_registry.register(WelchPsdTransform())
+        self.transform_registry.register(DualDeltaTransform())
+        self.workbench_bridges = WorkbenchBridgeRegistry()
 
         self.leases = ResourceLeaseManager(
             acquisition=acquisition,
@@ -91,6 +102,7 @@ class VisualizationService:
 
     async def close(self) -> None:
         self.acquisition.set_visualization_observers(None, None)
+        self.workbench_bridges.close_all()
         await self.leases.close()
         await self.bus.close()
         self.worker_pool.shutdown()
@@ -104,6 +116,7 @@ def attach_visualization(app: FastAPI) -> None:
     app.add_exception_handler(ExperimentValidationError, _handle_validation_error)
     app.add_exception_handler(LeaseConflictError, _handle_lease_conflict)
     app.add_exception_handler(ExperimentVersionConflictError, _handle_version_conflict)
+    app.add_exception_handler(EmptyCaptureSyncError, _handle_empty_capture_sync)
     app.include_router(router)
 
 
@@ -124,6 +137,15 @@ async def _handle_version_conflict(_request: Request, error: Exception) -> JSONR
     return JSONResponse(
         status_code=409,
         content={"code": "unsupported_schema_version", "detail": str(error)},
+    )
+
+
+async def _handle_empty_capture_sync(
+    _request: Request, error: Exception
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=409,
+        content={"code": "empty_capture", "detail": str(error)},
     )
 
 
@@ -233,6 +255,12 @@ class CreateTransformInstanceResponse(StrictFrozenModel):
 class DuplicateExperimentRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str | None = Field(default=None, min_length=1, max_length=160)
+
+
+class DetectBlinkSyncRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    threshold_uv: FiniteFloat = Field(default=DEFAULT_THRESHOLD_UV, gt=0.0)
+    min_distance_sec: FiniteFloat = Field(default=DEFAULT_MIN_DISTANCE_SEC, gt=0.0)
 
 
 class RegisteredSourceEntry(StrictFrozenModel):
@@ -621,6 +649,30 @@ async def stream_visualization_output(
     finally:
         topic.unsubscribe(sub.id)
         viz.leases.detach_websocket(lease.lease_id, _cancel_ws)
+
+
+@router.post(
+    "/captures/{capture_id}/sync-candidates",
+    operation_id="detect_blink_sync_candidates",
+)
+def detect_blink_sync_candidates(
+    capture_id: str,
+    viz: Viz,
+    body: DetectBlinkSyncRequest | None = None,
+) -> BlinkSyncCandidatesResponse:
+    """Run off-loop AF7+AF8 blink-peak detector returning unconfirmed candidates."""
+    req = body or DetectBlinkSyncRequest()
+    try:
+        return detect_blink_candidates_for_capture(
+            viz.acquisition.captures,
+            capture_id,
+            threshold_uv=float(req.threshold_uv),
+            min_distance_sec=float(req.min_distance_sec),
+        )
+    except KeyError as error:
+        raise VizNotFoundError(str(error)) from error
+    except ValueError as error:
+        raise VizValidationError(str(error)) from error
 
 
 async def _ws_send_loop(
