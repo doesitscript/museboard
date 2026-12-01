@@ -6,15 +6,18 @@
 
 import { useState } from "react";
 import type { DriverMappingEntry } from "../contracts";
+import type { InputTraceDetail } from "../pane-traceability";
 
 interface MappingInfoPopoverProps {
   readonly paneId: string;
   readonly entries: readonly DriverMappingEntry[];
+  readonly details?: readonly InputTraceDetail[];
 }
 
 export function MappingInfoPopover({
   paneId,
   entries,
+  details,
 }: Readonly<MappingInfoPopoverProps>) {
   const [pinned, setPinned] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -68,6 +71,24 @@ export function MappingInfoPopover({
               );
             })}
           </ul>
+          {details && details.length > 0 && (
+            <details
+              className="viz-info-details"
+              data-testid={`pane-info-details-${paneId}`}
+            >
+              <summary>Full input details</summary>
+              {details.map((section) => (
+                <div key={section.id} className="viz-info-detail-group">
+                  <strong>{section.heading}</strong>
+                  <ul>
+                    {section.lines.map((line, idx) => (
+                      <li key={`${section.id}-${String(idx)}`}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </details>
+          )}
         </div>
       )}
     </div>

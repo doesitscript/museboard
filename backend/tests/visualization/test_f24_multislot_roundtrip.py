@@ -407,6 +407,19 @@ async def test_ud02_different_captures_keep_independent_origins_and_sibling_cont
         assert 3.5 <= frame_b.elapsedSecs[0] <= 5.5
         assert 0.2 <= frame_sib.elapsedSecs[0] <= 1.2
 
+        # C16-E: Verify coordinated +1.0s seek across both captures (A2.0 / B4.5)
+        # emits matching post-seek coordinates on real backend replay streams.
+        assert pb_a.playback_id is not None
+        assert pb_b.playback_id is not None
+        mgr.update_replay(pb_a.playback_id, action="seek", at_seconds=2.0)
+        mgr.update_replay(pb_b.playback_id, action="seek", at_seconds=4.5)
+        post_a, post_b = await asyncio.gather(
+            _first_ts(bus, pb_a.stream_output_key),
+            _first_ts(bus, pb_b.stream_output_key),
+        )
+        assert 2.0 <= post_a.elapsedSecs[0] <= 3.0
+        assert 4.5 <= post_b.elapsedSecs[0] <= 5.5
+
         # Releasing cap-b leaves sibling and cap-a uninterrupted.
         await mgr.release_lease(pb_b.lease_id)
         sib_after = await _first_ts(bus, pb_sib.stream_output_key)

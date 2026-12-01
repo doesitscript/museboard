@@ -141,7 +141,19 @@ export class ButterchurnRenderer implements VisualizationRendererInstance<Butter
   }
 
   ingest(event: DataIngestEvent): void {
-    if (this.disposed || event.frame?.kind !== "time_series") return;
+    if (this.disposed) return;
+    if (
+      (event.slotState === "ended" || event.slotState === "gapped") &&
+      event.frame === null
+    ) {
+      // C16-B: Clear ended/gapped slot buffer to neutral 128 so stale samples
+      // are never presented as valid current paired data.
+      if (event.deliverySlotId === "left" || event.deliverySlotId === "right") {
+        this.adapter.reset(event.deliverySlotId);
+      }
+      return;
+    }
+    if (event.frame?.kind !== "time_series") return;
     const slot = event.deliverySlotId === "right" ? "right" : "left";
     const values = event.frame.samples.map((row) => row[0] ?? 0);
     this.adapter.ingestSlot(slot, values);

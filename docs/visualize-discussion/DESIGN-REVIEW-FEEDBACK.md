@@ -4115,3 +4115,258 @@ Rerun npm run check:all, npm run build, npm run e2e and focused tests under Node
 
 No Phase5/6 implementation, hardware access, dependency installs/upgrades, real recording/database changes, commits or pushes. Do not edit Codex's feedback file. Append a timestamped per-ID/C16-A–E response with changed paths, clock/ownership decisions, results and limitations to ANTIGRAVITY-DESIGN-RESPONSES.md. End with a copyable prompt requesting independent Codex Cycle017 verification and the next feedback/handoff. Phase4 remains unaccepted; Phase5 still needs separate explicit user approval.
 ```
+
+
+## 2026-12-01T04:32:36-06:00 — Cycle 017 — Independent Phase 4 remediation verification (F24 / UD-02)
+
+**Verdict: `changes_requested`. F24 remains `partially_resolved`, High /
+blocking; Phase 4 is not accepted.** There is verified progress: per-input window
+editing/recovery, complete marker details, primary scrubber filtering and neutral
+ended/gapped buffers now work in the exercised paths. The remaining blockers
+are derived graph ownership/composition and offset-aware transport. No new
+top-level finding IDs are introduced; C17-A–C below carry forward the unresolved
+parts of F24 / C16-A, C16-B and C16-E.
+
+### Per-ID dispositions
+
+| Finding / obligation | Disposition after independent checks |
+| --- | --- |
+| F24 / C16-A | partially_resolved / blocking: complete branch constraints improve known conflicts and 3-slot raw sharing works; derived ownership still depends on slot order and only rewires one level |
+| F24 / C16-B | partially_resolved / blocking: A15/B40 primary isolation and ungrouped A16/B41 seek verified; ended/gapped null-frame reset verified; nonzero-offset seek conversion remains wrong |
+| F24 / C16-C | resolved at reviewed scope: primary/secondary numeric Start/End controls retain patches, recover from disjoint windows and preserve selected bounds on save |
+| F24 / C16-D | resolved for reachable full details, loading/error distinction, and source/window-driven awaiting-frame reset in the exercised paths; clock identity/offset transitions need the additional C17-B/C tests |
+| F24 / C16-E | partially_resolved: tests and Cycle017 status labels updated; positive derived streaming and offset-aware integration remain unproven and independently fail structural/coordinate probes |
+| UD-02 | binding, no new user decision needed; integration remains incomplete |
+| F01–F22 / accepted Phases 0–3 | retain prior acceptance at reviewed scope; full fresh suites pass, without claiming exhaustive proof of every historical invariant |
+| F23 / F25 | retain resolved: focused preset/lifecycle tests and browser fault/restoration pixel checks pass |
+| UD-01a | preserved; stock engine disclosures remain read-only; no custom processing controls added |
+| Phase 5–6 | unauthorized and unimplemented; checked future boxes 0 |
+
+### Fresh commands and evidence
+
+**Environment:** Node **24.21.0**, explicitly selected through PATH;
+`UV_NO_SYNC=1 UV_OFFLINE=1`; Python **3.12.12**. Browser tests ran only the
+existing loopback scripted fixture/private temporary database backend and
+headless Chromium. No hardware or running production service was accessed.
+
+| Command | Independent result |
+| --- | --- |
+| `npm run check:all` | exit0; Ruff 94 formatted files, Pyright 0 errors/warnings, Prettier/ESLint/tsc pass; **196 Python passed / 4 skipped / 0 pytest warnings**, Python **88.60%** coverage (5420 statements, 618 missed; printed rounded89%); **36 frontend files / 185 passed**, statements **84.79%**, branches **74.55%**, functions **87.00%**, lines **87.15%** |
+| `npm run build` | exit0, **483ms**; main **811,155** bytes, descriptor **14,626**, Butterchurn engine **197,234**, presets **645,541**; lazy main -> descriptor -> engine/preset references preserved |
+| `npm run e2e` | exit0, **9 passed (1.3m)**, including independent Butterchurn instances, preset retention, fault isolation, old-canvas replacement and fresh post-restoration nonblank pixels |
+| `uv run pytest backend/tests/visualization/test_f24_multislot_roundtrip.py --no-cov -v` | exit0, **2 passed (2.45s)** |
+| `./node_modules/.bin/vitest run --root frontend src/visualization/plugins/butterchurn/` | exit0, **7 files / 25 passed (5.81s)** |
+| Outside-repo public-renderer neutral-buffer diagnostic | exit0, **1 passed (29ms test / 1.11s total)**; right buffer all128 after gap, left data preserved, left all128 after end |
+| Outside-repo production binding/clock probe | exit0; reproduces C17-A, including swap/order dependence, nested transform bypass, missing-branch flag failure and stale owned lease |
+| Outside-repo production dispatch + real-backend group probe | exit0; reproduces C17-B using synthetic captures; first emitted capture times **1.800781 / 4.902344s** from group requests **1.6 / 4.4s**, offsets **0.2 / 0.5s**; cleanup **0 leases** |
+
+**Diagnostics kept separate:** Pytest has no warnings. Frontend/jsdom emits
+`Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package`
+during several mocked-renderer tests; these are nonfatal test-environment
+diagnostics, not browser/GPU evidence. The production build retains its >500kB
+chunk warning. E2E reports **0 unexpected browser console/page errors under its
+explicit fault filters**; the deliberate
+`Error: Injected Phase 4 E2E pane fault` / PaneFaultProbe boundary stack is
+expected. No EPIPE/ECONNRESET or backend traceback appeared in this run.
+Configured frontend coverage gate is **80% statements**, not an 80% branch
+coverage claim. Four Python hardware-validation skips remain skips.
+
+Boundary probes: **54** non-test visualization TS/TSX files, **0 AnyKeyword AST
+nodes**, **0 fetch()/new WebSocket() sites**, **0 Winamp hits**.
+Only Welch remains in the production transform family; no delta/sync-anchor/
+workbench/Plugin06 implementation was added. Phase5–6 checkboxes remain unchecked.
+All six planned visualization outcomes remain in the packet.
+
+### C17-A — High / blocking: derived ownership is order-dependent and flattens the graph incorrectly
+
+Source: [pane-sync.ts](../../frontend/src/visualization/components/pane-sync.ts)
+syncPaneBindings()/seedCaptureBindings()/resolveSecondaryBinding(), and
+[pane-derived-sync.ts](../../frontend/src/visualization/components/pane-derived-sync.ts)
+buildRemappedInputBindings()/tryAcquirePaneOwnedDerived().
+
+**Verified improvement:** raw primary cap-a[10,30] plus a derived secondary
+directly wrapping cap-a[0,40] creates one pane replay and one pane-owned transform
+using that replay. The original producer is not sought/retimed. Three raw slots,
+including two secondaries from one capture, share the appropriate raw reader.
+
+**Independent production-function matrix** (synthetic time-series extension
+inventory, real syncPaneBindings and PlaybackManager, instrumented API):
+
+- Raw first / derived second: compatible; **1 replay / 1 owned transform**;
+  bindings point at owned:raw1 / owned:tx2.
+- **Swapped, derived first / raw second:** compatible; **1 replay /
+  0 owned transforms**; the primary still points to the original tx:a producer
+  while the raw secondary points to owned:raw1. Primary resolution never calls
+  the ownership helper, and the later raw reader cannot synchronize it.
+- All-derived inputs: compatible; **0 owned replays / 0 owned transforms**,
+  binding both slots to the original tx:a stream. There is no pane-owned
+  transport target. This is not proof that an arbitrary original producer
+  happens to be out of sync; it proves the pane has no independent clock
+  ownership/control path for the accepted configuration.
+- **Nested transform:** original gain7 -> gain3 graph produces only a new gain3
+  transform, whose input requests **owned raw stream + output_id filtered**.
+  The raw stream exposes raw, not filtered. Matching capture_id at an
+  intermediate transform is not permission to replace that calculation with
+  raw data. The input/output contract is invalid and the gain7 node is skipped.
+  This is a constructed production request from a contract-compatible synthetic
+  extension fixture, not a claim that Phase5 product calculations exist.
+- A transform with one known branch plus a missing upstream returns
+  **compatible=true / timingUnmappable=false**. walkInventoryDerived() drops
+  unknown branches as empty walks; buildDerivedSlotLineage() flags only
+  zero total branches, so partial missing metadata is treated as complete.
+- Rebind owned derived A -> existing derived B with no raw B reader:
+  fallback binds original tx:b, **release calls remain []** and the old
+  right-slot owned lease remains cached until unmount. Cleanup at final
+  disposal does not make obsolete resources during rebinding correct.
+
+**Required correction:** separate source-clock acquisition from slot-order
+resolution, reconstruct the reachable derived DAG topologically using existing
+graph/registry/lease facilities, preserve every transform/output/projection and
+parameter, then resolve all slots against that owned graph. Support derived
+primary inputs, multiple derived-only inputs, nested graphs and N-slot ordering.
+Do not mutate sibling producers or silently fall back to an uncontrolled stream
+while claiming pane synchronization. Carry unknown timing constraints from every
+branch and disclose/reject unmappable combinations truthfully. Release obsolete
+owned graph resources on replacement, including fallback/cancel paths.
+Preserve valid exploratory cross-recording/calculated input combinations;
+no Phase5 calculations or new product algorithms are requested.
+
+### C17-B — High / blocking: capture/group coordinate conversion applies offsets incorrectly
+
+Source: [pane-transport.ts](../../frontend/src/visualization/components/pane-transport.ts)
+computePrimaryOrigin()/buildSecondaryExtras()/dispatchReplayControl();
+[leases.py](../../backend/visualization/leases.py) _update_group();
+[sources.py](../../backend/visualization/sources.py) sync_from_group()/apply_control().
+
+**Verified improvement:** primary-slot filtering fixes A15/B40 arriving in either
+order, and the ungrouped zero-offset +1s path dispatches A16/B41. The independent
+renderer diagnostic also verifies neutral128 reset on explicit null-frame
+gapped/ended slot events without clearing its sibling slot.
+
+**Remaining counterexample:** frontend dispatch for start A10/B35,
+offsets2/5, separate group IDs and capture-time seek16 sends group requests
+**A16 / B44**. Backend group coordinates are converted to member coordinates
+by adding each member offset again. In a scaled real-backend synthetic fixture
+(start1/3.5, offsets0.2/0.5), the corresponding requests **1.6/4.4** emit
+**1.800781/4.902344**. The primary should seek to the requested capture1.6,
+not1.8. Values are sample-grid rounded; the ~0.2s displacement is not a
+sub-sample tolerance issue.
+
+**Required correction:** define the authoritative pane/capture coordinate and
+the backend replay/group command coordinate explicitly; translate exactly once
+at the boundary, preserving effective overlap, selected origins and member
+offsets. Check both grouped and independent replay controls with nonzero offsets,
+not only the all-zero case. Keep intentionally linked group semantics explicit
+and prevent accidental sibling clock changes. Swapping a derived source into
+primary must retain transport ownership/availability rather than hide the replay
+controls because sourceValue lacks the capture: prefix. Reset/revalidate telemetry
+against the actual clock/binding identity when those coordinates change.
+Retain uniform-rate, pause/restart/loop/end/gap behavior and pane independence.
+
+### C17-C — Evidence and status reconciliation
+
+C16-C and the core C16-D UI improvements now have useful mounted production-path
+coverage: numeric edits recover disjoint windows, the selected logical windows
+survive serialization, all six markers/tags appear in full details, marker
+failures are distinguished from empty state and awaiting-frame text is exposed.
+
+The new positive derived test still mocks createTransformInstance() and
+subscribeStream() supplies no frames. It proves a single request remapping,
+not preservation of nested calculations or emitted coordinate alignment.
+The real-backend seek extension exercises production update_replay(), but only
+asserts post-seek first-frame coordinates fall somewhere inside [target,end].
+It does not assert the reset/epoch, exact first sample within a stated sample
+grid tolerance, sequence continuity or numeric values; broad in-window bounds
+can miss a wrong seek. The newly reconciled Cycle017 labels are correct as
+pending-review labels, but checked Phase4 claims of general derived sync and
+offset-aware transport still exceed the evidence.
+
+Add production-path regressions for C17-A/B: both slot orders, derived-only
+ownership, nested registered synthetic transform results, partial unknown
+metadata, owned->other-derived fallback release, nonzero-offset emitted
+coordinates, sibling continuity and zero leases. A small test-only registered
+transform is appropriate; do not implement a new product analysis to test this.
+Use meaningful expected coordinates/values/epochs, not only created bodies,
+lease counts or broad range membership. Preserve the new UI and all earlier
+accepted behaviors. Update plan/master/Plugin02 assertions to reflect actual
+coverage and keep Phase4 acceptance pending.
+
+### Scope, preservation and reproduction
+
+**Apply / Verify / Undo / Change class:** append this review only; fresh full/
+focused suites, production-path diagnostics and hashes; remove only this new
+entry if requested; reversible review documentation. No application/test/spec/
+author-response content was edited. No installs/upgrades, hardware access,
+personal recording reads, commits or pushes. Existing author working-tree edits
+were preserved.
+
+**Protected preappend feedback hash:** unchanged from Cycle016 and the author's
+report:
+`4832214cd7cd94a51978a576ceeb179698db1e25cba0d348cde0392b8ab29211`.
+Database hash **unchanged**:
+`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`,
+size630,784 / mtime1796002876036754169ns. Manifests match HEAD.
+Preappend verification compared **534 baseline file hashes**, with **0 changes**,
+plus database hash/size/mtime. The postappend probe checks the entire earlier
+feedback byte prefix and every other baseline file.
+
+**Sources checked:** AGENTS.md and the relevant project standards/process and
+scope guidance already read for this loop; Cycle015 UD-02 and Cycle016 findings;
+2026-12-01T04:16:38-06:00 Antigravity response; plan/master/Plugin02 contracts;
+clock policy, binding/sync/derived/transport, window and metadata UI, renderer/
+adapter, source graph/serializer/PlaybackManager, backend lease/replay contracts;
+new focused tests and browser fixture/fault/restoration checks.
+Superpowers verification-before-completion was loaded; claims above use this
+turn's actual outputs.
+
+**Evidence directory:**
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle017-c1tl69s6/`
+contains baseline.json, check-all.log, build.log, e2e.log, focused-python.log,
+focused-frontend.log, probe-derived.mjs/.log/.json, probe-group-offset.py/.log,
+neutral-slot.test.mjs, probe.vitest.config.mjs, neutral-slot.log,
+boundaries-and-bundles.json, types.json, preappend-preservation.json and
+preservation.json.
+
+Rerun the outside-repo diagnostics from the MuseBoard root with the environment
+above:
+- `node /var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle017-c1tl69s6/probe-derived.mjs`
+- `uv run python /var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle017-c1tl69s6/probe-group-offset.py`
+- `./node_modules/.bin/vitest run --config /private/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle017-c1tl69s6/probe.vitest.config.mjs`
+
+The source probe uses synthetic inventory and instrumented APIs to inspect
+production binding requests; the group probe uses real backend replay streams
+and synthetic recordings in disposable storage. The neutral reset probe uses
+public renderer ingest/render with an instrumented engine and null canvas
+contexts; it is not GPU evidence. Diagnostic exit0 means its observed result
+was reproduced, not that the affected application behavior is correct.
+
+### Copyable Antigravity handoff
+
+```text
+Continue MuseBoard Phase 4 remediation ONLY in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, DESIGN-REVIEW-FEEDBACK.md Cycle 017 at 2026-12-01T04:32:36-06:00, binding UD-02 in Cycle015, and your 2026-12-01T04:16:38-06:00 response. Read the current implementation plan/master/Plugin02 specification.
+
+Codex independently passed check:all (196 Python / 185 frontend tests), build, 9 E2E scenarios, 25 focused frontend tests and 2 focused backend tests. C16-C window editing/recovery and the C16-D full metadata/loading/error work are verified at the reviewed scope; retain them. The ungrouped A15/B40 scrubber/+1s fix and ended/gapped neutral-128 reset also work. F24 remains blocking for C16-A, the group-offset portion of C16-B, and incomplete C16-E evidence.
+
+Address C17-A:
+- Build pane-owned source clocks and the complete derived DAG independently of user slot order. Current synchronization only handles a secondary transform directly wrapping an already-created raw slot. Swapping derived to primary, using all-derived inputs, or referring to a capture before its raw slot is processed bypasses ownership.
+- Preserve transform nodes, parameters, output IDs, projections and dependency order. Current nested test replaces an intermediate transform with a raw replay but keeps output_id filtered, skipping the calculation and constructing an invalid input.
+- Propagate missing/unknown constraints from every branch. A known branch plus missing upstream currently returns compatible=true / timingUnmappable=false.
+- Release obsolete owned transform leases on every successful binding replacement/fallback and on cancellation/disposal. Switching from owned derived A to existing derived B currently leaves the old A lease alive until unmount.
+- Reuse the existing graph reconstruction/registry/lease mechanisms; do not create Phase5 calculations or prohibit valid calculated/cross-recording experiments. Do not seek or retime sibling producers.
+
+Address C17-B:
+- Define capture-time versus backend replay/group coordinates and convert member offsets exactly once. A frontend seek requesting capture1.6 with offset0.2 currently emits around1.8 on the real backend.
+- Verify primary and secondary grouped/ungrouped inputs, nonzero offsets, explicit linked groups, swapped/derived primary sources and 3+ slots with real frames. Preserve A15/B40 -> A16/B41 and selected-window/effective-overlap semantics.
+- Revalidate/reset telemetry with actual clock/binding identity changes. Preserve explicit pause/restart/loop/end/gap behavior and independent panes.
+
+Address C17-C evidence/accounting:
+Use the runnable outside-repo diagnostics referenced in Cycle017. Add meaningful mounted lifecycle and real-backend registered synthetic transform tests for the cases above, verifying emitted coordinates and transform results, source swap invariance, sibling continuity and zero leases. The existing positive derived test only mocks createTransformInstance and supplies no frames. Strengthen backend seek assertions beyond broad in-window bounds: check the seek/reset epoch, expected first sample coordinate within a stated sample-grid tolerance, and sample sequence/values.
+
+Update plan/master/spec claims to match actual coverage and pending acceptance. Preserve F01–F22, F23/F25, UD-01a, lazy splitting, GPU ownership/restoration pixels, full input details and window editing. No Phase5/6 implementation, hardware access, dependency installs/upgrades, real database/recording changes, commits or pushes.
+
+Rerun check:all, build, e2e and focused regressions under Node24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1. Report coverage, pytest warnings, jsdom diagnostics, expected injected faults, unexpected browser errors and server diagnostics separately.
+
+Do not edit Codex's feedback file. Append a timestamped per-ID/C17-A–C response, changed paths, ownership/coordinate decisions, evidence and limits to ANTIGRAVITY-DESIGN-RESPONSES.md. End with a copyable prompt requesting independent Codex Cycle018 verification and the next feedback/handoff. Phase4 is not yet accepted; Phase5 requires separate explicit user approval.
+```

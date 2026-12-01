@@ -1,79 +1,150 @@
 /**
- * Per-input traceability & metadata disclosure builder for the ⓘ popover (UD-02, C15-C).
+ * Per-input traceability & metadata disclosure builder for the ⓘ popover (UD-02, C15-C, C16-D).
  *
- * Exposes each declared slot's session/recording, channel/projection, selected window,
- * original/current timestamps, derived upstream lineage, attached persisted markers/tags,
- * uniform playback rate, same-capture overlap window, and cross-recording caveats.
+ * Provides both concise single-line summary entries AND complete untruncated per-input
+ * details (all markers/tags/ranges, loading/error vs empty distinction, selected vs
+ * effective vs current coordinates, slot state, and derived upstream lineage).
  * Never fabricates labels or runs any detector.
  */
 
 import type {
   DriverMappingEntry,
   MarkerOverlayItem,
+  SlotReadinessState,
   VisualizationSourcesInventory,
 } from "./contracts";
 import type { WorkspacePaneModel } from "./experiment-serializer";
 import type { DeclaredSlotRef, PaneClockPlan } from "./pane-clock-policy";
+
+export interface CaptureMarkerLoadState {
+  readonly status: "loading" | "loaded" | "error";
+  readonly items: readonly MarkerOverlayItem[];
+  readonly errorMessage?: string;
+}
+
+export interface SlotLiveTelemetry {
+  readonly timestampSec?: number;
+  readonly slotState?: SlotReadinessState;
+}
 
 export interface PaneTraceabilityArgs {
   readonly pane: WorkspacePaneModel;
   readonly slots: readonly DeclaredSlotRef[];
   readonly plan: PaneClockPlan;
   readonly inventory: VisualizationSourcesInventory | null;
-  readonly markersByCapture: Readonly<
+  readonly markerStatesByCapture?: Readonly<
+    Record<string, CaptureMarkerLoadState | undefined>
+  >;
+  readonly markersByCapture?: Readonly<
     Record<string, readonly MarkerOverlayItem[]>
   >;
-  readonly slotTimestampsSec: Readonly<Record<string, number | undefined>>;
+  readonly slotTelemetry?: Readonly<
+    Record<string, SlotLiveTelemetry | undefined>
+  >;
+  readonly slotTimestampsSec?: Readonly<Record<string, number | undefined>>;
 }
 
-function formatWindowSpan(start: number | null, end: number | null): string {
-  if (start === null && end === null) return "full";
+export interface InputTraceDetail {
+  readonly id: string;
+  readonly heading: string;
+  readonly lines: readonly string[];
+}
+
+function formatWindowSpan(
+  start: number | null | undefined,
+  end: number | null | undefined,
+): string {
+  if (
+    (start === null || start === undefined) &&
+    (end === null || end === undefined)
+  ) {
+    return "full";
+  }
   const s = (start ?? 0).toFixed(1);
-  const e = end === null ? "end" : end.toFixed(1);
+  const e = end === null || end === undefined ? "end" : end.toFixed(1);
   return `[${s}–${e} s]`;
+}
+
+function resolveMarkerState(
+  captureId: string,
+  args: PaneTraceabilityArgs,
+): CaptureMarkerLoadState {
+  const explicit = args.markerStatesByCapture?.[captureId];
+  if (explicit) return explicit;
+  const legacy = args.markersByCapture?.[captureId];
+  return { status: "loaded", items: legacy ?? [] };
+}
+
+function formatMarkerEntries(
+  captureId: string,
+  state: CaptureMarkerLoadState,
+  inventory: VisualizationSourcesInventory | null,
+): readonly string[] {
+  const items: string[] = [];
+  const cap = inventory?.captures.find((c) => c.capture_id === captureId);
+  for (const rng of cap?.marker_ranges ?? []) {
+    const span = `${rng.start_seconds.toFixed(1)}–${rng.end_seconds === null ? "open" : rng.end_seconds.toFixed(1)}s`;
+    items.push(`${rng.label} [${span}]`);
+  }
+  for (const mk of state.items) {
+    const tagStr = mk.tags.length > 0 ? ` [${mk.tags.join(",")}]` : "";
+    items.push(`${mk.label} @ ${mk.originalAtSeconds.toFixed(1)}s${tagStr}`);
+  }
+  return items;
 }
 
 function summarizeCaptureMarkers(
   captureId: string,
-  markers: readonly MarkerOverlayItem[] | undefined,
+  state: CaptureMarkerLoadState,
   inventory: VisualizationSourcesInventory | null,
 ): string {
-  const parts: string[] = [];
-  const cap = inventory?.captures.find((c) => c.capture_id === captureId);
-  for (const rng of cap?.marker_ranges ?? []) {
-    const span = `${rng.start_seconds.toFixed(1)}–${rng.end_seconds === null ? "open" : rng.end_seconds.toFixed(1)}s`;
-    parts.push(`${rng.label} [${span}]`);
+  if (state.status === "loading") return "loading...";
+  if (state.status === "error") {
+    return `metadata load failed (${state.errorMessage ?? "unavailable"})`;
   }
-  for (const mk of markers ?? []) {
-    const tagStr = mk.tags.length > 0 ? ` [${mk.tags.join(",")}]` : "";
-    parts.push(`${mk.label} @ ${mk.originalAtSeconds.toFixed(1)}s${tagStr}`);
-  }
+  const parts = formatMarkerEntries(captureId, state, inventory);
   if (parts.length === 0) return "none recorded";
   const preview = parts.slice(0, 4).join(", ");
   return parts.length > 4
-    ? `${preview} (+${String(parts.length - 4)} more)`
+    ? `${preview} (+${String(parts.length - 4)} more; see Full input details)`
     : preview;
 }
 
 function formatSlotTimestampPart(
   kind: "live" | "capture" | "derived",
   originSec: number,
-  currentSec: number | undefined,
+  telemetry: SlotLiveTelemetry | undefined,
   inventory: VisualizationSourcesInventory | null,
 ): string {
   if (kind === "live") {
     return `live (${inventory?.live?.run_id ?? "inactive"})`;
   }
   const originStr = originSec.toFixed(1);
-  const currentStr =
-    currentSec === undefined ? originStr : currentSec.toFixed(1);
-  return `origin ${originStr}s · current ${currentStr}s`;
+  const currentPart =
+    telemetry?.timestampSec === undefined
+      ? "awaiting frames"
+      : `${telemetry.timestampSec.toFixed(1)}s`;
+  const statePart =
+    telemetry?.slotState && telemetry.slotState !== "ready"
+      ? ` (${telemetry.slotState})`
+      : "";
+  return `origin ${originStr}s · current ${currentPart}${statePart}`;
+}
+
+function getTelemetry(
+  slotId: string,
+  args: PaneTraceabilityArgs,
+): SlotLiveTelemetry | undefined {
+  const explicit = args.slotTelemetry?.[slotId];
+  if (explicit) return explicit;
+  const legacyTs = args.slotTimestampsSec?.[slotId];
+  return legacyTs === undefined ? undefined : { timestampSec: legacyTs };
 }
 
 function buildSlotTraceEntries(
   args: PaneTraceabilityArgs,
 ): DriverMappingEntry[] {
-  const { slots, plan, inventory, slotTimestampsSec } = args;
+  const { slots, plan, inventory } = args;
   const entries: DriverMappingEntry[] = [];
   for (const slot of slots) {
     const info = plan.lineageBySlot[slot.slotId] as
@@ -83,7 +154,7 @@ function buildSlotTraceEntries(
     const tsPart = formatSlotTimestampPart(
       info.kind,
       info.selectedStartSec ?? 0,
-      slotTimestampsSec[slot.slotId],
+      getTelemetry(slot.slotId, args),
       inventory,
     );
     entries.push({
@@ -97,7 +168,7 @@ function buildSlotTraceEntries(
       entries.push({
         id: `trace-lineage-${slot.slotId}`,
         line: `${slot.label} lineage → ${info.lineageSteps.join(" ← ")}`,
-        severity: "normal",
+        severity: info.timingUnmappable ? "caveat" : "normal",
         compatibilityClass: "MECHANICAL",
         activeLayer: "telemetry",
       });
@@ -109,7 +180,7 @@ function buildSlotTraceEntries(
 export function buildPaneTraceabilityEntries(
   args: PaneTraceabilityArgs,
 ): readonly DriverMappingEntry[] {
-  const { pane, plan, inventory, markersByCapture } = args;
+  const { pane, plan, inventory } = args;
   const entries = buildSlotTraceEntries(args);
 
   for (const sync of Object.values(plan.sameCaptureSync)) {
@@ -123,15 +194,12 @@ export function buildPaneTraceabilityEntries(
   }
 
   for (const cid of plan.uniqueCaptureIds) {
-    const summary = summarizeCaptureMarkers(
-      cid,
-      markersByCapture[cid],
-      inventory,
-    );
+    const state = resolveMarkerState(cid, args);
+    const summary = summarizeCaptureMarkers(cid, state, inventory);
     entries.push({
       id: `trace-markers-${cid}`,
       line: `Capture ${cid} markers → ${summary}`,
-      severity: "normal",
+      severity: state.status === "error" ? "caveat" : "normal",
       compatibilityClass: "DIRECT",
       activeLayer: "telemetry",
     });
@@ -162,4 +230,72 @@ export function buildPaneTraceabilityEntries(
   }
 
   return entries;
+}
+
+function buildSlotDetailSection(
+  slot: { slotId: string; label: string },
+  args: PaneTraceabilityArgs,
+): InputTraceDetail | null {
+  const { plan, inventory } = args;
+  const info = plan.lineageBySlot[slot.slotId] as
+    (typeof plan.lineageBySlot)[string] | undefined;
+  if (!info) return null;
+  const eff = plan.effectiveBySlot[slot.slotId] as
+    (typeof plan.effectiveBySlot)[string] | undefined;
+  const tel = getTelemetry(slot.slotId, args);
+  const lines = [
+    `Source: ${info.sourceValue} · Projection: ${info.channelModeId}`,
+    `Selected window: ${formatWindowSpan(info.selectedStartSec, info.selectedEndSec)} · Effective window: ${formatWindowSpan(eff?.startSeconds, eff?.endSeconds)}`,
+    `Timing: ${formatSlotTimestampPart(info.kind, info.selectedStartSec ?? 0, tel, inventory)}`,
+  ];
+  if (info.kind === "derived") {
+    lines.push(
+      info.timingUnmappable
+        ? "Upstream lineage: unmappable timing (no upstream capture metadata)"
+        : `Upstream lineage: ${info.lineageSteps.join(" ← ")}`,
+    );
+  }
+  return {
+    id: `detail-slot-${slot.slotId}`,
+    heading: slot.label,
+    lines,
+  };
+}
+
+function buildCaptureDetailSection(
+  cid: string,
+  args: PaneTraceabilityArgs,
+): InputTraceDetail {
+  const state = resolveMarkerState(cid, args);
+  const lines: string[] = [];
+  if (state.status === "loading") {
+    lines.push("Markers: loading...");
+  } else if (state.status === "error") {
+    lines.push(
+      `Markers: metadata load failed (${state.errorMessage ?? "unavailable"})`,
+    );
+  } else {
+    const all = formatMarkerEntries(cid, state, args.inventory);
+    lines.push(...(all.length > 0 ? all : ["No markers or tags recorded"]));
+  }
+  return {
+    id: `detail-cap-${cid}`,
+    heading: `Capture ${cid} metadata & markers`,
+    lines,
+  };
+}
+
+/** Complete untruncated per-input & per-capture details reachable from ⓘ (C16-D). */
+export function buildPaneTraceabilityDetails(
+  args: PaneTraceabilityArgs,
+): readonly InputTraceDetail[] {
+  const details: InputTraceDetail[] = [];
+  for (const slot of args.slots) {
+    const section = buildSlotDetailSection(slot, args);
+    if (section) details.push(section);
+  }
+  for (const cid of args.plan.uniqueCaptureIds) {
+    details.push(buildCaptureDetailSection(cid, args));
+  }
+  return details;
 }

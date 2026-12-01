@@ -15,6 +15,7 @@ import type {
 import type { WorkspacePaneModel } from "../experiment-serializer";
 import type { PaneInstanceManager } from "../instance-manager";
 import type { MarkerOverlayChannel } from "../marker-channel";
+import type { SlotLiveTelemetry } from "../pane-traceability";
 import type { ManagedReplay, PlaybackManager } from "../playback-manager";
 import { StreamManager } from "../stream-manager";
 import { TransformBinder } from "../transform-binder";
@@ -237,6 +238,7 @@ export async function resolvePaneBinding(opts: {
 export function createPaneStreamBridge(opts: {
   readonly paneId: string;
   readonly clientId: string;
+  readonly primarySlotIdRef: { readonly current: string };
   readonly api: VisualizationApi;
   readonly instanceManager: PaneInstanceManager;
   readonly onInventoryDirty: () => void;
@@ -244,18 +246,19 @@ export function createPaneStreamBridge(opts: {
     err: IncompatibleInputError | string | null,
   ) => void;
   readonly setPositionSec: (sec: number) => void;
-  readonly onSlotTimestamp?: (slotId: string, sec: number) => void;
+  readonly onSlotTelemetry?: (slotId: string, tel: SlotLiveTelemetry) => void;
   readonly setMappingEntries: (entries: readonly DriverMappingEntry[]) => void;
 }) {
   const {
     paneId,
     clientId,
+    primarySlotIdRef,
     api,
     instanceManager,
     onInventoryDirty,
     setIncompatibleError,
     setPositionSec,
-    onSlotTimestamp,
+    onSlotTelemetry,
     setMappingEntries,
   } = opts;
   const streams = new StreamManager(api, {
@@ -266,15 +269,24 @@ export function createPaneStreamBridge(opts: {
         instanceManager.setPaused(paneId, true);
       } else if (event.frame) {
         setIncompatibleError(null);
-        if (event.frame.kind === "time_series") {
-          const ts =
-            event.frame.replay?.playbackPositionSec ??
-            event.frame.elapsedSecs.at(-1);
-          if (ts !== undefined) {
-            onSlotTimestamp?.(event.deliverySlotId, ts);
-            if (event.frame.replay) setPositionSec(ts);
-          }
-        }
+      }
+      const ts =
+        event.frame?.kind === "time_series"
+          ? (event.frame.replay?.playbackPositionSec ??
+            event.frame.elapsedSecs.at(-1))
+          : undefined;
+      onSlotTelemetry?.(event.deliverySlotId, {
+        timestampSec: ts,
+        slotState: event.slotState,
+      });
+      // C16-B: Only the authoritative primary slot drives the pane transport scrubber.
+      if (
+        ts !== undefined &&
+        event.frame?.kind === "time_series" &&
+        event.frame.replay &&
+        event.deliverySlotId === primarySlotIdRef.current
+      ) {
+        setPositionSec(ts);
       }
       instanceManager.ingest(paneId, event);
     },

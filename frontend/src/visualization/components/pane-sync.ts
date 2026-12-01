@@ -9,6 +9,7 @@ import type {
   DriverMappingEntry,
   IncompatibleInputError,
   UserSlotBinding,
+  VisualizationApi,
   VisualizationPluginDescriptor,
   VisualizationSourcesInventory,
 } from "../contracts";
@@ -27,6 +28,13 @@ import type { PlaybackManager } from "../playback-manager";
 import type { TransformBinder } from "../transform-binder";
 import type { SecondarySlotControl } from "./InputControls";
 import { releaseReplayRef, resolvePaneBinding } from "./pane-binding-helpers";
+import {
+  releaseOwnedDerivedLease,
+  tryAcquirePaneOwnedDerived,
+  type OwnedDerivedLease,
+} from "./pane-derived-sync";
+
+export type { OwnedDerivedLease } from "./pane-derived-sync";
 
 /** Observe the pane host and forward size changes to the instance manager. */
 export function usePaneResize(
@@ -58,12 +66,17 @@ export interface SyncPaneBindingsArgs {
   readonly descriptor: VisualizationPluginDescriptor;
   readonly pane: WorkspacePaneModel;
   readonly binder: TransformBinder | null;
+  readonly api?: VisualizationApi;
+  readonly clientId?: string;
   readonly inventory: VisualizationSourcesInventory | null;
   readonly playbackManager: PlaybackManager;
   readonly markerChannel: MarkerOverlayChannel | null;
   readonly instanceManager: PaneInstanceManager;
   readonly replayIdRef: RefObject<string | null>;
   readonly secondaryReplayIdsRef?: RefObject<Record<string, string | null>>;
+  readonly derivedOwnedLeasesRef?: RefObject<
+    Record<string, OwnedDerivedLease | null>
+  >;
   readonly isAlive: () => boolean;
   readonly setIncompatibleError: (
     e: IncompatibleInputError | string | null,
@@ -88,13 +101,19 @@ function defaultSecondarySelection(
 
 async function releaseAllPaneReplays(a: SyncPaneBindingsArgs): Promise<void> {
   await releaseReplayRef(a.replayIdRef, a.playbackManager);
-  if (!a.secondaryReplayIdsRef) return;
-  for (const [slotId, pbId] of Object.entries(
-    a.secondaryReplayIdsRef.current,
-  )) {
-    if (pbId) {
-      a.secondaryReplayIdsRef.current[slotId] = null;
-      await a.playbackManager.releaseReplay(pbId);
+  if (a.secondaryReplayIdsRef) {
+    for (const [slotId, pbId] of Object.entries(
+      a.secondaryReplayIdsRef.current,
+    )) {
+      if (pbId) {
+        a.secondaryReplayIdsRef.current[slotId] = null;
+        await a.playbackManager.releaseReplay(pbId);
+      }
+    }
+  }
+  if (a.derivedOwnedLeasesRef) {
+    for (const slotId of Object.keys(a.derivedOwnedLeasesRef.current)) {
+      await releaseOwnedDerivedLease(a.api, a.derivedOwnedLeasesRef, slotId);
     }
   }
 }
@@ -134,28 +153,45 @@ function buildSecondaryPaneModel(
 async function resolveSecondaryBinding(
   a: SyncPaneBindingsArgs,
   slotId: string,
-  primaryBinding: UserSlotBinding | null,
+  captureBindings: Map<string, UserSlotBinding>,
   eff: EffectiveSlotWindow | undefined,
 ): Promise<UserSlotBinding | null> {
   const sel = defaultSecondarySelection(a.pane, slotId);
   const slotReplayBox = {
     current: a.secondaryReplayIdsRef?.current[slotId] ?? null,
   };
-  // UD-02 Rule 2: direct raw inputs from the SAME capture in one pane share
-  // one synchronized capture-time cursor over their common support window.
-  const sameRawCapture =
-    primaryBinding !== null &&
-    sel.sourceValue.startsWith("capture:") &&
-    sel.sourceValue === a.pane.sourceValue;
-  if (sameRawCapture) {
-    await releaseReplayRef(slotReplayBox, a.playbackManager);
-    if (a.secondaryReplayIdsRef) {
-      a.secondaryReplayIdsRef.current[slotId] = null;
+  if (sel.sourceValue.startsWith("capture:")) {
+    await releaseOwnedDerivedLease(a.api, a.derivedOwnedLeasesRef, slotId);
+    const existingCap = captureBindings.get(
+      sel.sourceValue.slice("capture:".length),
+    );
+    if (existingCap) {
+      await releaseReplayRef(slotReplayBox, a.playbackManager);
+      if (a.secondaryReplayIdsRef)
+        a.secondaryReplayIdsRef.current[slotId] = null;
+      const projection =
+        CHANNEL_MODE_PRESETS.find((m) => m.id === sel.channelModeId)
+          ?.projection ?? CHANNEL_MODE_PRESETS[0].projection;
+      return { ...existingCap, slotId, projection };
     }
-    const projection =
-      CHANNEL_MODE_PRESETS.find((m) => m.id === sel.channelModeId)
-        ?.projection ?? CHANNEL_MODE_PRESETS[0].projection;
-    return { ...primaryBinding, slotId, projection };
+  } else if (sel.sourceValue.startsWith("derived:")) {
+    await releaseReplayRef(slotReplayBox, a.playbackManager);
+    if (a.secondaryReplayIdsRef) a.secondaryReplayIdsRef.current[slotId] = null;
+    const owned = await tryAcquirePaneOwnedDerived({
+      api: a.api,
+      clientId: a.clientId,
+      paneId: a.pane.paneId,
+      slotId,
+      sourceValue: sel.sourceValue,
+      channelModeId: sel.channelModeId,
+      inventory: a.inventory,
+      captureBindings,
+      derivedOwnedLeasesRef: a.derivedOwnedLeasesRef,
+      isAlive: a.isAlive,
+    });
+    if (owned) return owned;
+  } else {
+    await releaseOwnedDerivedLease(a.api, a.derivedOwnedLeasesRef, slotId);
   }
   const binding = await resolvePaneBinding({
     pane: buildSecondaryPaneModel(a.pane, slotId, sel, eff),
@@ -169,6 +205,9 @@ async function resolveSecondaryBinding(
   });
   if (a.secondaryReplayIdsRef) {
     a.secondaryReplayIdsRef.current[slotId] = slotReplayBox.current;
+  }
+  if (binding && sel.sourceValue.startsWith("capture:")) {
+    captureBindings.set(sel.sourceValue.slice("capture:".length), binding);
   }
   return binding;
 }
@@ -201,6 +240,17 @@ function applyEffectivePrimary(
     speed: eff.speed,
     loop: eff.loop,
   };
+}
+
+function seedCaptureBindings(
+  sourceValue: string,
+  binding: UserSlotBinding | null,
+): Map<string, UserSlotBinding> {
+  const map = new Map<string, UserSlotBinding>();
+  if (binding && sourceValue.startsWith("capture:")) {
+    map.set(sourceValue.slice("capture:".length), binding);
+  }
+  return map;
 }
 
 /** Resolve all declared pane user slots, validate UD-02 clock rules, and reconcile subscriptions. */
@@ -247,6 +297,7 @@ export async function syncPaneBindings(a: SyncPaneBindingsArgs): Promise<void> {
     await binder.reconcile([]);
     return;
   }
+  const captureBindings = seedCaptureBindings(pane.sourceValue, primaryBinding);
   const userBindings: Record<string, UserSlotBinding | null> = {
     [primarySlotId]: primaryBinding,
   };
@@ -254,7 +305,7 @@ export async function syncPaneBindings(a: SyncPaneBindingsArgs): Promise<void> {
     const extraBinding = await resolveSecondaryBinding(
       a,
       extraSpec.slotId,
-      primaryBinding,
+      captureBindings,
       plan.effectiveBySlot[extraSpec.slotId],
     );
     if (!isAlive()) return;
@@ -304,6 +355,8 @@ export function buildSecondaryControls(
         (spec.slotId === "right" && effectiveChannelMode === "ALL"
           ? "AF8"
           : effectiveChannelMode),
+      startSeconds: existing?.startSeconds,
+      endSeconds: existing?.endSeconds,
     };
   });
 }
@@ -366,10 +419,7 @@ export function buildSecondarySlotPatch(
   pane: WorkspacePaneModel,
   secondaryControls: readonly SecondarySlotControl[],
   slotId: string,
-  patch: Partial<{
-    readonly sourceValue: string;
-    readonly channelModeId: string;
-  }>,
+  patch: Partial<PaneSlotSelection>,
   effectiveChannelMode: string,
 ): Partial<WorkspacePaneModel> {
   const current = secondaryControls.find((s) => s.slotId === slotId);
@@ -384,6 +434,7 @@ export function buildSecondarySlotPatch(
       ...pane.secondarySlots,
       [slotId]: {
         ...(sourceChanged ? {} : existing),
+        ...patch,
         sourceValue: nextSource,
         channelModeId:
           patch.channelModeId ?? current?.channelModeId ?? effectiveChannelMode,

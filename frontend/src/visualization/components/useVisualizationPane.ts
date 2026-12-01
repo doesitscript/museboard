@@ -3,11 +3,10 @@
  * TransformBinder, StreamManager, PlaybackManager, MarkerOverlayChannel, and resize.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   DriverMappingEntry,
   IncompatibleInputError,
-  MarkerOverlayItem,
   VisualizationApi,
   VisualizationPluginDescriptor,
   VisualizationSourcesInventory,
@@ -18,8 +17,7 @@ import type {
   PaneStateSnapshot,
 } from "../instance-manager";
 import type { MarkerOverlayChannel } from "../marker-channel";
-import { evaluatePaneClockPlan } from "../pane-clock-policy";
-import { buildPaneTraceabilityEntries } from "../pane-traceability";
+import type { SlotLiveTelemetry } from "../pane-traceability";
 import type { PlaybackManager } from "../playback-manager";
 import { getPlugin } from "../registry";
 import type { TransformBinder } from "../transform-binder";
@@ -31,7 +29,12 @@ import {
   isDerivedSourceActive,
   syncPaneBindings,
   usePaneResize,
+  type OwnedDerivedLease,
 } from "./pane-sync";
+import {
+  dispatchReplayControl,
+  usePaneTraceabilityState,
+} from "./pane-transport";
 
 export interface UseVisualizationPaneArgs {
   readonly pane: WorkspacePaneModel;
@@ -59,6 +62,16 @@ function releaseSecondaryReplays(
   ref.current = {};
 }
 
+function releaseDerivedOwnedLeases(
+  ref: { current: Record<string, OwnedDerivedLease | null> },
+  api: VisualizationApi,
+): void {
+  for (const item of Object.values(ref.current)) {
+    if (item) void api.releaseLease(item.leaseId).catch(() => undefined);
+  }
+  ref.current = {};
+}
+
 function syncMountedPaneBindings(
   paneId: string,
   binder: TransformBinder | null,
@@ -74,159 +87,6 @@ function syncMountedPaneBindings(
   }
   const inst = instanceManager.getInstance(paneId);
   if (inst) setMappingEntries(inst.describeMapping());
-}
-
-function computeSecondarySeekAt(
-  secOrigin: number,
-  secEnd: number | null | undefined,
-  seekDelta: number,
-): number {
-  const rawAt = Math.max(secOrigin, secOrigin + seekDelta);
-  if (secEnd !== undefined && secEnd !== null) return Math.min(secEnd, rawAt);
-  return rawAt;
-}
-
-function dispatchSecondaryReplays(opts: {
-  readonly secondaryReplayIds: Readonly<Record<string, string | null>>;
-  readonly pane: WorkspacePaneModel;
-  readonly seekDelta: number | null;
-  readonly extras: { at_seconds?: number; speed?: number; loop?: boolean };
-  readonly sentTargets: Set<string>;
-  readonly send: (
-    target: string,
-    extras: { at_seconds?: number; speed?: number; loop?: boolean },
-  ) => void;
-}): void {
-  for (const [slotId, pbId] of Object.entries(opts.secondaryReplayIds)) {
-    if (!pbId) continue;
-    const secSel = opts.pane.secondarySlots?.[slotId];
-    const target = secSel?.groupId ?? pbId;
-    if (opts.sentTargets.has(target)) continue;
-    opts.sentTargets.add(target);
-    const nextExtras =
-      opts.seekDelta === null
-        ? opts.extras
-        : {
-            ...opts.extras,
-            at_seconds: computeSecondarySeekAt(
-              secSel?.startSeconds ?? 0,
-              secSel?.endSeconds,
-              opts.seekDelta,
-            ),
-          };
-    opts.send(target, nextExtras);
-  }
-}
-
-function dispatchReplayControl(opts: {
-  readonly replayId: string | null;
-  readonly secondaryReplayIds: Readonly<Record<string, string | null>>;
-  readonly pane: WorkspacePaneModel;
-  readonly playbackManager: PlaybackManager;
-  readonly action: "play" | "pause" | "restart" | "seek";
-  readonly extras: { at_seconds?: number; speed?: number; loop?: boolean };
-  readonly setIncompatibleError: (
-    err: IncompatibleInputError | string | null,
-  ) => void;
-}): void {
-  const send = (
-    target: string,
-    extras: { at_seconds?: number; speed?: number; loop?: boolean },
-  ) => {
-    void opts.playbackManager
-      .control(target, { action: opts.action, ...extras })
-      .catch((err: unknown) => {
-        opts.setIncompatibleError(
-          err instanceof Error ? err.message : "Replay control failed",
-        );
-      });
-  };
-  const sentTargets = new Set<string>();
-  if (opts.replayId) {
-    const primaryTarget = opts.pane.groupId ?? opts.replayId;
-    sentTargets.add(primaryTarget);
-    send(primaryTarget, opts.extras);
-  }
-  const seekDelta =
-    opts.action === "seek" && opts.extras.at_seconds !== undefined
-      ? opts.extras.at_seconds - (opts.pane.startSeconds ?? 0)
-      : null;
-  dispatchSecondaryReplays({
-    secondaryReplayIds: opts.secondaryReplayIds,
-    pane: opts.pane,
-    seekDelta,
-    extras: opts.extras,
-    sentTargets,
-    send,
-  });
-}
-
-function usePaneTraceabilityEntries(opts: {
-  readonly pane: WorkspacePaneModel;
-  readonly descriptor: VisualizationPluginDescriptor | null;
-  readonly inventory: VisualizationSourcesInventory | null;
-  readonly markerChannel: MarkerOverlayChannel | null;
-  readonly mappingEntries: readonly DriverMappingEntry[];
-  readonly slotTimestampsSec: Readonly<Record<string, number | undefined>>;
-}): readonly DriverMappingEntry[] {
-  const {
-    pane,
-    descriptor,
-    inventory,
-    markerChannel,
-    mappingEntries,
-    slotTimestampsSec,
-  } = opts;
-  const [markersByCapture, setMarkersByCapture] = useState<
-    Readonly<Record<string, readonly MarkerOverlayItem[]>>
-  >({});
-  const slots = useMemo(
-    () => descriptor?.userInputSlots ?? [{ slotId: "signal", label: "Signal" }],
-    [descriptor],
-  );
-  const clockPlan = useMemo(
-    () => evaluatePaneClockPlan(pane, slots, inventory),
-    [inventory, pane, slots],
-  );
-  const captureIdsKey = clockPlan.uniqueCaptureIds.join(",");
-
-  useEffect(() => {
-    if (!markerChannel || clockPlan.uniqueCaptureIds.length === 0) return;
-    let alive = true;
-    void Promise.all(
-      clockPlan.uniqueCaptureIds.map(async (cid) => {
-        const items = await markerChannel
-          .loadOverlays({ captureId: cid })
-          .catch(() => [] as readonly MarkerOverlayItem[]);
-        return [cid, items] as const;
-      }),
-    ).then((pairs) => {
-      if (alive) setMarkersByCapture(Object.fromEntries(pairs));
-    });
-    return () => {
-      alive = false;
-    };
-  }, [captureIdsKey, clockPlan.uniqueCaptureIds, markerChannel]);
-
-  return useMemo(() => {
-    const trace = buildPaneTraceabilityEntries({
-      pane,
-      slots,
-      plan: clockPlan,
-      inventory,
-      markersByCapture,
-      slotTimestampsSec,
-    });
-    return [...mappingEntries, ...trace];
-  }, [
-    clockPlan,
-    inventory,
-    mappingEntries,
-    markersByCapture,
-    pane,
-    slotTimestampsSec,
-    slots,
-  ]);
 }
 
 async function mountLoadedDescriptor(opts: {
@@ -287,6 +147,145 @@ async function mountLoadedDescriptor(opts: {
   );
 }
 
+function mergeSlotTelemetry(
+  prev: Readonly<Record<string, SlotLiveTelemetry | undefined>>,
+  slotId: string,
+  tel: SlotLiveTelemetry,
+): Readonly<Record<string, SlotLiveTelemetry | undefined>> {
+  const cur = prev[slotId];
+  if (
+    cur?.timestampSec === tel.timestampSec &&
+    cur?.slotState === tel.slotState
+  ) {
+    return prev;
+  }
+  return {
+    ...prev,
+    [slotId]: {
+      timestampSec: tel.timestampSec ?? cur?.timestampSec,
+      slotState: tel.slotState,
+    },
+  };
+}
+
+function usePaneStreamBridge(opts: {
+  readonly paneId: string;
+  readonly clientId: string;
+  readonly api: VisualizationApi;
+  readonly instanceManager: PaneInstanceManager;
+  readonly playbackManager: PlaybackManager;
+  readonly onInventoryDirty: () => void;
+  readonly binderRef: { current: TransformBinder | null };
+  readonly primarySlotIdRef: { current: string };
+  readonly replayIdRef: { current: string | null };
+  readonly secondaryReplayIdsRef: { current: Record<string, string | null> };
+  readonly derivedOwnedLeasesRef: {
+    current: Record<string, OwnedDerivedLease | null>;
+  };
+  readonly setIncompatibleError: (
+    err: IncompatibleInputError | string | null,
+  ) => void;
+  readonly setPositionSec: (sec: number) => void;
+  readonly setSlotTelemetry: React.Dispatch<
+    React.SetStateAction<
+      Readonly<Record<string, SlotLiveTelemetry | undefined>>
+    >
+  >;
+  readonly setMappingEntries: (entries: readonly DriverMappingEntry[]) => void;
+}): void {
+  const {
+    paneId,
+    clientId,
+    api,
+    instanceManager,
+    playbackManager,
+    onInventoryDirty,
+    binderRef,
+    primarySlotIdRef,
+    replayIdRef,
+    secondaryReplayIdsRef,
+    derivedOwnedLeasesRef,
+    setIncompatibleError,
+    setPositionSec,
+    setSlotTelemetry,
+    setMappingEntries,
+  } = opts;
+  useEffect(() => {
+    const { streams, binder } = createPaneStreamBridge({
+      paneId,
+      clientId,
+      primarySlotIdRef,
+      api,
+      instanceManager,
+      onInventoryDirty,
+      setIncompatibleError,
+      setPositionSec,
+      onSlotTelemetry: (slotId, tel) => {
+        setSlotTelemetry((prev) => mergeSlotTelemetry(prev, slotId, tel));
+      },
+      setMappingEntries,
+    });
+    binderRef.current = binder;
+    return () => {
+      binderRef.current = null;
+      streams.dispose();
+      void binder.dispose();
+      void releaseReplayRef(replayIdRef, playbackManager);
+      releaseSecondaryReplays(secondaryReplayIdsRef, playbackManager);
+      releaseDerivedOwnedLeases(derivedOwnedLeasesRef, api);
+    };
+  }, [
+    api,
+    binderRef,
+    clientId,
+    derivedOwnedLeasesRef,
+    instanceManager,
+    onInventoryDirty,
+    paneId,
+    playbackManager,
+    primarySlotIdRef,
+    replayIdRef,
+    secondaryReplayIdsRef,
+    setIncompatibleError,
+    setMappingEntries,
+    setPositionSec,
+    setSlotTelemetry,
+  ]);
+}
+
+function buildBindingKeys(
+  pane: WorkspacePaneModel,
+  inventory: VisualizationSourcesInventory | null,
+): { telemetryResetKey: string; bindingSyncKey: string } {
+  const liveRunId = inventory?.live?.run_id ?? null;
+  const derivedReady = isDerivedSourceActive(pane.sourceValue, inventory);
+  const configSig = JSON.stringify(pane.pluginConfig);
+  const secondarySlotsSig = JSON.stringify(pane.secondarySlots ?? null);
+  return {
+    telemetryResetKey: JSON.stringify([
+      pane.sourceValue,
+      pane.startSeconds ?? null,
+      pane.endSeconds ?? null,
+      pane.groupId ?? null,
+      secondarySlotsSig,
+    ]),
+    bindingSyncKey: JSON.stringify([
+      pane.paneId,
+      pane.sourceValue,
+      pane.channelModeId,
+      pane.primaryLogicalSourceId ?? null,
+      pane.groupId ?? null,
+      pane.startSeconds ?? null,
+      pane.endSeconds ?? null,
+      pane.memberOffsetSec ?? null,
+      configSig,
+      secondarySlotsSig,
+      liveRunId,
+      derivedReady,
+    ]),
+  };
+}
+
 export function useVisualizationPane(args: UseVisualizationPaneArgs) {
   const {
     pane,
@@ -305,6 +304,10 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
   const binderRef = useRef<TransformBinder | null>(null);
   const replayIdRef = useRef<string | null>(null);
   const secondaryReplayIdsRef = useRef<Record<string, string | null>>({});
+  const derivedOwnedLeasesRef = useRef<
+    Record<string, OwnedDerivedLease | null>
+  >({});
+  const primarySlotIdRef = useRef<string>("signal");
   const paneRef = useRef(pane);
   const visibleRef = useRef(visible);
   const inventoryRef = useRef(inventory);
@@ -318,8 +321,8 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
   const [mappingEntries, setMappingEntries] = useState<
     readonly DriverMappingEntry[]
   >([]);
-  const [slotTimestampsSec, setSlotTimestampsSec] = useState<
-    Readonly<Record<string, number | undefined>>
+  const [slotTelemetry, setSlotTelemetry] = useState<
+    Readonly<Record<string, SlotLiveTelemetry | undefined>>
   >({});
   const [positionSec, setPositionSec] = useState(0);
   const [mountNonce, setMountNonce] = useState(0);
@@ -340,6 +343,10 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
     !pane.missingPluginId
       ? loadedDesc
       : null;
+  const primarySlotId = descriptor?.userInputSlots.at(0)?.slotId ?? "signal";
+  useEffect(() => {
+    primarySlotIdRef.current = primarySlotId;
+  }, [primarySlotId]);
 
   useEffect(() => {
     if (pane.missingPluginId || pane.missingCaptureId) return undefined;
@@ -373,43 +380,32 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
 
   usePaneResize(hostRef, instanceManager, pane.paneId);
 
-  useEffect(() => {
-    const { streams, binder } = createPaneStreamBridge({
-      paneId: pane.paneId,
-      clientId,
-      api,
-      instanceManager,
-      onInventoryDirty,
-      setIncompatibleError,
-      setPositionSec,
-      onSlotTimestamp: (slotId, sec) => {
-        setSlotTimestampsSec((prev) =>
-          prev[slotId] === sec ? prev : { ...prev, [slotId]: sec },
-        );
-      },
-      setMappingEntries,
-    });
-    binderRef.current = binder;
-    return () => {
-      binderRef.current = null;
-      streams.dispose();
-      void binder.dispose();
-      void releaseReplayRef(replayIdRef, playbackManager);
-      releaseSecondaryReplays(secondaryReplayIdsRef, playbackManager);
-    };
-  }, [
-    api,
+  usePaneStreamBridge({
+    paneId: pane.paneId,
     clientId,
+    api,
     instanceManager,
-    onInventoryDirty,
-    pane.paneId,
     playbackManager,
-  ]);
+    onInventoryDirty,
+    binderRef,
+    primarySlotIdRef,
+    replayIdRef,
+    secondaryReplayIdsRef,
+    derivedOwnedLeasesRef,
+    setIncompatibleError,
+    setPositionSec,
+    setSlotTelemetry,
+    setMappingEntries,
+  });
 
-  const liveRunId = inventory?.live?.run_id ?? null;
-  const derivedReady = isDerivedSourceActive(pane.sourceValue, inventory);
-  const configSig = JSON.stringify(pane.pluginConfig);
-  const secondarySlotsSig = JSON.stringify(pane.secondarySlots ?? null);
+  const { telemetryResetKey, bindingSyncKey } = buildBindingKeys(
+    pane,
+    inventory,
+  );
+
+  useEffect(() => {
+    setSlotTelemetry({});
+  }, [telemetryResetKey]);
 
   useEffect(() => {
     if (!descriptor) return undefined;
@@ -419,12 +415,15 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
       descriptor,
       pane: paneRef.current,
       binder: binderRef.current,
+      api,
+      clientId,
       inventory: inventoryRef.current,
       playbackManager,
       markerChannel,
       instanceManager,
       replayIdRef,
       secondaryReplayIdsRef,
+      derivedOwnedLeasesRef,
       isAlive,
       setIncompatibleError,
       setMappingEntries,
@@ -439,32 +438,24 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
       guard.alive = false;
     };
   }, [
+    api,
+    bindingSyncKey,
+    clientId,
     descriptor,
     instanceManager,
     markerChannel,
     playbackManager,
-    pane.paneId,
-    pane.sourceValue,
-    pane.channelModeId,
-    pane.primaryLogicalSourceId,
-    pane.groupId,
-    pane.startSeconds,
-    pane.endSeconds,
-    pane.memberOffsetSec,
-    configSig,
-    secondarySlotsSig,
-    liveRunId,
-    derivedReady,
   ]);
 
-  const combinedMappingEntries = usePaneTraceabilityEntries({
-    pane,
-    descriptor,
-    inventory,
-    markerChannel,
-    mappingEntries,
-    slotTimestampsSec,
-  });
+  const { clockPlan, combinedMappingEntries, traceDetails } =
+    usePaneTraceabilityState({
+      pane,
+      descriptor,
+      inventory,
+      markerChannel,
+      mappingEntries,
+      slotTelemetry,
+    });
 
   const controlReplay = (
     action: "play" | "pause" | "restart" | "seek",
@@ -474,6 +465,8 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
       replayId: replayIdRef.current,
       secondaryReplayIds: secondaryReplayIdsRef.current,
       pane,
+      primarySlotId,
+      clockPlan,
       playbackManager,
       action,
       extras,
@@ -488,6 +481,7 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
     incompatibleError,
     setIncompatibleError,
     mappingEntries: combinedMappingEntries,
+    traceDetails,
     positionSec,
     setPositionSec,
     controlReplay,

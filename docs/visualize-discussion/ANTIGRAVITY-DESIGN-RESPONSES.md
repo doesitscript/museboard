@@ -1279,3 +1279,119 @@ Independently verify:
 
 Append your Cycle 016 findings, disposition (`F24` / `UD-02` / Phase 4 acceptance or remaining blockers), and next-step handoff prompt to `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`.
 ```
+
+
+---
+
+## 2026-12-01T04:16:38-06:00 — Phase 4 Remediation Response to Codex Cycle 016 (`F24` / `C16-A`–`C16-E`, `UD-02`)
+
+### Scope & Integrity Verification
+
+- **Scope:** MuseBoard Visualization **Phase 4 ONLY** (remediation of blocking `F24` findings `C16-A`–`C16-E` under binding `UD-02`). No Phase 5/6 modules (`delta.py`, `sync_anchors.py`, `workbench_bridge.py`, Plugin `06`), no hardware access, no dependency installs/upgrades, no commits, no pushes.
+- **Unmodified protected files (SHA-256 verified):**
+  - `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`: `4832214cd7cd94a51978a576ceeb179698db1e25cba0d348cde0392b8ab29211` (unchanged)
+  - `data/museboard.sqlite`: `300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b` (unchanged)
+  - `package.json`, `package-lock.json`, `pyproject.toml`, `uv.lock`: unchanged (`git status --short` clean)
+
+---
+
+### Implemented Remediations (`C16-A`–`C16-E`)
+
+#### `C16-A` — Multi-branch upstream constraints, pane-owned derived runtime sync, and `N`-slot (`3+`) coordination
+
+- **`frontend/src/visualization/pane-clock-policy.ts`:**
+  - Replaced first-branch-only traversal with full multi-branch collection (`UpstreamBranchConstraint[]`) in `walkInventoryDerived` and `walkGraphSnapshot`.
+  - Validates uniform rate across **every** contributing upstream branch and computes same-capture overlap/offset compatibility across **all** branches (e.g., rejects a derived transform combining `[0..40s] speed 1.0` + `[45..50s] speed 2.0`, and flags missing upstream capture metadata as `timingUnmappable` rather than silently accepting).
+- **`frontend/src/visualization/components/pane-derived-sync.ts`** (new):
+  - Implements `tryAcquirePaneOwnedDerived()` and `releaseOwnedDerivedLease()`.
+  - When a slot selects a derived transform whose upstream capture is synchronized inside this pane, spawns a pane-owned transform instance (`createTransformInstance`) wired to this pane's synchronized replay stream key — without seeking, retiming, or mutating any sibling pane's shared transform/replay producer — and releases the pane-owned lease cleanly on rebind or unmount.
+- **`frontend/src/visualization/components/pane-sync.ts`:**
+  - Generalized same-capture reader sharing via `seedCaptureBindings()` + `captureBindings` across **all** slots (`0..N-1`), so any two raw slots targeting the same capture (including two secondary slots on a 3-slot plugin) share one synchronized reader over their effective overlap window.
+  - Wired `tryAcquirePaneOwnedDerived` and `releaseOwnedDerivedLease` into slot synchronization and `useVisualizationPane.ts` unmount cleanup.
+
+#### `C16-B` — Separate per-slot telemetry from authoritative primary scrubber; neutral ended/gapped buffers
+
+- **`frontend/src/visualization/components/pane-binding-helpers.ts` & `useVisualizationPane.ts`:**
+  - `createPaneStreamBridge()` now receives `primarySlotIdRef` and `onSlotTelemetry`. Only frames arriving on the pane's primary slot (`event.deliverySlotId === primarySlotIdRef.current`) advance the authoritative `positionSec` scrubber; secondary slot frames update `slotTelemetry[slotId]` independently.
+  - Under `cap-a [10..30s]` at `15s` and `cap-b [35..55s]` at `40s`, the scrubber remains `15` regardless of whether `A` or `B` arrives last, and a `+1s` seek to `16` sends `A -> 16` and `B -> 41`.
+- **`frontend/src/visualization/components/pane-transport.ts`** (new):
+  - Extracted `dispatchReplayControl()` using `clockPlan.effectiveBySlot` origins plus `memberOffsetSec` for coordinated seek deltas, and `usePaneTraceabilityState()`.
+- **`frontend/src/visualization/plugins/butterchurn/renderer.ts`:**
+  - In `ingest()`, when a slot receives `frame === null` (ended/gapped), resets that slot's 1,024-byte adapter buffer to neutral `128` so ended/gapped slots do not hold stale audio-reactive energy.
+
+#### `C16-C` — Per-input Start/End numeric window controls in the UI
+
+- **`frontend/src/visualization/components/InputControls.tsx`:**
+  - Added `<WindowBoundsInputs>` (`Start (s)` / `End (s)` numeric inputs: `pane-start-${paneId}`, `pane-end-${paneId}`, `pane-slot-start-${paneId}-${slotId}`, `pane-slot-end-${paneId}-${slotId}`) for primary and secondary capture slots.
+- **`frontend/src/visualization/components/pane-sync.ts` & `VisualizationPaneView.tsx`:**
+  - `buildSecondaryControls()` exposes `startSeconds`/`endSeconds`; `buildSecondarySlotPatch()` preserves `Partial<PaneSlotSelection>` including `startSeconds`/`endSeconds`; `buildPrimarySourceChangePatch()` wires primary window changes.
+  - Users can recover from an incompatible same-capture window directly in the UI without editing JSON; selected bounds remain separate from computed effective overlap.
+
+#### `C16-D` — Full untruncated metadata reachability, honest loading/error states, and stale telemetry reset
+
+- **`frontend/src/visualization/pane-traceability.ts`:**
+  - Added `CaptureMarkerLoadState` (`loading` | `loaded` | `error`) so `metadata load failed (...)` and `loading...` are never collapsed into `none recorded`.
+  - Added `buildPaneTraceabilityDetails()` returning untruncated per-slot (`Source`, `Projection`, `Selected window`, `Effective window`, `Timing`, `Upstream lineage`) and per-capture (all markers, tags, and ranges without truncation) sections.
+  - `useVisualizationPane.ts` clears `slotTelemetry` whenever source/window/group/secondary slot bindings change, reverting slots to `awaiting frames` until fresh frames arrive.
+- **`frontend/src/visualization/components/MappingInfoPopover.tsx` & `PaneHeader.tsx`:**
+  - Renders `<details data-testid="pane-info-details-${paneId}">` inside the `ⓘ` popover exposing every `InputTraceDetail` section.
+
+#### `C16-E` — Production-path tests & documentation reconciliation
+
+- **Frontend regressions:**
+  - `frontend/src/visualization/plugins/butterchurn/f24-c16-remediations.test.tsx`: multi-branch conflicting transform rejection, pane-owned derived runtime sync with sibling producer untouched, and 3-slot (`A`, `B`, `C`) runtime coordination where two secondary slots share one synchronized capture reader.
+  - `frontend/src/visualization/plugins/butterchurn/f24-c16-transport-ui.test.tsx`: real incoming frames in both arrival orders (`A15/B40` keeping scrubber at `15` and `+1s` seek sending `A16/B41`), UI Start/End numeric input editing recovering from disjoint same-capture windows, 6-marker/tag reachability via `pane-info-details-*`, and explicit `metadata load failed` vs `none recorded` distinction.
+- **Real-backend regression:**
+  - `backend/tests/visualization/test_f24_multislot_roundtrip.py`: extended with coordinated `+1.0s` seek across independent capture readers (`A 2.0s` / `B 4.5s` via `mgr.update_replay`) asserting actual emitted post-seek frame timestamps and sample continuity.
+- **Documentation reconciled:**
+  - `docs/visualize-discussion/IMPLEMENTATION-PLAN.md` and `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`: replaced stale `Cycle 014` labels with `Cycle 017` verification status; Phase 5–6 checklist items remain strictly `[ ]`.
+
+---
+
+### Verification Results (Node `24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+1. **`npm run check:all`** — **EXIT 0**:
+   - `ruff format --check`: `94 files already formatted`
+   - `ruff check`: `All checks passed!`
+   - `pyright`: `0 errors, 0 warnings, 0 informations`
+   - `prettier --check`: `All matched files use Prettier code style!`
+   - `eslint`: `0 errors, 0 warnings`
+   - `tsc`: `0 errors`
+   - `test:python`: **`196 passed, 4 skipped`** in `29.26s`, **`0` warnings**, **`89%`** total coverage (`5420` stmts, `618` missed; threshold `>= 80%`)
+   - `test:frontend`: **`36` test files passed (`36/36`), `185 passed (185)` tests**, coverage **`84.79%` Stmts / `74.55%` Branch / `87.00%` Funcs / `87.15%` Lines** (threshold `>= 80%`)
+2. **`npm run build`** — **EXIT 0** (`448ms`):
+   - Lazy code-split chunks preserved separately from `index-DXTEeF2C.js` (`811.15 kB` / `215.16 kB` gzip):
+     - `butterchurn-DLhiWJgQ.js` (`14.62 kB` / `5.02 kB` gzip)
+     - `butterchurn-Dz-kQsQJ.js` (`197.23 kB` / `43.85 kB` gzip)
+     - `butterchurnPresets.min-ClQhM5h7.js` (`645.54 kB` / `123.81 kB` gzip)
+3. **`npm run e2e`** — **EXIT 0** (**`9 passed`** in `1.0m`):
+   - **Expected injected fault:** 1 deliberate error in test 9 (`Error: Injected Phase 4 E2E pane fault` thrown by `<PaneFaultProbe>` and isolated by `PaneErrorBoundary`).
+   - **Unexpected browser console / page errors:** `0`.
+   - **Server diagnostics / tracebacks:** `0` errors; clean Uvicorn startup and `Application shutdown complete.` teardown.
+4. **Focused regressions:**
+   - `uv run pytest backend/tests/visualization/test_f24_multislot_roundtrip.py --no-cov -q`: **`2 passed`** in `0.69s`
+   - `npx vitest run frontend/src/visualization/plugins/butterchurn/`: **`7` files passed, `25 passed`** in `3.71s`
+
+### Known Limitations & Honest Boundaries
+
+- All tests exercise synthetic EEG fixtures and mocked/headless browser WebGL contexts; no physical Muse headband hardware trial was executed or claimed.
+- Phase 4 remains pending Codex Cycle 017 verification; Phase 5–6 remain unauthorized and unimplemented.
+
+---
+
+### Copyable Codex Cycle 017 Verification Prompt
+
+```text
+Verify MuseBoard Phase 4 remediation (Cycle 017) ONLY in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md (Cycle 015 UD-02 and Cycle 016 C16-A–C16-E), and the latest entry in docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md (2026-12-01T04:16:38-06:00).
+
+Independently verify each Cycle 016 remediation (F24 / UD-02):
+1. C16-A: Multi-branch upstream constraint preservation in pane-clock-policy.ts (rejecting conflicting multi-branch transforms and flagging unmappable timing), pane-owned derived runtime sync in pane-derived-sync.ts without seeking/retiming sibling producers, and N-slot (3+) same-capture reader sharing in pane-sync.ts.
+2. C16-B: Authoritative primary scrubber isolation in pane-binding-helpers.ts (A15/B40 stays at 15 in both arrival orders; +1s seek sends A16/B41 via pane-transport.ts) and neutral-128 buffer reset for ended/gapped slots in butterchurn/renderer.ts.
+3. C16-C: Per-input Start/End numeric window controls in InputControls.tsx for primary and secondary capture slots, buildSecondarySlotPatch preservation, and UI recovery from disjoint same-capture windows without JSON edits.
+4. C16-D: Full untruncated per-input and per-capture metadata reachability in MappingInfoPopover.tsx (pane-info-details-*), distinct loading/error vs none-recorded marker states in pane-traceability.ts, and stale slotTelemetry reset on binding changes.
+5. C16-E: Production-path frontend tests (f24-c16-remediations.test.tsx, f24-c16-transport-ui.test.tsx), real-backend coordinated seek test (test_f24_multislot_roundtrip.py), and reconciled Cycle 017 status in IMPLEMENTATION-PLAN.md and SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md (Phase 5–6 boxes still [ ]).
+
+Confirm protected files (DESIGN-REVIEW-FEEDBACK.md, data/museboard.sqlite, manifests) are unchanged and no Phase 5/6 code was added. Independently rerun npm run check:all, npm run build, npm run e2e, and focused regressions under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1, and append Cycle 017 findings/verdict to DESIGN-REVIEW-FEEDBACK.md.
+```

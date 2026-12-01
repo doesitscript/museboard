@@ -1,9 +1,10 @@
 /**
- * General N-slot per-pane clock, capture-overlap, and uniform-rate policy (UD-02, C15-A–C15-C).
+ * General N-slot per-pane clock, capture-overlap, and uniform-rate policy (UD-02, C15-A–C15-C, C16-A).
  *
  * Separates:
  * 1. Logical selection identity (per-slot sourceValue, logicalSourceId, selected window, channel),
- * 2. Capture-clock identity (keyed by originating captureId within ONE pane; independent across panes),
+ * 2. Capture-clock identity (keyed by originating captureId across EVERY contributing upstream
+ *    branch within ONE pane; independent across panes),
  * 3. Physical lease/reader sharing (handled downstream in pane-sync.ts).
  */
 
@@ -23,6 +24,16 @@ export interface DeclaredSlotRef {
   readonly label: string;
 }
 
+export interface UpstreamBranchConstraint {
+  readonly captureId: string | null;
+  readonly streamKey: string | null;
+  readonly startSec: number | null;
+  readonly endSec: number | null;
+  readonly speed: number | null;
+  readonly loop: boolean | null;
+  readonly offsetSec: number;
+}
+
 export interface SlotLineageInfo {
   readonly slotId: string;
   readonly label: string;
@@ -30,6 +41,7 @@ export interface SlotLineageInfo {
   readonly channelModeId: string;
   readonly kind: "live" | "capture" | "derived";
   readonly originatingCaptureIds: readonly string[];
+  readonly branches: readonly UpstreamBranchConstraint[];
   readonly lineageSteps: readonly string[];
   readonly selectedStartSec: number | null;
   readonly selectedEndSec: number | null;
@@ -39,6 +51,7 @@ export interface SlotLineageInfo {
   readonly memberOffsetSec: number;
   readonly logicalSourceId: string | null;
   readonly hasExplicitSecondary: boolean;
+  readonly timingUnmappable: boolean;
 }
 
 export interface EffectiveSlotWindow {
@@ -68,6 +81,14 @@ export interface PaneClockPlan {
   readonly sameCaptureSync: Readonly<Record<string, SameCaptureSyncWindow>>;
 }
 
+interface DerivedWalk {
+  readonly captureIds: string[];
+  readonly steps: string[];
+  readonly branches: UpstreamBranchConstraint[];
+}
+
+const EMPTY_WALK: DerivedWalk = { captureIds: [], steps: [], branches: [] };
+
 function captureDurationOf(
   captureId: string,
   inventory: VisualizationSourcesInventory | null,
@@ -83,24 +104,6 @@ function formatParamsBrief(params: Readonly<Record<string, unknown>>): string {
   return pairs.length > 0 ? `(${pairs.join(", ")})` : "";
 }
 
-interface DerivedWalk {
-  readonly captureIds: string[];
-  readonly steps: string[];
-  readonly startSec: number | null;
-  readonly endSec: number | null;
-  readonly speed: number | null;
-  readonly offsetSec: number | null;
-}
-
-const EMPTY_WALK: DerivedWalk = {
-  captureIds: [],
-  steps: [],
-  startSec: null,
-  endSec: null,
-  speed: null,
-  offsetSec: null,
-};
-
 function mergeDerivedWalk(base: DerivedWalk, up: DerivedWalk): DerivedWalk {
   const captureIds = [...base.captureIds];
   for (const cid of up.captureIds) {
@@ -109,21 +112,24 @@ function mergeDerivedWalk(base: DerivedWalk, up: DerivedWalk): DerivedWalk {
   return {
     captureIds,
     steps: [...base.steps, ...up.steps],
-    startSec: base.startSec ?? up.startSec,
-    endSec: base.endSec ?? up.endSec,
-    speed: base.speed ?? up.speed,
-    offsetSec: base.offsetSec ?? up.offsetSec,
+    branches: [...base.branches, ...up.branches],
   };
 }
 
 function leafWalkFromOutput(out: ActiveOutputInventory): DerivedWalk {
-  return {
-    captureIds: out.capture_id ? [out.capture_id] : [],
-    steps: [out.capture_id ? `capture:${out.capture_id}` : out.label],
+  const branch: UpstreamBranchConstraint = {
+    captureId: out.capture_id,
+    streamKey: out.stream_output_key,
     startSec: out.start_seconds ?? null,
     endSec: out.end_seconds ?? null,
     speed: out.speed ?? null,
-    offsetSec: out.member_offset_sec ?? null,
+    loop: out.loop ?? null,
+    offsetSec: out.member_offset_sec ?? 0,
+  };
+  return {
+    captureIds: out.capture_id ? [out.capture_id] : [],
+    steps: [out.capture_id ? `capture:${out.capture_id}` : out.label],
+    branches: [branch],
   };
 }
 
@@ -140,34 +146,33 @@ function walkInventoryDerived(
   if (!out) return { ...EMPTY_WALK, steps: [streamKey] };
   if (out.resource_kind !== "transform") return leafWalkFromOutput(out);
   const txStep = `${out.transform_id ?? "transform"}${formatParamsBrief(out.transform_params ?? {})}`;
-  let acc: DerivedWalk = {
-    ...leafWalkFromOutput(out),
-    captureIds: [],
-    steps: [txStep],
-  };
+  let acc: DerivedWalk = { captureIds: [], steps: [txStep], branches: [] };
   for (const binding of Object.values(out.input_bindings ?? {})) {
     acc = mergeDerivedWalk(
       acc,
       walkInventoryDerived(binding.stream_output_key, inventory, visited),
     );
   }
-  return acc.captureIds.length === 0 && out.capture_id
-    ? { ...acc, captureIds: [out.capture_id] }
-    : acc;
+  if (acc.branches.length === 0 && out.capture_id) {
+    return {
+      captureIds: [out.capture_id],
+      steps: acc.steps,
+      branches: [leafWalkFromOutput(out).branches[0]],
+    };
+  }
+  return acc;
 }
 
-function walkGraphSnapshot(graph: LogicalTransformGraphSnapshot): {
-  readonly captureIds: string[];
-  readonly steps: string[];
-  readonly startSec: number | null;
-  readonly endSec: number | null;
-  readonly speed: number | null;
-} {
+function walkGraphSnapshot(graph: LogicalTransformGraphSnapshot): DerivedWalk {
   const captureIds: string[] = [];
   const steps: string[] = [];
-  let startSec: number | null = null;
-  let endSec: number | null = null;
-  let speed: number | null = null;
+  const branches: UpstreamBranchConstraint[] = [];
+  const offsetBySrc = new Map<string, number>();
+  for (const grp of graph.logicalPlaybackGroups ?? []) {
+    for (const m of grp.members) {
+      offsetBySrc.set(m.logicalSourceId, m.memberOffsetSec);
+    }
+  }
   for (const tx of graph.logicalTransforms) {
     steps.push(`${tx.transformId}${formatParamsBrief(tx.params)}`);
   }
@@ -175,12 +180,18 @@ function walkGraphSnapshot(graph: LogicalTransformGraphSnapshot): {
     if (src.kind === "capture" && src.captureId) {
       if (!captureIds.includes(src.captureId)) captureIds.push(src.captureId);
       steps.push(`capture:${src.captureId}`);
-      startSec ??= src.startSeconds ?? null;
-      endSec ??= src.endSeconds ?? null;
-      speed ??= src.speed ?? null;
+      branches.push({
+        captureId: src.captureId,
+        streamKey: null,
+        startSec: src.startSeconds ?? null,
+        endSec: src.endSeconds ?? null,
+        speed: src.speed ?? null,
+        loop: src.loop ?? null,
+        offsetSec: offsetBySrc.get(src.logicalId) ?? 0,
+      });
     }
   }
-  return { captureIds, steps, startSec, endSec, speed };
+  return { captureIds, steps, branches };
 }
 
 function defaultSecondarySelection(
@@ -250,24 +261,16 @@ function extractRawSlotInputs(
   };
 }
 
-function pickDerivedSource(
-  streamKey: string,
-  raw: RawSlotInputs,
-  inventory: VisualizationSourcesInventory | null,
-) {
-  const inv = walkInventoryDerived(streamKey, inventory);
-  if (inv.captureIds.length > 0 || !raw.graph) return inv;
-  const snap = walkGraphSnapshot(raw.graph);
-  return { ...snap, offsetSec: null };
-}
-
 function buildDerivedSlotLineage(
   slot: DeclaredSlotRef,
   raw: RawSlotInputs,
   inventory: VisualizationSourcesInventory | null,
 ): SlotLineageInfo {
   const [streamKey] = raw.sourceValue.slice("derived:".length).split("|");
-  const resolved = pickDerivedSource(streamKey, raw, inventory);
+  const inv = walkInventoryDerived(streamKey, inventory);
+  const resolved =
+    inv.branches.length > 0 || !raw.graph ? inv : walkGraphSnapshot(raw.graph);
+  const first = resolved.branches.at(0);
   return {
     slotId: slot.slotId,
     label: slot.label,
@@ -275,15 +278,17 @@ function buildDerivedSlotLineage(
     channelModeId: raw.channelModeId,
     kind: "derived",
     originatingCaptureIds: resolved.captureIds,
+    branches: resolved.branches,
     lineageSteps: resolved.steps,
-    selectedStartSec: raw.rawStart ?? resolved.startSec,
-    selectedEndSec: raw.rawEnd ?? resolved.endSec,
-    speed: resolved.speed ?? raw.speed,
+    selectedStartSec: raw.rawStart ?? first?.startSec ?? null,
+    selectedEndSec: raw.rawEnd ?? first?.endSec ?? null,
+    speed: first?.speed ?? raw.speed,
     loop: raw.loop,
     groupId: raw.groupId,
-    memberOffsetSec: resolved.offsetSec ?? raw.memberOffsetSec,
+    memberOffsetSec: first?.offsetSec ?? raw.memberOffsetSec,
     logicalSourceId: raw.logicalSourceId,
     hasExplicitSecondary: raw.hasExplicitSecondary,
+    timingUnmappable: resolved.branches.length === 0,
   };
 }
 
@@ -294,55 +299,85 @@ function buildSlotLineage(
   inventory: VisualizationSourcesInventory | null,
 ): SlotLineageInfo {
   const raw = extractRawSlotInputs(pane, slot.slotId, isPrimary);
-  if (raw.sourceValue.startsWith("capture:")) {
-    const capId = raw.sourceValue.slice("capture:".length);
-    return {
-      slotId: slot.slotId,
-      label: slot.label,
-      sourceValue: raw.sourceValue,
-      channelModeId: raw.channelModeId,
-      kind: "capture",
-      originatingCaptureIds: [capId],
-      lineageSteps: [`capture:${capId}`],
-      selectedStartSec: raw.rawStart,
-      selectedEndSec: raw.rawEnd,
-      speed: raw.speed,
-      loop: raw.loop,
-      groupId: raw.groupId,
-      memberOffsetSec: raw.memberOffsetSec,
-      logicalSourceId: raw.logicalSourceId,
-      hasExplicitSecondary: raw.hasExplicitSecondary,
-    };
-  }
   if (raw.sourceValue.startsWith("derived:")) {
     return buildDerivedSlotLineage(slot, raw, inventory);
   }
+  const capId = raw.sourceValue.startsWith("capture:")
+    ? raw.sourceValue.slice("capture:".length)
+    : null;
+  const branches: UpstreamBranchConstraint[] = capId
+    ? [
+        {
+          captureId: capId,
+          streamKey: null,
+          startSec: raw.rawStart,
+          endSec: raw.rawEnd,
+          speed: raw.speed,
+          loop: raw.loop,
+          offsetSec: raw.memberOffsetSec,
+        },
+      ]
+    : [];
   return {
     slotId: slot.slotId,
     label: slot.label,
     sourceValue: raw.sourceValue,
     channelModeId: raw.channelModeId,
-    kind: "live",
-    originatingCaptureIds: [],
-    lineageSteps: ["live"],
-    selectedStartSec: null,
-    selectedEndSec: null,
+    kind: capId ? "capture" : "live",
+    originatingCaptureIds: capId ? [capId] : [],
+    branches,
+    lineageSteps: [capId ? `capture:${capId}` : "live"],
+    selectedStartSec: capId ? raw.rawStart : null,
+    selectedEndSec: capId ? raw.rawEnd : null,
     speed: raw.speed,
     loop: raw.loop,
-    groupId: null,
-    memberOffsetSec: 0,
-    logicalSourceId: null,
+    groupId: capId ? raw.groupId : null,
+    memberOffsetSec: capId ? raw.memberOffsetSec : 0,
+    logicalSourceId: capId ? raw.logicalSourceId : null,
     hasExplicitSecondary: raw.hasExplicitSecondary,
+    timingUnmappable: false,
   };
 }
 
-function checkUniformRate(
+interface CaptureConstraintRef {
+  readonly slotId: string;
+  readonly label: string;
+  readonly startSec: number | null;
+  readonly endSec: number | null;
+  readonly speed: number;
+  readonly offsetSec: number;
+}
+
+function collectCaptureConstraints(
   infos: readonly SlotLineageInfo[],
+): Map<string, CaptureConstraintRef[]> {
+  const byCapture = new Map<string, CaptureConstraintRef[]>();
+  for (const info of infos) {
+    for (const br of info.branches) {
+      if (!br.captureId) continue;
+      const list = byCapture.get(br.captureId) ?? [];
+      list.push({
+        slotId: info.slotId,
+        label: info.label,
+        startSec: br.startSec,
+        endSec: br.endSec,
+        speed: br.speed ?? info.speed,
+        offsetSec: br.offsetSec,
+      });
+      byCapture.set(br.captureId, list);
+    }
+  }
+  return byCapture;
+}
+
+function checkUniformRate(
+  byCapture: ReadonlyMap<string, readonly CaptureConstraintRef[]>,
 ): IncompatibleInputError | null {
-  const captureBacked = infos.filter((i) => i.originatingCaptureIds.length > 0);
-  if (captureBacked.length < 2) return null;
-  const first = captureBacked[0];
-  const mismatch = captureBacked.find(
+  const allRefs: CaptureConstraintRef[] = [];
+  for (const list of byCapture.values()) allRefs.push(...list);
+  if (allRefs.length < 2) return null;
+  const first = allRefs[0];
+  const mismatch = allRefs.find(
     (item) => Math.abs(item.speed - first.speed) > 1e-6,
   );
   if (!mismatch) return null;
@@ -361,14 +396,14 @@ function formatWin(start: number, end: number | null): string {
 
 function intersectSameCaptureSlots(
   capId: string,
-  members: readonly SlotLineageInfo[],
+  members: readonly CaptureConstraintRef[],
   inventory: VisualizationSourcesInventory | null,
 ):
   | { readonly ok: true; readonly sync: SameCaptureSyncWindow }
   | { readonly ok: false; readonly error: IncompatibleInputError } {
   const first = members[0];
   const offsetConflict = members.find(
-    (m) => Math.abs(m.memberOffsetSec - first.memberOffsetSec) > 1e-6,
+    (m) => Math.abs(m.offsetSec - first.offsetSec) > 1e-6,
   );
   if (offsetConflict) {
     return {
@@ -376,9 +411,9 @@ function intersectSameCaptureSlots(
       error: {
         code: "incompatible_same_capture_offset",
         slotId: offsetConflict.slotId,
-        expected: `offset ${first.memberOffsetSec.toFixed(1)} s`,
-        actual: `offset ${offsetConflict.memberOffsetSec.toFixed(1)} s`,
-        message: `Inputs from capture ${capId} share one capture-time cursor and cannot use conflicting offsets (${first.label}: ${first.memberOffsetSec.toFixed(1)} s vs ${offsetConflict.label}: ${offsetConflict.memberOffsetSec.toFixed(1)} s).`,
+        expected: `offset ${first.offsetSec.toFixed(1)} s`,
+        actual: `offset ${offsetConflict.offsetSec.toFixed(1)} s`,
+        message: `Inputs from capture ${capId} share one capture-time cursor and cannot use conflicting offsets (${first.label}: ${first.offsetSec.toFixed(1)} s vs ${offsetConflict.label}: ${offsetConflict.offsetSec.toFixed(1)} s).`,
       },
     };
   }
@@ -386,8 +421,8 @@ function intersectSameCaptureSlots(
   let commonStart = 0;
   let commonEnd: number | null = null;
   for (const m of members) {
-    const s = m.selectedStartSec ?? 0;
-    const e = m.selectedEndSec ?? dur;
+    const s = m.startSec ?? 0;
+    const e = m.endSec ?? dur;
     if (s > commonStart) commonStart = s;
     if (e !== null) {
       commonEnd = commonEnd === null ? e : Math.min(commonEnd, e);
@@ -395,10 +430,7 @@ function intersectSameCaptureSlots(
   }
   if (commonEnd !== null && commonEnd <= commonStart) {
     const desc = members
-      .map(
-        (m) =>
-          `${m.label} ${formatWin(m.selectedStartSec ?? 0, m.selectedEndSec)}`,
-      )
+      .map((m) => `${m.label} ${formatWin(m.startSec ?? 0, m.endSec)}`)
       .join(" and ");
     return {
       ok: false,
@@ -417,13 +449,13 @@ function intersectSameCaptureSlots(
       captureId: capId,
       commonStartSec: commonStart,
       commonEndSec: commonEnd,
-      slotIds: members.map((m) => m.slotId),
+      slotIds: [...new Set(members.map((m) => m.slotId))],
     },
   };
 }
 
 function resolveSameCaptureSyncs(
-  byCapture: ReadonlyMap<string, readonly SlotLineageInfo[]>,
+  byCapture: ReadonlyMap<string, readonly CaptureConstraintRef[]>,
   inventory: VisualizationSourcesInventory | null,
 ): {
   readonly error: IncompatibleInputError | null;
@@ -467,7 +499,7 @@ function buildEffectiveBySlot(
 
 /**
  * Evaluate UD-02 clock compatibility and effective runtime windows across all
- * declared user input slots (`N >= 1`) of a single pane.
+ * declared user input slots (`N >= 1`) and all contributing upstream branches.
  */
 export function evaluatePaneClockPlan(
   pane: WorkspacePaneModel,
@@ -480,20 +512,11 @@ export function evaluatePaneClockPlan(
     buildSlotLineage(pane, slot, idx === 0, inventory),
   );
   const lineageBySlot: Record<string, SlotLineageInfo> = {};
-  const byCapture = new Map<string, SlotLineageInfo[]>();
-  const uniqueCaptureIds: string[] = [];
+  for (const info of infos) lineageBySlot[info.slotId] = info;
 
-  for (const info of infos) {
-    lineageBySlot[info.slotId] = info;
-    for (const cid of info.originatingCaptureIds) {
-      if (!uniqueCaptureIds.includes(cid)) uniqueCaptureIds.push(cid);
-      const list = byCapture.get(cid) ?? [];
-      list.push(info);
-      byCapture.set(cid, list);
-    }
-  }
-
-  const rateError = checkUniformRate(infos);
+  const byCapture = collectCaptureConstraints(infos);
+  const uniqueCaptureIds = [...byCapture.keys()];
+  const rateError = checkUniformRate(byCapture);
   const syncResult = rateError
     ? { error: rateError, sameCaptureSync: {} }
     : resolveSameCaptureSyncs(byCapture, inventory);

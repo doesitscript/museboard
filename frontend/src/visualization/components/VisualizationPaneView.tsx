@@ -208,6 +208,20 @@ function PaneFaultProbe({ paneId }: Readonly<{ paneId: string }>) {
   return null;
 }
 
+function buildPrimarySourceChangePatch(
+  val: string,
+): Partial<WorkspacePaneModel> {
+  return {
+    sourceValue: val,
+    primaryLogicalSourceId: null,
+    startSeconds: undefined,
+    endSeconds: undefined,
+    memberOffsetSec: undefined,
+    logicalTransformGraph: null,
+    missingCaptureId: null,
+  };
+}
+
 function resolveCaptureDuration(
   sourceValue: string,
   inventory: VisualizationSourcesInventory | null,
@@ -242,6 +256,7 @@ export function VisualizationPaneView(
     incompatibleError,
     setIncompatibleError,
     mappingEntries,
+    traceDetails,
     positionSec,
     setPositionSec,
     controlReplay,
@@ -311,6 +326,7 @@ export function VisualizationPaneView(
           pluginId={pane.pluginId}
           plugins={pluginChoices}
           mappingEntries={mappingEntries}
+          traceDetails={traceDetails}
           settingsOpen={settingsOpen}
           statusLabel={statusLabel}
           isStaleInput={snapshot?.isStaleInput ?? false}
@@ -331,6 +347,8 @@ export function VisualizationPaneView(
           inventory={inventory}
           sourceValue={pane.sourceValue}
           channelModeId={effectiveChannelMode}
+          startSeconds={pane.startSeconds}
+          endSeconds={pane.endSeconds}
           allowSpectralPowerMean={allowPowerMean}
           incompatibleError={incompatibleError}
           primarySlotLabel={
@@ -343,18 +361,13 @@ export function VisualizationPaneView(
           }
           onSourceChange={(val) => {
             setIncompatibleError(null);
-            onUpdatePane(pane.paneId, {
-              sourceValue: val,
-              primaryLogicalSourceId: null,
-              startSeconds: undefined,
-              endSeconds: undefined,
-              memberOffsetSec: undefined,
-              logicalTransformGraph: null,
-              missingCaptureId: null,
-            });
+            onUpdatePane(pane.paneId, buildPrimarySourceChangePatch(val));
           }}
           onChannelModeChange={(modeId) => {
             onUpdatePane(pane.paneId, { channelModeId: modeId });
+          }}
+          onWindowChange={(patch) => {
+            onUpdatePane(pane.paneId, patch);
           }}
           onSecondarySlotChange={handleSecondarySlotChange}
           onSwapSlots={

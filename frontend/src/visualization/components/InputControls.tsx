@@ -14,6 +14,8 @@ export interface SecondarySlotControl {
   readonly label: string;
   readonly sourceValue: string;
   readonly channelModeId: string;
+  readonly startSeconds?: number | null;
+  readonly endSeconds?: number | null;
 }
 
 interface InputControlsProps {
@@ -21,17 +23,86 @@ interface InputControlsProps {
   readonly inventory: VisualizationSourcesInventory | null;
   readonly sourceValue: string;
   readonly channelModeId: string;
+  readonly startSeconds?: number | null;
+  readonly endSeconds?: number | null;
   readonly allowSpectralPowerMean: boolean;
   readonly incompatibleError: IncompatibleInputError | string | null;
   readonly primarySlotLabel?: string;
   readonly secondarySlots?: readonly SecondarySlotControl[];
   readonly onSourceChange: (value: string) => void;
   readonly onChannelModeChange: (modeId: string) => void;
+  readonly onWindowChange?: (patch: {
+    readonly startSeconds?: number | null;
+    readonly endSeconds?: number | null;
+  }) => void;
   readonly onSecondarySlotChange?: (
     slotId: string,
     patch: Partial<PaneSlotSelection>,
   ) => void;
   readonly onSwapSlots?: () => void;
+}
+
+function parseOptionalSeconds(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (trimmed === "") return null;
+  const num = Number(trimmed);
+  return Number.isFinite(num) && num >= 0 ? num : null;
+}
+
+function WindowBoundsInputs(
+  props: Readonly<{
+    readonly startTestId: string;
+    readonly endTestId: string;
+    readonly startLabel: string;
+    readonly endLabel: string;
+    readonly startAria: string;
+    readonly endAria: string;
+    readonly startSeconds?: number | null;
+    readonly endSeconds?: number | null;
+    readonly onChange: (patch: {
+      readonly startSeconds?: number | null;
+      readonly endSeconds?: number | null;
+    }) => void;
+  }>,
+) {
+  return (
+    <>
+      <label className="viz-compact-label">
+        <span>{props.startLabel}</span>
+        <input
+          type="number"
+          min={0}
+          step={0.5}
+          placeholder="0"
+          aria-label={props.startAria}
+          data-testid={props.startTestId}
+          value={props.startSeconds ?? ""}
+          onChange={(ev) => {
+            props.onChange({
+              startSeconds: parseOptionalSeconds(ev.target.value),
+            });
+          }}
+        />
+      </label>
+      <label className="viz-compact-label">
+        <span>{props.endLabel}</span>
+        <input
+          type="number"
+          min={0}
+          step={0.5}
+          placeholder="end"
+          aria-label={props.endAria}
+          data-testid={props.endTestId}
+          value={props.endSeconds ?? ""}
+          onChange={(ev) => {
+            props.onChange({
+              endSeconds: parseOptionalSeconds(ev.target.value),
+            });
+          }}
+        />
+      </label>
+    </>
+  );
 }
 
 function formatInputError(
@@ -42,35 +113,84 @@ function formatInputError(
   return `${incompatibleError.code}: ${incompatibleError.message} (expected ${incompatibleError.expected}, got ${incompatibleError.actual})`;
 }
 
-export function InputControls({
+function SecondarySlotRow({
   paneId,
-  inventory,
-  sourceValue,
-  channelModeId,
-  allowSpectralPowerMean,
-  incompatibleError,
-  primarySlotLabel,
-  secondarySlots,
-  onSourceChange,
-  onChannelModeChange,
+  slot,
+  modes,
+  sourceOptions,
   onSecondarySlotChange,
-  onSwapSlots,
-}: Readonly<InputControlsProps>) {
-  const modes = allowSpectralPowerMean
-    ? CHANNEL_MODE_PRESETS
-    : CHANNEL_MODE_PRESETS.filter((m) => m.id !== "spectral_power_mean");
+}: Readonly<{
+  paneId: string;
+  slot: SecondarySlotControl;
+  modes: readonly { readonly id: string; readonly label: string }[];
+  sourceOptions: React.ReactNode;
+  onSecondarySlotChange?: (
+    slotId: string,
+    patch: Partial<PaneSlotSelection>,
+  ) => void;
+}>) {
+  return (
+    <div className="viz-inline-actions">
+      <label className="viz-compact-label">
+        <span>{slot.label}</span>
+        <select
+          aria-label={`${slot.label} source`}
+          data-testid={`pane-slot-source-${paneId}-${slot.slotId}`}
+          value={slot.sourceValue}
+          onChange={(ev) => {
+            onSecondarySlotChange?.(slot.slotId, {
+              sourceValue: ev.target.value,
+            });
+          }}
+        >
+          {sourceOptions}
+        </select>
+      </label>
+      <label className="viz-compact-label">
+        <span>{slot.label} Ch</span>
+        <select
+          aria-label={`${slot.label} channel`}
+          data-testid={`pane-slot-channel-${paneId}-${slot.slotId}`}
+          value={slot.channelModeId}
+          onChange={(ev) => {
+            onSecondarySlotChange?.(slot.slotId, {
+              channelModeId: ev.target.value,
+            });
+          }}
+        >
+          {modes.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {slot.sourceValue.startsWith("capture:") && (
+        <WindowBoundsInputs
+          startTestId={`pane-slot-start-${paneId}-${slot.slotId}`}
+          endTestId={`pane-slot-end-${paneId}-${slot.slotId}`}
+          startLabel={`${slot.label} Start`}
+          endLabel={`${slot.label} End`}
+          startAria={`${slot.label} start seconds`}
+          endAria={`${slot.label} end seconds`}
+          startSeconds={slot.startSeconds}
+          endSeconds={slot.endSeconds}
+          onChange={(patch) => {
+            onSecondarySlotChange?.(slot.slotId, patch);
+          }}
+        />
+      )}
+    </div>
+  );
+}
 
-  function cycleNextChannel() {
-    const idx = modes.findIndex((m) => m.id === channelModeId);
-    const next = modes[(idx + 1) % modes.length];
-    onChannelModeChange(next.id);
-  }
-
+function SourceOptions({
+  inventory,
+}: Readonly<{ inventory: VisualizationSourcesInventory | null }>) {
   const derivedOutputs = (inventory?.active_outputs ?? []).filter(
     (o) => o.resource_kind === "transform",
   );
-  const errorText = formatInputError(incompatibleError);
-  const sourceOptions = (
+  return (
     <>
       <option value="live">
         {inventory?.live
@@ -94,6 +214,37 @@ export function InputControls({
       )}
     </>
   );
+}
+
+export function InputControls({
+  paneId,
+  inventory,
+  sourceValue,
+  channelModeId,
+  startSeconds,
+  endSeconds,
+  allowSpectralPowerMean,
+  incompatibleError,
+  primarySlotLabel,
+  secondarySlots,
+  onSourceChange,
+  onChannelModeChange,
+  onWindowChange,
+  onSecondarySlotChange,
+  onSwapSlots,
+}: Readonly<InputControlsProps>) {
+  const modes = allowSpectralPowerMean
+    ? CHANNEL_MODE_PRESETS
+    : CHANNEL_MODE_PRESETS.filter((m) => m.id !== "spectral_power_mean");
+
+  function cycleNextChannel() {
+    const idx = modes.findIndex((m) => m.id === channelModeId);
+    const next = modes[(idx + 1) % modes.length];
+    onChannelModeChange(next.id);
+  }
+
+  const errorText = formatInputError(incompatibleError);
+  const sourceOptions = <SourceOptions inventory={inventory} />;
 
   return (
     <div className="viz-input-bar">
@@ -153,43 +304,31 @@ export function InputControls({
         </div>
       </label>
 
-      {secondarySlots?.map((slot) => (
-        <div key={slot.slotId} className="viz-inline-actions">
-          <label className="viz-compact-label">
-            <span>{slot.label}</span>
-            <select
-              aria-label={`${slot.label} source`}
-              data-testid={`pane-slot-source-${paneId}-${slot.slotId}`}
-              value={slot.sourceValue}
-              onChange={(ev) => {
-                onSecondarySlotChange?.(slot.slotId, {
-                  sourceValue: ev.target.value,
-                });
-              }}
-            >
-              {sourceOptions}
-            </select>
-          </label>
-          <label className="viz-compact-label">
-            <span>{slot.label} Ch</span>
-            <select
-              aria-label={`${slot.label} channel`}
-              data-testid={`pane-slot-channel-${paneId}-${slot.slotId}`}
-              value={slot.channelModeId}
-              onChange={(ev) => {
-                onSecondarySlotChange?.(slot.slotId, {
-                  channelModeId: ev.target.value,
-                });
-              }}
-            >
-              {modes.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </label>
+      {sourceValue.startsWith("capture:") && onWindowChange && (
+        <div className="viz-inline-actions">
+          <WindowBoundsInputs
+            startTestId={`pane-start-${paneId}`}
+            endTestId={`pane-end-${paneId}`}
+            startLabel="Start (s)"
+            endLabel="End (s)"
+            startAria={`${primarySlotLabel ?? "Source"} start seconds`}
+            endAria={`${primarySlotLabel ?? "Source"} end seconds`}
+            startSeconds={startSeconds}
+            endSeconds={endSeconds}
+            onChange={onWindowChange}
+          />
         </div>
+      )}
+
+      {secondarySlots?.map((slot) => (
+        <SecondarySlotRow
+          key={slot.slotId}
+          paneId={paneId}
+          slot={slot}
+          modes={modes}
+          sourceOptions={sourceOptions}
+          onSecondarySlotChange={onSecondarySlotChange}
+        />
       ))}
 
       {errorText && (

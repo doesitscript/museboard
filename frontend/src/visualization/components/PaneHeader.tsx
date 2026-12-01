@@ -3,6 +3,7 @@
  */
 
 import type { DriverMappingEntry } from "../contracts";
+import type { InputTraceDetail } from "../pane-traceability";
 import { MappingInfoPopover } from "./MappingInfoPopover";
 
 export interface PluginChoice {
@@ -15,6 +16,7 @@ interface PaneHeaderProps {
   readonly pluginId: string;
   readonly plugins: readonly PluginChoice[];
   readonly mappingEntries: readonly DriverMappingEntry[];
+  readonly traceDetails?: readonly InputTraceDetail[];
   readonly settingsOpen: boolean;
   readonly statusLabel: string;
   readonly isStaleInput: boolean;
@@ -29,6 +31,7 @@ export function PaneHeader({
   pluginId,
   plugins,
   mappingEntries,
+  traceDetails,
   settingsOpen,
   statusLabel,
   isStaleInput,
@@ -69,7 +72,11 @@ export function PaneHeader({
       )}
 
       <div className="viz-pane-header-actions">
-        <MappingInfoPopover paneId={paneId} entries={mappingEntries} />
+        <MappingInfoPopover
+          paneId={paneId}
+          entries={mappingEntries}
+          details={traceDetails}
+        />
         <button
           type="button"
           aria-pressed={settingsOpen}
