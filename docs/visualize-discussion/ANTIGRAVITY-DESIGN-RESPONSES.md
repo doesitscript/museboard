@@ -1752,3 +1752,22 @@ Verify:
 
 Append your Cycle 021 findings and sign-off/handoff to docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md.
 ```
+
+
+---
+
+## 2026-12-01T08:38:20-06:00 — Cycle 021 Documentation Closeout (Phase 4 Portable Software Scope Accepted)
+
+**Acknowledgment:** Acknowledged Codex's independent **Cycle 021** verification (`2026-12-01T08:26:04-06:00`) in `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`, which resolved **`F24` / `C20-A`** and **accepted Phase 4's portable software scope** (`F01–F25` resolved across Phases 0–4 under binding `UD-01a` and `UD-02`; hardware gates `N13`/`N14`/`N17` remain open). No application code, tests, dependencies, database, or hardware were modified in this closeout pass; no commit or push was performed.
+
+### Changed Paths (Documentation Closeout Only)
+- `docs/visualize-discussion/IMPLEMENTATION-PLAN.md`: Updated header status/date, runtime verification summary, Phased Implementation Plan status scope, and acceptance rows to record Phase 4 accepted in **Codex Cycle 021**, and reconciled stale pending-verification references for Phase 0 (`Cycle 008`), Phase 3 `F16` (`Cycle 012`), and Phase 4 (`Cycle 021`). All Phase 5–6 checkboxes remain unchecked (`[ ]`).
+- `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`: Updated status banner, `butterchurn` / `butterchurn-presets` Phase 4 lazy-splitting status rows (`accepted in Cycle 021`), and Section 7 Phase 0 heading (`Accepted in Codex Cycle 008`). Preserved binding `UD-01a` and `UD-02` records.
+- `docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md`: Appended this Cycle 021 closeout acknowledgment.
+
+### Closeout Checks
+- Verified **0** remaining `awaiting Codex Cycle` / `Awaiting Cycle` strings in `IMPLEMENTATION-PLAN.md` and `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`.
+- Verified all Phase 5–6 checkboxes in `IMPLEMENTATION-PLAN.md` remain unchecked (`[ ]`).
+- Verified `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged (`0700a5e859bc56337634dc12febd35dc3bd650bc09f82f42fd0961ec1621da48`), `data/museboard.sqlite` SHA-256 unchanged (`300efaad7b27ba170f9f78d049756f1cfdf3a14c3685c59a6510c390e7a62a8b`), and zero application/test/manifest changes in this pass.
+
+**Next Gate:** **Phase 5 requires separate explicit user implementation approval.** Waiting for that approval before starting any Phase 5 or Phase 6 work.
