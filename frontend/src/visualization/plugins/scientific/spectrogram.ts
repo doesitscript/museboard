@@ -46,6 +46,7 @@ class SpectrogramRenderer implements VisualizationRendererInstance<SpectrogramCo
 
   private container: HTMLElement | null = null;
   private canvas: HTMLCanvasElement | null = null;
+  private fallbackCanvas: HTMLCanvasElement | null = null;
   private hudEl: HTMLDivElement | null = null;
   private surface: SpectrogramWebglSurface | null = null;
   private rawColumns: RawColumn[] = [];
@@ -236,6 +237,7 @@ class SpectrogramRenderer implements VisualizationRendererInstance<SpectrogramCo
     this.surface?.dispose(true);
     this.surface = null;
     this.canvas = null;
+    this.fallbackCanvas = null;
     this.hudEl = null;
     this.container?.replaceChildren();
     this.container = null;
@@ -364,9 +366,29 @@ class SpectrogramRenderer implements VisualizationRendererInstance<SpectrogramCo
     }
     const ctx = this.canvas.getContext("2d");
     if (!ctx) return;
-    const img = ctx.createImageData(MAX_COLUMNS, DISPLAY_BINS);
+    if (!this.fallbackCanvas) {
+      const offscreen = document.createElement("canvas");
+      offscreen.width = MAX_COLUMNS;
+      offscreen.height = DISPLAY_BINS;
+      this.fallbackCanvas = offscreen;
+    }
+    const offCtx = this.fallbackCanvas.getContext("2d");
+    if (!offCtx) return;
+    const img = offCtx.createImageData(MAX_COLUMNS, DISPLAY_BINS);
     img.data.set(this.pixelBuf);
-    ctx.putImageData(img, 0, 0);
+    offCtx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      this.fallbackCanvas,
+      0,
+      0,
+      MAX_COLUMNS,
+      DISPLAY_BINS,
+      0,
+      0,
+      this.canvas.width,
+      this.canvas.height,
+    );
   }
 
   private updateHud(): void {
