@@ -27,3 +27,10 @@ in force. Do not reintroduce those source-project assumptions.
 
 [Concrete native instructions](native/macos/README.md) ·
 [Current evidence](docs/PLAN-VERIFICATION.md).
+
+## Proposed features and UX spikes
+
+Further product features require a reviewed design before implementation.
+
+- [ ] Headband battery indicator: run a research spike (including AI-assisted UX research) to evaluate the best way to surface battery status—such as on the initial page, an admin/status view, a persistent cross-page status bar, or another layout pattern—and implement the chosen design once reviewed.
+  - Draft plan and research spike: [2026-12-08--headband-battery-indicator](docs/plans/2026-12-08--headband-battery-indicator/README.md) ([PLAN.md](docs/plans/2026-12-08--headband-battery-indicator/PLAN.md)).

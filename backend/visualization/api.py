@@ -56,7 +56,10 @@ from backend.visualization.sync_anchors import (
     EmptyCaptureSyncError,
     detect_blink_candidates_for_capture,
 )
-from backend.visualization.transforms.delta import DualDeltaTransform
+from backend.visualization.transforms.delta import (
+    DualDeltaTransform,
+    build_capture_baseline_loader,
+)
 from backend.visualization.transforms.welch_psd import WelchPsdTransform
 from backend.visualization.workbench_bridge import WorkbenchBridgeRegistry
 from backend.visualization.worker_pool import DspWorkerPool
@@ -80,7 +83,11 @@ class VisualizationService:
             CaptureReplaySourceProvider(acquisition.captures, self.bus)
         )
         self.transform_registry.register(WelchPsdTransform())
-        self.transform_registry.register(DualDeltaTransform())
+        self.transform_registry.register(
+            DualDeltaTransform(
+                baseline_loader=build_capture_baseline_loader(acquisition.captures)
+            )
+        )
         self.workbench_bridges = WorkbenchBridgeRegistry()
 
         self.leases = ResourceLeaseManager(

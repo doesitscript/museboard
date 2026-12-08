@@ -97,6 +97,7 @@ class OutputDescriptor:
     sharing_key: str | None = None
     transform_params: dict[str, object] | None = None
     input_bindings: dict[str, dict[str, object]] | None = None
+    sample_rate_hz: float = 256.0
 
 
 @dataclass
@@ -523,6 +524,7 @@ class ResourceLeaseManager:
             units_by_output={"raw": desc.units},
             channels=(),
             label=f"{desc.display_name} ({params_hash[:8]})",
+            sample_rate_hz=desc.sample_rate_hz,
         )
 
     def _on_group_loop_wrap(self, group_id: str, member_loop_epoch: int) -> None:
@@ -805,8 +807,28 @@ class ResourceLeaseManager:
         except RegistryError as error:
             raise VizValidationError(str(error)) from error
 
+        effective_params = dict(params)
+        if (
+            transform_id == "dual_delta"
+            and effective_params.get("baseline_policy") == "fixed_range_mean"
+            and not effective_params.get("baseline_capture_id")
+            and "slotA" in input_bindings
+        ):
+            slot_a_desc = self._outputs.get(input_bindings["slotA"].stream_output_key)
+            if slot_a_desc is not None and slot_a_desc.capture_id is not None:
+                effective_params["baseline_capture_id"] = slot_a_desc.capture_id
+                replay_a = self._replays.get(slot_a_desc.resource_id)
+                if replay_a is not None:
+                    if effective_params.get("baseline_start_sec") is None:
+                        effective_params["baseline_start_sec"] = replay_a.start_seconds
+                    if (
+                        effective_params.get("baseline_end_sec") is None
+                        and replay_a.end_seconds is not None
+                    ):
+                        effective_params["baseline_end_sec"] = replay_a.end_seconds
+
         try:
-            validated_params = definition.params_model.model_validate(params)
+            validated_params = definition.params_model.model_validate(effective_params)
         except ValidationError as error:
             raise VizValidationError(str(error)) from error
 
@@ -896,13 +918,34 @@ class ResourceLeaseManager:
                 raise VizValidationError(
                     f"Slot {slot_id!r} needs {spec.accepted_units}, got {units!r}."
                 )
+        if "slotA" in input_bindings and "slotB" in input_bindings:
+            desc_a = self._resolve_output(input_bindings["slotA"].stream_output_key)
+            desc_b = self._resolve_output(input_bindings["slotB"].stream_output_key)
+            if abs(desc_a.sample_rate_hz - desc_b.sample_rate_hz) > 1e-6:  # noqa: PLR2004
+                raise VizValidationError(
+                    f"Mismatched sample rates: slotA={desc_a.sample_rate_hz} Hz, "
+                    f"slotB={desc_b.sample_rate_hz} Hz."
+                )
+
+    def _slot_label_for_binding(self, binding: TransformInputBinding) -> str:
+        upstream = self._resolve_output(binding.stream_output_key)
+        names = (
+            upstream.channels
+            if binding.projection.channels == "ALL"
+            else binding.projection.channels
+        )
+        if not names:
+            return "signal"
+        return names[0] if len(names) == 1 else f"mean({','.join(names)})"
 
     def _derive_output_channels(
         self, input_bindings: dict[str, TransformInputBinding]
     ) -> tuple[str, ...]:
-        """Compute declared output channel IDs from the primary input projection."""
+        """Compute declared output channel IDs from the input projection(s)."""
         if "slotA" in input_bindings and "slotB" in input_bindings:
-            return ()
+            label_a = self._slot_label_for_binding(input_bindings["slotA"])
+            label_b = self._slot_label_for_binding(input_bindings["slotB"])
+            return (f"{label_b}-{label_a}",)
         primary = input_bindings.get("signal") or next(iter(input_bindings.values()))
         upstream = self._resolve_output(primary.stream_output_key)
         names = (

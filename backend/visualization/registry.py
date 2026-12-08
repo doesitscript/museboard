@@ -34,6 +34,7 @@ class SourceProviderDescriptor:
     display_name: str
     output_kind: SignalPayloadKind
     units: str
+    sample_rate_hz: float = 256.0
 
 
 @runtime_checkable

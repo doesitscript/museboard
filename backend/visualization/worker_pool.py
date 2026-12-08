@@ -24,8 +24,10 @@ from dataclasses import dataclass
 from backend.visualization.contracts import (
     DataEnvelope,
     EndEnvelope,
+    RelationalMetricsFrame,
     ResetEnvelope,
     ResetReason,
+    SignedSpectralDeltaFrame,
     SlotState,
     StatusEnvelope,
     StreamEnvelope,
@@ -67,6 +69,8 @@ class BoundedProcessorRunner:
         self._publish = publish
         self._max_pending = max(1, max_pending)
         self._mailbox: deque[_QueuedBatch] = deque()
+        # F29: Bounded per-slot terminal map (<= input slot count).
+        self._pending_slot_ends: dict[str, tuple[int, tuple[tuple[str, int], ...]]] = {}
         self._in_flight = False
         self._closed = False
         self._close_pending = False
@@ -125,17 +129,17 @@ class BoundedProcessorRunner:
                 )
             return
         if isinstance(envelope, EndEnvelope):
-            if self._pool.try_acquire_global_slot():
-                self._mailbox.append(
-                    _QueuedBatch(
-                        slot_id=slot_id,
-                        frame=None,
-                        submitted_processor_epoch=self.processor_epoch,
-                        submitted_dependency_epochs=self._dep_snapshot(),
-                        is_slot_end=True,
-                    )
-                )
-                self._schedule_next()
+            prev_dep = self.dependency_epochs.get(slot_id)
+            if prev_dep is not None and envelope.streamEpoch < prev_dep:
+                return
+            if prev_dep is None:
+                self.dependency_epochs[slot_id] = envelope.streamEpoch
+            # F29: Retain terminal marker per slot even under mailbox pressure.
+            self._pending_slot_ends[slot_id] = (
+                self.processor_epoch,
+                self._dep_snapshot(),
+            )
+            self._schedule_next()
             return
         if isinstance(envelope, DataEnvelope):
             prev_dep = self.dependency_epochs.get(slot_id)
@@ -160,6 +164,7 @@ class BoundedProcessorRunner:
     ) -> None:
         """Flush queued batches, advance processorEpoch, defer/run reset, emit reset."""
         self.dependency_epochs[slot_id] = new_dep_epoch
+        self._pending_slot_ends.pop(slot_id, None)
         self._drop_mailbox()
         self.processor_epoch += 1
         self._request_processor_reset(reason)
@@ -216,11 +221,35 @@ class BoundedProcessorRunner:
         for _ in range(dropped):
             self._pool.release_global_slot()
 
+    def _pop_ready_slot_end(self) -> _QueuedBatch | None:
+        """Pop a terminal marker once no earlier data batch for that slot is queued."""
+        queued_slots = {b.slot_id for b in self._mailbox}
+        for slot_id in list(self._pending_slot_ends):
+            if slot_id in queued_slots:
+                continue
+            ep, deps = self._pending_slot_ends.pop(slot_id)
+            if ep != self.processor_epoch or deps != self._dep_snapshot():
+                continue
+            return _QueuedBatch(
+                slot_id=slot_id,
+                frame=None,
+                submitted_processor_epoch=ep,
+                submitted_dependency_epochs=deps,
+                is_slot_end=True,
+            )
+        return None
+
     def _schedule_next(self) -> None:
-        if self._closed or self._in_flight or not self._mailbox:
+        if self._closed or self._in_flight:
             return
-        batch = self._mailbox.popleft()
-        self._pool.release_global_slot()
+        batch: _QueuedBatch | None = None
+        if self._mailbox:
+            batch = self._mailbox.popleft()
+            self._pool.release_global_slot()
+        else:
+            batch = self._pop_ready_slot_end()
+        if batch is None:
+            return
         pending_reset = self._pending_reset
         self._pending_reset = None
         self._in_flight = True
@@ -243,11 +272,61 @@ class BoundedProcessorRunner:
         if batch.is_slot_end or batch.frame is None:
             marker = getattr(self._processor, "mark_slot_ended", None)
             if callable(marker):
-                marker(batch.slot_id)
+                result = marker(batch.slot_id)
+                if isinstance(result, dict):
+                    return result  # type: ignore[return-value]
             return {}
         return self._processor.process(
             {batch.slot_id: batch.frame},
             stream_epoch=batch.submitted_processor_epoch,
+        )
+
+    @staticmethod
+    def _residual_invalidity_from_outputs(
+        outputs: dict[str, TypedSignalFrame],
+    ) -> tuple[SlotState, str] | None:
+        status_map: dict[str, tuple[SlotState, str]] = {
+            "blocked_independent_streams": ("error", "blocked_independent_streams"),
+            "gapped": ("gapped", "gapped"),
+            "insufficient_data": ("ended", "insufficient_data"),
+        }
+        rel = outputs.get("relational_metrics")
+        if isinstance(rel, RelationalMetricsFrame) and rel.pearsonStatus in status_map:
+            return status_map[rel.pearsonStatus]
+        spec = outputs.get("signed_spectral_delta")
+        if isinstance(spec, SignedSpectralDeltaFrame) and spec.status in status_map:
+            return status_map[spec.status]
+        return None
+
+    def _emit_residual_invalidity_if_needed(
+        self,
+        outputs: dict[str, TypedSignalFrame],
+        batch: _QueuedBatch,
+    ) -> None:
+        """F29: Emit StatusEnvelope on waveform_residual when blocked/gapped/ended."""
+        if (
+            "waveform_residual" not in self._output_ids
+            or "waveform_residual" in outputs
+        ):
+            return
+        resolved: tuple[SlotState, str] | None = (
+            ("ended", "capture_eof")
+            if batch.is_slot_end
+            else self._residual_invalidity_from_outputs(outputs)
+        )
+        if resolved is None:
+            return
+        slot_state, reason = resolved
+        self._publish(
+            StatusEnvelope(
+                streamOutputKey=self.stream_output_key,
+                streamEpoch=batch.submitted_processor_epoch,
+                outputId="waveform_residual",
+                scope="upstream_stream",
+                slotState=slot_state,
+                reason=reason,
+                processorDropCount=self.processor_drop_count,
+            )
         )
 
     def _on_complete(
@@ -283,10 +362,12 @@ class BoundedProcessorRunner:
                             payload=frame,
                         )
                     )
+                self._emit_residual_invalidity_if_needed(outputs, batch)
         self._schedule_next()
 
     def close(self) -> None:
         self._closed = True
+        self._pending_slot_ends.clear()
         self._drop_mailbox()
         if self._in_flight:
             self._close_pending = True

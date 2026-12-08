@@ -179,7 +179,43 @@ async function resolveCaptureBinding(
   };
 }
 
-function resolveDerivedBinding(
+/**
+ * F30: Adapt a preset channel projection to the actual channels published by a
+ * derived output (e.g. `AF8-AF7` on `waveform_residual`), preserving truthful
+ * derived channel identity instead of requesting an absent raw electrode.
+ */
+export function adaptProjectionToOutputChannels(
+  projection: ChannelProjectionSpec,
+  availableChannels: readonly string[],
+): ChannelProjectionSpec {
+  if (availableChannels.length === 0) {
+    return projection;
+  }
+  if (availableChannels.length === 1) {
+    return {
+      channels: [availableChannels[0]],
+      aggregationKind: "single_channel",
+    };
+  }
+  if (projection.channels === "ALL") {
+    return projection;
+  }
+  if (projection.channels.every((ch) => availableChannels.includes(ch))) {
+    return projection;
+  }
+  if (projection.aggregationKind === "single_channel") {
+    return {
+      channels: [availableChannels[0]],
+      aggregationKind: "single_channel",
+    };
+  }
+  return {
+    channels: [...availableChannels],
+    aggregationKind: projection.aggregationKind,
+  };
+}
+
+export function resolveDerivedBinding(
   sourceValue: string,
   slotId: string,
   inventory: VisualizationSourcesInventory | null,
@@ -191,6 +227,10 @@ function resolveDerivedBinding(
   );
   const kind = activeOut?.output_ids[outId];
   if (!activeOut || !kind) return null;
+  const adapted = adaptProjectionToOutputChannels(
+    projection,
+    activeOut.channels,
+  );
   return {
     slotId,
     sourceLabel: activeOut.label,
@@ -198,7 +238,7 @@ function resolveDerivedBinding(
     outputId: outId,
     payloadKind: kind,
     units: activeOut.units_by_output[outId] ?? "uV",
-    projection,
+    projection: adapted,
   };
 }
 

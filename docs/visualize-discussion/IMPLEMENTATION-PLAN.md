@@ -1,9 +1,9 @@
 # Plan: MuseBoard Visualization Workspace & Engine-Independent Signal Contract
 
-**Status:** Design approved (`F01–F10` resolved), Phase 0 accepted (`F11–F13` resolved in Cycle 008), **Phases 1–3 accepted (`F14–F22` resolved in Cycle 012)**, and **Phase 4 (`Butterchurn` Plugin 02) portable software scope accepted in Cycle 021 (`F23–F25` resolved; `UD-02` / `C15-A`–`C20-A` resolved)** — **do not start Phase 5+ until separate explicit user implementation approval** (per [`AGENTS.md`](../../AGENTS.md) and [`docs/PROCESS.md`](../PROCESS.md)).
-**Date:** 2026-12-01 (Closed out for Codex Cycle 021 Phase 4 acceptance; preserving accepted Phases 0–4, resolved `F01–F25`, and binding `UD-01a`/`UD-02`) · **Target:** `/Users/joshc/develop/museboard`.
+**Status:** Design approved (`F01–F10` resolved), Phases 0–4 accepted (`F11–F25` resolved in Cycles 008, 012 & 021), and **Phases 5 & 6 implemented under explicit user approval (`2026-12-01`)** — awaiting independent Codex Cycle 022 verification (`N13`/`N14`/`N17` hardware validation gates remain open).
+**Date:** 2026-12-01 (Closed out for Phases 5 & 6 implementation + authorized live MS-03 trial; preserving accepted Phases 0–4, resolved `F01–F25`, and binding `UD-01a`/`UD-02`) · **Target:** `/Users/joshc/develop/museboard`.
 
-> **For the implementing agent:** Build phase by phase, test first (write failing behavioral tests, demonstrate failure, implement minimum clean code, rerun tests). Follow [`docs/CODE_STANDARDS.md`](../CODE_STANDARDS.md), [`docs/PROCESS.md`](../PROCESS.md), and [`docs/BRAND.md`](../BRAND.md) at every step. Do **not** commit or push unless the user asks. Do **not** lower coverage thresholds, disable lint rules, or substitute synthetic fixtures for live MS-03 acceptance. Run a **fresh-subagent strict code review** after each phase before checking off its criteria. Phases 0–4 are accepted (`F01–F25` resolved in Cycles 008, 012 & 021), and **all Phase 5–6 checkboxes remain unchecked future implementation gates requiring separate explicit user implementation approval**.
+> **For the implementing agent:** Build phase by phase, test first (write failing behavioral tests, demonstrate failure, implement minimum clean code, rerun tests). Follow [`docs/CODE_STANDARDS.md`](../CODE_STANDARDS.md), [`docs/PROCESS.md`](../PROCESS.md), and [`docs/BRAND.md`](../BRAND.md) at every step. Do **not** commit or push unless the user asks. Do **not** lower coverage thresholds, disable lint rules, or substitute synthetic fixtures for live MS-03 acceptance. Run a **fresh-subagent strict code review** after each phase before checking off its criteria. Phases 0–4 are accepted (`F01–F25` resolved in Cycles 008, 012 & 021); Phases 5 & 6 are implemented and exercised under explicit user approval and await independent Codex Cycle 022 verification.
 
 **Goal:** Add a modular, multi-pane Visualization Workspace, an engine-independent typed Signal & Transform architecture, and versioned Saved Experiments inside MuseBoard's existing React/FastAPI/SQLite application — delivering all 6 first-pass visualization outcomes (`None (Raw)`, `Butterchurn Presets`, `Calibrated Waveform`, `Scrolling Spectrogram`, `Live Welch PSD & 5-Band`, `Dual-Input Comparison & Residual Delta`) while supporting replaceable sources, reusable transformations, independent or linked multi-instance playback, bounded resident GPU and DSP resources, fault-isolated rendering, and clean deprecation/removal.
 
@@ -212,6 +212,7 @@ backend/visualization/
 ├── sources.py              # LiveSourceProvider, PlaybackGroup clock + member CaptureReplayInstances
 ├── transforms/
 │   ├── welch_psd.py        # Per-channel Welch PSD (0.5-100 Hz) + explicit waveform_mix_mean vs spectral_power_mean
+│   ├── delta_baseline.py   # Off-loop selected-range Welch-mean baseline loader + canonical BaselineCacheKey LRU cache
 │   └── delta.py            # DualDeltaTransform: waveform_residual, signed_spectral_delta (incl. baseline policy),
 │                           # relational_metrics (shared-clock gate, coordinate pairing, maxSkewSamples=64)
 ├── sync_anchors.py         # Off-loop AF7+AF8 blink-pulse detector + offset/drift calculator
@@ -290,7 +291,7 @@ frontend/src/
 
 ## Phased Implementation Plan & Behavioral Acceptance Gates (`F10–F13`, `C2-A`–`C2-H`)
 
-> **Status scope:** Phases 0–4 are accepted (Cycles 008, 012 & 021; `F01–F25` resolved), and **all Phase 5–6 checkboxes remain unchecked future implementation gates**.
+> **Status scope:** Phases 0–4 are accepted (Cycles 008, 012 & 021; `F01–F25` resolved); Phase 5 is remediated for Cycle 022 findings (`F26–F32`) and awaits independent Codex Cycle 023 verification; Phase 6 remains **pending** (`partially_verified` in Cycle 022 — live 4-pane acceptance criterion unmet; `N13`/`N14`/`N17` remain open).
 
 ### Phase 0: Opening Runtime Smoke, Bundling & Target-GPU Budget Gate
 
@@ -385,7 +386,9 @@ Implement `transforms/delta.py`, `sync_anchors.py`, `workbench_bridge.py`, and P
 
 ### Phase 6: Optional Authorized Live MS-03 Hardware Acceptance *(Separate from Portable Gate)*
 
-- [ ] **Live (authorized hardware only):** With powered-on MS-03 headband via default OpenMuse/Bleak transport, run `01 None (Raw)` + `02 Butterchurn` + `04 Spectrogram` + `05 PSD & 5-Band` simultaneously, record a short labeled capture with a scripted triple-blink sync gesture, save the workspace as an Experiment, reopen it in `Loop ON` mode, verify `N13`/`N14` caveats remain visible, and confirm BLE acquisition/recording never drops or stalls during visualization switching, eviction, or closing.
+- [ ] **Live (authorized hardware only — pending full 4-pane acceptance):** Run live MS-03 acquisition via default OpenMuse/Bleak transport with all four panes (`01 None Raw`, `02 Butterchurn` on active WebGL2, `03 Waveform`, and `04 Spectrogram`) streaming simultaneously with zero unexpected console/page errors, record a short labeled triple-blink capture, save/reopen an experiment in `Loop ON` mode, and confirm clean session completion without unexplained BLE failure.
+  - *Partial live trial evidence (`2026-12-01`, `partially_verified` in Cycle 022):* Under authorized MS-03 run `8fe691b769ca4a0c954d0241911a2daa` (`openmuse 0.1.8`), labeled capture `9a507a1cc7834a7cb080d9f995a3d538` (`49.80 s`, `12,680` samples, `single-blink` @ `3.82 s`, `triple-blink` @ `10.77 s`) was recorded and saved/reopened in `Loop ON` mode (`phase 6 live trial`, `e2cf2f6319334ebe9a8baa9d1a3564e4`) with `N13`/`N14`/`N17` caveats visible; off-loop `POST /api/visualization/captures/{id}/sync-candidates` kept returned candidates `confirmed: false` and no candidates were returned in `15–49.8 s`.
+  - *Unmet live criteria & later run outcome:* WebGL2 was unavailable in the user's browser tab during the trial, so `02 Butterchurn` isolated via `PaneErrorBoundary` (`Cannot read properties of null (reading 'createFramebuffer')`) and simultaneous live 4-pane WebGL2 rendering was **not** completed (`04 Spectrogram` used Canvas2D fallback, subsequently fixed to scale to the full pane canvas). Production run `8fe691b769ca4a0c954d0241911a2daa` was still active at `819,602` packets during the live snapshot, but later ended with `status: "failed"` at `1,005,400` packets (`ended_at: 2026-12-02T02:45:59.646902Z`); the cause is undetermined and `N13`/`N14`/`N17` remain open hardware validation gates.
 
 ---
 

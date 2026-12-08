@@ -15,10 +15,7 @@ import type {
 } from "../../contracts";
 import { ensureBuiltinPluginsRegistered, PHASE5_PLUGIN_IDS } from "../builtin";
 import { hasPlugin } from "../../registry";
-import { butterchurnPlugin } from "../butterchurn/index";
 import { dualDeltaPlugin } from "./dual-delta";
-import { spectrogramPlugin } from "./spectrogram";
-import { waveformPlugin } from "./waveform";
 
 function makeTick(nowMs: number, hasNew = true) {
   return {
@@ -38,6 +35,7 @@ function makeTick(nowMs: number, hasNew = true) {
 function makeTsFrame(
   domain: "raw_signal" | "waveform_residual",
   values: readonly number[],
+  channelId = domain === "waveform_residual" ? "AF8-AF7" : "AF7",
 ): TimeSeriesFrame {
   return {
     schemaVersion: 1,
@@ -61,8 +59,8 @@ function makeTsFrame(
     vizTransportDropCountBeforeBatch: 0,
     channels: [
       {
-        channelId: "AF7",
-        label: "AF7",
+        channelId,
+        label: channelId,
         units: "uV",
         aggregationKind: "single_channel",
       },
@@ -301,7 +299,43 @@ describe("Phase 5: Plugin 06 (scientific-dual-delta) & cross-pane reuse", () => 
       .filter((e) => e.severity === "caveat")
       .map((e) => e.line);
     expect(caveats.some((c) => c.includes("not shared_clock"))).toBe(true);
+    expect(caveats.some((c) => c.includes("N17"))).toBe(true);
 
+    // Null-frame status events (gapped / ended) must clear stale visuals (F29).
+    inst.ingest({
+      deliverySlotId: "spectralDelta",
+      streamOutputKey: "tx:dual-1",
+      streamEpoch: 0,
+      paneBindingRevision: 1,
+      slotState: "ended",
+      frame: null,
+      error: null,
+      processorDropCount: 0,
+      subscriberDropCount: 0,
+    });
+    inst.ingest({
+      deliverySlotId: "residual",
+      streamOutputKey: "tx:dual-1",
+      streamEpoch: 0,
+      paneBindingRevision: 1,
+      slotState: "ended",
+      frame: null,
+      error: null,
+      processorDropCount: 0,
+      subscriberDropCount: 0,
+    });
+    inst.render(makeTick(24, true));
+    expect(
+      container.querySelector('[data-testid="dual-delta-spectral-summary"]')
+        ?.textContent ?? "",
+    ).toContain("ended");
+    expect(
+      container.querySelector('[data-testid="dual-delta-relational-summary"]')
+        ?.textContent ?? "",
+    ).toContain("residual=ended");
+
+    // Re-ingest valid spectral frame and verify log2_ratio toggle.
+    push("spectralDelta", makeSignedDeltaFrame("linked_playback_offset"));
     inst.onConfigChange(
       dualDeltaPlugin.validateConfig({ spectralView: "log2_ratio" }),
     );
@@ -328,76 +362,5 @@ describe("Phase 5: Plugin 06 (scientific-dual-delta) & cross-pane reuse", () => 
     expect(
       container.querySelector('[data-testid="plugin-scientific-dual-delta"]'),
     ).toBeNull();
-  });
-});
-
-describe("Phase 5: cross-pane reuse of dual_delta outputs", () => {
-  it("supports signed_spectral_delta -> 04 Spectrogram (zero NaN) and waveform_residual -> 02 Butterchurn / 03 Waveform", async () => {
-    // 1) signed_spectral_delta -> 04 Spectrogram (direct bind, no extra Welch, negative values safe)
-    const deltaBinding: UserSlotBinding = {
-      slotId: "signal",
-      sourceLabel: "Dual Delta Spectral",
-      streamOutputKey: "tx:dual-1",
-      outputId: "signed_spectral_delta",
-      payloadKind: "signed_spectral_delta",
-      units: "signed_uV^2/Hz",
-      projection: {
-        channels: "ALL",
-        aggregationKind: "multi_channel_independent",
-      },
-    };
-    const specReqs = spectrogramPlugin.resolveSubscriptions(
-      { signal: deltaBinding },
-      spectrogramPlugin.defaultConfig(),
-    );
-    expect(specReqs).toHaveLength(1);
-    expect(specReqs[0].mode).toBe("direct");
-
-    const container = document.createElement("div");
-    for (const signedScale of ["linear_signed", "clamped_symlog"] as const) {
-      const specInst = spectrogramPlugin.createInstance({
-        paneId: `spec-${signedScale}`,
-        initialConfig: spectrogramPlugin.validateConfig({ signedScale }),
-      });
-      await specInst.mount(container, new AbortController().signal);
-      specInst.ingest({
-        deliverySlotId: "spectrum",
-        streamOutputKey: "tx:dual-1",
-        streamEpoch: 0,
-        paneBindingRevision: 1,
-        slotState: "ready",
-        frame: makeSignedDeltaFrame("shared_clock"),
-        error: null,
-        processorDropCount: 0,
-        subscriberDropCount: 0,
-      });
-      specInst.render(makeTick(16, true));
-      expect(container.textContent).not.toContain("NaN");
-      specInst.dispose();
-    }
-
-    // 2) waveform_residual -> 02 Butterchurn & 03 Waveform
-    const residualBinding: UserSlotBinding = {
-      slotId: "left",
-      sourceLabel: "Dual Delta Residual",
-      streamOutputKey: "tx:dual-1",
-      outputId: "waveform_residual",
-      payloadKind: "time_series",
-      units: "uV",
-      projection: { channels: ["AF7"], aggregationKind: "single_channel" },
-    };
-    const bcReqs = butterchurnPlugin.resolveSubscriptions(
-      { left: residualBinding, right: null },
-      butterchurnPlugin.defaultConfig(),
-    );
-    expect(bcReqs).toHaveLength(2);
-    expect(bcReqs.every((r) => r.mode === "direct")).toBe(true);
-
-    const wfReqs = waveformPlugin.resolveSubscriptions(
-      { signal: { ...residualBinding, slotId: "signal" } },
-      waveformPlugin.defaultConfig(),
-    );
-    expect(wfReqs).toHaveLength(1);
-    expect(wfReqs[0].mode).toBe("direct");
   });
 });

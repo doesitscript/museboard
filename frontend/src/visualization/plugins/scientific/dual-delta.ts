@@ -14,6 +14,7 @@ import type {
   ResetEvent,
   ResolvedSlotMeta,
   SignedSpectralDeltaFrame,
+  SlotReadinessState,
   StreamSubscriptionRequest,
   TimeSeriesFrame,
   UserSlotBinding,
@@ -23,6 +24,9 @@ import type {
 import {
   DEFAULT_DUAL_DELTA_CONFIG,
   DUAL_DELTA_CONFIG_FIELDS,
+  drawSignedSpectralChart,
+  formatBandSummary,
+  formatRelationalSummary,
   validateDualDeltaConfig,
   type DualDeltaConfig,
 } from "./dual-delta-config";
@@ -30,7 +34,6 @@ import {
 export type { DualDeltaConfig } from "./dual-delta-config";
 
 const MAX_TRACE_SAMPLES = 512;
-const BAND_ORDER = ["delta", "theta", "alpha", "beta", "gamma"] as const;
 
 function appendRing(target: number[], frame: TimeSeriesFrame): void {
   for (const row of frame.samples) {
@@ -42,56 +45,19 @@ function appendRing(target: number[], frame: TimeSeriesFrame): void {
   }
 }
 
-function formatBandSummary(
-  frame: SignedSpectralDeltaFrame | null,
-  view: "diff_uv2" | "log2_ratio",
-): string {
-  if (!frame) return "Spectral Delta (PSD_B − PSD_A): awaiting window";
-  if (frame.status !== "valid") {
-    return `Spectral Delta: ${frame.status} [${frame.alignmentMode}]`;
-  }
-  const source =
-    view === "log2_ratio" ? frame.bandLog2Ratio : frame.bandDeltaUv2;
-  const parts = BAND_ORDER.map((b) => {
-    const v = source?.[b];
-    if (v === null || v === undefined || !Number.isFinite(v)) return `${b}: —`;
-    const sign = v >= 0 ? "+" : "";
-    return `${b}: ${sign}${v.toFixed(2)}`;
-  });
-  const unit = view === "log2_ratio" ? "log2" : "uV²";
-  return `PSD_B − PSD_A (${unit}, ${frame.baselinePolicy ?? "paired"}): ${parts.join(" · ")}`;
-}
-
-function formatRelationalSummary(frame: RelationalMetricsFrame | null): string {
-  if (!frame) return "Relational: awaiting aligned window";
-  const rText =
-    frame.pearsonStatus === "valid" && frame.pearsonR !== null
-      ? `ρ=${frame.pearsonR.toFixed(3)}`
-      : `ρ=${frame.pearsonStatus}`;
-  const cohText =
-    frame.coherenceStatus === "valid" && frame.coherence?.length
-      ? `C_mean=${(
-          frame.coherence.reduce((acc, v) => acc + v, 0) /
-          frame.coherence.length
-        ).toFixed(2)}`
-      : `coherence=${frame.coherenceStatus}`;
-  const phaseText =
-    frame.phaseStatus === "valid" && frame.phaseDiffRad !== null
-      ? `Δφ=${frame.phaseDiffRad.toFixed(2)} rad`
-      : `phase=${frame.phaseStatus}`;
-  return `[${frame.alignmentMode}] ${rText} · ${cohText} · ${phaseText}`;
-}
-
 class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig> {
   private config: DualDeltaConfig;
   private rootEl: HTMLDivElement | null = null;
   private canvas: HTMLCanvasElement | null = null;
+  private spectralCanvas: HTMLCanvasElement | null = null;
   private spectralEl: HTMLDivElement | null = null;
   private relationalEl: HTMLDivElement | null = null;
 
   private readonly traceA: number[] = [];
   private readonly traceB: number[] = [];
   private readonly residual: number[] = [];
+  private residualState: SlotReadinessState = "unbound";
+  private spectralState: SlotReadinessState = "unbound";
   private lastSpectral: SignedSpectralDeltaFrame | null = null;
   private lastRelational: RelationalMetricsFrame | null = null;
   private bindings: Readonly<Record<string, ResolvedSlotMeta | null>> = {};
@@ -106,13 +72,20 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
     root.className = "viz-psd-wrap";
     root.dataset.testid = "plugin-scientific-dual-delta";
 
+    const w = Math.max(240, container.clientWidth || 320);
+    const totalH = Math.max(160, container.clientHeight || 220);
+
     const canvas = document.createElement("canvas");
     canvas.className = "viz-canvas";
-    canvas.width = Math.max(240, container.clientWidth || 320);
-    canvas.height = Math.max(
-      120,
-      Math.floor((container.clientHeight || 200) * 0.55),
-    );
+    canvas.dataset.testid = "dual-delta-waveform-canvas";
+    canvas.width = w;
+    canvas.height = Math.max(72, Math.floor(totalH * 0.42));
+
+    const spectralCanvas = document.createElement("canvas");
+    spectralCanvas.className = "viz-canvas";
+    spectralCanvas.dataset.testid = "dual-delta-spectral-canvas";
+    spectralCanvas.width = w;
+    spectralCanvas.height = Math.max(64, Math.floor(totalH * 0.34));
 
     const spectralEl = document.createElement("div");
     spectralEl.className = "viz-psd-metrics";
@@ -122,10 +95,11 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
     relationalEl.className = "viz-psd-metrics";
     relationalEl.dataset.testid = "dual-delta-relational-summary";
 
-    root.append(canvas, spectralEl, relationalEl);
+    root.append(canvas, spectralCanvas, spectralEl, relationalEl);
     container.replaceChildren(root);
     this.rootEl = root;
     this.canvas = canvas;
+    this.spectralCanvas = spectralCanvas;
     this.spectralEl = spectralEl;
     this.relationalEl = relationalEl;
     this.dirty = true;
@@ -134,10 +108,26 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
   }
 
   ingest(event: DataIngestEvent): void {
+    const slot = event.deliverySlotId;
+    if (slot === "residual") this.residualState = event.slotState;
+    if (slot === "spectralDelta") this.spectralState = event.slotState;
+
     const f = event.frame;
-    if (f) {
-      this.ingestFrame(event.deliverySlotId, f);
+    if (!f) {
+      // F29: Clear stale visuals when a slot transitions to ended/gapped/error.
+      const invalid =
+        event.slotState === "ended" ||
+        event.slotState === "gapped" ||
+        event.slotState === "error";
+      if (invalid) {
+        if (slot === "residual") this.residual.length = 0;
+        else if (slot === "spectralDelta") this.lastSpectral = null;
+        else if (slot === "relational") this.lastRelational = null;
+      }
+      this.dirty = true;
+      return;
     }
+    this.ingestFrame(slot, f);
     this.dirty = true;
   }
 
@@ -169,8 +159,14 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
       event.scope.kind === "stream" ? event.scope.deliverySlotId : null;
     if (!slot || slot === "traceA") this.traceA.length = 0;
     if (!slot || slot === "traceB") this.traceB.length = 0;
-    if (!slot || slot === "residual") this.residual.length = 0;
-    if (!slot || slot === "spectralDelta") this.lastSpectral = null;
+    if (!slot || slot === "residual") {
+      this.residual.length = 0;
+      this.residualState = "warming_up";
+    }
+    if (!slot || slot === "spectralDelta") {
+      this.lastSpectral = null;
+      this.spectralState = "warming_up";
+    }
     if (!slot || slot === "relational") this.lastRelational = null;
     this.dirty = true;
   }
@@ -192,9 +188,15 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
   }
 
   resize(widthCss: number, heightCss: number): void {
-    if (!this.canvas) return;
-    this.canvas.width = Math.max(160, Math.floor(widthCss));
-    this.canvas.height = Math.max(80, Math.floor(heightCss * 0.55));
+    const w = Math.max(160, Math.floor(widthCss));
+    if (this.canvas) {
+      this.canvas.width = w;
+      this.canvas.height = Math.max(64, Math.floor(heightCss * 0.42));
+    }
+    if (this.spectralCanvas) {
+      this.spectralCanvas.width = w;
+      this.spectralCanvas.height = Math.max(56, Math.floor(heightCss * 0.34));
+    }
     this.dirty = true;
   }
 
@@ -215,7 +217,7 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
       },
       {
         id: "dual-spectral",
-        line: `Spectral Delta → Signed PSD_B − PSD_A (${this.config.baselinePolicy}, distinct from PSD(B − A))`,
+        line: `Spectral Delta → Signed PSD_B − PSD_A (±${String(this.config.deltaPMax)} µV²/Hz, ${this.config.baselinePolicy}, distinct from PSD(B − A))`,
         severity: "normal",
         compatibilityClass: "DIRECT",
         activeLayer: "mapping",
@@ -242,7 +244,7 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
     }
     entries.push({
       id: "dual-hw-gates",
-      line: "Contact quality unverified (N14) · Clock uncalibrated (N13)",
+      line: "Contact quality unverified (N14) · Clock uncalibrated (N13) · Keepalive pending (N17)",
       severity: "caveat",
       compatibilityClass: "NO_DIRECT_EQUIVALENT",
       activeLayer: "telemetry",
@@ -254,6 +256,7 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
     this.rootEl?.remove();
     this.rootEl = null;
     this.canvas = null;
+    this.spectralCanvas = null;
     this.spectralEl = null;
     this.relationalEl = null;
     this.traceA.length = 0;
@@ -283,21 +286,9 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
     ctx.stroke();
   }
 
-  private paint(): void {
-    if (this.spectralEl) {
-      this.spectralEl.textContent = formatBandSummary(
-        this.lastSpectral,
-        this.config.spectralView,
-      );
-    }
-    if (this.relationalEl) {
-      this.relationalEl.textContent = formatRelationalSummary(
-        this.lastRelational,
-      );
-    }
-    if (!this.canvas) return;
-    const ctx = this.canvas.getContext("2d");
-    if (!ctx) return;
+  private paintTraces(): void {
+    const ctx = this.canvas?.getContext("2d");
+    if (!this.canvas || !ctx) return;
     const { width: w, height: h } = this.canvas;
     ctx.fillStyle = "#0e1518";
     ctx.fillRect(0, 0, w, h);
@@ -314,6 +305,33 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
     }
     if (this.config.showResidual) {
       this.drawSeries(ctx, this.residual, "#33c29c", w, h);
+    }
+  }
+
+  private paint(): void {
+    if (this.spectralEl) {
+      this.spectralEl.textContent = formatBandSummary(
+        this.lastSpectral,
+        this.config.spectralView,
+        this.spectralState,
+      );
+    }
+    if (this.relationalEl) {
+      this.relationalEl.textContent = formatRelationalSummary(
+        this.lastRelational,
+        this.residualState,
+      );
+    }
+    this.paintTraces();
+    const sCtx = this.spectralCanvas?.getContext("2d");
+    if (this.spectralCanvas && sCtx) {
+      drawSignedSpectralChart(
+        sCtx,
+        this.lastSpectral,
+        this.config,
+        this.spectralCanvas.width,
+        this.spectralCanvas.height,
+      );
     }
   }
 }

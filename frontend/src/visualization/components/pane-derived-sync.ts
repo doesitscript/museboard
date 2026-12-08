@@ -10,6 +10,7 @@
  */
 
 import { CHANNEL_MODE_PRESETS } from "../channel-modes";
+import { adaptProjectionToOutputChannels } from "./pane-binding-helpers";
 import type {
   ActiveOutputInventory,
   ChannelProjectionSpec,
@@ -355,9 +356,13 @@ export async function tryAcquirePaneOwnedDerived(
   const kind = out.output_ids[outId] as
     UserSlotBinding["payloadKind"] | undefined;
   if (!kind) return null;
-  const projection =
+  const baseProjection =
     CHANNEL_MODE_PRESETS.find((m) => m.id === opts.channelModeId)?.projection ??
     CHANNEL_MODE_PRESETS[0].projection;
+  const projection = adaptProjectionToOutputChannels(
+    baseProjection,
+    out.channels,
+  );
   return {
     slotId,
     sourceLabel: `${out.label} (pane-synced)`,

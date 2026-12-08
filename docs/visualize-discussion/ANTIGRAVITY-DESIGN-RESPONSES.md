@@ -1802,3 +1802,124 @@ Append your Cycle 021 findings and sign-off/handoff to docs/visualize-discussion
 - **Protected files:** `data/museboard.sqlite` and `DESIGN-REVIEW-FEEDBACK.md` untouched.
 
 **Phase 6 Status:** Ready to run the authorized live MS-03 hardware trial once the user confirms the headband is powered on and ready.
+
+
+---
+
+## 2026-12-01T20:38:50-06:00 — Phase 6 Live MS-03 Hardware Trial Complete & Phases 5–6 Closeout
+
+**Scope:** Authorized Phase 6 live MS-03 hardware trial + Spectrogram Canvas2D fallback scaling fix (`spectrogram.ts`) + Phase 5–6 documentation closeout (`IMPLEMENTATION-PLAN.md`, `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`, `STATUS.md`). No commits or pushes performed; `DESIGN-REVIEW-FEEDBACK.md` untouched (`0700a5e859bc56337634dc12febd35dc3bd650bc09f82f42fd0961ec1621da48`).
+
+### 1. Live MS-03 Hardware Trial Evidence (Metadata Only; Zero Raw EEG Logged)
+- **Live BLE continuity:** `openmuse 0.1.8`, run `8fe691b769ca4a0c954d0241911a2daa` remained `status: "running"` continuously at **`819,602` packets** with zero BLE drops across multi-pane visualization switching, recording, and experiment save/load.
+- **Recorded labeled capture:** `9a507a1cc7834a7cb080d9f995a3d538` (`49.80 s`, `12,680` samples, `status: "stopped"`), with saved point markers `single-blink` @ `3.82 s` and `triple-blink` @ `10.77 s`.
+- **Off-loop blink-sync check (`POST /api/visualization/captures/9a507a1cc7834a7cb080d9f995a3d538/sync-candidates`, `threshold_uv = 75.0`):**
+  - Detected 3 peaks around `4.32–4.84 s` (3rd peak `77.8 µV`, grouped as unconfirmed triple-blink candidate) and 1 peak at `10.48 s` (`249.9 µV`); `0` false positives across `15–49.8 s`.
+  - All candidates remained `confirmed: false` with `alignment_semantics: "linked_playback_offset"` (confirming human confirmation + manual anchor selection remain required).
+- **Saved & reloaded Experiment in `Loop ON`:** `phase 6 live trial` (`e2cf2f6319334ebe9a8baa9d1a3564e4`, `experimentSchemaVersion: 1`) saved and reloaded cleanly with `N13`/`N14` caveats visible.
+- **Live browser findings & fix:**
+  - When `canvas.getContext("webgl2")` returned `null` in the user's browser tab, `02 Butterchurn` isolated cleanly via `PaneErrorBoundary` (`Cannot read properties of null (reading 'createFramebuffer')`) without affecting BLE or sibling panes.
+  - Fixed `04 Spectrogram`'s Canvas2D fallback in `frontend/src/visualization/plugins/scientific/spectrogram.ts` to scale its `160×64` buffer across the full canvas (`drawImage` with `imageSmoothingEnabled = false`) instead of painting an unscaled corner via `putImageData(img, 0, 0)`.
+- **Open hardware validation gates:** `N13`, `N14`, and `N17` remain explicitly open and disclosed in every pane's `ⓘ` popover.
+
+### 2. Final Verification After Spectrogram Fallback Fix (`Node 24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+- `check:python` (`ruff format --check`, `ruff check`, `pyright` `0` errors/`0` warnings) & `check:frontend` (`prettier`, `eslint` `0` errors/`0` warnings, `tsc`): **PASS**.
+- `test:python`: **`204` passed, `4` skipped**, `0` warnings, **`89%` coverage** (`6,019` statements).
+- `test:frontend`: **`42` test files, `205` tests passed**, **`85.45%` Stmts / `75.45%` Branch / `87.22%` Funcs / `87.89%` Lines** (`>= 80%` threshold preserved; increased `waitFor` timeout to `5000ms` in `f24-c14a-multislot.test.tsx:413` for heavy concurrent jsdom load).
+- `npm run build`: **PASS** (`494ms`); lazy `dual-delta` (`9.41 kB`), `butterchurn` (`197.23 kB`), and `butterchurnPresets.min` (`645.54 kB`) chunks preserved.
+- `npm run e2e`: **`10/10` passed** (`1.2m`), `0` unexpected browser errors, `0` server errors/warnings.
+- `DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged (`0700a5e859bc56337634dc12febd35dc3bd650bc09f82f42fd0961ec1621da48`). *(Note: `data/museboard.sqlite` intentionally reflects the user's authorized live MS-03 captures and `phase 6 live trial` experiment.)*
+
+### 3. Copyable Prompt for Independent Codex Cycle 022 Verification
+
+```text
+Perform independent Codex Cycle 022 verification of MuseBoard Phases 5 and 6 in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md (Cycle 021 at 2026-12-01T08:26:04-06:00), Antigravity's latest entries in docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md (2026-12-01T09:32:10-06:00 and 2026-12-01T20:38:50-06:00), IMPLEMENTATION-PLAN.md, SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, first_pass_visualizations/06-dual-source-comparison-delta.md, docs/CAPABILITY-MAP.md, and docs/STATUS.md.
+
+Verify:
+1. Phase 5 backend implementation & tests:
+   - backend/visualization/transforms/delta.py (dual_delta@1.0.0: PSD(B - A) != PSD(B) - PSD(A), coordinate pairing under reordered arrival, maxSkewSamples=64 -> gapped, exact appliedSampleLag/subSampleResidualUs, mismatched rates -> 422, EOF -> insufficient_data, Live-vs-Saved fixed_range_mean with BaselineCacheKey & live_window_vs_replay_window, hard shared_clock gate on coherence/Hilbert phase, zero NaN/Infinity, reset clears stale frames).
+   - backend/visualization/sync_anchors.py & api.py (POST /api/visualization/captures/{id}/sync-candidates: unconfirmed candidates confirmed=False, linked_playback_offset semantics only, 409 on empty capture).
+   - backend/visualization/worker_pool.py (FIFO worker-thread EndEnvelope forwarding) & workbench_bridge.py (clean ExternalWorkbenchBridge protocol seam).
+   - Run uv run pytest backend/tests/visualization/test_delta_and_sync.py --no-cov -v.
+2. Phase 5 frontend Plugin 06 & cross-pane reuse + Phase 6 Spectrogram fallback fix:
+   - frontend/src/visualization/plugins/scientific/dual-delta.ts, dual-delta-config.ts, dual-delta.test.ts, builtin.ts, spectrogram.ts, and e2e/visualization-phase5.spec.ts.
+   - Verify all 5 deliverySlots multiplexed via TransformBinder, cross-pane reuse (signed_spectral_delta -> 04 Spectrogram with diverging scales & zero NaN; waveform_residual -> 02 Butterchurn / 03 Waveform), and full-pane Canvas2D fallback scaling in spectrogram.ts.
+   - Verify boundary invariants: 0 direct fetch()/WebSocket in non-test visualization code, 0 TypeScript AnyKeyword in non-test visualization code, 0 forbidden product naming hits, lazy Butterchurn & Dual Delta chunks preserved.
+3. Run npm run check:all, npm run build, and npm run e2e sequentially under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1 (note: isolated temp DBs; data/museboard.sqlite now contains the user's authorized Phase 6 live MS-03 captures/experiment — verify tests do not mutate it further).
+4. Review Phase 6 live MS-03 trial documentation honesty (N13/N14/N17 remain open, browser WebGL2 caveat disclosed, zero raw EEG in docs/tests/Git).
+
+Append your Cycle 022 findings and final Phase 5/6 verdict to docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md.
+```
+
+
+---
+
+## 2026-12-01T22:42:30-06:00 — Cycle 022 Remediation Complete (`F26–F32` / `C22-A`–`C22-G`)
+
+**Scope:** Remediated all seven Codex Cycle 022 findings (`F26–F32` / `C22-A`–`C22-G`) from `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` (`2026-12-01T20:55:17-06:00`). Preserved accepted Phases 0–4 (`F01–F25`), binding `UD-01a`/`UD-02`, personal recordings, dependency manifests, and Codex's feedback history. No production service changes, hardware access, commits, or pushes were performed.
+
+### 1. Per-ID Remediation Accounting (`F26–F32`)
+
+- **`F26` / `C22-A` — Bounded independent & one-sided DSP state (`backend/visualization/transforms/delta.py`, `backend/tests/visualization/test_c22_phase5_remediations.py`):**
+  - Added `_bound_pending_map()` capping `_pending_a` and `_pending_b` at `max_skew_samples` (`64`) even before the second input ever arrives (eliminating unbounded one-sided memory growth), while preserving clean recovery when the second input arrives within skew.
+  - Under `independent_streams`, skipped and cleared all paired state (`_pending_a`, `_pending_b`, `_paired_*`), so independent comparison retains `pendingA == 0, pendingB == 0` and only fixed-length `window_samples` rings (`256`).
+- **`F27` / `C22-B` — Real production off-loop selected-range Welch-mean baseline & canonical cache (`backend/visualization/transforms/delta_baseline.py`, `delta.py`, `registry.py`, `leases.py`, `test_c22_phase5_remediations.py`):**
+  - Created `build_capture_baseline_loader(captures)` with a bounded 64-entry LRU cache keyed by canonical `compute_baseline_cache_key(...)`, reading `[baseline_start_sec, baseline_end_sec]` off-loop from `CaptureStore` and averaging Welch PSDs across all overlapping windows spanning the selected range.
+  - Wired `DualDeltaTransform(baseline_loader=build_capture_baseline_loader(acquisition.captures))` in `VisualizationService` (`registry.py`), auto-propagated `baseline_capture_id`/`baseline_start_sec`/`baseline_end_sec` from `slotA` in `leases.py`, and replaced the `inline-first-window` shortcut in `delta.py` with the real loader + bounded streaming range-accumulator fallback.
+  - Verified on a nonstationary 4 s capture (10 Hz in 0–2 s vs 20 Hz in 2–4 s): `fixed_range_mean` returns the canonical SHA-256 `cacheKey`, averages across `[0, 1023]`, and reuses the cached baseline across repeated instances.
+- **`F28` / `C22-C` — Coordinate frontier, contiguity gaps, nonzero origin & real HTTP 422 rate rejection (`backend/visualization/transforms/delta.py`, `registry.py`, `leases.py`, `api.py`, `test_c22_phase5_remediations.py`):**
+  - Added committed coordinate frontier `_last_committed_seq_a` in `DualDeltaProcessor`: late out-of-order samples behind the frontier are dropped instead of emitting misordered residuals, and cross-batch or intra-batch coordinate holes flush `_paired_*`, set `discontinuityBeforeFirstSample = "sample_clock_discontinuity"`, and emit `status = "gapped"`.
+  - Added nonzero capture sequence origin coverage (`seq0 = 5000`).
+  - Added `sample_rate_hz` to `SourceProviderDescriptor` and `OutputDescriptor` and enforced real **HTTP `422`** (`VizValidationError`) on mismatched input sample rates in `POST /api/visualization/transforms/instances`.
+- **`F29` / `C22-D` — Bounded FIFO terminal delivery under saturation & truthful residual validity (`backend/visualization/worker_pool.py`, `delta.py`, `dual-delta.ts`, `test_c22_phase5_remediations.py`, `dual-delta.test.ts`):**
+  - Added bounded per-slot `_pending_slot_ends` (`<=` input slot count) in `BoundedProcessorRunner` so `EndEnvelope` is never silently dropped under local mailbox (`max_pending`) or global pool (`max_global_pending = 1`) saturation, drains in FIFO order after earlier data for that slot, and respects `(processor_epoch, dependency_epochs)`.
+  - Emitted explicit `StatusEnvelope(outputId="waveform_residual", ...)` when `dual_delta` enters `ended`, `blocked_independent_streams`, `gapped`, or `insufficient_data`, and updated Plugin 06 (`dual-delta.ts`) to clear stale residual/spectral/relational visuals on null-frame status events.
+- **`F30` / `C22-E` — Truthful derived channels, Plugin 06 signed spectral chart + `deltaPMax`, & strong behavioral tests (`leases.py`, `pane-binding-helpers.ts`, `pane-derived-sync.ts`, `dual-delta-config.ts`, `dual-delta.ts`, `dual-delta.test.ts`, `dual-delta-f30.test.ts`, `e2e/visualization-phase5.spec.ts`):**
+  - Published truthful derived channel `("AF8-AF7",)` on `dual_delta` in `/api/visualization/sources` (`leases.py`).
+  - Added `adaptProjectionToOutputChannels()` in `pane-binding-helpers.ts` and wired it in both `resolveDerivedBinding()` and `tryAcquirePaneOwnedDerived()` (`pane-derived-sync.ts`) so single-channel derived outputs (`["AF8-AF7"]`) adapt raw-electrode or `"ALL"` presets to `{ channels: ["AF8-AF7"], aggregationKind: "single_channel" }` without renaming `AF8-AF7` to `AF7` (also preventing HTTP `422` when `02 Butterchurn` binds `waveform_residual` from its default `"ALL"` mode).
+  - Rendered Plugin 06's zero-centered signed spectral curve + 5-band diverging bars on `dual-delta-spectral-canvas` scaled by `deltaPMax` (`diff_uv2`) or `±4` (`log2_ratio`), and added `N17` alongside `N13`/`N14` in `describeMapping()`.
+  - Fixed `signedScale` → `signedScaleMode: "linear_signed" | "symlog"` and added behavioral unit tests (`dual-delta-f30.test.ts`) proving distinct rendered HUD modes, real `StreamManager` delivery of `AF8-AF7` residual to BOTH `02 Butterchurn` and `03 Waveform` (`error === null`, zero `missing_channel`), `deltaPMax` bar scaling, and `04 Spectrogram` Canvas2D fallback `drawImage([0, 0, 160, 64, 0, 0, 640, 256])` on a `640×256` canvas.
+  - Strengthened `e2e/visualization-phase5.spec.ts` to assert real rendered `04 Spectrogram` (`Signed (symlog)`, `State: ready/valid`, `Columns: [1-9]`), `03 Waveform` (`AF8-AF7`, zero `missing_channel`), `02 Butterchurn` (`waveform_residual`, zero `missing_channel` / zero HTTP `422`), producer-close / consumer-survival, and final zero-lease teardown.
+- **`F31` / `C22-F` — Honest Phase 6 status & later failed-run disclosure (`docs/visualize-discussion/IMPLEMENTATION-PLAN.md`, `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`, `docs/STATUS.md`, `docs/CAPABILITY-MAP.md`):**
+  - Restored the original Phase 6 live 4-pane acceptance criterion as unchecked `[ ]` (pending).
+  - Preserved partial live capture (`9a507a1cc7834a7cb080d9f995a3d538`) and `Loop ON` experiment (`phase 6 live trial`, `e2cf2f6319334ebe9a8baa9d1a3564e4`) evidence, disclosed unavailable WebGL2 on `02 Butterchurn` during the trial, replaced "0 false positives" with "no candidates were returned in `15–49.8 s`", and recorded that production run `8fe691b769ca4a0c954d0241911a2daa` subsequently ended as `status: "failed"` at `1,005,400` packets (`2026-12-02T02:45:59.646902Z`; cause undetermined; `N13`/`N14`/`N17` open).
+- **`F32` / `C22-G` — Recording-root fixture isolation (`backend/tests/visualization/test_delta_and_sync.py`, `test_c22_phase5_remediations.py`):**
+  - Replaced unused `MUSEBOARD_DATA_DIR` with `MUSEBOARD_RECORDINGS_ROOT=str(tmp_path / "recordings")`, asserted both DB and `captures.root` are inside `tmp_path`, and removed the previously generated synthetic `recordings/cap-blink-ok` directory.
+
+### 2. Outside-Repo Probe & Full Verification Results (`Node 24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+| Check | Result |
+| :--- | :--- |
+| Cycle 022 `probe-delta.py` | **PASS:** `independent_retention` (`pendingA: 0, pendingB: 0, windowA: 256, windowB: 256`), `one_sided_before_second_input` (`pendingA: 64, maxSkew: 64`), `reordered_batches` (late `0..31` dropped behind frontier, `pairedOrder: [32..63]`), `coordinate_hole` (`spectralStatus: "gapped"`, `spanSequences: [128, 159]`), `fixed_range_production_default` (canonical SHA-256 `cacheKey`, `actualBaselineWindowSequences: [0, 1023]`), `full_mailbox_end` (`endCallbacks: ["slotA"]`). |
+| `npm run check:all` | **PASS** (exit `0`): `ruff format --check` (`100` files), `ruff check`, `pyright` (`0` errors / `0` warnings), `prettier --check`, `eslint` (`0` errors / `0` warnings), `tsc`. |
+| Python (`test:python`) | **`208` passed, `4` skipped**, **`0` pytest warnings**, **`89%` coverage** (`6,279` statements, `709` missed). |
+| Frontend (`test:frontend`) | **`43` test files, `207` tests passed**, **`86.18%` Stmts / `75.77%` Branch / `87.45%` Funcs / `88.59%` Lines** (`>= 80%` threshold preserved). |
+| `npm run build` | **PASS** (`444ms`): lazy `dual-delta` (`11.67 kB`), `butterchurn` (`14.62 kB` + `197.23 kB`), and `butterchurnPresets.min` (`645.54 kB`) chunks preserved; Vite >500 kB chunk warning unchanged. |
+| Focused Python Phase 5 regressions | **`10/10` passed** (`test_delta_and_sync.py` + `test_c22_phase5_remediations.py`, `3.11s`). |
+| Focused Frontend Phase 5 regressions | **`10/10` passed** (`dual-delta.test.ts` + `dual-delta-f30.test.ts` + `spectrogram-gl.test.ts`, `1.29s`). |
+| Full `npm run e2e` | **`10/10` passed** (`1.4m`), **0 unexpected browser errors**, **0 unexpected page errors**. |
+| Expected / Separated Diagnostics | **jsdom:** expected `HTMLCanvasElement.getContext()` notices in canvas unit tests. **E2E injected fault:** expected `Injected Phase 4 E2E pane fault` caught by `PaneErrorBoundary` in test 10. **Vite dev WS proxy:** transient shutdown `write EPIPE` / `read ECONNRESET` noise during rapid WS teardown; 0 test failures or browser errors. |
+| Integrity / Immutability | `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged (`b42c377aba30275cd3db2eb1e24dc86597b8073eab17a86899b6e4e234324dcd`); `recordings/cap-blink-ok` absent; `pyproject.toml`, `uv.lock`, `package.json`, `package-lock.json` unchanged. *(Note: `data/museboard.sqlite` was not touched by any test; its post-Phase-6 hash `3e3b3c1bba20dad65528d29e0d975682a6f584b2cdbf93389ca393c395f4c32c` reflects the user's independent port-8000 production session.)* |
+
+### 3. Next Step — Copyable Prompt for Codex Cycle 023 Verification
+
+```text
+Perform independent Codex Cycle 023 verification of MuseBoard Phase 5 & Phase 6 remediation (F26–F32 / C22-A–C22-G) in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md (Cycle 022 at 2026-12-01T20:55:17-06:00), Antigravity's latest Cycle 022 remediation response in docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md (2026-12-01T22:42:30-06:00), IMPLEMENTATION-PLAN.md, SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, docs/STATUS.md, and docs/CAPABILITY-MAP.md.
+
+Verify every Cycle 022 finding F26–F32:
+1. F26 / C22-A: Bounded independent and one-sided DSP state in backend/visualization/transforms/delta.py (zero paired retention in independent_streams, one-sided _pending_a/_pending_b bounded to max_skew_samples, clean recovery when second input arrives).
+2. F27 / C22-B: Real production off-loop selected-range Welch-mean baseline loader + canonical BaselineCacheKey LRU cache in backend/visualization/transforms/delta_baseline.py wired through registry.py and leases.py, verified on a nonstationary multi-window fixture.
+3. F28 / C22-C: Committed coordinate frontier (late out-of-order samples dropped), cross-batch and intra-batch contiguity holes flushing paired state and emitting status="gapped" + sample_clock_discontinuity, nonzero sequence origins, and real HTTP 422 rate-mismatch rejection at POST /api/visualization/transforms/instances.
+4. F29 / C22-D: Bounded FIFO EndEnvelope delivery under local/global mailbox saturation in backend/visualization/worker_pool.py (respecting epochs), explicit StatusEnvelope invalidity on waveform_residual, and null-frame stale-visual clearing in Plugin 06 (dual-delta.ts).
+5. F30 / C22-E: Truthful ["AF8-AF7"] channel published by /api/visualization/sources, preset adaptation in pane-binding-helpers.ts and pane-derived-sync.ts (including single-channel adaptation from "ALL" for Butterchurn), Plugin 06 zero-centered signed spectral curve + 5-band diverging bars scaled by deltaPMax, valid signedScaleMode ("linear_signed" | "symlog"), StreamManager residual delivery to Butterchurn and Waveform, Spectrogram Canvas2D fallback scaling on 640x256, and strengthened e2e/visualization-phase5.spec.ts (real rendered delivery, Butterchurn binding, producer-close/consumer-survival, final zero-lease teardown).
+6. F31 / C22-F: Original Phase 6 live 4-pane acceptance criterion restored as unchecked [ ] in IMPLEMENTATION-PLAN.md with honest partial trial disclosure (capture 9a507a1cc7834a7cb080d9f995a3d538, Loop ON experiment, WebGL2 unavailability on Butterchurn, "no candidates were returned in 15–49.8 s", and later failed run 8fe691b769ca4a0c954d0241911a2daa at 1,005,400 packets / 2026-12-02T02:45:59.646902Z; cause undetermined; N13/N14/N17 open), reconciled across SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md and docs/STATUS.md.
+7. F32 / C22-G: MUSEBOARD_RECORDINGS_ROOT isolation in test_delta_and_sync.py and test_c22_phase5_remediations.py (both DB and captures.root inside tmp_path) and absence of synthetic recordings/cap-blink-ok.
+
+Rerun probe-delta.py, npm run check:all, npm run build, focused Phase 5 Python/frontend regressions, and full npm run e2e sequentially under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1. Preserve accepted Phases 0–4, F01–F25, UD-01a/UD-02, and personal recordings.
+
+Append your Cycle 023 findings and verdict/handoff to docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md.
+```

@@ -5391,3 +5391,383 @@ do not commit or push. Do not start Phase 5 or Phase 6. End by stating that
 Phase 5 requires separate explicit user implementation approval and wait for
 that approval. This handoff does not grant it.
 ```
+
+
+## 2026-12-01T20:55:17-06:00 — Cycle 022 — Independent Phases 5–6 verification
+
+**Verdict: `changes_requested` for Phase 5. Phase 6 is `partially_verified`,
+not accepted against its original live acceptance criterion.** New findings
+**F26–F32** below remain open. Preserve the previously accepted Phases 0–4 and
+resolved **F01–F25**, including F24/C20-A, UD-01a and UD-02. This review does
+not reopen those resolved findings or authorize unrelated features. It reviews
+the implemented Phase 5 work and the reported authorized Phase 6 trial.
+
+### Disposition summary
+
+| ID / correction | Severity / disposition | Required result |
+| --- | --- | --- |
+| F26 / C22-A | High, open / blocking Phase 5 | Bound independent/one-sided retained state, including before the second input arrives |
+| F27 / C22-B | High, open / blocking Phase 5 | Wire real selected-range baseline computation/cache through production, with truthful policy semantics |
+| F28 / C22-C | High, open / blocking Phase 5 | Preserve temporal ordering/contiguity across windows; prove the documented rate-rejection boundary |
+| F29 / C22-D | High, open / blocking Phase 5 | Preserve terminal events under admission pressure and communicate invalid/ended residual state |
+| F30 / C22-E | High, open / blocking Phase 5 | Make typed residual reuse actually deliver data; complete truthful renderer/settings and behavioral tests |
+| F31 / C22-F | High, open / blocking Phase 6 acceptance | Restore original acceptance scope and distinguish partial trial, failure recovery, and later live-run outcome |
+| F32 / C22-G | Medium, open / blocking verification closeout | Isolate generated capture files as well as SQLite; stop tests writing into the real recordings root |
+| F01–F25 / UD-01a / UD-02 | retain accepted/resolved decisions | No new evidence here warrants undoing the prior fixes; this is not exhaustive reproof of every historical invariant |
+
+### F26 / C22-A — Unbounded sample retention in independent and one-sided operation
+
+`backend/visualization/transforms/delta.py:486` puts every sample into
+`_pending_a/_pending_b`, in addition to bounded independent windows.
+`process()` returns through `_process_independent()` without pairing/pruning
+those dictionaries. Before the second input is available, it also returns
+before pruning. A synthetic production-processor probe showed:
+
+- 6,400 independent samples per input: **pending A = 6,400, pending B = 6,400**,
+  although each analysis deque holds only 256 samples.
+- 3,200 samples from A while B has not arrived: **pending A = 3,200**, despite
+  the configured 64-sample skew limit.
+
+This grows with run duration and number of experimental panes. Bound all
+retained state in every mode and startup/stalled-input path, avoid retaining
+unused paired state for independent comparison, and expose any necessary
+loss/gap status truthfully. Add sustained independent and one-sided regressions
+that assert storage bounds and valid recovery when the other input returns.
+
+### F27 / C22-B — Fixed-range mean is a test injection, not the production baseline
+
+`VisualizationService` registers `DualDeltaTransform()` with **no baseline
+loader** (`backend/visualization/api.py:83`). The only supplied loader is in
+the unit test. The production fallback in `_resolve_independent_baseline()`
+freezes the **first window** under cache key `inline-first-window`, rather than
+computing the selected capture/range's deterministic Welch mean. A probe asking
+for capture A range **[0,4] seconds** yielded baseline sequence **[0,255]** only,
+while later selected-range samples had deliberately different power.
+
+Plugin 06's `resolveSubscriptions()` sends the policy and correlation size,
+but no selected baseline capture/range/revision. Same-clock processing always
+labels/emits `paired_window`, even if the setting requests a fixed baseline;
+unlinked default `paired_window` silently uses latest independent windows.
+Those behaviors do not implement the explicit baseline policies in spec 06.
+
+Wire a bounded, off-loop selected-range loader and the canonical cache key
+through production; propagate capture/window/projection/marker revision and
+spectral parameters from the selected source. Define compatible policy choices
+explicitly, preserve actual baseline/window coordinates, and invalidate/reuse
+cached state correctly across resets and source/range changes. Test through
+real service/API acquisition and persistence, without injecting the whole
+baseline result. Use a nonstationary multi-window fixture so the selected-range
+mean differs detectably from the first window. Retain the distinction between
+PSD(B−A) and PSD(B)−PSD(A).
+
+### F28 / C22-C — Coordinate equality does not ensure an ordered, contiguous DSP window
+
+`_pair_by_coordinates()` sorts matches inside each call, then `process()`
+appends them to `_paired_a/_paired_b` in call order. It has no committed
+coordinate frontier or cross-batch continuity check. Fresh probes found:
+
+1. Pair both inputs at sequences **32..63**, then deliver both at **0..31**:
+   residual output goes backwards, the analysis deque becomes
+   **32..63,0..31**, and the spectral frame is nevertheless **`valid`**.
+2. Pair **0..31**, then **128..159**: the processor treats those as a
+   **64-sample valid Welch window spanning sequences 0..159**, bridging 96
+   missing samples without a gap/reset.
+
+The existing reordered test queues B before the first A arrives; it does not
+cover reordering after earlier pairs have already been emitted. Establish
+bounded reorder/late-data handling and contiguous ordered DSP windows; gaps
+must invalidate/flush the relevant window and be reported, rather than being
+interpreted as uniformly sampled data. Preserve offset sign, timestamps,
+provenance, shared-clock restrictions and epoch/reset isolation.
+
+**Additional acceptance gap:** the mismatched-rate test checks only a direct
+processor `ValueError` and comments "422 at API". Transform acquisition validates
+kinds/units/projections, not rates; worker exceptions become stream error
+statuses. It does not prove the promised HTTP 422 boundary. Add a real API/
+registered-source regression for unequal rates and implement the documented
+rejection contract, or explicitly bring back an evidence-backed contract
+revision for review; do not keep claiming the current direct exception proves
+HTTP behavior. Also test real capture coordinates whose sequence origin is not
+capture-time zero, rather than assuming `elapsedSecs == sequence/fs` everywhere.
+
+### F29 / C22-D — EOF may disappear, and residual consumers do not receive invalidity
+
+The new EndEnvelope path does serialize an accepted end marker onto the worker,
+which is useful. However, if `try_acquire_global_slot()` fails it silently
+returns, with no terminal marker, retry, status, or drop accounting. It also
+bypasses the local mailbox cap used for data batches.
+
+A blocked-worker probe with global/local capacity 1, one queued data batch,
+then EOF produced **endCallbacks = [], publishedEvents = 0, dropCount = 0**.
+The final marker had been lost. This violates the bounded FIFO terminal-delivery
+requirement and can prevent unequal-length comparisons from reaching their
+intended ended/insufficient state.
+
+`mark_slot_ended()` only records a flag; it does not itself publish final
+output state. On independent/gapped/insufficient paths, the processor returns
+spectral/relational outputs or nothing, with no residual-channel status.
+Plugin 06 ignores null-frame slot-state events, so stale residual/metric
+visuals can remain presented without a new validity indication.
+
+Guarantee ordered, bounded terminal delivery even under local/global pressure,
+respect epochs for terminal events, and surface meaningful ended/blocked/
+gapped/insufficient states for every affected output/consumer. Test the real
+runner with deferred worker completion, queue saturation, EOF on either/both
+inputs, reset/close, continued other-input traffic and final zero-resource
+cleanup. Do not fix terminal loss by introducing an unbounded side queue.
+
+### F30 / C22-E — Reusable residual channel fails projection; coverage does not prove rendering
+
+`_build_residual_frame()` emits channel ID **`AF8-AF7`** for the common AF7/AF8
+comparison. The host's fixed channel presets and pane-owned derived binding
+still select **AF7** (or another raw electrode ID); `_derive_output_channels()`
+returns an empty channel list for dual-input transforms. Consequently an
+apparently successful lease does not mean a consumer can read the frame.
+
+A fresh production frontend probe used the checked-in cross-pane test binding
+and real `projectTimeSeriesFrame()`/plugin subscription resolvers. Both
+Butterchurn routes and the Waveform route failed with:
+
+```text
+Channel AF7 not found in incoming TimeSeriesFrame
+```
+
+`StreamManager.handleDataPayload()` catches this as `missing_channel` and
+returns without delivering data. This explains why a picker/lease-only test can
+pass while the advertised residual reuse does not work. Publish truthful
+per-output channel schemas, support selecting/adapting the actual derived
+channel through generic bindings, and preserve its identity/provenance instead
+of renaming it to a raw electrode just to satisfy a hard-coded preset.
+
+**Renderer/settings completion:** Plugin 06 currently draws A/B/residual traces
+and text band summaries. The specified zero-centered spectral curve/5-band bars
+are absent; editable `deltaPMax` is never read by its renderer. Make the approved
+scientific view and scale control functional, rather than leaving a no-op
+setting. Preserve UD-01a and honest shared-clock caveats (including the declared
+open hardware gates in the new pane).
+
+**Required behavioral evidence:** the browser test only selects reusable outputs
+and checks that pane text does not contain `NaN`; a blank or incompatible pane
+satisfies that assertion. The unit reuse test checks subscription mode without
+delivering a residual through StreamManager. Its signed-scale loop passes
+`{ signedScale: ... }`, but the real key is `signedScaleMode`; **both iterations
+actually use default `symlog`**, as independently probed. Use the real keys and
+assert configuration, delivery counts/coordinates, meaningful scientific data
+and actual draw/pixel results. Exercise residual → Waveform **and Butterchurn**,
+negative signed delta under both supported scales, producer-close/consumer
+survival, and final lease cleanup. Cover the full-pane Canvas2D fallback with a
+non-default canvas size; source inspection confirms its new drawImage scales
+160×64 across the target canvas, but existing "no NaN" assertions do not prove it.
+
+### F31 / C22-F — Phase 6's checked gate silently replaces the original acceptance scenario
+
+The plan diff replaces the original four simultaneous plugins **01 + 02 + 04 +
+05**, scripted gesture, save/reopen and switching/eviction/closing continuity
+criterion with a checked narrative. The narrative itself says Butterchurn
+could not obtain WebGL2 and failed into PaneErrorBoundary. That is evidence of
+fault isolation, **not successful live rendering of Plugin 02**.
+
+Read-only, metadata-only inspection independently confirmed the reported
+capture exists, stopped, with **12,680 samples /49.797 seconds**. The named
+experiment also exists, schema 1 and **Loop ON**, but contains **one
+`scientific-waveform` pane**, not the specified four-pane workspace. This
+supports a partial capture/persistence trial, not the original full Phase 6 gate.
+
+The report's "0 false positives" in a later quiet interval is not justified by
+unconfirmed peaks and no independent event adjudication. Say **no candidates
+were returned in that interval** unless ground-truth labels establish a false
+positive rate. Keep blink candidates unconfirmed; detection is not proof the
+user blinked, nor a shared acquisition clock.
+
+**Later outcome during this review:** the reported production run is now stored
+as **`failed`**, packet_count **1,005,400**, ended_at
+**2026-12-02T02:45:59.646902Z** (**2026-12-01 20:45:59 -06:00**). This is later
+than the author's running/819,602-packet snapshot, and its timestamp matches
+the observed database modification. Cause is not determined here; it is not
+proof that visualization work caused a disconnect. `N17` remains open.
+
+Restore the original remaining Phase 6 checks as pending, retain the useful
+partial trial evidence and browser limitation, and append the later run outcome
+without erasing earlier observations. Reconcile plan/master/STATUS and the
+claims in the author response with this bounded evidence. Do not repair BLE or
+rerun hardware as an automatic consequence of this review. Any further live
+trial needs a coordinated authorized window, and the original acceptance scope
+must not be waived by either AI.
+
+### F32 / C22-G — Temporary DB does not imply temporary capture storage
+
+The new blink API test sets `MUSEBOARD_DB` and **`MUSEBOARD_DATA_DIR`** before
+calling `create_app()` without an explicit database argument. The latter env
+variable is not used by `AcquisitionService.from_environment()` to choose the
+recording root. In that path the real default is project `recordings/` unless
+`MUSEBOARD_RECORDINGS_ROOT` is supplied.
+
+The focused test therefore wrote/reused the synthetic fixture at
+**`recordings/cap-blink-ok/samples.ndjson`** in the real recordings directory;
+its mtime was freshly updated by the verification run. It is ignored by Git
+and uses synthetic samples, but this is still a test-isolation defect. No
+arbitrary recording files were removed in this review.
+
+Use explicit temporary database **and capture roots** (for example the existing
+explicit database constructor path, which derives a temporary sibling recording
+root), plus a synthetic adapter where appropriate. Assert both resolved paths
+are temporary before fixture writes. Audit the new tests' storage boundaries;
+remove reliance on an unused env variable. Do not delete or rewrite unrelated
+personal recordings while cleaning up known generated fixtures.
+
+### Fresh independent verification
+
+Requested quality/unit, build, focused and full-browser stages ran sequentially
+with explicit **Node 24.21.0** and `UV_NO_SYNC=1 UV_OFFLINE=1`. Bounded synthetic
+probes also ran during inspection, partly overlapping those stages; no second
+full unit/browser suite ran concurrently. The isolated browser recheck followed
+the full-suite failure.
+
+| Command | Actual result |
+| --- | --- |
+| `npm run check:all` | exit 0; format/lint/Pyright/ESLint/tsc pass; **204 Python passed /4 skipped /0 pytest warnings**,33.49s; coverage **88.69%** (6019 statements,681 missed; printed89%); **42 frontend files /205 tests passed**, statements **85.45%**, branches **75.45%**, functions **87.22%**, lines **87.89%** |
+| `npm run build` | exit 0, **589ms**; lazy chunks preserved |
+| `uv run pytest backend/tests/visualization/test_delta_and_sync.py --no-cov -v` | exit 0; **6 passed**,2.94s |
+| `./node_modules/.bin/vitest run --root frontend src/visualization/plugins/scientific/dual-delta.test.ts` | exit 0; **1 file /3 passed**,1.51s; limitations above |
+| `npm run e2e` | **exit 1;9 passed /1 failed (4.0m)**. Existing workspace test timed out in fixture seeding: `Expected: > 1024`, `Received: 360`, 10000ms predicate timeout within 30000ms test budget |
+| Correctly selected standalone workspace browser recheck | exit 0; **1 passed (21.2s)**. This does not turn the preceding full suite into 10/10 |
+| Synthetic production processor/runner probes | exit 0 as observational diagnostics; reproduced F26–F29, not acceptance passes |
+| Production frontend projection/config probe | exit 0 as observational diagnostic; reproduced F30 missing-channel failures and two default-symlog iterations |
+
+The standalone recheck command was
+`./node_modules/.bin/playwright test e2e/visualization.spec.ts --grep 'Visualization workspace opens plugins'`.
+The first selector with an anchored title matched no tests (`Error: No tests
+found.`); that selector was corrected without altering product/tests. The first
+scratch EOF probe used the wrong reason literal (`capture_end`); it was corrected
+to schema-valid `capture_eof` before collecting its result. Neither harness
+attempt counts as a successful test. No application code was patched.
+
+**Diagnostics separately:** completed browser tests pass their unexpected
+console/page-error assertions under the existing filters; the full-suite failed
+test stopped before its browser checks. The expected named Phase 4 injected
+fault was logged once. Full-run server log: **0 EPIPE /0 ECONNRESET /0 Python
+tracebacks**. Standalone recheck: **4 `Error: write EPIPE` /2 `Error: read
+ECONNRESET` proxy notices**, separate from browser errors, followed by clean
+server shutdown. Nonfatal jsdom getContext notices, NO_COLOR/FORCE_COLOR
+warnings, and the existing Vite >500kB warning remain. Frontend's 80% gate is
+statements; 75.45% branch coverage is not an 80% branch result. Four physical
+validation skips remain skips. Fix/rerun the complete browser gate after the
+above corrections; do not merely enlarge timeouts to conceal an unexplained
+fixture/acquisition stall.
+
+### Preserved boundaries, evidence limits and storage observations
+
+Fresh boundary checks: **59 production TS/TSX files** excluding test/spec/helper
+files, **0 AnyKeyword nodes /0 direct fetch() /0 new WebSocket()**, and **0
+forbidden product naming hits** in backend/frontend sources. Lazy build chunks:
+main **819908 bytes**, Dual Delta **9413**, Butterchurn descriptor **14626**,
+engine **197234**, presets **645541**; main references lazy descriptors and the
+Butterchurn descriptor dynamically references engine/presets. No dependency
+installation/upgrade, commit, push or new hardware operation occurred.
+
+The off-loop sync-candidates route is synchronous FastAPI worker-dispatched;
+its fresh tests establish synthetic unconfirmed candidates, positive offset,
+200/404/409/invalid-body422 behavior. Hard coherence/phase gating and the
+PSD distinction pass the checked fixtures. `ExternalWorkbenchBridge` remains
+a clean optional protocol/registry seam, not an implemented external exporter.
+The reset implementation clears last input frames and analysis buffers; do not
+mistake that source inspection for broad reset/EOF interleaving coverage.
+
+Before this append **all 551 baseline application/test/doc/manifest file hashes
+matched**, including Antigravity's response. Earlier Codex feedback SHA-256 was
+`0700a5e859bc56337634dc12febd35dc3bd650bc09f82f42fd0961ec1621da48`;
+all earlier bytes are preserved. Manifests match HEAD and the Git index is
+unchanged. Only this feedback is deliberately edited in the tracked source
+scope; commands also generated ignored build/test artifacts and the synthetic
+recording fixture described in F32.
+
+**Do not report the production database as unchanged:**
+
+- Before review: SHA-256
+  `03bcf9e55dfc9b516ae58e668fb3b4220263e6ff08271f24a232945578d6f963`,
+  size909312, mtime1796178500935401197ns.
+- After observed production-run termination: SHA-256
+  `c49e6515a892ccb98d2412f4f72c1e20c21e2e8f6bf117e9ef888f41255e46c9`,
+  size909312, mtime1796179559650289033ns.
+
+The isolated browser fixture supplies an explicit temporary test.sqlite on
+port8001. A separate pre-existing production server was listening on port8000;
+read-only GET /api/sessions/current later returned null. Read-only immutable
+SQLite queries of only the named run/capture/experiment metadata confirmed the
+later failed end time and persisted trial records; their immediate before/after
+hashes were unchanged. No personal sample file was opened. These observations
+explain why a whole-review byte-identity assertion cannot be made and are
+consistent with production lifecycle persistence; they do not establish every
+possible database writer by tracing. The real DB was never restored, migrated,
+or written by a reviewer command. No real capture IDs were found in application
+test source; Git tracks only data/README.md under data/recordings, and the new
+fixtures generate synthetic data. No raw personal EEG is copied into feedback,
+receipts or tests.
+
+**Sources checked:** AGENTS and required project guidance/validation boundaries;
+standing feedback and Cycle021; both named Antigravity Phase5/6 receipts;
+plan, master, spec06, CAPABILITY-MAP and STATUS; actual delta/anchor/worker/
+lease/API/bridge code, Plugin06/config/tests, generic projection/binding seams,
+Spectrogram fallback, registry/builtin, browser fixture/config and Phase5 E2E;
+limited persisted trial metadata. Superpowers verification-before-completion
+was loaded and the evidence above is fresh. No external product capability
+research was needed to prove these local implementation discrepancies.
+
+**Apply / Verify / Undo / Change class:** append independent review; current
+suites, targeted probes and preservation checks; remove only this new append if
+requested; reversible review documentation. Existing author changes are kept.
+
+Receipts and the two new diagnostic scripts are outside the repo at
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle022-q7cghps8/`:
+baseline.json; check-all/build/focused-python/focused-frontend/e2e logs;
+e2e-targeted-recheck.log and e2e-targeted-recheck-corrected.log;
+probe-delta.py and probe-delta-output.json/.stderr;
+probe-cross-pane.mjs and probe-cross-pane-output.json/.stderr;
+boundaries.json, bundles.json, diagnostics.json, preservation-observation.json,
+preappend-preservation.json, phase6-metadata-verification.json,
+phase6-experiment-metadata.json, production-session-metadata.json and
+postappend-preservation.json.
+
+### Copyable Antigravity handoff
+
+```text
+Remediate Codex Cycle 022 in /Users/joshc/develop/museboard within the already
+approved visualization Phases 5–6 scope. Read AGENTS.md and the full
+2026-12-01T20:55:17-06:00 Cycle 022 entry in
+ docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md, including evidence limits,
+original Phase 6 criterion, storage observations and all F26–F32 corrections.
+
+Phase 5 is changes_requested; Phase 6 is partially_verified, not accepted.
+Preserve accepted Phases 0–4, F01–F25, UD-01a/UD-02 and existing user recordings.
+
+Address:
+- C22-A/F26: bounded independent/one-sided DSP state and recovery.
+- C22-B/F27: real selected-range Welch-mean baseline and canonical cache through
+  production bindings, persistence and service/API tests; no first-window substitute.
+- C22-C/F28: bounded reorder/late/gap handling and contiguous ordered windows;
+  real rate-rejection boundary tests and nonzero capture sequence origins.
+- C22-D/F29: bounded FIFO terminal admission under pressure plus per-output
+  ended/blocked/gapped/insufficient states and stale-display handling.
+- C22-E/F30: truthful derived channel metadata/projection and actual residual
+  delivery into Waveform/Butterchurn; functional approved spectral view/settings;
+  correct signed-scale test keys, data/draw assertions, fallback scaling and cleanup.
+- C22-F/F31: restore pending original Phase 6 requirements, preserve partial
+  capture/Loop-ON evidence, disclose unavailable WebGL2 and later failed run,
+  replace unsupported false-positive claims, and reconcile documentation honestly.
+- C22-G/F32: temporary recording roots as well as DBs; assert fixture isolation.
+
+Use deterministic production-path regressions for the reproduced failures.
+Rerun check:all, build, focused regressions and full e2e sequentially under
+Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1. Investigate the full-suite capture
+seeding timeout; retain failed-run and separate proxy/browser diagnostics.
+Keep all real biosignal samples private. Do not install/upgrade dependencies,
+restart/alter the production service, access hardware, commit or push in this
+remediation pass. Do not waive or check off remaining live criteria; any further
+hardware trial must be coordinated with the user.
+
+Do not edit Codex's feedback file. Append a timestamped response with per-ID
+accounting, changed files, actual checks and remaining gaps to
+ANTIGRAVITY-DESIGN-RESPONSES.md. End with a ready-to-copy prompt requesting
+independent Codex Cycle 023 verification of F26–F32, including both outside-repo
+probes, full fresh suites, storage boundaries and an appended review/handoff.
+```

@@ -2,7 +2,12 @@
  * Configuration schema and validator for Plugin 06 (`scientific-dual-delta`).
  */
 
-import type { ConfigFieldSpec } from "../../contracts";
+import type {
+  ConfigFieldSpec,
+  RelationalMetricsFrame,
+  SignedSpectralDeltaFrame,
+  SlotReadinessState,
+} from "../../contracts";
 
 export interface DualDeltaConfig extends Record<string, unknown> {
   readonly scaleUv: number;
@@ -129,3 +134,126 @@ export const DUAL_DELTA_CONFIG_FIELDS: readonly ConfigFieldSpec[] = [
     unit: "µs",
   },
 ];
+
+const BAND_ORDER = ["delta", "theta", "alpha", "beta", "gamma"] as const;
+
+export function formatBandSummary(
+  frame: SignedSpectralDeltaFrame | null,
+  view: "diff_uv2" | "log2_ratio",
+  slotState: SlotReadinessState,
+): string {
+  if (!frame) {
+    return slotState === "unbound" || slotState === "warming_up"
+      ? "Spectral Delta (PSD_B − PSD_A): awaiting window"
+      : `Spectral Delta (PSD_B − PSD_A): ${slotState}`;
+  }
+  if (frame.status !== "valid") {
+    return `Spectral Delta: ${frame.status} [${frame.alignmentMode}]`;
+  }
+  const source =
+    view === "log2_ratio" ? frame.bandLog2Ratio : frame.bandDeltaUv2;
+  const parts = BAND_ORDER.map((b) => {
+    const v = source?.[b];
+    if (v === null || v === undefined || !Number.isFinite(v)) return `${b}: —`;
+    const sign = v >= 0 ? "+" : "";
+    return `${b}: ${sign}${v.toFixed(2)}`;
+  });
+  const unit = view === "log2_ratio" ? "log2" : "uV²";
+  return `PSD_B − PSD_A (${unit}, ${frame.baselinePolicy ?? "paired"}): ${parts.join(" · ")}`;
+}
+
+export function formatRelationalSummary(
+  frame: RelationalMetricsFrame | null,
+  residualState: SlotReadinessState,
+): string {
+  if (!frame) return `Relational: ${residualState} (awaiting aligned window)`;
+  const rText =
+    frame.pearsonStatus === "valid" && frame.pearsonR !== null
+      ? `ρ=${frame.pearsonR.toFixed(3)}`
+      : `ρ=${frame.pearsonStatus}`;
+  const cohText =
+    frame.coherenceStatus === "valid" && frame.coherence?.length
+      ? `C_mean=${(
+          frame.coherence.reduce((acc, v) => acc + v, 0) /
+          frame.coherence.length
+        ).toFixed(2)}`
+      : `coherence=${frame.coherenceStatus}`;
+  const phaseText =
+    frame.phaseStatus === "valid" && frame.phaseDiffRad !== null
+      ? `Δφ=${frame.phaseDiffRad.toFixed(2)} rad`
+      : `phase=${frame.phaseStatus}`;
+  return `[${frame.alignmentMode}] ${rText} · ${cohText} · ${phaseText} · residual=${residualState}`;
+}
+
+function drawSpectralCurve(
+  ctx: CanvasRenderingContext2D,
+  deltaBins: readonly number[],
+  maxVal: number,
+  curveW: number,
+  h: number,
+): void {
+  const mid = h / 2;
+  ctx.strokeStyle = "#5ec4d6";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i = 0; i < deltaBins.length; i += 1) {
+    const x = (i / (deltaBins.length - 1)) * curveW;
+    const norm = Math.max(-1, Math.min(1, deltaBins[i] / maxVal));
+    const y = mid - norm * (h * 0.42);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+function drawBandBars(
+  ctx: CanvasRenderingContext2D,
+  source: Readonly<Record<string, number | null>> | null | undefined,
+  bandScale: number,
+  bounds: { readonly barsX: number; readonly w: number; readonly h: number },
+): void {
+  const { barsX, w, h } = bounds;
+  const mid = h / 2;
+  const barsW = Math.max(40, w - barsX - 6);
+  const barStep = barsW / BAND_ORDER.length;
+  for (let i = 0; i < BAND_ORDER.length; i += 1) {
+    const val = source?.[BAND_ORDER[i]];
+    if (typeof val !== "number" || !Number.isFinite(val)) continue;
+    const norm = Math.max(-1, Math.min(1, val / bandScale));
+    const barH = Math.abs(norm) * (h * 0.42);
+    const x = barsX + i * barStep + 2;
+    const bw = Math.max(4, barStep - 4);
+    ctx.fillStyle = norm >= 0 ? "#e07a3f" : "#3a8fd4";
+    ctx.fillRect(x, norm >= 0 ? mid - barH : mid, bw, Math.max(1, barH));
+  }
+}
+
+export function drawSignedSpectralChart(
+  ctx: CanvasRenderingContext2D,
+  frame: SignedSpectralDeltaFrame | null,
+  config: DualDeltaConfig,
+  w: number,
+  h: number,
+): void {
+  ctx.fillStyle = "#0b1215";
+  ctx.fillRect(0, 0, w, h);
+  const mid = h / 2;
+  ctx.strokeStyle = "#33474f";
+  ctx.beginPath();
+  ctx.moveTo(0, mid);
+  ctx.lineTo(w, mid);
+  ctx.stroke();
+  if (frame?.status !== "valid") return;
+
+  const curveW = Math.floor(w * 0.62);
+  const maxVal = Math.max(1, config.deltaPMax);
+  if ((frame.psdDeltaUv2PerHz?.length ?? 0) >= 2 && frame.psdDeltaUv2PerHz) {
+    drawSpectralCurve(ctx, frame.psdDeltaUv2PerHz, maxVal, curveW, h);
+  }
+  const source =
+    config.spectralView === "log2_ratio"
+      ? frame.bandLog2Ratio
+      : frame.bandDeltaUv2;
+  const bandScale = config.spectralView === "log2_ratio" ? 4.0 : maxVal;
+  drawBandBars(ctx, source, bandScale, { barsX: curveW + 10, w, h });
+}

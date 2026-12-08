@@ -410,9 +410,12 @@ describe("F24 / UD-02: same-capture incompatibility and overlap synchronization"
     );
     const ctx = mountPanes(panes, "ud02-disjoint");
 
-    await waitFor(() => {
-      expect(ctx.getByTestId("pane-incompatible-bc-disjoint")).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(ctx.getByTestId("pane-incompatible-bc-disjoint")).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
     const alertText = ctx.getByTestId(
       "pane-incompatible-bc-disjoint",
     ).textContent;

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import math
 from collections import deque
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal, Self
 
@@ -42,16 +42,23 @@ from backend.visualization.contracts import (
     ResetReason,
     ResidualMeta,
     SignedSpectralDeltaFrame,
+    SourceDiscontinuityReason,
     TimeSeriesFrame,
     TimestampSource,
     TypedSignalFrame,
     WindowCoordinate,
-    canonical_sha256,
 )
 from backend.visualization.registry import (
     TransformInputSlotSpec,
     TransformOutputSchema,
     TransformProcessor,
+)
+from backend.visualization.transforms.delta_baseline import (
+    BaselineLoader,
+    CachedBaselineSpectrum,
+    build_capture_baseline_loader,
+    compute_baseline_cache_key,
+    compute_welch_mean_over_series,
 )
 from backend.visualization.transforms.welch_psd import (
     BAND_EDGES_HZ,
@@ -66,9 +73,22 @@ from backend.visualization.transforms.welch_psd import (
     _spectrum_entry_from_density,
 )
 
+__all__ = [
+    "BaselineLoader",
+    "CachedBaselineSpectrum",
+    "DualDeltaParams",
+    "DualDeltaProcessor",
+    "DualDeltaTransform",
+    "build_capture_baseline_loader",
+    "compute_baseline_cache_key",
+    "compute_lag_and_residual",
+    "determine_alignment_mode",
+]
+
 FloatArray = NDArray[np.float64]
 STD_FLAT_FLOOR = 1e-12
 DEFAULT_MAX_SKEW_SAMPLES = 64
+MAX_STREAMING_BASELINE_SAMPLES = 15360
 
 
 class DualDeltaParams(BaseModel):
@@ -121,46 +141,14 @@ class _ScalarSample:
     value: float
 
 
-@dataclass(frozen=True)
-class CachedBaselineSpectrum:
-    """Deterministic Welch mean PSD computed once for a saved baseline range."""
-
-    cache_key: str
-    frequencies_hz: FloatArray
-    mean_density: FloatArray
-    window: WindowCoordinate
-    label: str
-
-
-def compute_baseline_cache_key(  # noqa: PLR0913 -- Canonical spec key fields.
-    *,
-    capture_id: str,
-    range_start_sec: float | None,
-    range_end_sec: float | None,
-    marker_revision_snapshot: int,
-    projection: ChannelProjectionSpec,
-    welch_params: WelchParams,
-    welch_transform_version: str = "1.0.0",
-) -> str:
-    """Canonical BaselineCacheKey per IMPLEMENTATION-PLAN.md §4.1."""
-    return canonical_sha256(
-        {
-            "capture_id": capture_id,
-            "range_start_sec": range_start_sec,
-            "range_end_sec": range_end_sec,
-            "marker_revision_snapshot": marker_revision_snapshot,
-            "channels": "ALL"
-            if projection.channels == "ALL"
-            else list(projection.channels),
-            "aggregation_kind": projection.aggregationKind,
-            "welch_transform_version": welch_transform_version,
-            "window_samples": welch_params.window_samples,
-            "hop_samples": welch_params.hop_samples,
-            "window_fn": "hann_periodic",
-            "detrend": welch_params.detrend,
-            "freq_range_hz": [welch_params.freq_min_hz, welch_params.freq_max_hz],
-        }
-    )
+def _bound_pending_map(
+    pending: dict[int, _ScalarSample], max_size: int
+) -> tuple[dict[int, _ScalarSample], bool]:
+    """F26: Keep at most `max_size` latest coordinates in a pending map."""
+    if len(pending) <= max_size:
+        return pending, False
+    keep = sorted(pending)[-max_size:]
+    return {k: pending[k] for k in keep}, True
 
 
 def compute_lag_and_residual(sync_offset_us: int, fs: float) -> tuple[int, float]:
@@ -379,12 +367,6 @@ def _compute_coherence_and_phase(
     return coh_freqs, coh_vals, coh_status, phase_val, phase_status
 
 
-BaselineLoader = Callable[
-    [DualDeltaParams, ChannelProjectionSpec, float],
-    CachedBaselineSpectrum | None,
-]
-
-
 class DualDeltaProcessor:
     """Stateful coordinate-paired dual-input comparison & delta processor."""
 
@@ -432,8 +414,12 @@ class DualDeltaProcessor:
         # Independent sliding windows for Live-vs-Saved spectral delta.
         self._indep_a: deque[_ScalarSample] = deque(maxlen=params.window_samples)
         self._indep_b: deque[_ScalarSample] = deque(maxlen=params.window_samples)
+        # F27: Bounded range accumulator when fixed_range_mean streams without a loader.
+        self._range_accum_a: list[_ScalarSample] = []
         self._cached_baseline: CachedBaselineSpectrum | None = None
         self._ended_slots: set[str] = set()
+        # F28: Committed coordinate frontier ensuring ordered, contiguous DSP windows.
+        self._last_committed_seq_a: int | None = None
         self._samples_since_emit = 0
         self._emitted_first = False
 
@@ -441,22 +427,63 @@ class DualDeltaProcessor:
         del reason
         self._last_frame_a = None
         self._last_frame_b = None
+        self._alignment_mode = None
         self._pending_a.clear()
         self._pending_b.clear()
         self._paired_a.clear()
         self._paired_b.clear()
         self._indep_a.clear()
         self._indep_b.clear()
+        self._range_accum_a.clear()
+        self._cached_baseline = None
         self._ended_slots.clear()
+        self._last_committed_seq_a = None
         self._samples_since_emit = 0
         self._emitted_first = False
 
     def close(self) -> None:
         self.reset("source_switch")
 
-    def mark_slot_ended(self, slot_id: str) -> None:
-        """Record that a non-looping input slot has reached EOF."""
+    def mark_slot_ended(self, slot_id: str) -> dict[str, TypedSignalFrame]:
+        """Record that a non-looping input slot has reached EOF (F29)."""
         self._ended_slots.add(slot_id)
+        if (
+            self._alignment_mode in {"shared_clock", "linked_playback_offset"}
+            and self._last_frame_a is not None
+            and self._last_frame_b is not None
+            and self._sample_rate_hz is not None
+        ):
+            has_unmatched = (
+                "slotA" in self._ended_slots and bool(self._pending_b)
+            ) or ("slotB" in self._ended_slots and bool(self._pending_a))
+            if has_unmatched:
+                self._pending_a.clear()
+                self._pending_b.clear()
+                sa_tail = (
+                    list(self._indep_a)[-1:]
+                    if self._indep_a
+                    else list(self._paired_a)[-1:]
+                )
+                sb_tail = (
+                    list(self._indep_b)[-1:]
+                    if self._indep_b
+                    else list(self._paired_b)[-1:]
+                )
+                if sa_tail and sb_tail:
+                    lag, residual_us = compute_lag_and_residual(
+                        self._params.sync_offset_us, self._sample_rate_hz
+                    )
+                    return self._emit_status_frames(
+                        status="insufficient_data",
+                        mode=self._alignment_mode,
+                        stream_epoch=self._last_frame_a.streamEpoch,
+                        windows=(
+                            _window_from_samples(sa_tail),
+                            _window_from_samples(sb_tail),
+                        ),
+                        lag_info=(lag, residual_us),
+                    )
+        return {}
 
     def _provenance(self) -> DerivationProvenance:
         return DerivationProvenance(
@@ -483,21 +510,47 @@ class DualDeltaProcessor:
             paramsHash=self._params_hash,
         )
 
+    def _append_range_baseline_sample(self, sample: _ScalarSample) -> None:
+        """F27: Bounded range accumulation for streaming fixed_range_mean fallback."""
+        if (
+            self._params.baseline_policy != "fixed_range_mean"
+            or self._cached_baseline is not None
+            or self._baseline_loader is not None
+        ):
+            return
+        start_s = self._params.baseline_start_sec
+        end_s = self._params.baseline_end_sec
+        if start_s is not None and sample.elapsed_sec < start_s:
+            return
+        if end_s is not None and sample.elapsed_sec > end_s:
+            return
+        if len(self._range_accum_a) < MAX_STREAMING_BASELINE_SAMPLES:
+            self._range_accum_a.append(sample)
+
     def _ingest_slots(self, slot_inputs: Mapping[str, TypedSignalFrame]) -> None:
         fa = slot_inputs.get("slotA")
         fb = slot_inputs.get("slotB")
+        max_skew = self._params.max_skew_samples
+        is_indep = self._alignment_mode == "independent_streams"
         if isinstance(fa, TimeSeriesFrame):
             self._last_frame_a = fa
             self._label_a, samples_a = _project_scalar_samples(fa, self._projection_a)
             for s in samples_a:
-                self._pending_a[s.sequence] = s
                 self._indep_a.append(s)
+                self._append_range_baseline_sample(s)
+                if not is_indep:
+                    self._pending_a[s.sequence] = s
+            if not is_indep:
+                self._pending_a, _ = _bound_pending_map(self._pending_a, max_skew)
         if isinstance(fb, TimeSeriesFrame):
             self._last_frame_b = fb
             self._label_b, samples_b = _project_scalar_samples(fb, self._projection_b)
             for s in samples_b:
-                self._pending_b[s.sequence] = s
                 self._indep_b.append(s)
+                if not is_indep:
+                    self._pending_b[s.sequence] = s
+            if not is_indep:
+                self._pending_b, _ = _bound_pending_map(self._pending_b, max_skew)
 
     def _validate_rates_and_mode(self) -> AlignmentMode | None:
         if self._last_frame_a is None or self._last_frame_b is None:
@@ -509,12 +562,20 @@ class DualDeltaProcessor:
                 f"Mismatched sample rates: slotA={fs_a} Hz, slotB={fs_b} Hz."
             )
         self._sample_rate_hz = fs_a
-        self._alignment_mode = determine_alignment_mode(
+        mode = determine_alignment_mode(
             self._last_frame_a,
             self._last_frame_b,
             sync_offset_us=self._params.sync_offset_us,
         )
-        return self._alignment_mode
+        self._alignment_mode = mode
+        if mode == "independent_streams":
+            # F26: Never retain unused paired state in independent_streams mode.
+            self._pending_a.clear()
+            self._pending_b.clear()
+            self._paired_a.clear()
+            self._paired_b.clear()
+            self._last_committed_seq_a = None
+        return mode
 
     def _fallback_freqs(self) -> tuple[float, ...]:
         fs = self._sample_rate_hz or 256.0
@@ -578,6 +639,55 @@ class DualDeltaProcessor:
             ),
         }
 
+    def _finalize_streaming_fixed_baseline(
+        self, fs: float
+    ) -> tuple[FloatArray, FloatArray, WindowCoordinate] | Literal["wait", "flat"]:
+        end_s = self._params.baseline_end_sec
+        range_complete = (
+            "slotA" in self._ended_slots
+            or (
+                end_s is not None
+                and bool(self._indep_a)
+                and self._indep_a[-1].elapsed_sec >= end_s - (1.0 / fs)
+            )
+            or (
+                end_s is None
+                and len(self._range_accum_a) >= self._params.window_samples
+            )
+        )
+        if not range_complete or len(self._range_accum_a) < self._params.window_samples:
+            return "wait"
+        arr = np.asarray([s.value for s in self._range_accum_a], dtype=np.float64)
+        mean_res = compute_welch_mean_over_series(
+            arr, fs=fs, welch_params=self._welch_params
+        )
+        if mean_res is None:
+            return "flat"
+        freqs_a, density_a = mean_res
+        win_a = _window_from_samples(self._range_accum_a)
+        cap_id = (
+            self._params.baseline_capture_id
+            or (self._last_frame_a.provenance.captureId if self._last_frame_a else None)
+            or "stream"
+        )
+        key = compute_baseline_cache_key(
+            capture_id=cap_id,
+            range_start_sec=self._params.baseline_start_sec,
+            range_end_sec=self._params.baseline_end_sec,
+            marker_revision_snapshot=self._params.baseline_marker_revision,
+            projection=self._projection_a,
+            welch_params=self._welch_params,
+        )
+        self._cached_baseline = CachedBaselineSpectrum(
+            cache_key=key,
+            frequencies_hz=freqs_a,
+            mean_density=density_a,
+            window=win_a,
+            label=self._label_a,
+        )
+        self._range_accum_a.clear()
+        return freqs_a, density_a, win_a
+
     def _resolve_independent_baseline(
         self, fs: float
     ) -> tuple[FloatArray, FloatArray, WindowCoordinate] | Literal["wait", "flat"]:
@@ -592,6 +702,7 @@ class DualDeltaProcessor:
                     self._cached_baseline.mean_density,
                     self._cached_baseline.window,
                 )
+            return self._finalize_streaming_fixed_baseline(fs)
         if len(self._indep_a) < self._params.window_samples:
             return "wait"
         samples_a = list(self._indep_a)
@@ -601,14 +712,6 @@ class DualDeltaProcessor:
         if welch_a is None:
             return "flat"
         freqs_a, density_a = welch_a
-        if self._params.baseline_policy == "fixed_range_mean":
-            self._cached_baseline = CachedBaselineSpectrum(
-                cache_key="inline-first-window",
-                frequencies_hz=freqs_a,
-                mean_density=density_a,
-                window=win_a,
-                label=self._label_a,
-            )
         return freqs_a, density_a, win_a
 
     def _process_independent(
@@ -741,8 +844,16 @@ class DualDeltaProcessor:
 
     def _pair_by_coordinates(
         self, lag: int
-    ) -> tuple[list[tuple[_ScalarSample, _ScalarSample]], NumericValidityStatus]:
-        """Match pending A and B samples strictly by seq_B == seq_A + lag."""
+    ) -> tuple[list[tuple[_ScalarSample, _ScalarSample]], NumericValidityStatus, bool]:
+        """Match pending A and B samples strictly by seq_B == seq_A + lag (F28)."""
+        # F28: Drop late/out-of-order samples behind the committed frontier.
+        if self._last_committed_seq_a is not None:
+            frontier = self._last_committed_seq_a
+            self._pending_a = {k: v for k, v in self._pending_a.items() if k > frontier}
+            self._pending_b = {
+                k: v for k, v in self._pending_b.items() if k > frontier + lag
+            }
+
         matched: list[tuple[_ScalarSample, _ScalarSample]] = []
         for seq_a in sorted(self._pending_a):
             seq_b = seq_a + lag
@@ -760,11 +871,31 @@ class DualDeltaProcessor:
         if has_eof_overflow:
             self._pending_a.clear()
             self._pending_b.clear()
-            return [], "insufficient_data"
+            return [], "insufficient_data", False
 
         if self._prune_skewed_pending(lag) and not matched:
-            return [], "gapped"
-        return matched, "valid"
+            return [], "gapped", True
+        if not matched:
+            return [], "valid", False
+
+        # F28: Enforce cross-batch and intra-batch coordinate contiguity.
+        had_gap = (
+            self._last_committed_seq_a is not None
+            and matched[0][0].sequence > self._last_committed_seq_a + 1
+        )
+        run_start = 0
+        for idx in range(1, len(matched)):
+            if matched[idx][0].sequence != matched[idx - 1][0].sequence + 1:
+                had_gap = True
+                run_start = idx
+        contiguous = matched[run_start:]
+        if had_gap:
+            self._paired_a.clear()
+            self._paired_b.clear()
+            self._samples_since_emit = 0
+            self._emitted_first = False
+        self._last_committed_seq_a = contiguous[-1][0].sequence
+        return contiguous, "valid", had_gap
 
     def _build_residual_frame(
         self,
@@ -773,6 +904,7 @@ class DualDeltaProcessor:
         mode: Literal["shared_clock", "linked_playback_offset"],
         lag_info: tuple[int, float],
         stream_epoch: int,
+        discontinuity: SourceDiscontinuityReason = "none",
     ) -> TimeSeriesFrame:
         lag, residual_us = lag_info
         fs = self._sample_rate_hz or 256.0
@@ -786,6 +918,7 @@ class DualDeltaProcessor:
             timestampSource=first_a.timestamp_source,
             elapsedOrigin=first_a.elapsed_origin,
             replay=chunk[-1][0].replay,
+            discontinuityBeforeFirstSample=discontinuity,
             channels=(
                 ChannelMeta(
                     channelId=f"{self._label_b}-{self._label_a}",
@@ -825,14 +958,29 @@ class DualDeltaProcessor:
             win_b = _window_from_samples(win_samples_b)
             arr_a = np.asarray([s.value for s in win_samples_a], dtype=np.float64)
             arr_b = np.asarray([s.value for s in win_samples_b], dtype=np.float64)
-            wa = _compute_single_welch(arr_a, fs=fs, params=self._welch_params)
+            policy = self._params.baseline_policy
+            if policy == "fixed_range_mean":
+                if self._cached_baseline is None and self._baseline_loader is not None:
+                    self._cached_baseline = self._baseline_loader(
+                        self._params, self._projection_a, fs
+                    )
+                if self._cached_baseline is not None:
+                    wa: tuple[FloatArray, FloatArray] | None = (
+                        self._cached_baseline.frequencies_hz,
+                        self._cached_baseline.mean_density,
+                    )
+                    win_a = self._cached_baseline.window
+                else:
+                    wa = _compute_single_welch(arr_a, fs=fs, params=self._welch_params)
+            else:
+                wa = _compute_single_welch(arr_a, fs=fs, params=self._welch_params)
             wb = _compute_single_welch(arr_b, fs=fs, params=self._welch_params)
             if wa is None or wb is None:
                 outputs["signed_spectral_delta"] = SignedSpectralDeltaFrame(
                     streamEpoch=stream_epoch,
                     inputWindowA=win_a,
                     inputWindowB=win_b,
-                    baselinePolicy="paired_window",
+                    baselinePolicy=policy,
                     provenance=prov,
                     labelA=self._label_a,
                     labelB=self._label_b,
@@ -856,7 +1004,7 @@ class DualDeltaProcessor:
                     streamEpoch=stream_epoch,
                     inputWindowA=win_a,
                     inputWindowB=win_b,
-                    baselinePolicy="paired_window",
+                    baselinePolicy=policy,
                     provenance=prov,
                     labelA=self._label_a,
                     labelB=self._label_b,
@@ -919,52 +1067,60 @@ class DualDeltaProcessor:
             )
         return outputs
 
-    def process(
+    def _process_paired(
         self,
-        slot_inputs: Mapping[str, TypedSignalFrame],
         *,
+        mode: Literal["shared_clock", "linked_playback_offset"],
         stream_epoch: int,
+        fs: float,
     ) -> dict[str, TypedSignalFrame]:
-        self._ingest_slots(slot_inputs)
-        mode = self._validate_rates_and_mode()
-        if mode is None or self._sample_rate_hz is None:
-            return {}
-        fs = self._sample_rate_hz
-        if mode == "independent_streams":
-            return self._process_independent(stream_epoch=stream_epoch, fs=fs)
-
         lag, residual_us = compute_lag_and_residual(self._params.sync_offset_us, fs)
-        pairs, pair_status = self._pair_by_coordinates(lag)
+        pairs, pair_status, had_gap = self._pair_by_coordinates(lag)
         if pair_status in {"gapped", "insufficient_data"}:
-            win_a = _window_from_samples(
+            sa_tail = (
                 list(self._indep_a)[-1:] if self._indep_a else list(self._paired_a)[-1:]
             )
-            win_b = _window_from_samples(
+            sb_tail = (
                 list(self._indep_b)[-1:] if self._indep_b else list(self._paired_b)[-1:]
             )
+            if not sa_tail or not sb_tail:
+                return {}
             return self._emit_status_frames(
                 status=pair_status,
                 mode=mode,
                 stream_epoch=stream_epoch,
-                windows=(win_a, win_b),
+                windows=(_window_from_samples(sa_tail), _window_from_samples(sb_tail)),
                 lag_info=(lag, residual_us),
             )
         if not pairs:
             return {}
-
         for sa, sb in pairs:
             self._paired_a.append(sa)
             self._paired_b.append(sb)
         self._samples_since_emit += len(pairs)
-
         outputs: dict[str, TypedSignalFrame] = {
             "waveform_residual": self._build_residual_frame(
                 pairs,
                 mode=mode,
                 lag_info=(lag, residual_us),
                 stream_epoch=stream_epoch,
+                discontinuity="sample_clock_discontinuity" if had_gap else "none",
             )
         }
+        if had_gap and len(self._paired_a) < self._params.window_samples:
+            outputs.update(
+                self._emit_status_frames(
+                    status="gapped",
+                    mode=mode,
+                    stream_epoch=stream_epoch,
+                    windows=(
+                        _window_from_samples(list(self._paired_a)),
+                        _window_from_samples(list(self._paired_b)),
+                    ),
+                    lag_info=(lag, residual_us),
+                )
+            )
+            return outputs
         should_emit_window = (not self._emitted_first) or (
             self._samples_since_emit >= self._params.hop_samples
         )
@@ -981,6 +1137,24 @@ class DualDeltaProcessor:
                 self._samples_since_emit = 0
                 outputs.update(window_outputs)
         return outputs
+
+    def process(
+        self,
+        slot_inputs: Mapping[str, TypedSignalFrame],
+        *,
+        stream_epoch: int,
+    ) -> dict[str, TypedSignalFrame]:
+        self._ingest_slots(slot_inputs)
+        mode = self._validate_rates_and_mode()
+        if mode is None or self._sample_rate_hz is None:
+            return {}
+        if mode == "independent_streams":
+            return self._process_independent(
+                stream_epoch=stream_epoch, fs=self._sample_rate_hz
+            )
+        return self._process_paired(
+            mode=mode, stream_epoch=stream_epoch, fs=self._sample_rate_hz
+        )
 
 
 class DualDeltaTransform:

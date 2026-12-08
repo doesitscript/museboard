@@ -116,13 +116,26 @@ recording. [Operator guide](observations/BOOKMARKS-AND-RANGES.md). A scan during
 this work found no Muse advertiser; physical reconnection remains unverified.
 
 
-Visualization Workspace (Phases 0–5 portable software scope): implemented under
+Visualization Workspace (Phases 0–4 accepted; Phase 5 remediated for Cycle 022
+findings `F26–F32` awaiting Cycle 023 verification; Phase 6 `partially_verified` /
+pending live 4-pane acceptance): implemented under
 [IMPLEMENTATION-PLAN.md](visualize-discussion/IMPLEMENTATION-PLAN.md) with
 engine-independent typed signal/transform contracts, bounded DSP worker pool,
 single-owner leases, logical saved experiments, and all 6 first-pass plugins
-(`01 None Raw`, `02 Butterchurn` lazy-split, `03 Waveform`, `04 Spectrogram`,
-`05 Welch PSD & 5-Band`, `06 Dual Delta` with `dual_delta@1.0.0`, off-loop
-`AF7+AF8` blink-sync candidate detection, and the `ExternalWorkbenchBridge`
-seam). Hardware validation gates (`N13`, `N14`, `N17`) remain open and disclosed
-in every pane's `ⓘ` popover; optional Phase 6 live MS-03 hardware trial is
-tracked separately from portable software checks.
+(`01 None Raw`, `02 Butterchurn` lazy-split, `03 Waveform`, `04 Spectrogram`
+with full-pane Canvas2D fallback scaling, `05 Welch PSD & 5-Band`, `06 Dual
+Delta` with `dual_delta@1.0.0`, real selected-range Welch-mean baseline caching,
+off-loop `AF7+AF8` blink-sync candidate detection, and the
+`ExternalWorkbenchBridge` seam). During the partial `2026-12-01` live MS-03
+trial (`openmuse 0.1.8`, run `8fe691b769ca4a0c954d0241911a2daa`), capture
+`9a507a1cc7834a7cb080d9f995a3d538` (`49.80 s`, `12,680` samples, labeled
+`single-blink` + `triple-blink`) was recorded and saved/reopened in `Loop ON`
+mode (`phase 6 live trial`, `e2cf2f6319334ebe9a8baa9d1a3564e4`); off-loop
+`sync-candidates` kept returned peaks `confirmed: false` and no candidates were
+returned in `15–49.8 s`. Because WebGL2 was unavailable in the user's browser
+tab (`02 Butterchurn` isolated via `PaneErrorBoundary`), simultaneous live
+4-pane acceptance remains pending (`[ ]`), and run
+`8fe691b769ca4a0c954d0241911a2daa` subsequently ended in `status: "failed"` at
+`1,005,400` packets (`2026-12-02T02:45:59.646902Z`, cause undetermined).
+Hardware validation gates (`N13`, `N14`, `N17`) remain open and disclosed in
+every pane's `ⓘ` popover.

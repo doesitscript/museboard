@@ -114,10 +114,13 @@ test("Phase 5 Dual Delta (Plugin 06) renders all 5 delivery slots and feeds sign
     deltaPane.getByTestId("dual-delta-spectral-summary"),
   ).toContainText("PSD_B − PSD_A", { timeout: 15000 });
   await expect(
+    deltaPane.getByTestId("dual-delta-spectral-canvas"),
+  ).toBeVisible();
+  await expect(
     deltaPane.getByTestId("dual-delta-relational-summary"),
   ).toContainText("[shared_clock]", { timeout: 15000 });
 
-  // Verify dual_delta outputs are published in /api/visualization/sources for cross-pane reuse.
+  // Verify dual_delta outputs are published in /api/visualization/sources with truthful AF8-AF7 channel.
   let dualTxKey = "";
   await expect
     .poll(
@@ -126,20 +129,26 @@ test("Phase 5 Dual Delta (Plugin 06) renders all 5 delivery slots and feeds sign
         const body = (await srcResp.json()) as {
           active_outputs: {
             stream_output_key: string;
+            output_ids?: Record<string, string>;
+            channels?: string[];
             transform_id?: string | null;
           }[];
         };
         const found = body.active_outputs.find(
-          (o) => o.transform_id === "dual_delta",
+          (o) =>
+            o.transform_id === "dual_delta" &&
+            Boolean(o.output_ids?.waveform_residual),
         );
-        dualTxKey = found?.stream_output_key ?? "";
+        if (found && (found.channels ?? []).includes("AF8-AF7")) {
+          dualTxKey = found.stream_output_key;
+        }
         return dualTxKey;
       },
       { timeout: 10000 },
     )
     .toMatch(/^tx:/);
 
-  // Cross-pane reuse 1: signed_spectral_delta -> 04 Spectrogram (diverging scale, zero NaN).
+  // Cross-pane reuse 1: signed_spectral_delta -> 04 Spectrogram (diverging scale, real frames, zero NaN).
   await page
     .getByTestId("add-pane-select")
     .selectOption("scientific-spectrogram");
@@ -156,9 +165,14 @@ test("Phase 5 Dual Delta (Plugin 06) renders all 5 delivery slots and feeds sign
     ),
   ).toHaveCount(1, { timeout: 10000 });
   await specSource.selectOption(`derived:${dualTxKey}|signed_spectral_delta`);
+  await expect(specPane).toContainText("Signed (symlog)", { timeout: 10000 });
+  await expect(specPane).toContainText("State: ready/valid", {
+    timeout: 10000,
+  });
+  await expect(specPane).toContainText(/Columns:\s*[1-9]/, { timeout: 10000 });
   await expect(specPane).not.toContainText("NaN");
 
-  // Cross-pane reuse 2: waveform_residual -> 03 Waveform.
+  // Cross-pane reuse 2: waveform_residual -> 03 Waveform (truthful AF8-AF7, no missing_channel).
   await page.getByTestId("add-pane-select").selectOption("scientific-waveform");
   await page.getByTestId("add-pane-btn").click();
   const wfPane = page
@@ -171,7 +185,69 @@ test("Phase 5 Dual Delta (Plugin 06) renders all 5 delivery slots and feeds sign
     wfSource.locator(`option[value="derived:${dualTxKey}|waveform_residual"]`),
   ).toHaveCount(1, { timeout: 10000 });
   await wfSource.selectOption(`derived:${dualTxKey}|waveform_residual`);
+  await expect(wfPane).toContainText("AF8-AF7", { timeout: 10000 });
+  await expect(wfPane).not.toContainText("missing_channel");
   await expect(wfPane).not.toContainText("NaN");
+
+  // Cross-pane reuse 3: waveform_residual -> 02 Butterchurn (binds AF8-AF7 without missing_channel).
+  await page.getByTestId("add-pane-select").selectOption("butterchurn");
+  await page.getByTestId("add-pane-btn").click();
+  const bcPane = page
+    .locator("[data-testid^='viz-pane-']")
+    .filter({ hasText: "Butterchurn" })
+    .last();
+  await expect(bcPane).toBeVisible();
+  const bcSource = bcPane.locator("[data-testid^='pane-source-']");
+  await expect(
+    bcSource.locator(`option[value="derived:${dualTxKey}|waveform_residual"]`),
+  ).toHaveCount(1, { timeout: 10000 });
+  await bcSource.selectOption(`derived:${dualTxKey}|waveform_residual`);
+  await expect(bcPane).not.toContainText("missing_channel");
+
+  // Producer-close / consumer-survival: closing Dual Delta keeps consumer-owned dual_delta outputs alive while consumers hold leases.
+  await page.locator(".dv-tab", { hasText: "Dual Delta" }).first().click();
+  await deltaPane.locator("[data-testid^='pane-close-btn-']").click();
+  await expect(deltaPane).toHaveCount(0);
+  await page.locator(".dv-tab", { hasText: "Spectrogram" }).first().click();
+  await expect(specPane).toContainText("State: ready/valid");
+  await expect
+    .poll(
+      async () => {
+        const srcResp = await request.get("/api/visualization/sources");
+        const body = (await srcResp.json()) as {
+          active_outputs: {
+            stream_output_key: string;
+            transform_id?: string | null;
+          }[];
+        };
+        return body.active_outputs.some((o) => o.transform_id === "dual_delta");
+      },
+      { timeout: 10000 },
+    )
+    .toBe(true);
+
+  // Closing all consumers releases all derived dual_delta leases cleanly (zero remaining).
+  await page.locator(".dv-tab", { hasText: "Butterchurn" }).last().click();
+  await bcPane.locator("[data-testid^='pane-close-btn-']").click();
+  await page.locator(".dv-tab", { hasText: "Waveform" }).last().click();
+  await wfPane.locator("[data-testid^='pane-close-btn-']").click();
+  await page.locator(".dv-tab", { hasText: "Spectrogram" }).first().click();
+  await specPane.locator("[data-testid^='pane-close-btn-']").click();
+  await expect
+    .poll(
+      async () => {
+        const srcResp = await request.get("/api/visualization/sources");
+        const body = (await srcResp.json()) as {
+          active_outputs: {
+            stream_output_key: string;
+            transform_id?: string | null;
+          }[];
+        };
+        return body.active_outputs.some((o) => o.transform_id === "dual_delta");
+      },
+      { timeout: 10000 },
+    )
+    .toBe(false);
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);

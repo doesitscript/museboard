@@ -621,11 +621,15 @@ def test_blink_sync_candidate_detection_offset_and_api_409(
 
     # Exercise FastAPI route: 200 on populated capture, 409 on empty capture, 404 on unknown
     monkeypatch.setenv("MUSEBOARD_DB", str(tmp_path / "viz_phase5.sqlite"))
-    monkeypatch.setenv("MUSEBOARD_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("MUSEBOARD_RECORDINGS_ROOT", str(tmp_path / "recordings"))
     monkeypatch.setenv("MUSEBOARD_ENABLE_VISUALIZATION", "1")
     app = create_app()
     with TestClient(app) as client:
         captures = app.state.acquisition_service.captures
+        assert app.state.acquisition_service.store.path.resolve().is_relative_to(
+            tmp_path.resolve()
+        )
+        assert captures.root.resolve().is_relative_to(tmp_path.resolve())
         now = datetime.now(UTC)
         cap_ok = Capture(
             id="cap-blink-ok",
