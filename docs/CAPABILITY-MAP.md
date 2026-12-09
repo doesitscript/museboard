@@ -196,6 +196,11 @@ physical timing and nominal-clock assumptions remain explicit.
 
 First-party, user-directed scaffold; no external detector or analysis algorithm
 was imported. [Plan and user-owned algorithm boundary](plans/2026-12-08--mvp-stored-session-analysis/PLAN.md).
+The [Windows PlotJuggler + WSL Bash handoff](plans/2026-12-08--mvp-stored-session-analysis/tool_implementation/README.md)
+is **research only**: it references upstream PlotJuggler/CSV/MCP documentation and
+proposes a removable offline export adapter. No dependency, loader, transport or
+detector was added. Its guide records proposed run/verification steps, Windows
+path and clock boundaries, private derivative storage and rollback.
 The selected session is the stopped blink-test recording carrying both
 `single-blink` and `triple-blink` marker labels; no capture ID is hard-coded.
 
