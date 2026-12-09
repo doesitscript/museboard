@@ -396,7 +396,8 @@ class CaptureReplayInstance:
         prev_emitted_elapsed: float | None,
         sample_count: int,
     ) -> None:
-        """Pace replay against PlaybackGroup clock or elapsed delta (F18)."""
+        """Pace replay against PlaybackGroup clock or signal/elapsed delta (F18/F33)."""
+        signal_delta_sec = sample_count / DEFAULT_REPLAY_SAMPLE_RATE
         if self.group is not None:
             target_group_pos = frame_last_elapsed - self.member_offset_sec
             current_group_pos = self.group.current_position_sec()
@@ -406,18 +407,22 @@ class CaptureReplayInstance:
                     max(MIN_SLEEP_SEC, delta_virtual / self.effective_speed)
                 )
             else:
-                await asyncio.sleep(0)
+                await self._sleep_interruptible(MIN_SLEEP_SEC)
             return
 
         if (
             prev_emitted_elapsed is not None
             and frame_last_elapsed > prev_emitted_elapsed
         ):
-            delta_sec = frame_last_elapsed - prev_emitted_elapsed
+            elapsed_delta = frame_last_elapsed - prev_emitted_elapsed
         elif frame_last_elapsed > frame_first_elapsed:
-            delta_sec = frame_last_elapsed - frame_first_elapsed
+            elapsed_delta = frame_last_elapsed - frame_first_elapsed
         else:
-            delta_sec = sample_count / DEFAULT_REPLAY_SAMPLE_RATE
+            elapsed_delta = signal_delta_sec
+        # F33: Never burst faster than the signal's own sample-clock duration
+        # (prevents compressed wall-clock recordings / BLE bursts from flooding
+        # bounded DSP mailboxes into repeated viz_queue_drop / gapped resets).
+        delta_sec = max(elapsed_delta, signal_delta_sec)
         await self._sleep_interruptible(
             max(MIN_SLEEP_SEC, delta_sec / self.effective_speed)
         )

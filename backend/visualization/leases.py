@@ -960,6 +960,18 @@ class ResourceLeaseManager:
             return (f"spectral_power_mean({','.join(names)})",)
         return tuple(names)
 
+    def _derive_output_sample_rate(
+        self, input_bindings: dict[str, TransformInputBinding]
+    ) -> float:
+        """C23-B/F28: Propagate truthful input sample rate onto derived outputs."""
+        primary = (
+            input_bindings.get("slotA")
+            or input_bindings.get("signal")
+            or next(iter(input_bindings.values()))
+        )
+        upstream = self._resolve_output(primary.stream_output_key)
+        return float(upstream.sample_rate_hz)
+
     def _create_managed_transform(
         self,
         *,
@@ -1039,6 +1051,7 @@ class ResourceLeaseManager:
             self._bus.remove_topic(stream_output_key)
             raise
 
+        out_sample_rate = self._derive_output_sample_rate(input_bindings)
         self._transforms[sharing_key] = managed
         self._stream_to_transform[stream_output_key] = sharing_key
         self._outputs[stream_output_key] = OutputDescriptor(
@@ -1054,6 +1067,7 @@ class ResourceLeaseManager:
                 for out_id, schema in definition.output_schemas.items()
             },
             channels=out_channels,
+            sample_rate_hz=out_sample_rate,
             label=f"{definition.transform_id}@{definition.version} ({sharing_key[:8]})",
             transform_id=definition.transform_id,
             transform_version=definition.version,

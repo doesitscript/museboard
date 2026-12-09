@@ -47,6 +47,7 @@ class _QueuedBatch:
     submitted_processor_epoch: int
     submitted_dependency_epochs: tuple[tuple[str, int], ...]
     is_slot_end: bool = False
+    admission_seq: int = 0
 
 
 class BoundedProcessorRunner:
@@ -69,8 +70,13 @@ class BoundedProcessorRunner:
         self._publish = publish
         self._max_pending = max(1, max_pending)
         self._mailbox: deque[_QueuedBatch] = deque()
-        # F29: Bounded per-slot terminal map (<= input slot count).
-        self._pending_slot_ends: dict[str, tuple[int, tuple[tuple[str, int], ...]]] = {}
+        # F29 / C23-C: Bounded per-slot terminal map (<= input slot count) keyed
+        # by slot_id -> (admission_seq, processor_epoch, dep_epochs) so later or
+        # sustained traffic on another slot can never overtake or starve EOF.
+        self._pending_slot_ends: dict[
+            str, tuple[int, int, tuple[tuple[str, int], ...]]
+        ] = {}
+        self._admission_seq = 0
         self._in_flight = False
         self._closed = False
         self._close_pending = False
@@ -134,8 +140,10 @@ class BoundedProcessorRunner:
                 return
             if prev_dep is None:
                 self.dependency_epochs[slot_id] = envelope.streamEpoch
-            # F29: Retain terminal marker per slot even under mailbox pressure.
+            # F29 / C23-C: Retain terminal marker per slot with admission order.
+            self._admission_seq += 1
             self._pending_slot_ends[slot_id] = (
+                self._admission_seq,
                 self.processor_epoch,
                 self._dep_snapshot(),
             )
@@ -192,6 +200,20 @@ class BoundedProcessorRunner:
             self._drop_mailbox()
             self.processor_drop_count += 1
             self.processor_epoch += 1
+            # C23-C: Carry forward still-current pending slot ends across a
+            # mailbox-pressure drop so sustained sibling traffic cannot drop EOF.
+            cur_deps = self._dep_snapshot()
+            for end_slot, (end_seq, _old_ep, end_deps) in list(
+                self._pending_slot_ends.items()
+            ):
+                if end_deps == cur_deps:
+                    self._pending_slot_ends[end_slot] = (
+                        end_seq,
+                        self.processor_epoch,
+                        end_deps,
+                    )
+                else:
+                    self._pending_slot_ends.pop(end_slot, None)
             self._request_processor_reset("viz_queue_drop")
             self._publish(
                 ResetEnvelope(
@@ -203,14 +225,17 @@ class BoundedProcessorRunner:
             )
             self._emit_status_all("gapped", "viz_queue_drop")
             if not self._pool.try_acquire_global_slot():
+                self._schedule_next()
                 return
 
+        self._admission_seq += 1
         self._mailbox.append(
             _QueuedBatch(
                 slot_id=slot_id,
                 frame=frame,
                 submitted_processor_epoch=self.processor_epoch,
                 submitted_dependency_epochs=self._dep_snapshot(),
+                admission_seq=self._admission_seq,
             )
         )
         self._schedule_next()
@@ -221,33 +246,47 @@ class BoundedProcessorRunner:
         for _ in range(dropped):
             self._pool.release_global_slot()
 
-    def _pop_ready_slot_end(self) -> _QueuedBatch | None:
-        """Pop a terminal marker once no earlier data batch for that slot is queued."""
-        queued_slots = {b.slot_id for b in self._mailbox}
-        for slot_id in list(self._pending_slot_ends):
-            if slot_id in queued_slots:
+    def _pop_ready_slot_end(
+        self, *, max_admission_seq: int | None = None
+    ) -> _QueuedBatch | None:
+        """Pop earliest ready terminal marker admitted before `max_admission_seq`."""
+        cur_deps = self._dep_snapshot()
+        best: tuple[int, str, int, tuple[tuple[str, int], ...]] | None = None
+        for slot_id, (end_seq, ep, deps) in list(self._pending_slot_ends.items()):
+            if ep != self.processor_epoch or deps != cur_deps:
+                self._pending_slot_ends.pop(slot_id, None)
                 continue
-            ep, deps = self._pending_slot_ends.pop(slot_id)
-            if ep != self.processor_epoch or deps != self._dep_snapshot():
-                continue
-            return _QueuedBatch(
-                slot_id=slot_id,
-                frame=None,
-                submitted_processor_epoch=ep,
-                submitted_dependency_epochs=deps,
-                is_slot_end=True,
+            has_earlier_data = any(
+                b.slot_id == slot_id and b.admission_seq < end_seq
+                for b in self._mailbox
             )
-        return None
+            if has_earlier_data:
+                continue
+            if max_admission_seq is not None and end_seq >= max_admission_seq:
+                continue
+            if best is None or end_seq < best[0]:
+                best = (end_seq, slot_id, ep, deps)
+        if best is None:
+            return None
+        end_seq, slot_id, ep, deps = best
+        self._pending_slot_ends.pop(slot_id, None)
+        return _QueuedBatch(
+            slot_id=slot_id,
+            frame=None,
+            submitted_processor_epoch=ep,
+            submitted_dependency_epochs=deps,
+            is_slot_end=True,
+            admission_seq=end_seq,
+        )
 
     def _schedule_next(self) -> None:
         if self._closed or self._in_flight:
             return
-        batch: _QueuedBatch | None = None
-        if self._mailbox:
+        next_data_seq = self._mailbox[0].admission_seq if self._mailbox else None
+        batch = self._pop_ready_slot_end(max_admission_seq=next_data_seq)
+        if batch is None and self._mailbox:
             batch = self._mailbox.popleft()
             self._pool.release_global_slot()
-        else:
-            batch = self._pop_ready_slot_end()
         if batch is None:
             return
         pending_reset = self._pending_reset
@@ -303,7 +342,22 @@ class BoundedProcessorRunner:
         outputs: dict[str, TypedSignalFrame],
         batch: _QueuedBatch,
     ) -> None:
-        """F29: Emit StatusEnvelope on waveform_residual when blocked/gapped/ended."""
+        """F29 / C24-A: Emit StatusEnvelope on blocked/gapped/ended/insufficient."""
+        terminal_reason = getattr(self._processor, "terminal_status_reason", None)
+        if isinstance(terminal_reason, str) and not outputs:
+            for out_id in self._output_ids:
+                self._publish(
+                    StatusEnvelope(
+                        streamOutputKey=self.stream_output_key,
+                        streamEpoch=batch.submitted_processor_epoch,
+                        outputId=out_id,
+                        scope="upstream_stream",
+                        slotState="ended",
+                        reason=terminal_reason,
+                        processorDropCount=self.processor_drop_count,
+                    )
+                )
+            return
         if (
             "waveform_residual" not in self._output_ids
             or "waveform_residual" in outputs

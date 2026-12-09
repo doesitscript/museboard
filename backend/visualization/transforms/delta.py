@@ -56,9 +56,9 @@ from backend.visualization.registry import (
 from backend.visualization.transforms.delta_baseline import (
     BaselineLoader,
     CachedBaselineSpectrum,
+    StreamingWelchMeanAccumulator,
     build_capture_baseline_loader,
     compute_baseline_cache_key,
-    compute_welch_mean_over_series,
 )
 from backend.visualization.transforms.welch_psd import (
     BAND_EDGES_HZ,
@@ -88,7 +88,6 @@ __all__ = [
 FloatArray = NDArray[np.float64]
 STD_FLAT_FLOOR = 1e-12
 DEFAULT_MAX_SKEW_SAMPLES = 64
-MAX_STREAMING_BASELINE_SAMPLES = 15360
 
 
 class DualDeltaParams(BaseModel):
@@ -139,6 +138,8 @@ class _ScalarSample:
     elapsed_origin: Literal["capture_start", "live_session_start"]
     replay: ReplayPositionMeta | None
     value: float
+    discontinuity: SourceDiscontinuityReason = "none"
+    gap_duration_sec: float = 0.0
 
 
 def _bound_pending_map(
@@ -211,6 +212,12 @@ def _project_scalar_samples(
                 elapsed_origin=frame.elapsedOrigin,
                 replay=frame.replay,
                 value=val,
+                discontinuity=frame.discontinuityBeforeFirstSample
+                if i == 0
+                else "none",
+                gap_duration_sec=float(frame.gapDurationBeforeFirstSampleSec)
+                if i == 0
+                else 0.0,
             )
         )
     return label, out
@@ -414,12 +421,18 @@ class DualDeltaProcessor:
         # Independent sliding windows for Live-vs-Saved spectral delta.
         self._indep_a: deque[_ScalarSample] = deque(maxlen=params.window_samples)
         self._indep_b: deque[_ScalarSample] = deque(maxlen=params.window_samples)
-        # F27: Bounded range accumulator when fixed_range_mean streams without a loader.
-        self._range_accum_a: list[_ScalarSample] = []
+        # C23-A/C24-A/F27: O(window_samples) streaming accumulator for fixed_range_mean
+        # when no off-loop capture baseline loader can resolve slotA directly.
+        self._streaming_baseline_acc: StreamingWelchMeanAccumulator | None = None
+        self._streaming_baseline_exhausted = False
+        self._baseline_loader_attempted = False
         self._cached_baseline: CachedBaselineSpectrum | None = None
+        self.terminal_status_reason: str | None = None
         self._ended_slots: set[str] = set()
-        # F28: Committed coordinate frontier ensuring ordered, contiguous DSP windows.
+        # F28 / C23-B: Committed coordinate & clock frontier for contiguous windows.
         self._last_committed_seq_a: int | None = None
+        self._last_committed_sample_a: _ScalarSample | None = None
+        self._last_committed_sample_b: _ScalarSample | None = None
         self._samples_since_emit = 0
         self._emitted_first = False
 
@@ -434,10 +447,15 @@ class DualDeltaProcessor:
         self._paired_b.clear()
         self._indep_a.clear()
         self._indep_b.clear()
-        self._range_accum_a.clear()
+        self._streaming_baseline_acc = None
+        self._streaming_baseline_exhausted = False
+        self._baseline_loader_attempted = False
         self._cached_baseline = None
+        self.terminal_status_reason = None
         self._ended_slots.clear()
         self._last_committed_seq_a = None
+        self._last_committed_sample_a = None
+        self._last_committed_sample_b = None
         self._samples_since_emit = 0
         self._emitted_first = False
 
@@ -445,8 +463,23 @@ class DualDeltaProcessor:
         self.reset("source_switch")
 
     def mark_slot_ended(self, slot_id: str) -> dict[str, TypedSignalFrame]:
-        """Record that a non-looping input slot has reached EOF (F29)."""
+        """Record that a non-looping input slot has reached EOF (F29/C23-A/C24-A)."""
         self._ended_slots.add(slot_id)
+        if (
+            slot_id == "slotA"
+            and self._params.baseline_policy == "fixed_range_mean"
+            and self._cached_baseline is None
+        ):
+            fs = self._sample_rate_hz or (
+                float(self._last_frame_a.sampleRateHz)
+                if self._last_frame_a is not None
+                else 256.0
+            )
+            res = self._finalize_streaming_fixed_baseline(fs, force_eof=True)
+            if isinstance(res, str) and res in {"insufficient_data", "flat"}:
+                self.terminal_status_reason = res
+        elif slot_id == "slotA" and self._last_frame_a is None:
+            self.terminal_status_reason = "insufficient_data"
         if (
             self._alignment_mode in {"shared_clock", "linked_playback_offset"}
             and self._last_frame_a is not None
@@ -510,47 +543,88 @@ class DualDeltaProcessor:
             paramsHash=self._params_hash,
         )
 
-    def _append_range_baseline_sample(self, sample: _ScalarSample) -> None:
-        """F27: Bounded range accumulation for streaming fixed_range_mean fallback."""
+    def _should_stream_fixed_baseline(self) -> bool:
+        """True when fixed_range_mean must accumulate slotA stream values (C23-A)."""
         if (
             self._params.baseline_policy != "fixed_range_mean"
             or self._cached_baseline is not None
-            or self._baseline_loader is not None
+            or self._streaming_baseline_exhausted
         ):
+            return False
+        # When an off-loop capture loader exists AND baseline_capture_id is known,
+        # the loader computes the baseline directly from the capture store.
+        return not (
+            self._baseline_loader is not None and self._params.baseline_capture_id
+        )
+
+    def _append_range_baseline_sample(self, sample: _ScalarSample, fs: float) -> None:
+        """C23-A/F27: O(window_samples) streaming accumulation for fixed_range_mean."""
+        if not self._should_stream_fixed_baseline():
             return
         start_s = self._params.baseline_start_sec
         end_s = self._params.baseline_end_sec
         if start_s is not None and sample.elapsed_sec < start_s:
             return
         if end_s is not None and sample.elapsed_sec > end_s:
+            if self._streaming_baseline_acc is not None:
+                self._finalize_streaming_fixed_baseline(fs, force_eof=True)
             return
-        if len(self._range_accum_a) < MAX_STREAMING_BASELINE_SAMPLES:
-            self._range_accum_a.append(sample)
+        if self._streaming_baseline_acc is None:
+            self._streaming_baseline_acc = StreamingWelchMeanAccumulator(
+                fs=fs, welch_params=self._welch_params
+            )
+        if sample.discontinuity != "none":
+            self._streaming_baseline_acc.reset_window_on_gap()
+        self._streaming_baseline_acc.push(
+            sample.value,
+            sequence=sample.sequence,
+            timestamp_us=sample.timestamp_us,
+            elapsed_sec=sample.elapsed_sec,
+            timestamp_source=sample.timestamp_source,
+            elapsed_origin=sample.elapsed_origin,
+        )
 
-    def _ingest_slots(self, slot_inputs: Mapping[str, TypedSignalFrame]) -> None:
-        fa = slot_inputs.get("slotA")
-        fb = slot_inputs.get("slotB")
+    def _ingest_single_slot(
+        self,
+        frame: TimeSeriesFrame,
+        *,
+        is_slot_a: bool,
+        is_indep: bool,
+    ) -> None:
         max_skew = self._params.max_skew_samples
-        is_indep = self._alignment_mode == "independent_streams"
-        if isinstance(fa, TimeSeriesFrame):
-            self._last_frame_a = fa
-            self._label_a, samples_a = _project_scalar_samples(fa, self._projection_a)
-            for s in samples_a:
+        if is_slot_a:
+            self._last_frame_a = frame
+            if frame.discontinuityBeforeFirstSample != "none":
+                self._indep_a.clear()
+            self._label_a, samples = _project_scalar_samples(frame, self._projection_a)
+            fs_a = float(frame.sampleRateHz)
+            for s in samples:
                 self._indep_a.append(s)
-                self._append_range_baseline_sample(s)
+                self._append_range_baseline_sample(s, fs_a)
                 if not is_indep:
                     self._pending_a[s.sequence] = s
             if not is_indep:
                 self._pending_a, _ = _bound_pending_map(self._pending_a, max_skew)
-        if isinstance(fb, TimeSeriesFrame):
-            self._last_frame_b = fb
-            self._label_b, samples_b = _project_scalar_samples(fb, self._projection_b)
-            for s in samples_b:
-                self._indep_b.append(s)
-                if not is_indep:
-                    self._pending_b[s.sequence] = s
+            return
+        self._last_frame_b = frame
+        if frame.discontinuityBeforeFirstSample != "none":
+            self._indep_b.clear()
+        self._label_b, samples = _project_scalar_samples(frame, self._projection_b)
+        for s in samples:
+            self._indep_b.append(s)
             if not is_indep:
-                self._pending_b, _ = _bound_pending_map(self._pending_b, max_skew)
+                self._pending_b[s.sequence] = s
+        if not is_indep:
+            self._pending_b, _ = _bound_pending_map(self._pending_b, max_skew)
+
+    def _ingest_slots(self, slot_inputs: Mapping[str, TypedSignalFrame]) -> None:
+        is_indep = self._alignment_mode == "independent_streams"
+        fa = slot_inputs.get("slotA")
+        fb = slot_inputs.get("slotB")
+        if isinstance(fa, TimeSeriesFrame):
+            self._ingest_single_slot(fa, is_slot_a=True, is_indep=is_indep)
+        if isinstance(fb, TimeSeriesFrame):
+            self._ingest_single_slot(fb, is_slot_a=False, is_indep=is_indep)
 
     def _validate_rates_and_mode(self) -> AlignmentMode | None:
         if self._last_frame_a is None or self._last_frame_b is None:
@@ -575,6 +649,8 @@ class DualDeltaProcessor:
             self._paired_a.clear()
             self._paired_b.clear()
             self._last_committed_seq_a = None
+            self._last_committed_sample_a = None
+            self._last_committed_sample_b = None
         return mode
 
     def _fallback_freqs(self) -> tuple[float, ...]:
@@ -640,31 +716,42 @@ class DualDeltaProcessor:
         }
 
     def _finalize_streaming_fixed_baseline(
-        self, fs: float
-    ) -> tuple[FloatArray, FloatArray, WindowCoordinate] | Literal["wait", "flat"]:
+        self, fs: float, *, force_eof: bool = False
+    ) -> (
+        tuple[FloatArray, FloatArray, WindowCoordinate]
+        | Literal["wait", "flat", "insufficient_data"]
+    ):
+        acc = self._streaming_baseline_acc
         end_s = self._params.baseline_end_sec
-        range_complete = (
-            "slotA" in self._ended_slots
-            or (
-                end_s is not None
-                and bool(self._indep_a)
-                and self._indep_a[-1].elapsed_sec >= end_s - (1.0 / fs)
-            )
-            or (
-                end_s is None
-                and len(self._range_accum_a) >= self._params.window_samples
-            )
-        )
-        if not range_complete or len(self._range_accum_a) < self._params.window_samples:
+        ended = force_eof or ("slotA" in self._ended_slots)
+        if self._streaming_baseline_exhausted or acc is None:
+            if ended:
+                self._streaming_baseline_exhausted = True
+                return "insufficient_data"
             return "wait"
-        arr = np.asarray([s.value for s in self._range_accum_a], dtype=np.float64)
-        mean_res = compute_welch_mean_over_series(
-            arr, fs=fs, welch_params=self._welch_params
+        last_elapsed = acc.last_elapsed_sec
+        # C24-A / F27: Omitted end_s completes ONLY at EOF (never freeze first window).
+        range_complete = ended or (
+            end_s is not None
+            and last_elapsed is not None
+            and last_elapsed >= end_s - (1.0 / fs)
         )
-        if mean_res is None:
-            return "flat"
+        if not range_complete or acc.total_samples < self._params.window_samples:
+            if ended and acc.total_samples < self._params.window_samples:
+                self._streaming_baseline_exhausted = True
+                self.terminal_status_reason = "insufficient_data"
+                return "insufficient_data"
+            return "wait"
+        mean_res = acc.finalize_spectrum()
+        win_a = acc.build_window_coordinate()
+        if mean_res is None or win_a is None:
+            if ended:
+                self._streaming_baseline_exhausted = True
+                self.terminal_status_reason = (
+                    "insufficient_data" if acc.valid_window_count == 0 else "flat"
+                )
+            return "insufficient_data" if acc.valid_window_count == 0 else "flat"
         freqs_a, density_a = mean_res
-        win_a = _window_from_samples(self._range_accum_a)
         cap_id = (
             self._params.baseline_capture_id
             or (self._last_frame_a.provenance.captureId if self._last_frame_a else None)
@@ -685,17 +772,24 @@ class DualDeltaProcessor:
             window=win_a,
             label=self._label_a,
         )
-        self._range_accum_a.clear()
+        self._streaming_baseline_acc = None
         return freqs_a, density_a, win_a
 
     def _resolve_independent_baseline(
         self, fs: float
-    ) -> tuple[FloatArray, FloatArray, WindowCoordinate] | Literal["wait", "flat"]:
+    ) -> (
+        tuple[FloatArray, FloatArray, WindowCoordinate]
+        | Literal["wait", "flat", "insufficient_data"]
+    ):
         if self._params.baseline_policy == "fixed_range_mean":
             if self._cached_baseline is None and self._baseline_loader is not None:
                 self._cached_baseline = self._baseline_loader(
                     self._params, self._projection_a, fs
                 )
+                if self._cached_baseline is None and self._params.baseline_capture_id:
+                    self._baseline_loader_attempted = True
+                    self.terminal_status_reason = "insufficient_data"
+                    return "insufficient_data"
             if self._cached_baseline is not None:
                 return (
                     self._cached_baseline.frequencies_hz,
@@ -726,12 +820,14 @@ class DualDeltaProcessor:
         samples_b = list(self._indep_b)
         win_b = _window_from_samples(samples_b)
         baseline = self._resolve_independent_baseline(fs)
-        if baseline == "wait":
-            return {}
-        if baseline == "flat":
-            win_a = _window_from_samples(list(self._indep_a))
+        if isinstance(baseline, str):
+            if baseline == "wait":
+                return {}
+            win_a = (
+                _window_from_samples(list(self._indep_a)) if self._indep_a else win_b
+            )
             return self._emit_status_frames(
-                status="flat",
+                status=baseline,
                 mode="independent_streams",
                 stream_epoch=stream_epoch,
                 windows=(win_a, win_b),
@@ -842,10 +938,54 @@ class DualDeltaProcessor:
             self._pending_b = {k: self._pending_b[k] for k in keep}
         return skew_exceeded
 
+    @staticmethod
+    def _detect_pair_discontinuity(
+        prev_a: _ScalarSample | None,
+        prev_b: _ScalarSample | None,
+        curr_a: _ScalarSample,
+        curr_b: _ScalarSample,
+        fs: float,
+    ) -> tuple[SourceDiscontinuityReason, float]:
+        """C23-B/F28: Detect discontinuity flags, sequence holes, or clock jumps."""
+        if curr_a.discontinuity != "none":
+            return curr_a.discontinuity, max(
+                curr_a.gap_duration_sec, curr_b.gap_duration_sec
+            )
+        if curr_b.discontinuity != "none":
+            return curr_b.discontinuity, max(
+                curr_a.gap_duration_sec, curr_b.gap_duration_sec
+            )
+        if prev_a is None:
+            return "none", 0.0
+        dt_expected = 1.0 / fs
+        tol = max(2.0 * dt_expected, 0.01)
+        dt_a = curr_a.elapsed_sec - prev_a.elapsed_sec
+        dt_b = (
+            curr_b.elapsed_sec - prev_b.elapsed_sec
+            if prev_b is not None
+            else dt_expected
+        )
+        if curr_a.sequence > prev_a.sequence + 1:
+            return "sample_clock_discontinuity", max(0.0, dt_a - dt_expected)
+        if (
+            dt_a < 0.0
+            or abs(dt_a - dt_expected) > tol
+            or dt_b < 0.0
+            or abs(dt_b - dt_expected) > tol
+        ):
+            gap_s = max(0.0, max(dt_a, dt_b) - dt_expected)
+            return "sample_clock_discontinuity", gap_s
+        return "none", 0.0
+
     def _pair_by_coordinates(
-        self, lag: int
-    ) -> tuple[list[tuple[_ScalarSample, _ScalarSample]], NumericValidityStatus, bool]:
-        """Match pending A and B samples strictly by seq_B == seq_A + lag (F28)."""
+        self, lag: int, fs: float
+    ) -> tuple[
+        list[tuple[_ScalarSample, _ScalarSample]],
+        NumericValidityStatus,
+        SourceDiscontinuityReason,
+        float,
+    ]:
+        """Match pending A and B samples by seq_B == seq_A + lag (F28/C23-B)."""
         # F28: Drop late/out-of-order samples behind the committed frontier.
         if self._last_committed_seq_a is not None:
             frontier = self._last_committed_seq_a
@@ -871,33 +1011,46 @@ class DualDeltaProcessor:
         if has_eof_overflow:
             self._pending_a.clear()
             self._pending_b.clear()
-            return [], "insufficient_data", False
+            return [], "insufficient_data", "none", 0.0
 
         if self._prune_skewed_pending(lag) and not matched:
-            return [], "gapped", True
+            return [], "gapped", "sample_clock_discontinuity", 0.0
         if not matched:
-            return [], "valid", False
+            return [], "valid", "none", 0.0
 
-        # F28: Enforce cross-batch and intra-batch coordinate contiguity.
-        had_gap = (
-            self._last_committed_seq_a is not None
-            and matched[0][0].sequence > self._last_committed_seq_a + 1
+        # F28 / C23-B: Enforce cross-batch & intra-batch sequence AND clock contiguity.
+        disc_reason, gap_dur = self._detect_pair_discontinuity(
+            self._last_committed_sample_a,
+            self._last_committed_sample_b,
+            matched[0][0],
+            matched[0][1],
+            fs,
         )
         run_start = 0
         for idx in range(1, len(matched)):
-            if matched[idx][0].sequence != matched[idx - 1][0].sequence + 1:
-                had_gap = True
+            step_disc, step_gap = self._detect_pair_discontinuity(
+                matched[idx - 1][0],
+                matched[idx - 1][1],
+                matched[idx][0],
+                matched[idx][1],
+                fs,
+            )
+            if step_disc != "none":
+                disc_reason = step_disc
+                gap_dur = step_gap
                 run_start = idx
         contiguous = matched[run_start:]
-        if had_gap:
+        if disc_reason != "none":
             self._paired_a.clear()
             self._paired_b.clear()
             self._samples_since_emit = 0
             self._emitted_first = False
         self._last_committed_seq_a = contiguous[-1][0].sequence
-        return contiguous, "valid", had_gap
+        self._last_committed_sample_a = contiguous[-1][0]
+        self._last_committed_sample_b = contiguous[-1][1]
+        return contiguous, "valid", disc_reason, gap_dur
 
-    def _build_residual_frame(
+    def _build_residual_frame(  # noqa: PLR0913 -- Explicit discontinuity & lag metadata.
         self,
         pairs: list[tuple[_ScalarSample, _ScalarSample]],
         *,
@@ -905,6 +1058,7 @@ class DualDeltaProcessor:
         lag_info: tuple[int, float],
         stream_epoch: int,
         discontinuity: SourceDiscontinuityReason = "none",
+        gap_duration_sec: float = 0.0,
     ) -> TimeSeriesFrame:
         lag, residual_us = lag_info
         fs = self._sample_rate_hz or 256.0
@@ -919,6 +1073,7 @@ class DualDeltaProcessor:
             elapsedOrigin=first_a.elapsed_origin,
             replay=chunk[-1][0].replay,
             discontinuityBeforeFirstSample=discontinuity,
+            gapDurationBeforeFirstSampleSec=gap_duration_sec,
             channels=(
                 ChannelMeta(
                     channelId=f"{self._label_b}-{self._label_a}",
@@ -938,6 +1093,41 @@ class DualDeltaProcessor:
                 subSampleResidualUs=residual_us,
             ),
         )
+
+    def _resolve_paired_baseline_a(
+        self, arr_a: FloatArray, win_a: WindowCoordinate, fs: float
+    ) -> tuple[
+        tuple[FloatArray, FloatArray] | None,
+        WindowCoordinate,
+        NumericValidityStatus | None,
+    ]:
+        if self._params.baseline_policy != "fixed_range_mean":
+            return (
+                _compute_single_welch(arr_a, fs=fs, params=self._welch_params),
+                win_a,
+                None,
+            )
+        if self._cached_baseline is None and self._baseline_loader is not None:
+            self._cached_baseline = self._baseline_loader(
+                self._params, self._projection_a, fs
+            )
+            if self._cached_baseline is None and self._params.baseline_capture_id:
+                self._baseline_loader_attempted = True
+                self.terminal_status_reason = "insufficient_data"
+                return None, win_a, "insufficient_data"
+        if self._cached_baseline is not None:
+            return (
+                (
+                    self._cached_baseline.frequencies_hz,
+                    self._cached_baseline.mean_density,
+                ),
+                self._cached_baseline.window,
+                None,
+            )
+        stream_res = self._finalize_streaming_fixed_baseline(fs)
+        if isinstance(stream_res, str):
+            return None, win_a, ("warming_up" if stream_res == "wait" else stream_res)
+        return (stream_res[0], stream_res[1]), stream_res[2], None
 
     def _build_paired_spectral_and_relational(
         self,
@@ -959,23 +1149,9 @@ class DualDeltaProcessor:
             arr_a = np.asarray([s.value for s in win_samples_a], dtype=np.float64)
             arr_b = np.asarray([s.value for s in win_samples_b], dtype=np.float64)
             policy = self._params.baseline_policy
-            if policy == "fixed_range_mean":
-                if self._cached_baseline is None and self._baseline_loader is not None:
-                    self._cached_baseline = self._baseline_loader(
-                        self._params, self._projection_a, fs
-                    )
-                if self._cached_baseline is not None:
-                    wa: tuple[FloatArray, FloatArray] | None = (
-                        self._cached_baseline.frequencies_hz,
-                        self._cached_baseline.mean_density,
-                    )
-                    win_a = self._cached_baseline.window
-                else:
-                    wa = _compute_single_welch(arr_a, fs=fs, params=self._welch_params)
-            else:
-                wa = _compute_single_welch(arr_a, fs=fs, params=self._welch_params)
+            wa, win_a, fixed_status = self._resolve_paired_baseline_a(arr_a, win_a, fs)
             wb = _compute_single_welch(arr_b, fs=fs, params=self._welch_params)
-            if wa is None or wb is None:
+            if fixed_status is not None or wa is None or wb is None:
                 outputs["signed_spectral_delta"] = SignedSpectralDeltaFrame(
                     streamEpoch=stream_epoch,
                     inputWindowA=win_a,
@@ -986,7 +1162,7 @@ class DualDeltaProcessor:
                     labelB=self._label_b,
                     alignmentMode=mode,
                     syncOffsetUs=self._params.sync_offset_us,
-                    status="flat",
+                    status=fixed_status or "flat",
                     frequenciesHz=self._fallback_freqs(),
                 )
             else:
@@ -1075,7 +1251,8 @@ class DualDeltaProcessor:
         fs: float,
     ) -> dict[str, TypedSignalFrame]:
         lag, residual_us = compute_lag_and_residual(self._params.sync_offset_us, fs)
-        pairs, pair_status, had_gap = self._pair_by_coordinates(lag)
+        pairs, pair_status, disc_reason, gap_dur = self._pair_by_coordinates(lag, fs)
+        had_gap = disc_reason != "none"
         if pair_status in {"gapped", "insufficient_data"}:
             sa_tail = (
                 list(self._indep_a)[-1:] if self._indep_a else list(self._paired_a)[-1:]
@@ -1104,7 +1281,8 @@ class DualDeltaProcessor:
                 mode=mode,
                 lag_info=(lag, residual_us),
                 stream_epoch=stream_epoch,
-                discontinuity="sample_clock_discontinuity" if had_gap else "none",
+                discontinuity=disc_reason,
+                gap_duration_sec=gap_dur,
             )
         }
         if had_gap and len(self._paired_a) < self._params.window_samples:
