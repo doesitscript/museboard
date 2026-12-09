@@ -9,10 +9,10 @@
  */
 
 import type {
-  ActiveOutputInventory,
   IncompatibleInputError,
   VisualizationSourcesInventory,
 } from "./contracts";
+import type { OwnedDerivedLease } from "./components/pane-derived-sync";
 import type {
   LogicalTransformGraphSnapshot,
   PaneSlotSelection,
@@ -20,12 +20,14 @@ import type {
 } from "./experiment-serializer";
 
 import {
-  formatParamsBrief,
+  collectCaptureConstraints,
   walkGraphSnapshot,
+  walkInventoryDerived,
+  type CaptureConstraintRef,
   type DeclaredSlotRef,
-  type DerivedWalk,
   type EffectiveCaptureClock,
   type EffectiveSlotWindow,
+  type OwnedWalkContext,
   type PaneClockPlan,
   type SameCaptureSyncWindow,
   type SlotLineageInfo,
@@ -42,92 +44,12 @@ export type {
   UpstreamBranchConstraint,
 } from "./pane-clock-types";
 
-const EMPTY_WALK: DerivedWalk = {
-  captureIds: [],
-  steps: [],
-  branches: [],
-  hasUnknownBranch: false,
-};
-
 function captureDurationOf(
   captureId: string,
   inventory: VisualizationSourcesInventory | null,
 ): number | null {
   const cap = inventory?.captures.find((c) => c.capture_id === captureId);
   return cap ? cap.elapsed_seconds : null;
-}
-
-function mergeDerivedWalk(base: DerivedWalk, up: DerivedWalk): DerivedWalk {
-  const captureIds = [...base.captureIds];
-  for (const cid of up.captureIds) {
-    if (!captureIds.includes(cid)) captureIds.push(cid);
-  }
-  return {
-    captureIds,
-    steps: [...base.steps, ...up.steps],
-    branches: [...base.branches, ...up.branches],
-    hasUnknownBranch: base.hasUnknownBranch || up.hasUnknownBranch,
-  };
-}
-
-function leafWalkFromOutput(out: ActiveOutputInventory): DerivedWalk {
-  const branch: UpstreamBranchConstraint = {
-    captureId: out.capture_id,
-    streamKey: out.stream_output_key,
-    startSec: out.start_seconds ?? null,
-    endSec: out.end_seconds ?? null,
-    speed: out.speed ?? null,
-    loop: out.loop ?? null,
-    offsetSec: out.member_offset_sec ?? 0,
-  };
-  return {
-    captureIds: out.capture_id ? [out.capture_id] : [],
-    steps: [out.capture_id ? `capture:${out.capture_id}` : out.label],
-    branches: [branch],
-    hasUnknownBranch: false,
-  };
-}
-
-function walkInventoryDerived(
-  streamKey: string,
-  inventory: VisualizationSourcesInventory | null,
-  visited = new Set<string>(),
-): DerivedWalk {
-  if (visited.has(streamKey)) return EMPTY_WALK;
-  visited.add(streamKey);
-  const out = inventory?.active_outputs.find(
-    (o) => o.stream_output_key === streamKey,
-  );
-  if (!out) {
-    return { ...EMPTY_WALK, steps: [streamKey], hasUnknownBranch: true };
-  }
-  if (out.resource_kind !== "transform") return leafWalkFromOutput(out);
-  const txStep = `${out.transform_id ?? "transform"}${formatParamsBrief(out.transform_params ?? {})}`;
-  const inputList = Object.values(out.input_bindings ?? {});
-  let acc: DerivedWalk = {
-    captureIds: [],
-    steps: [txStep],
-    branches: [],
-    hasUnknownBranch: false,
-  };
-  for (const binding of inputList) {
-    acc = mergeDerivedWalk(
-      acc,
-      walkInventoryDerived(binding.stream_output_key, inventory, visited),
-    );
-  }
-  if (inputList.length === 0 && out.capture_id) {
-    return {
-      captureIds: [out.capture_id],
-      steps: acc.steps,
-      branches: [leafWalkFromOutput(out).branches[0]],
-      hasUnknownBranch: false,
-    };
-  }
-  if (inputList.length === 0) {
-    return { ...acc, hasUnknownBranch: true };
-  }
-  return acc;
 }
 
 function defaultSecondarySelection(
@@ -152,6 +74,7 @@ interface RawSlotInputs {
   readonly loop: boolean;
   readonly groupId: string | null;
   readonly memberOffsetSec: number;
+  readonly rawMemberOffset: number | null;
   readonly logicalSourceId: string | null;
   readonly rawStart: number | null;
   readonly rawEnd: number | null;
@@ -167,6 +90,7 @@ function extractPrimaryInputs(pane: WorkspacePaneModel): RawSlotInputs {
     loop: pane.loop,
     groupId: pane.groupId,
     memberOffsetSec: pane.memberOffsetSec ?? 0,
+    rawMemberOffset: pane.memberOffsetSec ?? null,
     logicalSourceId: pane.primaryLogicalSourceId ?? null,
     rawStart: pane.startSeconds ?? null,
     rawEnd: pane.endSeconds ?? null,
@@ -189,6 +113,7 @@ function extractRawSlotInputs(
     loop: sel.loop ?? pane.loop,
     groupId: sel.groupId ?? null,
     memberOffsetSec: sel.memberOffsetSec ?? 0,
+    rawMemberOffset: sel.memberOffsetSec ?? null,
     logicalSourceId: sel.logicalSourceId ?? null,
     rawStart: sel.startSeconds ?? null,
     rawEnd: sel.endSeconds ?? null,
@@ -197,15 +122,26 @@ function extractRawSlotInputs(
   };
 }
 
+function resolveDerivedWalk(
+  raw: RawSlotInputs,
+  inventory: VisualizationSourcesInventory | null,
+  ownedCtx?: OwnedWalkContext,
+) {
+  const [streamKey] = raw.sourceValue.slice("derived:".length).split("|");
+  const inv = walkInventoryDerived(streamKey, inventory, new Set(), ownedCtx);
+  if ((!inv.hasUnknownBranch && inv.branches.length > 0) || !raw.graph) {
+    return inv;
+  }
+  return walkGraphSnapshot(raw.graph);
+}
+
 function buildDerivedSlotLineage(
   slot: DeclaredSlotRef,
   raw: RawSlotInputs,
   inventory: VisualizationSourcesInventory | null,
+  ownedCtx?: OwnedWalkContext,
 ): SlotLineageInfo {
-  const [streamKey] = raw.sourceValue.slice("derived:".length).split("|");
-  const inv = walkInventoryDerived(streamKey, inventory);
-  const resolved =
-    inv.branches.length > 0 || !raw.graph ? inv : walkGraphSnapshot(raw.graph);
+  const resolved = resolveDerivedWalk(raw, inventory, ownedCtx);
   const first = resolved.branches.at(0);
   return {
     slotId: slot.slotId,
@@ -218,10 +154,13 @@ function buildDerivedSlotLineage(
     lineageSteps: resolved.steps,
     selectedStartSec: raw.rawStart ?? first?.startSec ?? null,
     selectedEndSec: raw.rawEnd ?? first?.endSec ?? null,
+    explicitStartSec: raw.rawStart,
+    explicitEndSec: raw.rawEnd,
+    explicitOffsetSec: raw.rawMemberOffset,
     speed: first?.speed ?? raw.speed,
     loop: raw.loop,
     groupId: raw.groupId,
-    memberOffsetSec: first?.offsetSec ?? raw.memberOffsetSec,
+    memberOffsetSec: raw.rawMemberOffset ?? first?.offsetSec ?? 0,
     logicalSourceId: raw.logicalSourceId,
     hasExplicitSecondary: raw.hasExplicitSecondary,
     timingUnmappable:
@@ -234,10 +173,11 @@ function buildSlotLineage(
   slot: DeclaredSlotRef,
   isPrimary: boolean,
   inventory: VisualizationSourcesInventory | null,
+  ownedCtx?: OwnedWalkContext,
 ): SlotLineageInfo {
   const raw = extractRawSlotInputs(pane, slot.slotId, isPrimary);
   if (raw.sourceValue.startsWith("derived:")) {
-    return buildDerivedSlotLineage(slot, raw, inventory);
+    return buildDerivedSlotLineage(slot, raw, inventory, ownedCtx);
   }
   const capId = raw.sourceValue.startsWith("capture:")
     ? raw.sourceValue.slice("capture:".length)
@@ -274,41 +214,6 @@ function buildSlotLineage(
     hasExplicitSecondary: raw.hasExplicitSecondary,
     timingUnmappable: false,
   };
-}
-
-interface CaptureConstraintRef {
-  readonly slotId: string;
-  readonly label: string;
-  readonly startSec: number | null;
-  readonly endSec: number | null;
-  readonly speed: number;
-  readonly loop: boolean;
-  readonly groupId: string | null;
-  readonly offsetSec: number;
-}
-
-function collectCaptureConstraints(
-  infos: readonly SlotLineageInfo[],
-): Map<string, CaptureConstraintRef[]> {
-  const byCapture = new Map<string, CaptureConstraintRef[]>();
-  for (const info of infos) {
-    for (const br of info.branches) {
-      if (!br.captureId) continue;
-      const list = byCapture.get(br.captureId) ?? [];
-      list.push({
-        slotId: info.slotId,
-        label: info.label,
-        startSec: br.startSec,
-        endSec: br.endSec,
-        speed: br.speed ?? info.speed,
-        loop: br.loop ?? info.loop,
-        groupId: br.groupId ?? (info.kind === "capture" ? info.groupId : null),
-        offsetSec: br.offsetSec,
-      });
-      byCapture.set(br.captureId, list);
-    }
-  }
-  return byCapture;
 }
 
 function checkUniformRate(
@@ -488,11 +393,15 @@ export function evaluatePaneClockPlan(
   pane: WorkspacePaneModel,
   slots: readonly DeclaredSlotRef[],
   inventory: VisualizationSourcesInventory | null,
+  ownedDerivedLeases?: Readonly<Record<string, OwnedDerivedLease | null>>,
 ): PaneClockPlan {
   const effectiveSlots =
     slots.length > 0 ? slots : [{ slotId: "signal", label: "Signal" }];
+  const ownedCtx: OwnedWalkContext | undefined = ownedDerivedLeases
+    ? { paneId: pane.paneId, leases: ownedDerivedLeases }
+    : undefined;
   const infos = effectiveSlots.map((slot, idx) =>
-    buildSlotLineage(pane, slot, idx === 0, inventory),
+    buildSlotLineage(pane, slot, idx === 0, inventory, ownedCtx),
   );
   const lineageBySlot: Record<string, SlotLineageInfo> = {};
   for (const info of infos) lineageBySlot[info.slotId] = info;

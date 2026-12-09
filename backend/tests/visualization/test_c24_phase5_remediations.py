@@ -346,3 +346,63 @@ async def test_c24b_replay_pace_enforces_signal_duration_floor(
             sample_count=32,
         )
         assert slept[-1] == pytest.approx(0.51)
+
+
+def test_c28c_host_arrival_jitter_stays_valid_while_real_gaps_still_flush() -> None:
+    """C28-C/F33: Host arrival jitter stays valid; real >1s or clock gaps flush."""
+    proc = _new_delta_processor(
+        DualDeltaParams(
+            baseline_policy="paired_window",
+            window_samples=64,
+            correlation_window_samples=64,
+            hop_samples=32,
+        )
+    )
+
+    def _shared_pkt(
+        start_seq: int, channel_id: str, amp: float, elapsed: tuple[float, ...]
+    ) -> TimeSeriesFrame:
+        vals = [
+            amp * math.sin(math.tau * 10.0 * (start_seq + i) / 256.0) for i in range(12)
+        ]
+        f = _make_ts_frame(
+            vals,
+            start_seq=start_seq,
+            channel=channel_id,
+            capture_id="cap-shared",
+            stream_key="replay:shared",
+        )
+        return f.model_copy(update={"elapsedSecs": elapsed})
+
+    # Feed 96 samples in 12-sample packets with 65 ms burst spacing on elapsedSecs,
+    # while sequence (+1) and sampleTimestampsUs (1e6/256) remain strictly contiguous.
+    valid_specs: list[SignedSpectralDeltaFrame] = []
+    for pkt in range(8):
+        start_seq = pkt * 12
+        pkt_arrival = pkt * 0.065
+        jittered_elapsed = tuple(pkt_arrival + i * 0.00001 for i in range(12))
+        out = proc.process(
+            {
+                "slotA": _shared_pkt(start_seq, "AF7", 15.0, jittered_elapsed),
+                "slotB": _shared_pkt(start_seq, "AF8", 5.0, jittered_elapsed),
+            },
+            stream_epoch=0,
+        )
+        spec = out.get("signed_spectral_delta")
+        if isinstance(spec, SignedSpectralDeltaFrame):
+            assert spec.status == "valid"
+            valid_specs.append(spec)
+    assert len(valid_specs) >= 1
+
+    # Now inject a genuine >1.0 s host arrival gap: MUST still emit gapped!
+    gap_elapsed = tuple(3.0 + i * (1.0 / 256.0) for i in range(12))
+    out_gap = proc.process(
+        {
+            "slotA": _shared_pkt(96, "AF7", 15.0, gap_elapsed),
+            "slotB": _shared_pkt(96, "AF8", 5.0, gap_elapsed),
+        },
+        stream_epoch=0,
+    )
+    spec_gap = out_gap.get("signed_spectral_delta")
+    assert isinstance(spec_gap, SignedSpectralDeltaFrame)
+    assert spec_gap.status == "gapped"

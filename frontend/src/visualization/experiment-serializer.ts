@@ -106,7 +106,14 @@ function serializePaneInputRef(
       .split("|");
     const activeOut = findActiveOutput(acc.inventory, streamKey);
     if (!activeOut && pane.logicalTransformGraph) {
-      const txId = importGraphSnapshot(pane.logicalTransformGraph, acc);
+      const txId = importGraphSnapshot(pane.logicalTransformGraph, acc, {
+        startSeconds: pane.startSeconds,
+        endSeconds: pane.endSeconds,
+        loop: pane.loop,
+        speed: pane.speed,
+        groupId: pane.groupId,
+        memberOffsetSec: pane.memberOffsetSec,
+      });
       return {
         refKind: "transform",
         logicalId: txId,
@@ -197,9 +204,11 @@ function buildLocalPlayback(pane: WorkspacePaneModel) {
     ...(pane.endSeconds !== undefined && pane.endSeconds !== null
       ? { endSeconds: pane.endSeconds }
       : {}),
-    logicalGroupId: pane.sourceValue.startsWith("capture:")
-      ? pane.groupId
-      : null,
+    logicalGroupId:
+      pane.sourceValue.startsWith("capture:") ||
+      pane.sourceValue.startsWith("derived:")
+        ? pane.groupId
+        : null,
   };
 }
 

@@ -238,92 +238,14 @@ function buildTransformInputRefs(
   return inputRefs;
 }
 
-function snapshotSourceOpts(src: LogicalSourceSpec): SourceSpecOptions {
-  if (src.kind !== "capture") {
-    return { sourceKey: "live", captureId: null };
-  }
-  const parts = [
-    src.logicalId,
-    src.captureId ?? "",
-    src.startSeconds ?? "",
-    src.endSeconds ?? "",
-    src.loop ?? "",
-    src.speed ?? "",
-  ];
-  return {
-    sourceKey: `snapshot:${parts.map(String).join(":")}`,
-    captureId: src.captureId ?? null,
-    startSeconds: src.startSeconds ?? null,
-    endSeconds: src.endSeconds ?? null,
-    loop: src.loop ?? null,
-    speed: src.speed ?? null,
-    markerRangeId: src.markerRangeId ?? null,
-    markerRevisionSnapshot: src.markerRevisionSnapshot ?? null,
-  };
-}
+import { pruneGraphToTarget } from "./experiment-snapshot-helpers";
 
-function importSnapshotSources(
-  snapshot: LogicalTransformGraphSnapshot,
-  acc: BuildAccum,
-): Map<string, string> {
-  const srcMap = new Map<string, string>();
-  for (const src of snapshot.logicalSources) {
-    srcMap.set(
-      src.logicalId,
-      ensureLogicalSource(acc, snapshotSourceOpts(src)),
-    );
-  }
-  for (const grp of snapshot.logicalPlaybackGroups ?? []) {
-    for (const member of grp.members) {
-      recordGroupMember(
-        acc,
-        grp.logicalGroupId,
-        {
-          ...member,
-          logicalSourceId:
-            srcMap.get(member.logicalSourceId) ?? member.logicalSourceId,
-        },
-        { loop: grp.loop, speed: grp.speed },
-      );
-    }
-  }
-  return srcMap;
-}
-
-export function importGraphSnapshot(
-  snapshot: LogicalTransformGraphSnapshot,
-  acc: BuildAccum,
-): string {
-  const srcMap = importSnapshotSources(snapshot, acc);
-  const txMap = new Map<string, string>();
-  for (const tx of snapshot.logicalTransforms) {
-    const cacheKey = `snapshot:${tx.logicalTransformId}:${JSON.stringify(tx.params)}`;
-    const existing = acc.transformIdByStreamKey.get(cacheKey);
-    if (existing) {
-      txMap.set(tx.logicalTransformId, existing);
-      continue;
-    }
-    const remappedInputs: Record<string, LogicalInputRef> = {};
-    for (const [slotId, ref] of Object.entries(tx.inputRefs)) {
-      const targetMap = ref.refKind === "source" ? srcMap : txMap;
-      remappedInputs[slotId] = {
-        ...ref,
-        logicalId: targetMap.get(ref.logicalId) ?? ref.logicalId,
-      };
-    }
-    const nextId = `tx-${String(acc.logicalTransforms.length + 1)}`;
-    acc.transformIdByStreamKey.set(cacheKey, nextId);
-    txMap.set(tx.logicalTransformId, nextId);
-    acc.logicalTransforms.push({
-      logicalTransformId: nextId,
-      transformId: tx.transformId,
-      transformVersion: tx.transformVersion,
-      params: { ...tx.params },
-      inputRefs: remappedInputs,
-    });
-  }
-  return txMap.get(snapshot.targetTransformId) ?? snapshot.targetTransformId;
-}
+export {
+  importGraphSnapshot,
+  pruneGraphToTarget,
+  snapshotLogicalTransformGraph,
+  type DetachedSnapshotOverride,
+} from "./experiment-snapshot-helpers";
 
 export interface GroupMemberMeta {
   readonly logicalGroupId: string;
@@ -393,6 +315,31 @@ function resolveCaptureSlotMeta(
   };
 }
 
+function resolveTransformSlotOverrides(
+  base: ReturnType<typeof defaultSlotMeta>,
+  prunedGraph: LogicalTransformGraphSnapshot,
+  deps: SlotReconstructDeps,
+) {
+  const capSources = prunedGraph.logicalSources.filter(
+    (s) => s.kind === "capture" && Boolean(s.captureId),
+  );
+  if (capSources.length !== 1) return {};
+  const onlyCap = capSources[0];
+  const grp = deps.groupBySource.get(onlyCap.logicalId);
+  return {
+    startSeconds: base.startSeconds ?? onlyCap.startSeconds,
+    endSeconds: base.endSeconds ?? onlyCap.endSeconds,
+    ...(grp
+      ? {
+          groupId:
+            base.groupId ??
+            mapGroupId(grp.logicalGroupId, deps.resolvedGroupIds),
+          memberOffsetSec: grp.memberOffsetSec,
+        }
+      : {}),
+  };
+}
+
 export function resolveReconstructedSlot(
   pane: ExperimentPaneSpec,
   ref: LogicalInputRef | null | undefined,
@@ -404,16 +351,16 @@ export function resolveReconstructedSlot(
     const runtimeKey =
       deps.resolvedTransformKeys?.get(ref.logicalId) ??
       `logical:${ref.logicalId}`;
+    const prunedGraph = pruneGraphToTarget(
+      deps.spec,
+      ref.logicalId,
+      ref.outputId,
+    );
     return {
       ...base,
+      ...resolveTransformSlotOverrides(base, prunedGraph, deps),
       sourceValue: `derived:${runtimeKey}|${ref.outputId}`,
-      logicalTransformGraph: {
-        logicalSources: deps.spec.logicalSources,
-        logicalPlaybackGroups: deps.spec.logicalPlaybackGroups,
-        logicalTransforms: deps.spec.logicalTransforms,
-        targetTransformId: ref.logicalId,
-        outputId: ref.outputId,
-      },
+      logicalTransformGraph: prunedGraph,
     };
   }
   if (ref?.refKind !== "source") return base;

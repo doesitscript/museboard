@@ -444,6 +444,7 @@ export async function syncPaneBindings(a: SyncPaneBindingsArgs): Promise<void> {
     pane,
     descriptor.userInputSlots,
     a.inventory,
+    a.derivedOwnedLeasesRef?.current,
   );
   if (!plan.compatible && plan.error) {
     a.setIncompatibleError(plan.error);

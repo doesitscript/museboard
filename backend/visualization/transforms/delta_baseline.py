@@ -108,14 +108,17 @@ class StreamingWelchMeanAccumulator:
         timestamp_source: TimestampSource = "sample-relative",
         elapsed_origin: ElapsedOrigin = "capture_start",
     ) -> None:
-        # C24-A / F27: Never bridge a Welch window across a known sequence or clock gap.
+        # C24-A / F27 & C28-C / F33: Never bridge a Welch window across a real
+        # sequence hole, sample-clock (timestamp_us) jump, or >1s host arrival gap.
         if self._last is not None:
-            dt_expected = 1.0 / self._fs
-            tol = max(2.0 * dt_expected, 0.01)
+            tick_us = 1_000_000.0 / self._fs
+            tol_us = max(tick_us * 0.5, 2.0)
+            du = timestamp_us - self._last.timestamp_us
             dt = elapsed_sec - self._last.elapsed_sec
             seq_gap = sequence != self._last.sequence + 1
-            time_gap = dt < 0.0 or abs(dt - dt_expected) > tol
-            if seq_gap or time_gap:
+            clock_gap = du < 0 or abs(du - tick_us) > tol_us
+            host_gap = dt < 0.0 or dt > 1.0
+            if seq_gap or clock_gap or host_gap:
                 self.reset_window_on_gap()
 
         edge = _SampleEdge(

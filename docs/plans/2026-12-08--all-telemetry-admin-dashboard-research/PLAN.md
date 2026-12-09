@@ -1,20 +1,40 @@
 # All-Telemetry Admin Dashboard — Draft Architecture & Implementation Plan
 
-Status: **draft / research complete — awaiting user option selection & design approval before any code changes**.
+Status: **Track 3 selected by the user on December 9, 2026; implementation not started.**
+The existing design-review and verification requirements still apply. Track
+selection is settled; do not ask the user to choose again.
+
+## Delivery tracking and selected scope
+
+Parent: [DOE-88 — Full telemetry and Track 3 delivery](https://linear.app/doesitscript/issue/DOE-88).
+Execute the three linked implementation issues in this order:
+
+1. [DOE-89 — Telemetry capture and open derived analytics](https://linear.app/doesitscript/issue/DOE-89):
+   phases 1–4 of the prerequisite telemetry plan.
+2. [DOE-90 — Shared bounded telemetry hub](https://linear.app/doesitscript/issue/DOE-90):
+   Phase A below; blocked by DOE-89.
+3. [DOE-91 — Track 3 NiceGUI + Lichtblick](https://linear.app/doesitscript/issue/DOE-91):
+   Phases B–C below and the prerequisite plan's Phase 5 display/export integration;
+   blocked by DOE-90. Both surfaces are required.
+
+These are implementation work items, not implementation evidence. Each issue
+contains acceptance criteria, source references, and continuation instructions.
+After completing DOE-89, provide a prompt for DOE-90; after DOE-90, provide a
+prompt for DOE-91. Keep missing required hardware evidence open and explicit.
+DOE-85 (LSL/LabRecorder spike) is related research, not a blocking prerequisite.
 
 **Apply:** after completing the telemetry-pipeline prerequisites in
 [2026-12-08--full-telemetry-capture-and-open-equivalents/PLAN.md](../2026-12-08--full-telemetry-capture-and-open-equivalents/PLAN.md),
-attach the chosen all-telemetry admin surface (**Path A: NiceGUI on FastAPI**,
-**Path B: Lichtblick via `foxglove-websocket`**, **Path C: first-party React
-`/admin` route**, or a **NiceGUI + Lichtblick hybrid**) strictly as an opt-in,
+attach the selected **Track 3 NiceGUI + Lichtblick hybrid** strictly as an opt-in,
 non-blocking consumer of `AcquisitionService` and derived DSP snapshots.
 **Verify:** portable unit/integration tests with synthetic multi-rate fixtures
 (`TODO N18` covering 256 Hz EEG/Aux, 64 Hz Optics, 52 Hz IMU, 32 Hz `0x53`,
 0.2 Hz Battery/`0x88`, `CONTROL` JSON, packet drops, and raw hex) confirming
 zero impact on acquisition latency or existing capture/review tests, followed by
 an explicitly authorized live `MS-03` check.
-**Undo:** disable instantly via feature flag (`MUSEBOARD_ENABLE_TELEMETRY_ADMIN=0`
-/ `MUSEBOARD_ENABLE_FOXGLOVE_BRIDGE=0`) or delete the isolated adapter module;
+**Undo:** disable via feature flag (`MUSEBOARD_ENABLE_TELEMETRY_ADMIN=0`
+/ `MUSEBOARD_ENABLE_FOXGLOVE_BRIDGE=0`) using the documented restart/runtime
+procedure, or detach the isolated adapter module;
 existing acquisition, SQLite captures, NDJSON recordings, markers, and
 Visualization Workspace remain 100% unaffected.
 **Change class:** reversible opt-in observability/admin UI or bridge; zero
@@ -22,9 +42,15 @@ breaking changes to existing storage or hardware-owner contracts.
 
 ---
 
-## 1. Decision Checkpoint (Choose Before Implementation)
+## 1. Recorded Decision — Track 3
 
-Review [RESEARCH.md](RESEARCH.md) and choose one of the four tracks below:
+The user selected **Track 3: NiceGUI plus Lichtblick**. The comparison below
+preserves the researched alternatives; they are not unresolved scope choices.
+Read [RESEARCH.md](RESEARCH.md) for the original evaluation. Validate dependency
+maintenance, supported versions, and actual client interoperability before
+pinning the bridge package; the draft `foxglove-websocket` choice and line-count
+estimates are provisional. Environment flags require their documented restart
+or runtime handling; they do not by themselves guarantee instant disable.
 
 | Track | Primary Surface | Pros | Tradeoffs |
 | :--- | :--- | :--- | :--- |

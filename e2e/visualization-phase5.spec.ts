@@ -228,19 +228,19 @@ test("Phase 5 Dual Delta (Plugin 06) renders all 5 delivery slots and feeds sign
     )
     .toBe(true);
 
-  // Confirm live continued frame delivery (Columns counter advances after producer close).
-  const beforeColsText = (await specPane.textContent()) ?? "";
-  const beforeCols = Number(/Columns:\s*(\d+)/.exec(beforeColsText)?.[1] ?? 0);
+  // Confirm genuine live post-close frame delivery (monotonic Frames counter strictly advances, even at the 160-column history cap; C26-B).
+  const beforeSpecText = (await specPane.textContent()) ?? "";
+  const beforeFrames = Number(/Frames:\s*(\d+)/.exec(beforeSpecText)?.[1] ?? 0);
+  expect(beforeFrames).toBeGreaterThan(0);
   await expect
     .poll(
       async () => {
         const txt = (await specPane.textContent()) ?? "";
-        const cols = Number(/Columns:\s*(\d+)/.exec(txt)?.[1] ?? 0);
-        return cols > beforeCols || cols >= 160;
+        return Number(/Frames:\s*(\d+)/.exec(txt)?.[1] ?? 0);
       },
       { timeout: 10000 },
     )
-    .toBe(true);
+    .toBeGreaterThan(beforeFrames);
 
   // Closing all consumers releases all derived dual_delta leases cleanly (zero remaining).
   await page.locator(".dv-tab", { hasText: "Butterchurn" }).last().click();

@@ -256,6 +256,25 @@ function usePaneStreamBridge(opts: {
   ]);
 }
 
+function arePaneDerivedSourcesReady(
+  pane: WorkspacePaneModel,
+  inventory: VisualizationSourcesInventory | null,
+  derivedOwnedLeasesRef: {
+    current: Record<string, OwnedDerivedLease | null>;
+  },
+): boolean {
+  const sources = [
+    pane.sourceValue,
+    ...Object.values(pane.secondarySlots ?? {}).map((s) => s.sourceValue),
+  ];
+  return sources.every(
+    (sv) =>
+      !sv.startsWith("derived:") ||
+      isDerivedSourceActive(sv, inventory) ||
+      hasOwnedDerivedForSource(pane.paneId, sv, derivedOwnedLeasesRef),
+  );
+}
+
 function buildBindingKeys(
   pane: WorkspacePaneModel,
   inventory: VisualizationSourcesInventory | null,
@@ -264,22 +283,23 @@ function buildBindingKeys(
   },
 ): { telemetryResetKey: string; bindingSyncKey: string } {
   const liveRunId = inventory?.live?.run_id ?? null;
-  const derivedReady =
-    isDerivedSourceActive(pane.sourceValue, inventory) ||
-    hasOwnedDerivedForSource(
-      pane.paneId,
-      pane.sourceValue,
-      derivedOwnedLeasesRef,
-    );
+  const derivedReady = arePaneDerivedSourcesReady(
+    pane,
+    inventory,
+    derivedOwnedLeasesRef,
+  );
   const configSig = JSON.stringify(pane.pluginConfig);
   const secondarySlotsSig = JSON.stringify(pane.secondarySlots ?? null);
+  const windowTuple = [
+    pane.groupId ?? null,
+    pane.startSeconds ?? null,
+    pane.endSeconds ?? null,
+    pane.memberOffsetSec ?? null,
+  ];
   return {
     telemetryResetKey: JSON.stringify([
       pane.sourceValue,
-      pane.startSeconds ?? null,
-      pane.endSeconds ?? null,
-      pane.groupId ?? null,
-      pane.memberOffsetSec ?? null,
+      ...windowTuple,
       pane.speed,
       pane.loop,
       secondarySlotsSig,
@@ -289,10 +309,7 @@ function buildBindingKeys(
       pane.sourceValue,
       pane.channelModeId,
       pane.primaryLogicalSourceId ?? null,
-      pane.groupId ?? null,
-      pane.startSeconds ?? null,
-      pane.endSeconds ?? null,
-      pane.memberOffsetSec ?? null,
+      ...windowTuple,
       configSig,
       secondarySlotsSig,
       liveRunId,
@@ -468,6 +485,7 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
       pane,
       descriptor,
       inventory,
+      ownedDerivedLeases: derivedOwnedLeasesRef.current,
       markerChannel,
       mappingEntries,
       slotTelemetry,

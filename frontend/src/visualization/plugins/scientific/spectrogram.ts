@@ -50,6 +50,7 @@ class SpectrogramRenderer implements VisualizationRendererInstance<SpectrogramCo
   private hudEl: HTMLDivElement | null = null;
   private surface: SpectrogramWebglSurface | null = null;
   private rawColumns: RawColumn[] = [];
+  private ingestedFrames = 0;
   private pixelBuf = new Uint8Array(MAX_COLUMNS * DISPLAY_BINS * 4);
   private isSignedMode = false;
   private clippedBinCount = 0;
@@ -134,6 +135,7 @@ class SpectrogramRenderer implements VisualizationRendererInstance<SpectrogramCo
 
   reset(): void {
     this.rawColumns = [];
+    this.ingestedFrames = 0;
     this.clippedBinCount = 0;
     this.dirty = true;
     this.paint();
@@ -260,6 +262,7 @@ class SpectrogramRenderer implements VisualizationRendererInstance<SpectrogramCo
       this.pushRawColumn({ signed: false, values: null });
       return;
     }
+    this.ingestedFrames += 1;
     this.pushRawColumn({
       signed: false,
       values: this.resampleBins(ch.psdUv2PerHz),
@@ -273,6 +276,7 @@ class SpectrogramRenderer implements VisualizationRendererInstance<SpectrogramCo
       this.pushRawColumn({ signed: true, values: null });
       return;
     }
+    this.ingestedFrames += 1;
     this.pushRawColumn({
       signed: true,
       values: this.resampleBins(frame.psdDeltaUv2PerHz),
@@ -397,7 +401,7 @@ class SpectrogramRenderer implements VisualizationRendererInstance<SpectrogramCo
     const scaleTag = this.isSignedMode
       ? `Signed (${this.config.signedScaleMode})`
       : `PSD (${this.config.scaleMode})`;
-    this.hudEl.textContent = `${scaleTag} · Welch ${this.config.windowSamples}/${this.config.hopSamples} · ${src} · State: ${this.slotState}/${this.lastStatus} · Columns: ${String(this.rawColumns.length)} · Clipped bins: ${String(this.clippedBinCount)}`;
+    this.hudEl.textContent = `${scaleTag} · Welch ${this.config.windowSamples}/${this.config.hopSamples} · ${src} · State: ${this.slotState}/${this.lastStatus} · Columns: ${String(this.rawColumns.length)} · Frames: ${String(this.ingestedFrames)} · Clipped bins: ${String(this.clippedBinCount)}`;
   }
 }
 

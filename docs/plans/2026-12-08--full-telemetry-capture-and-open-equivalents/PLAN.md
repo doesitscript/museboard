@@ -2,6 +2,20 @@
 
 Status: **high-priority draft / planning only (requires reviewed design approval before implementation)**.
 
+## Linked implementation issues
+
+Tracked under [DOE-88 — Full telemetry and Track 3 delivery](https://linear.app/doesitscript/issue/DOE-88).
+[DOE-89](https://linear.app/doesitscript/issue/DOE-89) owns phases 1–4 of this
+plan and blocks [DOE-90](https://linear.app/doesitscript/issue/DOE-90), which
+provides the shared bounded telemetry hub. DOE-90 then blocks
+[DOE-91](https://linear.app/doesitscript/issue/DOE-91), which owns the selected
+**Track 3 NiceGUI + Lichtblick** integration and this plan's Phase 5
+display/export obligations. No phase is removed by this division of work.
+
+The user selected Track 3 on December 9, 2026. Issue creation does not establish
+implementation or physical validation. Follow each issue's acceptance and
+handoff instructions; preserve the source plan's design-review requirement.
+
 **Apply:** extend the `OpenMuse` worker, protocol, and capture pipeline in small,
 backward-compatible increments to capture all `MS-03` (`p1041`) hardware streams
 plus opt-in raw debug capture, then compute transparent Python equivalents for

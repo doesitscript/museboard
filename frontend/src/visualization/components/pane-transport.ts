@@ -25,6 +25,7 @@ import {
   type SlotLiveTelemetry,
 } from "../pane-traceability";
 import type { PlaybackManager } from "../playback-manager";
+import type { OwnedDerivedLease } from "./pane-derived-sync";
 
 /**
  * Convert a desired capture-time coordinate to the backend replay/group command
@@ -218,6 +219,9 @@ export function usePaneTraceabilityState(opts: {
   readonly pane: WorkspacePaneModel;
   readonly descriptor: VisualizationPluginDescriptor | null;
   readonly inventory: VisualizationSourcesInventory | null;
+  readonly ownedDerivedLeases?: Readonly<
+    Record<string, OwnedDerivedLease | null>
+  >;
   readonly markerChannel: MarkerOverlayChannel | null;
   readonly mappingEntries: readonly DriverMappingEntry[];
   readonly slotTelemetry: Readonly<
@@ -232,6 +236,7 @@ export function usePaneTraceabilityState(opts: {
     pane,
     descriptor,
     inventory,
+    ownedDerivedLeases,
     markerChannel,
     mappingEntries,
     slotTelemetry,
@@ -244,8 +249,8 @@ export function usePaneTraceabilityState(opts: {
     [descriptor],
   );
   const clockPlan = useMemo(
-    () => evaluatePaneClockPlan(pane, slots, inventory),
-    [inventory, pane, slots],
+    () => evaluatePaneClockPlan(pane, slots, inventory, ownedDerivedLeases),
+    [inventory, ownedDerivedLeases, pane, slots],
   );
   const captureIdsKey = clockPlan.uniqueCaptureIds.join(",");
 

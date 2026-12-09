@@ -14,6 +14,7 @@ import type {
   PaneSlotSelection,
   WorkspacePaneModel,
 } from "../experiment-serializer";
+import { snapshotLogicalTransformGraph } from "../experiment-serializer-helpers";
 import type { PaneInstanceManager } from "../instance-manager";
 import type { SecondarySlotControl } from "./InputControls";
 
@@ -165,12 +166,31 @@ export function buildSwapSlotsPatch(
   };
 }
 
+function resolveSecondaryGraph(
+  patch: Partial<PaneSlotSelection>,
+  existing: PaneSlotSelection | undefined,
+  nextSource: string,
+  sourceChanged: boolean,
+  inventory: VisualizationSourcesInventory | null,
+): PaneSlotSelection["logicalTransformGraph"] {
+  if (patch.logicalTransformGraph !== undefined) {
+    return patch.logicalTransformGraph;
+  }
+  if (sourceChanged) {
+    return snapshotLogicalTransformGraph(nextSource, inventory);
+  }
+  return existing?.logicalTransformGraph;
+}
+
 export function buildSecondarySlotPatch(
   pane: WorkspacePaneModel,
   secondaryControls: readonly SecondarySlotControl[],
   slotId: string,
   patch: Partial<PaneSlotSelection>,
-  effectiveChannelMode: string,
+  opts: {
+    readonly effectiveChannelMode: string;
+    readonly inventory?: VisualizationSourcesInventory | null;
+  },
 ): Partial<WorkspacePaneModel> {
   const current = secondaryControls.find((s) => s.slotId === slotId);
   const existing = pane.secondarySlots?.[slotId];
@@ -179,6 +199,15 @@ export function buildSecondarySlotPatch(
   const sourceChanged =
     patch.sourceValue !== undefined &&
     patch.sourceValue !== (existing?.sourceValue ?? current?.sourceValue);
+  const nextGraph = resolveSecondaryGraph(
+    patch,
+    existing,
+    nextSource,
+    sourceChanged,
+    opts.inventory ?? null,
+  );
+  const channelModeId =
+    patch.channelModeId ?? current?.channelModeId ?? opts.effectiveChannelMode;
   return {
     secondarySlots: {
       ...pane.secondarySlots,
@@ -186,8 +215,10 @@ export function buildSecondarySlotPatch(
         ...(sourceChanged ? {} : existing),
         ...patch,
         sourceValue: nextSource,
-        channelModeId:
-          patch.channelModeId ?? current?.channelModeId ?? effectiveChannelMode,
+        channelModeId,
+        ...(nextGraph !== undefined
+          ? { logicalTransformGraph: nextGraph }
+          : {}),
       },
     },
   };

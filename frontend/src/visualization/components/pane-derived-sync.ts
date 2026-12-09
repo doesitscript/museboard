@@ -12,6 +12,11 @@
 import { CHANNEL_MODE_PRESETS } from "../channel-modes";
 import { adaptProjectionToOutputChannels } from "./pane-binding-helpers";
 import type {
+  OwnedDerivedInputOrigin,
+  OwnedDerivedLease,
+  ProvisionalDerivedTracker,
+} from "./pane-derived-leases";
+import type {
   ActiveOutputInventory,
   ChannelProjectionSpec,
   UserSlotBinding,
@@ -19,28 +24,15 @@ import type {
   VisualizationSourcesInventory,
 } from "../contracts";
 
-export interface OwnedDerivedLease {
-  readonly leaseId: string;
-  readonly streamOutputKey: string;
-  readonly specKey: string;
-  readonly outputSnapshot?: ActiveOutputInventory;
-  readonly captureIds?: readonly string[];
-  readonly upstreamNodeKeys?: readonly string[];
-}
-
-export interface ProvisionalDerivedTracker {
-  readonly staged: Map<string, OwnedDerivedLease>;
-  readonly createdLeaseIds: string[];
-  readonly retainedKeys: Set<string>;
-}
-
-export function createProvisionalDerivedTracker(): ProvisionalDerivedTracker {
-  return {
-    staged: new Map<string, OwnedDerivedLease>(),
-    createdLeaseIds: [],
-    retainedKeys: new Set<string>(),
-  };
-}
+export {
+  commitProvisionalDerivedLeases,
+  createProvisionalDerivedTracker,
+  releaseOwnedDerivedLease,
+  unwindProvisionalDerivedLeases,
+  type OwnedDerivedInputOrigin,
+  type OwnedDerivedLease,
+  type ProvisionalDerivedTracker,
+} from "./pane-derived-leases";
 
 export interface PaneDerivedSyncOpts {
   readonly api?: VisualizationApi;
@@ -79,75 +71,6 @@ function mintDerivedToken(paneId: string, nodeTag: string): string {
   return `drv-${paneId}-${safeTag}-${String(Date.now())}`;
 }
 
-function omitLeaseKey(
-  map: Record<string, OwnedDerivedLease | null>,
-  keyToRemove: string,
-): Record<string, OwnedDerivedLease | null> {
-  return Object.fromEntries(
-    Object.entries(map).filter(([k]) => k !== keyToRemove),
-  );
-}
-
-export async function releaseOwnedDerivedLease(
-  api: VisualizationApi | undefined,
-  ref: { current: Record<string, OwnedDerivedLease | null> } | undefined,
-  key: string,
-): Promise<void> {
-  const existing = ref?.current[key];
-  if (!existing) return;
-  ref.current = omitLeaseKey(ref.current, key);
-  await api?.releaseLease(existing.leaseId).catch(() => undefined);
-}
-
-/** Unwind all uncommitted leases created during a cancelled or failed sync pass (C18-B). */
-export async function unwindProvisionalDerivedLeases(
-  api: VisualizationApi | undefined,
-  tracker: ProvisionalDerivedTracker,
-): Promise<void> {
-  const toRelease = [...tracker.createdLeaseIds].toReversed();
-  tracker.createdLeaseIds.length = 0;
-  tracker.staged.clear();
-  for (const leaseId of toRelease) {
-    await api?.releaseLease(leaseId).catch(() => undefined);
-  }
-}
-
-/** Commit staged leases into the pane owner map and release replaced/obsolete leases. */
-export async function commitProvisionalDerivedLeases(
-  api: VisualizationApi | undefined,
-  ref: { current: Record<string, OwnedDerivedLease | null> } | undefined,
-  tracker: ProvisionalDerivedTracker,
-): Promise<void> {
-  if (!ref) return;
-  const obsoleteLeaseIds: string[] = [];
-  const nextMap: Record<string, OwnedDerivedLease | null> = {};
-
-  for (const [key, lease] of Object.entries(ref.current)) {
-    if (!lease) continue;
-    const replacement = tracker.staged.get(key);
-    if (replacement) {
-      if (replacement.leaseId !== lease.leaseId) {
-        obsoleteLeaseIds.push(lease.leaseId);
-      }
-      nextMap[key] = replacement;
-    } else if (tracker.retainedKeys.has(key)) {
-      nextMap[key] = lease;
-    } else {
-      obsoleteLeaseIds.push(lease.leaseId);
-    }
-  }
-  for (const [key, stagedLease] of tracker.staged.entries()) {
-    nextMap[key] = stagedLease;
-  }
-  ref.current = nextMap;
-  tracker.createdLeaseIds.length = 0;
-  tracker.staged.clear();
-
-  for (const leaseId of obsoleteLeaseIds) {
-    await api?.releaseLease(leaseId).catch(() => undefined);
-  }
-}
-
 function findOutput(
   inventory: VisualizationSourcesInventory | null,
   streamKey: string,
@@ -171,11 +94,23 @@ export function hasOwnedDerivedForSource(
   return Boolean(derivedOwnedLeasesRef.current[`${paneId}:${rootKey}`]);
 }
 
-/**
- * Return all originating capture IDs needed to reconstruct a `derived:` DAG
- * under pane ownership, falling back to this pane's already-owned snapshot
- * when the original producer has closed (C25-A / F33).
- */
+function fallbackCaptureIdsFromOwned(
+  streamKey: string,
+  captures: Set<string>,
+  ownedCtx?: {
+    readonly paneId: string;
+    readonly derivedOwnedLeasesRef?: {
+      current: Record<string, OwnedDerivedLease | null>;
+    };
+  },
+): boolean {
+  const owned =
+    ownedCtx?.derivedOwnedLeasesRef?.current[`${ownedCtx.paneId}:${streamKey}`];
+  if (!owned?.captureIds?.length) return false;
+  for (const cid of owned.captureIds) captures.add(cid);
+  return true;
+}
+
 export function collectReconstructibleCaptureIds(
   sourceValue: string,
   inventory: VisualizationSourcesInventory | null,
@@ -196,7 +131,13 @@ export function collectReconstructibleCaptureIds(
     if (visited.has(streamKey)) return true;
     if (visiting.has(streamKey)) return false;
     const out = findOutput(inventory, streamKey);
-    if (!out) return false;
+    if (!out) {
+      if (!fallbackCaptureIdsFromOwned(streamKey, captures, ownedCtx)) {
+        return false;
+      }
+      visited.add(streamKey);
+      return true;
+    }
     if (out.resource_kind !== "transform") {
       if (out.capture_id) captures.add(out.capture_id);
       visited.add(streamKey);
@@ -205,21 +146,14 @@ export function collectReconstructibleCaptureIds(
     const entries = Object.values(out.input_bindings ?? {});
     if (!out.transform_id || entries.length === 0) return false;
     visiting.add(streamKey);
-    for (const bind of entries) {
-      if (!walk(bind.stream_output_key)) return false;
-    }
+    const allOk = entries.every((bind) => walk(bind.stream_output_key));
     visiting.delete(streamKey);
+    if (!allOk) return false;
     visited.add(streamKey);
     return true;
   }
 
-  if (walk(rootKey)) return [...captures];
-  if (ownedCtx?.derivedOwnedLeasesRef) {
-    const owned =
-      ownedCtx.derivedOwnedLeasesRef.current[`${ownedCtx.paneId}:${rootKey}`];
-    if (owned?.captureIds?.length) return owned.captureIds;
-  }
-  return [];
+  return walk(rootKey) ? [...captures] : [];
 }
 
 interface ReconstructCtx {
@@ -237,12 +171,20 @@ interface ReconstructCtx {
   readonly isAlive: () => boolean;
 }
 
+interface NodeLeaseMeta {
+  readonly origStreamKey: string;
+  readonly out: ActiveOutputInventory;
+  readonly remapped: InputBindingMap;
+  readonly inputOrigins: Readonly<Record<string, OwnedDerivedInputOrigin>>;
+  readonly captureIds: readonly string[];
+  readonly upstreamNodeKeys: readonly string[];
+}
+
 async function ensureNodeLease(
   ctx: ReconstructCtx,
-  origStreamKey: string,
-  out: ActiveOutputInventory,
-  remapped: InputBindingMap,
+  meta: NodeLeaseMeta,
 ): Promise<string | null> {
+  const { origStreamKey, out, remapped } = meta;
   const nodeKey = `${ctx.paneId}:${origStreamKey}`;
   const specKey = JSON.stringify({
     tx: out.transform_id,
@@ -279,8 +221,10 @@ async function ensureNodeLease(
     streamOutputKey: created.stream_output_key,
     specKey,
     outputSnapshot: out,
-    captureIds: [...ctx.captureBindings.keys()],
-    upstreamNodeKeys: [...ctx.provisional.retainedKeys],
+    inputOrigins: meta.inputOrigins,
+    remappedBindings: remapped,
+    captureIds: meta.captureIds,
+    upstreamNodeKeys: meta.upstreamNodeKeys,
   };
   ctx.provisional.staged.set(nodeKey, lease);
   ctx.provisional.retainedKeys.add(nodeKey);
@@ -288,56 +232,164 @@ async function ensureNodeLease(
   return created.stream_output_key;
 }
 
-async function remapSingleInputBinding(
-  ctx: ReconstructCtx,
-  bind: InputBindingMap[string],
-): Promise<{
+interface RemappedInputResult {
   readonly binding: InputBindingMap[string];
   readonly rebound: boolean;
-} | null> {
-  const upOut = findOutput(ctx.inventory, bind.stream_output_key);
-  if (!upOut) return null;
-  if (upOut.resource_kind === "transform") {
-    const ownedUpKey = await reconstructDerivedNode(
-      ctx,
-      bind.stream_output_key,
-    );
-    if (!ownedUpKey) return null;
-    return {
-      rebound: true,
-      binding: {
-        stream_output_key: ownedUpKey,
-        output_id: bind.output_id,
-        projection: bind.projection,
-      },
-    };
-  }
-  const ownedCap = upOut.capture_id
-    ? ctx.captureBindings.get(upOut.capture_id)
-    : undefined;
+  readonly origin: OwnedDerivedInputOrigin;
+  readonly captureIds: readonly string[];
+  readonly upstreamNodeKeys: readonly string[];
+}
+
+function collectOwnedCaptureIds(
+  ctx: ReconstructCtx,
+  origStreamKey: string,
+): readonly string[] {
+  const nodeKey = `${ctx.paneId}:${origStreamKey}`;
+  const entry =
+    ctx.provisional.staged.get(nodeKey) ??
+    ctx.derivedOwnedLeasesRef.current[nodeKey];
+  return entry?.captureIds ?? [];
+}
+
+async function remapTransformInput(
+  ctx: ReconstructCtx,
+  origUpKey: string,
+  bind: InputBindingMap[string],
+): Promise<RemappedInputResult | null> {
+  const ownedUpKey = await reconstructDerivedNode(ctx, origUpKey);
+  if (!ownedUpKey) return null;
+  const upNodeKey = `${ctx.paneId}:${origUpKey}`;
+  const upEntry =
+    ctx.provisional.staged.get(upNodeKey) ??
+    ctx.derivedOwnedLeasesRef.current[upNodeKey];
   return {
-    rebound: Boolean(ownedCap),
+    rebound: true,
+    origin: { kind: "transform", origStreamKey: origUpKey },
+    captureIds: collectOwnedCaptureIds(ctx, origUpKey),
+    upstreamNodeKeys: [upNodeKey, ...(upEntry?.upstreamNodeKeys ?? [])],
     binding: {
-      stream_output_key: ownedCap
-        ? ownedCap.streamOutputKey
-        : bind.stream_output_key,
+      stream_output_key: ownedUpKey,
       output_id: bind.output_id,
       projection: bind.projection,
     },
   };
 }
 
-function retainOwnedSubgraph(
+async function remapDetachedInputBinding(
   ctx: ReconstructCtx,
-  nodeKey: string,
-  committed: OwnedDerivedLease,
-): void {
-  ctx.provisional.retainedKeys.add(nodeKey);
-  for (const upKey of committed.upstreamNodeKeys ?? []) {
-    if (ctx.derivedOwnedLeasesRef.current[upKey]) {
-      ctx.provisional.retainedKeys.add(upKey);
-    }
+  bind: InputBindingMap[string],
+  committedOrigin: OwnedDerivedInputOrigin | undefined,
+): Promise<RemappedInputResult | null> {
+  const fallbackOrigin: OwnedDerivedInputOrigin | undefined =
+    committedOrigin ??
+    (ctx.derivedOwnedLeasesRef.current[
+      `${ctx.paneId}:${bind.stream_output_key}`
+    ]
+      ? { kind: "transform", origStreamKey: bind.stream_output_key }
+      : undefined);
+  if (!fallbackOrigin) return null;
+  if (fallbackOrigin.kind === "transform") {
+    return remapTransformInput(ctx, fallbackOrigin.origStreamKey, bind);
   }
+  if (fallbackOrigin.kind === "capture") {
+    const ownedCap = ctx.captureBindings.get(fallbackOrigin.captureId);
+    if (!ownedCap) return null;
+    return {
+      rebound: true,
+      origin: fallbackOrigin,
+      captureIds: [fallbackOrigin.captureId],
+      upstreamNodeKeys: [],
+      binding: {
+        stream_output_key: ownedCap.streamOutputKey,
+        output_id: bind.output_id,
+        projection: bind.projection,
+      },
+    };
+  }
+  if (!findOutput(ctx.inventory, fallbackOrigin.streamOutputKey)) return null;
+  return {
+    rebound: false,
+    origin: fallbackOrigin,
+    captureIds: [],
+    upstreamNodeKeys: [],
+    binding: {
+      stream_output_key: fallbackOrigin.streamOutputKey,
+      output_id: bind.output_id,
+      projection: bind.projection,
+    },
+  };
+}
+
+async function remapSingleInputBinding(
+  ctx: ReconstructCtx,
+  bind: InputBindingMap[string],
+  committedOrigin: OwnedDerivedInputOrigin | undefined,
+): Promise<RemappedInputResult | null> {
+  const upOut = findOutput(ctx.inventory, bind.stream_output_key);
+  if (!upOut) return remapDetachedInputBinding(ctx, bind, committedOrigin);
+  if (upOut.resource_kind === "transform") {
+    return remapTransformInput(ctx, bind.stream_output_key, bind);
+  }
+  if (upOut.capture_id) {
+    const ownedCap = ctx.captureBindings.get(upOut.capture_id);
+    return {
+      rebound: Boolean(ownedCap),
+      origin: { kind: "capture", captureId: upOut.capture_id },
+      captureIds: [upOut.capture_id],
+      upstreamNodeKeys: [],
+      binding: {
+        stream_output_key: ownedCap
+          ? ownedCap.streamOutputKey
+          : bind.stream_output_key,
+        output_id: bind.output_id,
+        projection: bind.projection,
+      },
+    };
+  }
+  return {
+    rebound: false,
+    origin: { kind: "direct", streamOutputKey: bind.stream_output_key },
+    captureIds: [],
+    upstreamNodeKeys: [],
+    binding: {
+      stream_output_key: bind.stream_output_key,
+      output_id: bind.output_id,
+      projection: bind.projection,
+    },
+  };
+}
+
+async function collectRemappedInputs(
+  ctx: ReconstructCtx,
+  inputEntries: readonly [string, InputBindingMap[string]][],
+  committed: OwnedDerivedLease | null | undefined,
+): Promise<Omit<NodeLeaseMeta, "origStreamKey" | "out"> | null> {
+  const remapped: InputBindingMap = {};
+  const inputOrigins: Record<string, OwnedDerivedInputOrigin> = {};
+  const captureIdSet = new Set<string>();
+  const upstreamNodeSet = new Set<string>();
+  let reboundCount = 0;
+
+  for (const [inSlot, bind] of inputEntries) {
+    const res = await remapSingleInputBinding(
+      ctx,
+      bind,
+      committed?.inputOrigins?.[inSlot],
+    );
+    if (!res) return null;
+    if (res.rebound) reboundCount += 1;
+    remapped[inSlot] = res.binding;
+    inputOrigins[inSlot] = res.origin;
+    for (const cid of res.captureIds) captureIdSet.add(cid);
+    for (const upKey of res.upstreamNodeKeys) upstreamNodeSet.add(upKey);
+  }
+  if (reboundCount === 0) return null;
+  return {
+    remapped,
+    inputOrigins,
+    captureIds: [...captureIdSet],
+    upstreamNodeKeys: [...upstreamNodeSet],
+  };
 }
 
 async function reconstructDerivedNode(
@@ -347,42 +399,23 @@ async function reconstructDerivedNode(
   const memoHit = ctx.nodeMemo.get(origStreamKey);
   if (memoHit) return memoHit;
   if (ctx.visiting.has(origStreamKey)) return null;
-  const out = findOutput(ctx.inventory, origStreamKey);
-  if (!out) {
-    // C25-A / F33: Original producer closed; retain this pane's owned clone if active.
-    const nodeKey = `${ctx.paneId}:${origStreamKey}`;
-    const committed = ctx.derivedOwnedLeasesRef.current[nodeKey];
-    if (committed) {
-      retainOwnedSubgraph(ctx, nodeKey, committed);
-      ctx.nodeMemo.set(origStreamKey, committed.streamOutputKey);
-      return committed.streamOutputKey;
-    }
-    return null;
-  }
-  const inputEntries = Object.entries(out.input_bindings ?? {});
+  const committed =
+    ctx.derivedOwnedLeasesRef.current[`${ctx.paneId}:${origStreamKey}`];
+  const out =
+    findOutput(ctx.inventory, origStreamKey) ?? committed?.outputSnapshot;
+  const inputEntries = Object.entries(out?.input_bindings ?? {});
   if (
-    out.resource_kind !== "transform" ||
+    out?.resource_kind !== "transform" ||
     !out.transform_id ||
     inputEntries.length === 0
   ) {
     return null;
   }
   ctx.visiting.add(origStreamKey);
-  const remapped: InputBindingMap = {};
-  let reboundCount = 0;
-
-  for (const [inSlot, bind] of inputEntries) {
-    const res = await remapSingleInputBinding(ctx, bind);
-    if (!res) {
-      ctx.visiting.delete(origStreamKey);
-      return null;
-    }
-    if (res.rebound) reboundCount += 1;
-    remapped[inSlot] = res.binding;
-  }
+  const collected = await collectRemappedInputs(ctx, inputEntries, committed);
   ctx.visiting.delete(origStreamKey);
-  if (reboundCount === 0) return null;
-  return ensureNodeLease(ctx, origStreamKey, out, remapped);
+  if (!collected) return null;
+  return ensureNodeLease(ctx, { origStreamKey, out, ...collected });
 }
 
 export async function tryAcquirePaneOwnedDerived(

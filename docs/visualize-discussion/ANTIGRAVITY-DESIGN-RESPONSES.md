@@ -2137,3 +2137,337 @@ docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md. Do not edit
 ANTIGRAVITY-DESIGN-RESPONSES.md, access hardware, install/upgrade dependencies,
 commit, or push.
 ```
+
+
+---
+
+## 2026-12-09T03:42:16-06:00 — Cycle 026 Phase 5/6 Remediation (`F33` / `C26-A` Retained Graph Usability & `C26-B` Uncapped Post-Close Frame Proof)
+
+### Scope & Preservation
+- Remediated **Codex Cycle 026** (`2026-12-08T22:21:15-06:00` in `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`) within approved software scope (`/Users/joshc/develop/museboard`). All checks below are author-side verification; Codex findings are not self-closed.
+- Preserved resolved **`F01–F32`** (including `F27` finite-EOF baseline, empty-EOF `insufficient_data` status, gap-safe accumulation, canonical caching, and numerical regressions), resolved `C25-B`, accepted Phases 0–4, binding `UD-01a`/`UD-02`, personal recordings, manifests (`pyproject.toml`, `uv.lock`, `package.json`, `package-lock.json`), `data/museboard.sqlite`, Codex's untouched feedback log (`DESIGN-REVIEW-FEEDBACK.md`), and the unchecked original Phase 6 live MS-03 acceptance criterion (`01 + 02 [active WebGL2] + 04 + 05`) plus `N13`/`N14`/`N17` caveats.
+- Zero hardware access, zero live trial runs, zero production service changes, zero dependency changes, zero commits or pushes.
+
+### 1. Per-ID Disposition, Remediation & Changed Paths
+
+| ID | Status (Author-side) | Summary of Remediation | Changed Paths |
+| :--- | :--- | :--- | :--- |
+| **`F33` / `C26-A`** | **Remediated (awaiting independent Codex Cycle 027 verification)** | (1) **Consistent retained graph identity across clock planning & traceability:** Extracted `walkInventoryDerived` / `walkOwnedFallback` into `pane-clock-types.ts` and updated `evaluatePaneClockPlan()` (`pane-clock-policy.ts`), `syncPaneBindings()` (`pane-sync.ts`), and `usePaneTraceabilityState()` (`pane-transport.ts`, `useVisualizationPane.ts`) to resolve missing original producer keys through `ownedDerivedLeases` (preferring the consumer's live owned transform and live replay descriptors in `inventory`, never fabricating clock metadata or suppressing genuine `unmappable_upstream_timing` / `UD-02` checks). Updated `collectCaptureConstraints()` so explicit pane window/group/offset edits on single-capture derived panes flow into `captureClocks`, and updated `useVisualizationPane.ts` (`arePaneDerivedSourcesReady`) to cover secondary `derived:` slots as well as primary slots. (2) **Detached reconstruction on genuine upstream replay replacement & nested derived DAGs:** Extracted lease primitives into `pane-derived-leases.ts` and recorded `inputOrigins` (`transform` / `capture` / `direct`) and `remappedBindings` on `OwnedDerivedLease`. Updated `reconstructDerivedNode()` and `remapDetachedInputBinding()` in `pane-derived-sync.ts` to walk `committed.outputSnapshot` against the current `captureBindings`: unchanged bindings reuse `committed.streamOutputKey` (`0` new creates, `0` releases), while genuine replay replacements reconstruct new owned transforms (including arbitrarily nested `outer -> inner -> capture` graphs) preserving `transform_id`, `transform_version`, `transform_params`, `output_id`, and `projection`, atomically releasing replaced leases on commit and releasing all leases on final teardown. (3) **Save/Reopen of retained derived sources:** Added `snapshotLogicalTransformGraph()` in `experiment-serializer-helpers.ts` and wired it into `buildPrimarySourceChangePatch()` (`VisualizationPaneView.tsx`) and `buildSecondarySlotPatch()` (`pane-slot-patches.ts`) so detached derived sources serialize their full logical transform graph via existing `buildExperimentSpec()` / `reconstructPanesFromExperiment()`. (4) **Deterministic production-path regressions:** Added `pane-derived-c26.test.ts` (two-slot Butterchurn post-close clock planning + channel/settings edit + replacement replay via real `syncPaneBindings`, Save/Reopen round-trip, and `UD-02` `unmappable_upstream_timing` negative control) and `pane-derived-c26-nested-and-cap.test.ts` (nested `outer -> inner -> capture` detached reuse + replacement reconstruction + zero-lease cleanup). | `frontend/src/visualization/components/pane-derived-leases.ts` (new), `frontend/src/visualization/components/pane-derived-sync.ts`, `frontend/src/visualization/pane-clock-types.ts`, `frontend/src/visualization/pane-clock-policy.ts`, `frontend/src/visualization/components/pane-sync.ts`, `frontend/src/visualization/components/pane-transport.ts`, `frontend/src/visualization/components/useVisualizationPane.ts`, `frontend/src/visualization/experiment-serializer-helpers.ts`, `frontend/src/visualization/components/pane-slot-patches.ts`, `frontend/src/visualization/components/VisualizationPaneView.tsx`, `frontend/src/visualization/components/pane-derived-c26.test.ts` (new), `frontend/src/visualization/components/pane-derived-c26-nested-and-cap.test.ts` (new) |
+| **`F33` / `C26-B`** | **Remediated (awaiting independent Codex Cycle 027 verification)** | Added monotonic `ingestedFrames` counter in `SpectrogramRenderer` (`spectrogram.ts`), incremented strictly on valid `psd_spectrum` / `signed_spectral_delta` frame ingest (reset in `reset()`) and surfaced in the HUD as `Frames: N` alongside `Columns: M`. Replaced `cols > beforeCols \|\| cols >= 160` in `e2e/visualization-phase5.spec.ts` with strict `Frames:` advancement (`> beforeFrames`, with `beforeFrames > 0`), preserving explicit post-close `refresh-sources-btn`, active `dual_delta` survival assertion, and final zero-lease cleanup with unchanged timeouts. Added capacity (`160/160`) frozen negative control (including `gapped` status event) vs live `160 -> 161` frame-advance regression in `pane-derived-c26-nested-and-cap.test.ts`. | `frontend/src/visualization/plugins/scientific/spectrogram.ts`, `e2e/visualization-phase5.spec.ts`, `frontend/src/visualization/components/pane-derived-c26-nested-and-cap.test.ts` |
+| **Checkpoint Docs** | **Updated** | Updated `IMPLEMENTATION-PLAN.md`, `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`, and `docs/STATUS.md` to reflect `F01–F32` resolved, `F33` (`C26-A`/`C26-B`) remediated awaiting independent Codex Cycle 027 verification, and Phase 6 original `01 + 02 [active WebGL2] + 04 + 05` live acceptance still unchecked `[ ]`. | `docs/visualize-discussion/IMPLEMENTATION-PLAN.md`, `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`, `docs/STATUS.md` |
+
+### 2. Actual Sequential Verification Results (`Node v24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+| Check | Actual Outcome |
+| :--- | :--- |
+| `npm run check:all` | **PASS** (exit `0`): `ruff format --check` (`102` files), `ruff check`, `pyright` (`0` errors / `0` warnings / `0` informations), `prettier --check`, `eslint` (`0` errors / `0` warnings), `tsc` (`0` errors). |
+| Python (`test:python`) | **`216` passed, `4` skipped** (`36.37s`), **`0` pytest warnings**, **`89%` coverage** (`6,460` statements, `695` missed). |
+| Frontend (`test:frontend`) | **`46` test files, `212` tests passed**, **`86.4%` Stmts / `75.89%` Branch / `87.56%` Funcs / `88.84%` Lines** (`>= 80%` statements gate preserved; branch coverage remains `75.89%`). |
+| `npm run build` | **PASS** (`451ms`): lazy `dual-delta` (`11.67 kB`), `butterchurn` (`14.62 kB` + `197.23 kB`), and `butterchurnPresets.min` (`645.54 kB`) chunks preserved; pre-existing Vite >500 kB chunk warning unchanged. |
+| Focused Phase 5 Python regressions | **`18/18` passed** (`4.25s`) across `test_delta_and_sync.py`, `test_c22_phase5_remediations.py`, `test_c23_phase5_remediations.py`, and `test_c24_phase5_remediations.py` (preserving `F26–F30`). |
+| Focused Phase 5 Frontend regressions | **`6` files / `15` passed** (`2.31s`) across `pane-derived-c26.test.ts`, `pane-derived-c26-nested-and-cap.test.ts`, `pane-derived-survival.test.ts`, `dual-delta.test.ts`, `dual-delta-f30.test.ts`, and `spectrogram-gl.test.ts`. |
+| Fresh Full Sequential `npm run e2e` | **`10/10` passed** (`1.5m`), **`0` unexpected browser console errors**, **`0` unexpected page errors**. |
+| Expected / Separated Diagnostics | **Expected E2E injected fault:** `1` (`Error: Injected Phase 4 E2E pane fault` caught by `PaneErrorBoundary` in test 10 `C2-H`). **Vite dev WS proxy teardown notices:** `2` `Error: write EPIPE`, `0` `read ECONNRESET`, `0` Python `Traceback`s. **jsdom:** expected `HTMLCanvasElement.getContext()` notices in canvas unit tests. **Hardware skips:** `4` physical-validation pytest tests remain skipped. |
+| Integrity / Immutability | `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged (`f5d284d79c5063f2d63baafa0bbf550cc8eb6086c5abbde604d1bd995779b3f4`); `data/museboard.sqlite` SHA-256 unchanged (`d9a3cf3a6c97dab3d431b5e84da63596d95554a7d59656cbe2d9e832cbbcf73c`); `recordings/cap-blink-ok` absent; `pyproject.toml`, `uv.lock`, `package.json`, `package-lock.json` unchanged. |
+
+**Remaining Gaps:**
+- Independent Codex Cycle 027 verification is required before `F33` can be closed or Phase 5 software acceptance can be granted.
+- Phase 6 original live MS-03 4-pane acceptance (`01 + 02 [active WebGL2] + 04 + 05` + switching/eviction/closing continuity) remains unchecked `[ ]` pending a future user-coordinated live hardware run; `N13`/`N14`/`N17` remain open.
+
+### 3. Next Step — Return Prompt for Codex Cycle 027 Verification
+
+```text
+FOR CODEX — COPY THIS INTO THE CODEX CHAT, NOT ANTIGRAVITY.
+
+Perform independent Codex Cycle 027 verification of Antigravity's Cycle 026
+remediation (F33 / C26-A and C26-B) for MuseBoard Phase 5 & Phase 6 in
+/Users/joshc/develop/museboard.
+
+Read AGENTS.md, your Cycle 026 review at 2026-12-08T22:21:15-06:00 in
+docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md, Antigravity's Cycle 026
+remediation response at 2026-12-09T03:42:16-06:00 in
+docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md,
+docs/visualize-discussion/IMPLEMENTATION-PLAN.md,
+docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and
+docs/STATUS.md.
+
+Independently inspect and retest:
+1. F33 / C26-A (usable retained consumer-owned graphs after producer close):
+   - Inspect pane-derived-leases.ts, pane-derived-sync.ts (inputOrigins,
+     remappedBindings, remapDetachedInputBinding, reconstructDerivedNode),
+     pane-clock-types.ts (walkOwnedFallback, walkInventoryDerived),
+     pane-clock-policy.ts (evaluatePaneClockPlan, collectCaptureConstraints),
+     pane-sync.ts, pane-transport.ts, useVisualizationPane.ts,
+     experiment-serializer-helpers.ts (snapshotLogicalTransformGraph),
+     pane-slot-patches.ts, VisualizationPaneView.tsx, pane-derived-c26.test.ts,
+     and pane-derived-c26-nested-and-cap.test.ts.
+   - Verify that after original producer closure and inventory refresh:
+     a) Active two-slot consumers (including Butterchurn) stay compatible in
+        evaluatePaneClockPlan / syncPaneBindings across subsequent channel or
+        settings edits (no spurious unmappable_upstream_timing), while truly
+        unmapped derived sources still fail UD-02 validation.
+     b) Replacement capture replays (changed window/group/offset) reconstruct
+        new owned transforms wired to the new replay (never left on the old
+        replay), preserving transform parameters, projections, output IDs,
+        transactional ownership, and releasing replaced leases on commit.
+     c) Nested derived graphs (outer -> inner -> capture) reuse on no-change,
+        reconstruct both nodes on replacement replay, and release all leases
+        cleanly on teardown.
+     d) Detached derived sources survive Save/Reopen via logicalTransformGraph
+        under the existing experiment contract.
+2. F33 / C26-B (valid post-close fresh-delivery proof at the 160-column cap):
+   - Inspect spectrogram.ts (`ingestedFrames` / `Frames: N` HUD telemetry),
+     e2e/visualization-phase5.spec.ts (strict `Frames:` advancement replacing
+     `cols > beforeCols || cols >= 160`), and the capacity frozen negative
+     control vs live frame-advance regression in
+     pane-derived-c26-nested-and-cap.test.ts.
+   - Confirm a frozen 160/160 stream fails the assertion while a running
+     160/160 stream passes, with explicit post-close inventory refresh,
+     survival, and zero-resource cleanup intact and no inflated timeouts.
+3. Preservation of resolved F01–F32, C25-B, accepted Phases 0–4, UD-01a/UD-02,
+   checkpoint wording in plan/master/STATUS, personal recordings, isolated
+   DB/capture storage, unchanged manifests, and unchecked Phase 6 live gate.
+
+Run applicable probes, npm run check:all, npm run build, focused Phase 5 Python
+regressions (test_delta_and_sync.py, test_c22_phase5_remediations.py,
+test_c23_phase5_remediations.py, test_c24_phase5_remediations.py), focused
+frontend regressions (pane-derived-c26.test.ts,
+pane-derived-c26-nested-and-cap.test.ts, pane-derived-survival.test.ts,
+dual-delta.test.ts, dual-delta-f30.test.ts, spectrogram-gl.test.ts), and a
+fresh sequential full npm run e2e gate under Node 24.21.0 with
+UV_NO_SYNC=1 UV_OFFLINE=1. Report coverage, warnings, expected injected faults,
+unexpected browser errors, and server diagnostics separately.
+
+Append your timestamped Cycle 027 review to
+docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md with explicit dispositions
+for F33 (C26-A/C26-B) and Phase 5 acceptance, and return the next copyable
+Antigravity implementation handoff (or closing handoff if Phase 5 portable
+software scope is accepted while Phase 6 live acceptance remains pending).
+Do not modify application code or ANTIGRAVITY-DESIGN-RESPONSES.md, access
+hardware, install/upgrade dependencies, commit, or push.
+```
+
+
+---
+
+## 2026-12-09T04:18:45-06:00 — Cycle 027 Phase 5/6 Remediation (`F33` / `C27-A` Branch-Constraint Preservation & `C27-B` Explicit Offset Propagation)
+
+### Scope & Preservation
+- Remediated **Codex Cycle 027** (`2026-12-09T03:53:53-06:00` in `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`) within approved software scope (`/Users/joshc/develop/museboard`). All checks below are author-side verification; Codex findings are not self-closed.
+- Preserved resolved **`F01–F32`**, resolved **`C26-B`** (Spectrogram monotonic `Frames:` telemetry & E2E capacity proof), verified C26 retained ownership / nested reconstruction, accepted Phases 0–4, binding `UD-01a`/`UD-02`, personal recordings, manifests (`pyproject.toml`, `uv.lock`, `package.json`, `package-lock.json`), `data/museboard.sqlite`, Codex's untouched feedback log (`DESIGN-REVIEW-FEEDBACK.md`), and the unchecked original Phase 6 live MS-03 acceptance criterion (`01 + 02 [active WebGL2] + 04 + 05`) plus `N13`/`N14`/`N17` caveats.
+- Zero hardware access, zero live trial runs, zero production service changes, zero dependency changes, zero commits or pushes.
+
+### 1. Per-ID Disposition, Remediation & Changed Paths
+
+| ID | Status (Author-side) | Summary of Remediation | Changed Paths |
+| :--- | :--- | :--- | :--- |
+| **`F33` / `C27-A`** | **Remediated (awaiting independent Codex Cycle 028 verification)** | Separated explicit user overrides (`explicitStartSec`, `explicitEndSec`, `explicitOffsetSec` on `SlotLineageInfo` and `rawMemberOffset` on `RawSlotInputs`) from inferred first-branch display defaults (`selectedStartSec`, `selectedEndSec`, `memberOffsetSec`) across `pane-clock-types.ts` and `pane-clock-policy.ts`. Moved `collectCaptureConstraints` / `buildBranchConstraint` into `pane-clock-types.ts` and guarded single-capture derived overrides with `areBranchWindowsUniform()` and `areBranchOffsetsUniform()` so every upstream branch preserves its own `(startSec, endSec, offsetSec)` during validation/intersection and conflicting branches are never masked regardless of input order or pane overrides. Added `groupId` propagation in `walkGraphSnapshot()`. Added deterministic production-path regressions in `pane-clock-c27.test.ts` covering `[0,2] + [10,12]` (both orders → `incompatible_same_capture_windows`), `[10,30] + [20,40]` (both orders → `[20,30]`), conflicting branch offsets `1s / 2s` (both orders, with and without explicit pane offset → `incompatible_same_capture_offset`), across live inventory, retained owned fallback, saved `logicalTransformGraph` snapshot, and nested (`outer -> inner -> [A, B]`) forms, plus `syncPaneBindings()` exact `[20, 30]` replay request arguments. | `frontend/src/visualization/pane-clock-types.ts`, `frontend/src/visualization/pane-clock-policy.ts`, `frontend/src/visualization/pane-clock-c27.test.ts` (new) |
+| **`F33` / `C27-B`** | **Remediated (awaiting independent Codex Cycle 028 verification)** | Fixed `buildDerivedSlotLineage()` to prioritize `raw.rawMemberOffset` over `first?.offsetSec` and fixed `buildBranchConstraint()` to check explicitness (`info.explicitOffsetSec != null`) rather than a nonzero sentinel, preserving both nonzero (`2.5`) and explicit zero (`0`) offsets through `evaluatePaneClockPlan()`, `buildCaptureReplayModel()`, and `syncPaneBindings()` replay requests. Extracted `experiment-snapshot-helpers.ts` (`DetachedSnapshotOverride`, `importGraphSnapshot`, `snapshotLogicalTransformGraph`) and updated `experiment-serializer.ts` (`buildLocalPlayback` + `serializePaneInputRef`) and `experiment-serializer-helpers.ts` (`resolveTransformSlotOverrides`) so detached single-capture derived panes preserve explicit `startSeconds`, `endSeconds`, `groupId`, and `memberOffsetSec` across Save/Reopen. Extended `pane-derived-c26.test.ts` to assert exact `startReplay` arguments for both `memberOffsetSec: 2.5` (Pass 3) and explicit `memberOffsetSec: 0` clearing an upstream `2.5` (Pass 4), verify `captureToBackendCommandSec(10, 2.5) === 7.5`, and assert `startSeconds`, `endSeconds`, `groupId`, and `memberOffsetSec` across detached Save/Reopen. | `frontend/src/visualization/pane-clock-policy.ts`, `frontend/src/visualization/pane-clock-types.ts`, `frontend/src/visualization/experiment-snapshot-helpers.ts` (new), `frontend/src/visualization/experiment-serializer-helpers.ts`, `frontend/src/visualization/experiment-serializer.ts`, `frontend/src/visualization/components/pane-derived-c26.test.ts` |
+| **Checkpoint Docs** | **Updated** | Updated `IMPLEMENTATION-PLAN.md`, `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`, and `docs/STATUS.md` to reflect `F01–F32` and `C26-B` resolved, `F33` (`C27-A`/`C27-B`) remediated awaiting independent Codex Cycle 028 verification, Phase 5 acceptance still held pending Cycle 028, and Phase 6 original live criterion still `[ ]`. | `docs/visualize-discussion/IMPLEMENTATION-PLAN.md`, `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`, `docs/STATUS.md` |
+
+### 2. Actual Sequential Verification Results (`Node v24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+*Note: Older Cycle 023–026 scratch probes were previously cleaned up and were not claimed as run. Only currently available Cycle 027 probes in `/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle027-s6qn16p2/` and permanent committed suites were executed.*
+
+| Check | Actual Outcome |
+| :--- | :--- |
+| Cycle 027 `probe-service-numerics.py` | **PASS** (exit `0`): `framesObserved: 1`, `baselineSamples: 1024`, `psdBins: 100`, `maxAbsolutePsdError: 7.105427357601002e-15`. |
+| Cycle 027 `probe-clock-and-owned.cjs` | **PASS** (exit `0`): `disjoint` → `incompatible_same_capture_windows`, `disjointReordered` → `incompatible_same_capture_windows`, `overlap` → `compatible: true` / `[20, 30]`, `conflictingNonzeroOffsets` → `incompatible_same_capture_offset`, `explicitOffset` → `compatible: true` / `[10, 30]` / `memberOffsetSec: 2.5`, `retainedGraph` → `twoSlotCompatible: true`, `noChangeCreates: 1`, `afterReplacementCreates: 2`, `replacementKey: "tx:owned-2"`, `replacementInput: "replay:reader2"`, `releasedOnCommit: ["L1"]`, `finalReleased: ["L1", "L2"]`, `remainingOwnedNodes: 0`. |
+| `npm run check:all` | **PASS** (exit `0`): `ruff format --check` (`102` files), `ruff check`, `pyright` (`0` errors / `0` warnings / `0` informations), `prettier --check`, `eslint` (`0` errors / `0` warnings), `tsc` (`0` errors). |
+| Python (`test:python`) | **`216` passed, `4` skipped** (`47.19s`), **`0` pytest warnings**, **`89%` coverage** (`6,460` statements, `694` missed). |
+| Frontend (`test:frontend`) | **`47` test files, `216` tests passed**, **`86.72%` Stmts / `76.23%` Branch / `87.82%` Funcs / `89.19%` Lines** (`pane-clock-policy.ts` `100%` stmts/lines; `pane-clock-types.ts` `88.54%` stmts / `93.97%` lines; `experiment-snapshot-helpers.ts` `94.73%` stmts / `96.29%` lines). |
+| `npm run build` | **PASS** (`1.36s`): lazy `dual-delta` (`11.67 kB`), `butterchurn` (`14.62 kB` + `197.23 kB`), and `butterchurnPresets.min` (`645.54 kB`) chunks preserved; pre-existing Vite >500 kB chunk warning unchanged. |
+| Focused Phase 5 Python regressions | **`18/18` passed** (`8.58s`) across `test_delta_and_sync.py`, `test_c22_phase5_remediations.py`, `test_c23_phase5_remediations.py`, and `test_c24_phase5_remediations.py`. |
+| Focused Phase 5 Frontend regressions | **`7` files / `19` passed** (`7.49s`) across `pane-clock-c27.test.ts`, `pane-derived-c26.test.ts`, `pane-derived-c26-nested-and-cap.test.ts`, `pane-derived-survival.test.ts`, `dual-delta.test.ts`, `dual-delta-f30.test.ts`, and `spectrogram-gl.test.ts`. |
+| Full Sequential `npm run e2e` (2 attempts under severe host CPU load) | **Run 1 (`2.2m`):** `9 passed / 1 failed` (`e2e/visualization.spec.ts:302` timed out at `60000ms` at line 482; tests 1–9 including both Phase 5 E2E tests passed; `2` Vite WS proxy `write EPIPE` notices, `1` expected `PaneFaultProbe` error, `0` unexpected browser errors, `0` Python tracebacks). **Run 2 (`2.9m`):** `9 passed / 1 failed` (`e2e/visualization.spec.ts:302` timed out at `60000ms` at line 382; tests 1–9 including both Phase 5 E2E tests passed; `4` Vite WS proxy `read ECONNRESET` notices, `0` unexpected browser errors, `0` Python tracebacks). Host `uptime` measured external load average **`78.05 / 44.09 / 27.73`** (and `70.37` after 25s wait), slowing every test 2x–4x. No E2E assertions were weakened and no timeouts were inflated. |
+| Expected / Separated Diagnostics | **jsdom:** expected `HTMLCanvasElement.getContext()` notices in canvas unit tests. **Hardware skips:** `4` physical-validation pytest tests remain skipped. |
+| Integrity / Immutability | `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged (`b4739843bb1e3b13ee13f78a59c1c8773c02afe950595ca78b11f5dbe50684fd`); `data/museboard.sqlite` SHA-256 unchanged (`d9a3cf3a6c97dab3d431b5e84da63596d95554a7d59656cbe2d9e832cbbcf73c`); `recordings/cap-blink-ok` absent; `pyproject.toml`, `uv.lock`, `package.json`, `package-lock.json` unchanged. |
+
+**Remaining Gaps:**
+- A fresh uncontested full `npm run e2e` `10/10` pass is still needed once host CPU load subsides (independent Codex Cycle 028 verification will run a fresh full E2E gate).
+- Independent Codex Cycle 028 verification is required before `F33` can be closed or Phase 5 software acceptance can be granted.
+- Phase 6 original live MS-03 4-pane acceptance (`01 + 02 [active WebGL2] + 04 + 05` + switching/eviction/closing continuity) remains unchecked `[ ]` pending a future user-coordinated live hardware run; `N13`/`N14`/`N17` remain open.
+
+### 3. Next Step — Return Prompt for Codex Cycle 028 Verification
+
+```text
+FOR CODEX — COPY INTO THE CODEX CHAT, NOT ANTIGRAVITY.
+
+Perform independent Codex Cycle 028 verification of Antigravity's Cycle 027
+remediation (F33 / C27-A and C27-B) for MuseBoard Phase 5 & Phase 6 in
+/Users/joshc/develop/museboard.
+
+Read AGENTS.md, your Cycle 027 review at 2026-12-09T03:53:53-06:00 in
+docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md, Antigravity's Cycle 027
+remediation response at 2026-12-09T04:18:45-06:00 in
+docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md,
+docs/visualize-discussion/IMPLEMENTATION-PLAN.md,
+docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and
+docs/STATUS.md.
+
+Independently inspect and retest:
+1. F33 / C27-A (separate explicit overrides from first-branch display defaults;
+   preserve every upstream same-capture branch constraint):
+   - Inspect pane-clock-types.ts (explicitStartSec/explicitEndSec/
+     explicitOffsetSec, areBranchWindowsUniform, areBranchOffsetsUniform,
+     buildBranchConstraint, collectCaptureConstraints, walkGraphSnapshot),
+     pane-clock-policy.ts (rawMemberOffset, resolveDerivedWalk,
+     buildDerivedSlotLineage), and pane-clock-c27.test.ts.
+   - Verify all four Cycle 027 table cases, input-order permutations, and
+     nested derived graphs across live inventory, retained owned fallback,
+     and saved logicalTransformGraph snapshot forms:
+     * [0,2] + [10,12] (both orders) -> incompatible_same_capture_windows
+     * [10,30] + [20,40] (both orders) -> compatible, common clock [20,30]
+       and exact startSeconds: 20, endSeconds: 30 in syncPaneBindings
+     * conflicting branch offsets 1s / 2s (both orders, with or without pane
+       override) -> incompatible_same_capture_offset
+2. F33 / C27-B (explicit offset edits including explicit zero through planning,
+   replay acquisition/replacement, and detached Save/Reopen):
+   - Inspect pane-clock-policy.ts, pane-clock-types.ts,
+     experiment-snapshot-helpers.ts, experiment-serializer-helpers.ts,
+     experiment-serializer.ts, and pane-derived-c26.test.ts.
+   - Verify explicit memberOffsetSec=2.5 AND explicit memberOffsetSec=0
+     (clearing an upstream 2.5s offset) propagate into exact startReplay
+     request arguments (startSeconds, endSeconds, groupId, memberOffsetSec)
+     and rewire the owned transform, preserving single capture-to-command
+     offset subtraction and detached Save/Reopen effective coordinates.
+3. Preservation of resolved F01–F32, resolved C26-B (Spectrogram monotonic
+   Frames telemetry and capacity proof), verified C26 retained ownership /
+   nested reconstruction, accepted Phases 0–4, UD-01a/UD-02, checkpoint
+   wording, personal recordings, isolated DB/capture storage, unchanged
+   manifests, and unchecked Phase 6 live gate.
+
+Run current applicable probes (including Cycle 027's probe-service-numerics.py
+and probe-clock-and-owned.cjs), npm run check:all, npm run build, focused
+Phase 5 Python regressions (test_delta_and_sync.py,
+test_c22_phase5_remediations.py, test_c23_phase5_remediations.py,
+test_c24_phase5_remediations.py), focused frontend regressions
+(pane-clock-c27.test.ts, pane-derived-c26.test.ts,
+pane-derived-c26-nested-and-cap.test.ts, pane-derived-survival.test.ts,
+dual-delta.test.ts, dual-delta-f30.test.ts, spectrogram-gl.test.ts), and a
+fresh uncontested sequential full npm run e2e gate under Node 24.21.0 with
+UV_NO_SYNC=1 UV_OFFLINE=1 (note: Antigravity's two E2E runs hit 60s timeout
+in test 10 under external host load 78.05 / 70.37 while tests 1–9 passed).
+Report failures, coverage, warnings, expected injected faults, unexpected
+browser errors, and server diagnostics separately.
+
+Append your timestamped Cycle 028 review to
+docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md with explicit dispositions
+for F33 (C27-A/C27-B) and Phase 5 acceptance, and return the next copyable
+Antigravity implementation handoff (or closing handoff if Phase 5 portable
+software scope is accepted while Phase 6 live acceptance remains pending).
+Do not modify application code or ANTIGRAVITY-DESIGN-RESPONSES.md, access
+hardware, install/upgrade dependencies, commit, or push.
+```
+
+
+---
+
+## 2026-12-09T06:24:24-06:00 — Cycle 028 Phase 5/6 Remediation (`F34` / `C28-A` & `C28-B` Multi-Pane Detached Save/Reopen, `F33` / `C28-C` Arrival-Jitter Gap Fix & Fresh 10/10 E2E Gate)
+
+### Scope & Preservation
+- Remediated **Codex Cycle 028** (`2026-12-09T05:31:28-06:00` in `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`) within approved software scope (`/Users/joshc/develop/museboard`). All checks below are author-side verification; Codex findings are not self-closed.
+- Preserved verified `C27-A` branch constraints, `C27-B` single-pane offset fixes, C26 retained/nested ownership, resolved `C26-B` Spectrogram `Frames:` telemetry, resolved `F01–F32`, accepted Phases 0–4, binding `UD-01a`/`UD-02`, all six visualization outcomes, personal recordings, manifests (`pyproject.toml`, `uv.lock`, `package.json`, `package-lock.json`), `data/museboard.sqlite`, Codex's untouched feedback log (`DESIGN-REVIEW-FEEDBACK.md`), and the unchecked original Phase 6 live MS-03 acceptance criterion (`01 + 02 [active WebGL2] + 04 + 05`) plus `N13`/`N14`/`N17` caveats.
+- Zero hardware access, zero live trial runs, zero production service changes, zero dependency changes, zero commits or pushes.
+
+### 1. Per-ID Disposition, Root Cause, Remediation & Changed Paths
+
+| ID | Status (Author-side) | Root Cause, Remediation & Evidence | Changed Paths |
+| :--- | :--- | :--- | :--- |
+| **`F34` / `C28-A`** | **Remediated (awaiting independent Codex Cycle 029 verification)** | **Root cause:** `importGraphSnapshot()` in `experiment-snapshot-helpers.ts` cached transforms by snapshot-local `snapshot:${tx.logicalTransformId}:${JSON.stringify(tx.params)}` (omitting `transformId`, `transformVersion`, and remapped `inputRefs`), and `snapshotSourceOpts()` omitted effective `(groupId, memberOffsetSec)` from its source key. Independent panes whose local snapshots both started at `src-1`/`tx-1` therefore collided onto one transform or one source/group. **Fix:** Included effective `(groupId, memberOffsetSec)` in `snapshotSourceKey()` (`resolveSnapshotSourceGroup`), preserved existing snapshot `loop`/`speed` in `applySingleSourceOverride()` so ungrouped derived readers (`f16-replay-bounds.test.ts`) are never clobbered, and remapped `tx.inputRefs` FIRST before deduplicating via `canonicalTransformKey(tx, remappedInputs)` (`transformId`, `transformVersion`, `params`, sorted remapped `inputRefs`). Genuinely identical graphs still share one source/transform; distinct captures, windows, groups, or offsets stay distinct. | `frontend/src/visualization/experiment-snapshot-helpers.ts`, `frontend/src/visualization/experiment-detached-multipane.test.ts` (new) |
+| **`F34` / `C28-B`** | **Remediated (awaiting independent Codex Cycle 029 verification)** | **Root cause:** `resolveTransformSlotOverrides()` checked `deps.spec.logicalSources` across the entire experiment, `resolveReconstructedSlot()` attached the entire experiment's sources/transforms to every pane's `logicalTransformGraph`, and `walkGraphSnapshot()` walked all `graph.logicalSources` instead of traversing from `graph.targetTransformId`. **Fix:** Added `pruneGraphToTarget(spec, targetTransformId, outputId)` in `experiment-snapshot-helpers.ts`, updated `resolveReconstructedSlot()` and `resolveTransformSlotOverrides()` in `experiment-serializer-helpers.ts` to scope overrides and attached snapshots strictly to the reachable DAG of `ref.logicalId`, and updated `walkGraphSnapshot()` in `pane-clock-types.ts` to traverse strictly from `graph.targetTransformId` through reachable `inputRefs`. Added permanent regressions in `experiment-detached-multipane.test.ts` covering different captures, same-capture independent windows (both pane orders), same-window independent groups/offsets (`2.5` vs `0`), nested DAG pruning alongside an unrelated capture pane, and a positive intentional-sharing control. | `frontend/src/visualization/experiment-snapshot-helpers.ts`, `frontend/src/visualization/experiment-serializer-helpers.ts`, `frontend/src/visualization/pane-clock-types.ts`, `frontend/src/visualization/experiment-detached-multipane.test.ts` |
+| **`F33` / `C28-C`** | **Remediated (awaiting independent Codex Cycle 029 verification)** | **Root cause of `visualization-phase5.spec.ts:169` (`State: ready/gapped`, `Frames: 0`, `Columns: 2..11 -> 0`):** Inspected Cycle 028 `recheck-visualization-phase5-...-error-context.md` and traced to `backend/visualization/transforms/delta.py` (`_detect_pair_discontinuity`) and `delta_baseline.py` (`StreamingWelchMeanAccumulator.push`). Both compared host wall-clock arrival `elapsed_sec` (`backend/capture/writer.py:53` `monotonic() - self.origin`) against `1/256 Hz ± 10 ms`. Because 12-sample packets arrive in bursts with `~47 ms` spacing plus host scheduling jitter, any `> 10 ms` arrival delta triggered a false `"sample_clock_discontinuity"` flush before accumulating 256 samples. **Fix:** Aligned both checks with `backend/visualization/event_bus.py:69-79`: verify sample-clock continuity on `timestamp_us` (`abs(du - tick_us) <= max(tick_us * 0.5, 2.0)`) and sequence (`+1`), and verify host arrival gaps on `elapsed_sec` at `> 1.0 s` (`host_arrival_gap`) or `< 0.0`. Added `test_c28c_host_arrival_jitter_stays_valid_while_real_gaps_still_flush` in `test_c24_phase5_remediations.py`. Preserved Cycle 028's historical failed E2E runs (`9/1` and `8/2`) as distinct evidence and obtained a fresh sequential `10/10` full E2E pass (`1.3m`, test 10 `33.7s`, load `12.06 -> 8.76`) with unchanged assertions and timeouts. | `backend/visualization/transforms/delta.py`, `backend/visualization/transforms/delta_baseline.py`, `backend/tests/visualization/test_c24_phase5_remediations.py` |
+| **Checkpoint Docs** | **Updated** | Updated `IMPLEMENTATION-PLAN.md`, `SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`, and `docs/STATUS.md` to reflect `F33` (`partially_resolved` / `C28-C`) and `F34` (`open` / `C28-A`/`C28-B`) remediated awaiting independent Codex Cycle 029 verification, Phase 5 unaccepted, and Phase 6 original live criterion `[ ]`. | `docs/visualize-discussion/IMPLEMENTATION-PLAN.md`, `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`, `docs/STATUS.md` |
+
+### 2. Actual Sequential Verification Results (`Node v24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+| Check | Actual Outcome |
+| :--- | :--- |
+| Cycle 027 `probe-service-numerics.py` | **PASS** (exit `0`): `framesObserved: 1`, `baselineSamples: 1024`, `psdBins: 100`, `maxAbsolutePsdError: 7.105427357601002e-15`. |
+| Cycle 027 `probe-clock-and-owned.cjs` | **PASS** (exit `0`). |
+| Cycle 028 `probe-detached-multipane.cjs` | **PASS** (exit `0`): `differentCaptures` (`src-1 -> tx-1`, `src-2 -> tx-2`, A offset `2.5`, B offset `0`), `singlePane` (`src-1 -> tx-1`, offset `2.5`), `differentWindows` (A `[5,15]`/`2.5`, B `[20,30]`/`0`, both compatible), `sameWindowIndependentGroups` (`src-1`/`tx-1` group-A `2.5`, `src-2`/`tx-2` group-B `0`, both compatible). |
+| `npm run check:all` | **PASS** (exit `0`): `ruff format --check` (`102` files), `ruff check`, `pyright` (`0` errors / `0` warnings / `0` informations), `prettier --check`, `eslint` (`0` errors / `0` warnings), `tsc` (`0` errors). |
+| Python (`test:python`) | **`217` passed, `4` skipped** (`34.89s`), **`0` pytest warnings**, **`89%` coverage** (`6,467` statements, `692` missed). |
+| Frontend (`test:frontend`) | **`48` test files, `218` tests passed**, **`86.63%` Stmts / `76.11%` Branch / `87.87%` Funcs / `89.16%` Lines** (`pane-clock-policy.ts` `100%`; `experiment-snapshot-helpers.ts` `89.36%` stmts / `94.11%` lines). |
+| `npm run build` | **PASS** (`498ms`): lazy `dual-delta` (`11.67 kB`), `butterchurn` (`14.62 kB` + `197.23 kB`), and `butterchurnPresets.min` (`645.54 kB`) chunks preserved; pre-existing Vite >500 kB chunk warning unchanged. |
+| Focused Phase 5 Python regressions | **`19/19` passed** (`3.99s`) across `test_delta_and_sync.py`, `test_c22_phase5_remediations.py`, `test_c23_phase5_remediations.py`, and `test_c24_phase5_remediations.py`. |
+| Focused Phase 5 & F34 Frontend regressions | **`8` files / `21` passed** (`3.17s`) across `experiment-detached-multipane.test.ts`, `pane-clock-c27.test.ts`, `pane-derived-c26.test.ts`, `pane-derived-c26-nested-and-cap.test.ts`, `pane-derived-survival.test.ts`, `dual-delta.test.ts`, `dual-delta-f30.test.ts`, and `spectrogram-gl.test.ts`. |
+| Fresh Full Sequential `npm run e2e` | **`10/10` passed (`1.3m`)** (host `uptime` load `12.06` before → `8.76` after; test 8 Phase 5 `15.1s`, test 9 `9.0s`, test 10 Butterchurn/C2-H `33.7s`). **`0` unexpected browser console errors**, **`0` unexpected page errors**. |
+| Expected / Separated Diagnostics | **Expected E2E injected fault:** `1` (`Error: Injected Phase 4 E2E pane fault` caught by `PaneErrorBoundary` in test 10 `C2-H`). **Vite dev WS proxy teardown notices:** **`0` `write EPIPE`**, **`0` `read ECONNRESET`**, **`0` Python `Traceback`s**. **jsdom:** expected `HTMLCanvasElement.getContext()` notices in canvas unit tests. **Hardware skips:** `4` physical-validation pytest tests remain skipped. |
+| Integrity / Immutability | `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged (`3d0e315c7c8054bd666c2ad191ba68b85e43391a05b78b75e5e2d04c52e0e4d5`); `data/museboard.sqlite` SHA-256 unchanged (`d9a3cf3a6c97dab3d431b5e84da63596d95554a7d59656cbe2d9e832cbbcf73c`); `recordings/cap-blink-ok` absent; `pyproject.toml`, `uv.lock`, `package.json`, `package-lock.json` unchanged. |
+
+**Remaining Gaps:**
+- Independent Codex Cycle 029 verification is required before `F33` and `F34` can be closed or Phase 5 portable software acceptance can be granted.
+- Phase 6 original live MS-03 4-pane acceptance (`01 + 02 [active WebGL2] + 04 + 05` + switching/eviction/closing continuity) remains unchecked `[ ]` pending a future user-coordinated live hardware run; `N13`/`N14`/`N17` remain open.
+
+### 3. Next Step — Return Prompt for Codex Cycle 029 Verification
+
+```text
+FOR CODEX — COPY INTO THE CODEX CHAT, NOT ANTIGRAVITY.
+
+Perform independent Codex Cycle 029 verification of Antigravity's Cycle 028
+remediation (F34 / C28-A & C28-B, and F33 / C28-C) for MuseBoard Phase 5 &
+Phase 6 in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, your Cycle 028 review at 2026-12-09T05:31:28-06:00 in
+docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md, Antigravity's Cycle 028
+remediation response at 2026-12-09T06:24:24-06:00 in
+docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md,
+docs/visualize-discussion/IMPLEMENTATION-PLAN.md,
+docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and
+docs/STATUS.md.
+
+Independently inspect and retest:
+1. F34 / C28-A (detached snapshot identity & deduplication):
+   - Inspect experiment-snapshot-helpers.ts (resolveSnapshotSourceGroup,
+     snapshotSourceKey, applySingleSourceOverride, canonicalTransformKey,
+     importGraphSnapshot) and experiment-detached-multipane.test.ts.
+   - Verify different captures, same-capture independent windows (both orders),
+     and same-window independent groups/offsets (2.5 vs 0) stay distinct without
+     aliasing local src-1/tx-1 names, while genuinely identical graphs still
+     intentionally share one logical source/transform, and ungrouped derived
+     loop/speed preservation (f16-replay-bounds.test.ts) remains intact.
+2. F34 / C28-B (reachable-DAG reconstruction & lineage):
+   - Inspect pruneGraphToTarget() in experiment-snapshot-helpers.ts,
+     resolveReconstructedSlot() / resolveTransformSlotOverrides() in
+     experiment-serializer-helpers.ts, and walkGraphSnapshot() in
+     pane-clock-types.ts.
+   - Verify each pane recovers its timing/group/offset and lineage strictly from
+     its selected reference's reachable DAG, excluding unrelated panes (including
+     nested DAGs), without weakening UD-02.
+3. F33 / C28-C (host arrival jitter vs real gap detection & fresh full E2E):
+   - Inspect _detect_pair_discontinuity() in
+     backend/visualization/transforms/delta.py,
+     StreamingWelchMeanAccumulator.push() in
+     backend/visualization/transforms/delta_baseline.py, and
+     test_c28c_host_arrival_jitter_stays_valid_while_real_gaps_still_flush in
+     backend/tests/visualization/test_c24_phase5_remediations.py.
+   - Verify sample-clock continuity is checked on timestamp_us (+1 sequence) and
+     host arrival gaps on elapsed_sec (> 1.0 s), matching event_bus.py without
+     masking real sample-clock or >1 s host arrival gaps.
+4. Preservation of verified C27-A/C27-B, C26 retained/nested ownership,
+   resolved C26-B telemetry, resolved F01–F32, accepted Phases 0–4,
+   UD-01a/UD-02, checkpoint wording, personal recordings, isolated DB/capture
+   storage, unchanged manifests, and unchecked Phase 6 live gate.
+
+Run current probes (Cycle 027 probe-service-numerics.py and
+probe-clock-and-owned.cjs, Cycle 028 probe-detached-multipane.cjs),
+npm run check:all, npm run build, focused Phase 5 Python regressions
+(test_delta_and_sync.py, test_c22_phase5_remediations.py,
+test_c23_phase5_remediations.py, test_c24_phase5_remediations.py), focused
+frontend regressions (experiment-detached-multipane.test.ts,
+pane-clock-c27.test.ts, pane-derived-c26.test.ts,
+pane-derived-c26-nested-and-cap.test.ts, pane-derived-survival.test.ts,
+dual-delta.test.ts, dual-delta-f30.test.ts, spectrogram-gl.test.ts), and a
+fresh sequential full npm run e2e gate under Node 24.21.0 with
+UV_NO_SYNC=1 UV_OFFLINE=1. Report load, failures, coverage, warnings, expected
+injected faults, unexpected browser errors, and server diagnostics separately.
+
+Append your timestamped Cycle 029 review to
+docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md with explicit dispositions
+for F33, F34, and Phase 5 portable software acceptance, and return the next
+copyable Antigravity implementation handoff (or closing handoff if Phase 5
+portable software scope is accepted while Phase 6 live acceptance remains
+pending). Do not modify application code or ANTIGRAVITY-DESIGN-RESPONSES.md,
+access hardware, install/upgrade dependencies, commit, or push.
+```

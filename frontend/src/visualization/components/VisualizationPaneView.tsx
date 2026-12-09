@@ -12,6 +12,7 @@ import type {
   PaneSlotSelection,
   WorkspacePaneModel,
 } from "../experiment-serializer";
+import { snapshotLogicalTransformGraph } from "../experiment-serializer-helpers";
 import type {
   PaneInstanceManager,
   PaneStateSnapshot,
@@ -210,6 +211,7 @@ function PaneFaultProbe({ paneId }: Readonly<{ paneId: string }>) {
 
 function buildPrimarySourceChangePatch(
   val: string,
+  inventory: VisualizationSourcesInventory | null,
 ): Partial<WorkspacePaneModel> {
   return {
     sourceValue: val,
@@ -217,7 +219,7 @@ function buildPrimarySourceChangePatch(
     startSeconds: undefined,
     endSeconds: undefined,
     memberOffsetSec: undefined,
-    logicalTransformGraph: null,
+    logicalTransformGraph: snapshotLogicalTransformGraph(val, inventory),
     missingCaptureId: null,
   };
 }
@@ -314,13 +316,10 @@ export function VisualizationPaneView(
   ) => {
     onUpdatePane(
       pane.paneId,
-      buildSecondarySlotPatch(
-        pane,
-        secondaryControls,
-        slotId,
-        patch,
+      buildSecondarySlotPatch(pane, secondaryControls, slotId, patch, {
         effectiveChannelMode,
-      ),
+        inventory,
+      }),
     );
   };
 
@@ -388,7 +387,10 @@ export function VisualizationPaneView(
           }
           onSourceChange={(val) => {
             setIncompatibleError(null);
-            onUpdatePane(pane.paneId, buildPrimarySourceChangePatch(val));
+            onUpdatePane(
+              pane.paneId,
+              buildPrimarySourceChangePatch(val, inventory),
+            );
           }}
           onChannelModeChange={(modeId) => {
             onUpdatePane(pane.paneId, { channelModeId: modeId });

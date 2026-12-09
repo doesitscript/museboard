@@ -946,35 +946,50 @@ class DualDeltaProcessor:
         curr_b: _ScalarSample,
         fs: float,
     ) -> tuple[SourceDiscontinuityReason, float]:
-        """C23-B/F28: Detect discontinuity flags, sequence holes, or clock jumps."""
-        if curr_a.discontinuity != "none":
-            return curr_a.discontinuity, max(
-                curr_a.gap_duration_sec, curr_b.gap_duration_sec
+        """Detect explicit flags, sequence holes, clock jumps, or >1s arrival gaps."""
+        if curr_a.discontinuity != "none" or curr_b.discontinuity != "none":
+            reason = (
+                curr_a.discontinuity
+                if curr_a.discontinuity != "none"
+                else curr_b.discontinuity
             )
-        if curr_b.discontinuity != "none":
-            return curr_b.discontinuity, max(
-                curr_a.gap_duration_sec, curr_b.gap_duration_sec
-            )
+            return reason, max(curr_a.gap_duration_sec, curr_b.gap_duration_sec)
         if prev_a is None:
             return "none", 0.0
         dt_expected = 1.0 / fs
-        tol = max(2.0 * dt_expected, 0.01)
         dt_a = curr_a.elapsed_sec - prev_a.elapsed_sec
         dt_b = (
             curr_b.elapsed_sec - prev_b.elapsed_sec
             if prev_b is not None
             else dt_expected
         )
-        if curr_a.sequence > prev_a.sequence + 1:
-            return "sample_clock_discontinuity", max(0.0, dt_a - dt_expected)
-        if (
-            dt_a < 0.0
-            or abs(dt_a - dt_expected) > tol
-            or dt_b < 0.0
-            or abs(dt_b - dt_expected) > tol
+        if curr_a.sequence > prev_a.sequence + 1 or (
+            prev_b is not None and curr_b.sequence > prev_b.sequence + 1
         ):
-            gap_s = max(0.0, max(dt_a, dt_b) - dt_expected)
+            return "sample_clock_discontinuity", max(0.0, max(dt_a, dt_b) - dt_expected)
+        # Match event_bus.detect_discontinuity: check sample clock on timestamp_us
+        # (not host arrival jitter on elapsed_sec) and host arrival gaps at > 1.0 s.
+        tick_us = 1_000_000.0 / fs
+        tol_us = max(tick_us * 0.5, 2.0)
+        du_a = curr_a.timestamp_us - prev_a.timestamp_us
+        du_b = (
+            curr_b.timestamp_us - prev_b.timestamp_us
+            if prev_b is not None
+            else round(tick_us)
+        )
+        clock_jump = (
+            du_a < 0
+            or abs(du_a - tick_us) > tol_us
+            or du_b < 0
+            or abs(du_b - tick_us) > tol_us
+            or dt_a < 0.0
+            or dt_b < 0.0
+        )
+        if clock_jump:
+            gap_s = max(0.0, (max(du_a, du_b) - tick_us) / 1_000_000.0)
             return "sample_clock_discontinuity", gap_s
+        if dt_a > 1.0 or dt_b > 1.0:
+            return "host_arrival_gap", max(dt_a, dt_b)
         return "none", 0.0
 
     def _pair_by_coordinates(

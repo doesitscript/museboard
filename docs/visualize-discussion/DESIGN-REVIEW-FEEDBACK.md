@@ -6587,3 +6587,743 @@ Cycle 025 and your exact new response, asking Codex to inspect actual changes,
 rerun proving checks, append feedback, and return the next handoff. Do not claim
 Phase 5 accepted or Phase 6 complete on either AI's unverified assertion.
 ```
+
+
+## 2026-12-08T22:21:15-06:00 — Cycle 026 — Independent F33 verification and corrected implementer handoff
+
+**Decision:** `changes_requested`. **F33:** `partially_resolved`, still blocking
+Phase 5 software acceptance. **C25-B:** resolved. **Phase 6:**
+`partially_verified`; original live acceptance remains unchecked.
+
+**Role/handoff correction:** The user reported that reviewer instructions had
+been pasted into Antigravity's implementer session. Antigravity correctly refused
+to impersonate Codex or edit this file. Codex has now performed Cycle 026 here;
+this entry is the actual independent review, rather than another request for
+the user to initiate it. The final handoff below is **for Antigravity to implement
+Cycle 026 corrections**. Its eventual return prompt must be labeled **FOR CODEX
+— paste into the Codex chat**, requesting Cycle 027. Author-side checks and an
+independent Codex acceptance remain distinct. Neither author nor reviewer
+acceptance authorizes a new hardware trial or production operation.
+
+**Apply:** append this section only. **Verify:** actual code inspection, fresh
+sequential probes/checks/build/focused suites/full E2E, followed by outside-repo
+production-function diagnostics. **Undo:** remove only this new section if
+requested. **Change class:** reversible documentation and isolated verification.
+No application code, author response, manifests, hardware, production services,
+commits, or pushes were changed by this review.
+
+### Dispositions
+
+| Item | Disposition | Current evidence |
+| --- | --- | --- |
+| F33 / C25-A | `partially_resolved` — blocking | Initial producer-close survival now passes its deterministic test and the full browser suite. Retained ownership is not carried consistently through clock planning and later rebinding: valid owned consumers can be unbound by a later reconciliation, or keep a transform wired to the old replay after requesting a replacement. C26-A below. |
+| F33 fresh-delivery evidence | Incomplete | The browser assertion accepts an unchanged capped `Columns: 160` value. It does not prove continued post-close delivery at capacity. C26-B below. |
+| C25-B | `resolved` | Plan header, assumptions, detailed status, master header, and STATUS now agree on F01–F32 resolved, F33 awaiting this independent review, and Phase 6 live acceptance pending. No claim of independent acceptance was substituted. |
+| F01–F32 / accepted Phases 0–4 | Prior resolved / accepted dispositions preserved | Fresh suites and original numerical, EOF, gap, rate, ordering, resource and rendering regressions pass. The remaining defect is the new detached-producer ownership path under F33. |
+| UD-01a / UD-02 | Binding; preserved requirements | Retained-source edits must continue honoring source identity, same-capture synchronization, independent cross-capture origins, uniform rate, and traceability. Do not weaken these rules to accommodate a missing original producer. |
+| Phase 6 live gate / N13, N14, N17 | Pending | Original four-pane active-WebGL2 live criterion remains `[ ]`; partial trial, unavailable WebGL2, later failed run and undetermined cause remain disclosed. No new hardware evidence was obtained. |
+
+### C26-A / F33 — retain usable source graphs, not only an existing output key
+
+**What is fixed:** `OwnedDerivedLease` snapshots output/capture/dependency
+information; source lookup and `derivedReady` can retain the owned clone when
+the original output disappears; the source selector preserves the derived
+selection. The current full E2E producer-close case passes after an explicit
+inventory refresh. That is real progress over Cycle 025's failed assertion.
+
+**Remaining production-path failures:**
+
+1. `pane-clock-policy.ts` still resolves the pane's original `derived:tx:producer`
+   reference from inventory or `pane.logicalTransformGraph`, without the retained
+   owned graph used by `pane-derived-sync.ts`. `usePaneTraceabilityState()` and
+   `syncPaneBindings()` invoke that clock planner with the original reference.
+   For a valid two-slot time-series consumer, the diagnostic sees the original
+   graph as compatible before closure, then `unmappable_upstream_timing` after
+   closure **despite an active owned clone and replay descriptors remaining in
+   inventory**. Calling the real `syncPaneBindings()` on this state records:
+
+   ```json
+   {
+     "errors": ["unmappable_upstream_timing"],
+     "replayReleases": ["pb-active"],
+     "derivedReleases": ["L1"],
+     "remainingOwnedNodes": [],
+     "bindingReconciles": [[]]
+   }
+   ```
+
+   A later settings/channel/config reconciliation can therefore destroy the
+   previously surviving consumer. Avoiding one immediate `derivedReady` change
+   does not make later reconciliations safe. Timing and traceability must use
+   the same retained logical source graph as binding/ownership; do not suppress
+   legitimate incompatibility checks or invent clock metadata.
+2. In `pane-derived-sync.ts`, `reconstructDerivedNode()` immediately returns the
+   committed output when the original key is absent. It does not compare/remap
+   the newly requested capture bindings. The same production-function probe
+   first creates `tx:owned-1` using `replay:consumer-window-1`, then requests
+   `replay:consumer-window-2` after producer closure. It returns `tx:owned-1`
+   again with **one total create**, still wired to window-1. The replacement
+   binding is ignored. Current replay helpers legitimately replace a replay
+   when bounds/offset/group identity change; retaining a transform connected to
+   the old reader makes the pane's controls and selected data disagree.
+
+The diagnostic executes actual production TypeScript functions (transpiled
+outside the repo) with a synthetic transform graph, API/replay spies, and real
+clock planning/reconciliation. It is not hardware or full mounted-browser proof;
+its value is the deterministic observed ownership/rewiring error. It also
+verifies final explicit teardown of the owned lease. The committed unit test
+covers only unchanged single-slot reuse and helper-level final teardown, so it
+does not exercise these later-edit or two-slot clock failures.
+
+**Required correction:** resolve retained source identity/graph information
+consistently through clock planning, traceability, and reconstruction after the
+original producer disappears. Reuse an owned graph only when its effective
+upstream bindings still match. On a real capture-clock replacement, reconstruct
+against the new bindings while preserving transform parameters, projections,
+output IDs, user-selected windows and transactional ownership. Keep no-change
+reuse, nested dependencies, sibling isolation, cancellation/adoption safety,
+and final zero-resource cleanup intact. Do not keep stale transforms or weaken
+UD-02 validation merely to avoid unbinding. Check save/reopen of the retained
+logical source as part of preserving the existing experiment contract.
+
+**Required evidence:** production-path regressions for a two-slot consumer
+(including Butterchurn) after producer closure plus inventory refresh and a
+subsequent settings/channel edit; and detached-source replay replacement with
+changed window/group/offset identity. Assert correct clock lineage, new
+upstream bindings, fresh frames/coordinates, sibling continuity, and cleanup.
+Include a nested derived graph so retained dependencies are genuinely usable.
+
+### C26-B / F33 — make continued-delivery evidence valid at the history limit
+
+At `e2e/visualization-phase5.spec.ts:239`, the predicate is:
+
+```typescript
+return cols > beforeCols || cols >= 160;
+```
+
+`Spectrogram.rawColumns` is capped at 160. With `beforeCols = 160` and
+`cols = 160`, the predicate immediately returns true even if no subsequent frame
+arrives. It therefore cannot establish the claimed fresh delivery at capacity.
+Replace that fallback with an observable post-close frame/sequence/ingest
+advance that remains meaningful after the history fills. The observation must
+belong to the surviving consumer's actual delivery path. A frozen stream must
+fail this assertion; a running stream at the cap must pass. Preserve explicit
+post-close inventory refresh, resource-survival assertions, and final cleanup;
+do not inflate timeouts or introduce a test-only fake data counter.
+
+### Fresh verification receipt
+
+All requested primary stages ran sequentially under Node **v24.21.0** with
+`UV_NO_SYNC=1 UV_OFFLINE=1`; no installation or upgrades were performed.
+
+| Command / check | Fresh result |
+| --- | --- |
+| Cycle 024 baseline edge and service numerical probes | Both exit 0. Finite derived EOF includes all 1,024 samples; stored gap returns no false spectrum; real service FFT subtraction error `7.105427357601002e-15`. Empty EOF runner status remains separately covered. |
+| Cycle 023 follow-up and delta probes | Both exit 0; 64 s / 16,384 samples, gap propagation, bounded state, terminal ordering, correct derived rates and zero leases retained. |
+| Cycle 025 numerical/terminal/gap/pacing diagnostic | Exit 0. Default-hop derived baseline FFT error `1.7053025658242404e-13`; all-output empty EOF statuses; old pacing 3 drops / 0 valid PSD frames versus current pacing 0 drops / 9 valid frames. |
+| `npm run check:all` | Exit 0; Ruff 102 files; Pyright 0 errors/warnings; format/lint/types pass. Python **216 passed / 4 skipped / 0 pytest warnings**, **89.26%** statement coverage (6460 statements, 694 missed). Frontend **44 files / 208 passed**, **86.25% statements**, 88.61% lines, 75.76% branches. Statement gates exceed 80%; branch coverage does not. |
+| `npm run build` | Exit 0, 511 ms; separate Butterchurn descriptor/engine/presets and Dual Delta chunks retained. Existing >500 kB warning remains. |
+| Focused Phase 5 Python, four C22–C24/delta files, `--no-cov -v` | **18 passed**, exit 0, 5.51 s. |
+| Focused frontend, survival + Dual Delta/F30/Spectrogram files | **4 files / 11 passed**, exit 0, 2.61 s. |
+| Full `npm run e2e` | **10 passed**, exit 0, 1.7 min. The earlier PSD readiness and producer-close cases both pass this time. This does not erase their historical failures or cover C26-A/B. |
+| Additional owned-source production-function diagnostic | Exit 0 as an observation probe; reproduces the two contract failures above. It is not a passing acceptance test for the incorrect behavior. Final expanded diagnostic was run after the requested sequence completed. |
+| Boundary scan | 60 non-test TS/TSX/declaration files; 0 AnyKeyword, 0 direct fetch/new WebSocket, 0 forbidden names. |
+
+**Diagnostics:** full E2E reaches its browser error assertions and passes, with
+one expected injected `Phase4PaneFaultProbe`. Separately, the server proxy logs
+**0 `write EPIPE`**, **6 `read ECONNRESET`** diagnostic lines, and **0 Python
+tracebacks**; these are not unexpected browser console/page errors. Existing
+jsdom canvas-context, NO_COLOR/FORCE_COLOR, and large-bundle notices remain.
+Four physical-validation tests remain explicitly skipped.
+
+### Evidence and preservation
+
+Evidence directory:
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle026-zpzg5f9o/`.
+See `run-results.json`, suite/probe logs, `probe-owned-rebind.cjs` / `.log`,
+`capped-counter.txt`, `boundaries-and-bundles.json`, `browser-diagnostics.json`,
+and preservation receipts. Original Cycle 023–025 probes remain at their
+previously recorded paths and were not rewritten. No personal samples are
+included in these diagnostic outputs.
+
+Before append, all **579 non-metadata** baseline source/test/doc/config/manifest
+files match. An ignored macOS metadata file, `docs/.DS_Store`, changed during
+the review; it was not edited or restored by Codex. It is excluded explicitly
+from source-preservation claims, with the original baseline kept intact.
+Feedback preappend SHA-256:
+`a035a5d1454d17434f43c22e76d561f7eb7c7899c9ab66534d1db376d31dd066`.
+Database hash remains
+`d9a3cf3a6c97dab3d431b5e84da63596d95554a7d59656cbe2d9e832cbbcf73c`
+with size/mtime unchanged. All 56 personal recording-file size/mtime records
+match; contents were not read/copied. Manifests match the Cycle 025 baseline;
+Git index is unchanged; `recordings/cap-blink-ok` is absent. Postappend prefix
+and preservation checks are saved in `postappend-preservation.json`.
+
+Sources checked: current MuseBoard AGENTS/project standards, Cycle 025,
+Antigravity's 17:28:40 response, current plan/master/STATUS, all changed ownership,
+clock, binding, selector and regression-test paths, production replay helpers,
+fresh logs and outside-repo diagnostics. Verification-before-completion was
+freshly loaded and applied. No hardware, live trial, production service,
+dependency, commit, or push operation was performed.
+
+### FOR ANTIGRAVITY — implementation handoff for Cycle 026
+
+```text
+FOR ANTIGRAVITY — IMPLEMENTER. Codex has now performed Cycle 026 and appended
+its actual review. This prompt is for your implementation session, not a request
+to impersonate Codex or independently review your own work.
+
+Work in /Users/joshc/develop/museboard. Read AGENTS.md and Cycle 026 at
+2026-12-08T22:21:15-06:00 in docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md,
+your latest response, IMPLEMENTATION-PLAN.md,
+SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and docs/STATUS.md.
+
+Current result: the fresh full browser suite passes 10/10, and C25-B is resolved.
+F33 remains partially resolved for C26-A/C26-B; Phase 5 is not yet accepted.
+Do not repeat the already completed Cycle 025 patch or report historical failures
+as new ones. Address the new concrete findings:
+
+C26-A: make retained consumer-owned source graphs usable after producer closure
+through clock planning, traceability and later reconciliation. Codex reproduced
+an active owned two-slot consumer becoming unmappable_upstream_timing, releasing
+its replay/transform and reconciling empty bindings on the next edit. It also
+reproduced a new requested replay being ignored while the retained transform
+stayed wired to the old replay. Use the exact production-function diagnostic
+and observations in the Cycle 026 evidence folder. Preserve valid no-change
+reuse, but remap/reconstruct on real upstream changes. Preserve selected windows,
+parameters/projections/output IDs, UD-02 clock rules, nested dependencies,
+transactional ownership, sibling isolation and final zero-resource cleanup.
+Add production-path regressions for post-close two-slot/Butterchurn edits and
+capture-clock replacement, including a nested graph. Check retained-source
+save/reopen against the existing experiment contract.
+
+C26-B: replace the browser test's `cols > beforeCols || cols >= 160` shortcut.
+A frozen Columns:160 value must not count as fresh delivery. Prove a post-close
+consumer frame/sequence/ingest advance even at the history cap, with a frozen
+negative control. Keep explicit inventory refresh, survival and cleanup checks.
+Do not weaken assertions, fabricate frames, or inflate timeouts.
+
+Preserve resolved F01–F32, accepted Phases 0–4, UD-01a/UD-02, personal recordings,
+manifests, and the original unchecked Phase 6 live criterion/N13/N14/N17 caveats.
+Update plan/master/STATUS checkpoint wording honestly for this remediation.
+Run applicable probes, check:all, build, focused Phase 5 Python/frontend suites,
+and full e2e sequentially under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1.
+Report actual failures, coverage/warnings, expected injected faults, unexpected
+browser errors and server diagnostics separately. Use isolated DB/capture roots.
+
+Do not edit DESIGN-REVIEW-FEEDBACK.md, access hardware, run a live trial, change
+production services/dependencies, commit, or push. Append your timestamped
+Cycle 026 per-ID response to ANTIGRAVITY-DESIGN-RESPONSES.md with changed paths,
+actual evidence and remaining gaps; your checks are author verification.
+
+End your response with a prompt labeled:
+FOR CODEX — COPY THIS INTO THE CODEX CHAT, NOT ANTIGRAVITY.
+That return prompt must request independent Cycle 027 verification, reference
+Cycle 026 and your exact new response, ask Codex to inspect/retest, append its
+feedback, and return the next Antigravity handoff. Do not self-close Codex findings.
+```
+
+
+## 2026-12-09T03:53:53-06:00 — Cycle 027 — Independent C26-A/C26-B verification (F33)
+
+**Decision:** `changes_requested`. **F33 / C26-A:** `partially_resolved`;
+remaining timing-policy defects block Phase 5 acceptance. **F33 / C26-B:**
+`resolved`. **Phase 6:** `partially_verified`, original live gate still unchecked.
+
+The requested fresh software suites, including **full E2E 10/10**, pass.
+The prior retained-source failures are corrected in the tested production paths:
+post-close two-slot compatibility, no-change reuse, replay replacement, nested
+reconstruction, and logical graph Save/Reopen. An independent clock-policy
+probe nevertheless reproduces a regression introduced by the new single-capture
+derived overrides: first-branch display defaults overwrite the constraints of
+other upstream branches, and explicit pane offset edits can be ignored.
+Passing existing tests therefore does not establish complete UD-02 preservation.
+
+**Apply:** append only this review. **Verify:** inspect current code/diffs,
+run the requested portable/focused/browser commands sequentially, then execute
+fresh outside-repo numerical and production-function diagnostics. **Undo:**
+remove only this section if requested. **Change class:** reversible documentation
+and isolated verification. No application code, author response, dependencies,
+hardware, production services, commits, or pushes were modified by this review.
+
+### Dispositions
+
+| Item | Disposition | Evidence / remaining work |
+| --- | --- | --- |
+| F33 / C26-A retained-source ownership | `partially_resolved` overall | Two-slot post-close reconciliation and unknown-source negative control pass; unchanged owned graph reuses, new replay rewires, nested nodes rebuild/clean up, and detached logical graph round-trip passes. New branch-constraint and explicit-offset defects remain under C27-A/B. |
+| F33 / C26-B delivery at capacity | `resolved` | The real ingest path increments `ingestedFrames` for valid PSD/signed-delta frames; rendering/status-only events do not increment it. Frozen 160/160 remains 160 frames, a new valid frame produces 161, and E2E now requires strict Frames advancement with unchanged 10 s timeout. No capped-column shortcut remains. Counter reset on renderer reset is explicit. |
+| C25-B / checkpoint wording | `resolved` — preserved | Plan/master/STATUS consistently distinguish author remediation awaiting Cycle 027 from reviewer acceptance and retain the original unchecked Phase 6 live gate. |
+| F01–F32 / historic accepted Phases 0–4 | Prior dispositions preserved as history | Fresh regressions pass and their fixes were not rewritten. Do not infer a blanket current zero-regression claim: the new derived timing policy violates previously binding UD-02 rules as documented below under F33. |
+| UD-01a / UD-02 | Binding | Read-only processing disclosures remain; source/clock/selection rules must be restored for the new derived-policy path. No new controls or different interpretation of same-capture synchronization is authorized. |
+| Phase 6 / N13, N14, N17 | Pending | Original four-pane active-WebGL2 live acceptance remains `[ ]`; partial/unavailable-WebGL2/later-failed-run receipts and undetermined cause remain honest. No new live trial was run. |
+
+### Verified C26 progress and limits
+
+- `pane-derived-leases.ts` separates transactional ownership primitives from
+  reconstruction. `inputOrigins` and `remappedBindings` let detached
+  reconstruction remap real capture bindings instead of retaining an old
+  output blindly. No-change reuse and replaced-lease release pass.
+- A fresh independent production-function probe confirms the original failure
+  is corrected: two-slot retained graph is compatible, no-change produces one
+  total creation, replay replacement produces a second transform wired to
+  `replay:reader2`, commit releases `L1`, and teardown releases `L2` with zero
+  remaining owned nodes. The committed nested-DAG regression passes too.
+- `walkOwnedFallback` / `walkInventoryDerived` carry retained lineage into
+  planner/traceability paths. Unknown-source validation remains enforced in the
+  permanent negative control. The newly captured logical graph survives the
+  tested detached Save/Reopen round-trip.
+- Coverage limits: the new Save/Reopen test checks graph/source identity, not
+  every edited runtime coordinate; the replacement test requests a nonzero
+  offset but primarily asserts transform count/key/parameter preservation.
+  Those assertions do not prove the requested offset reached the replay API.
+  C27-B requires that missing field-level evidence.
+- Spectrogram frame telemetry is tied to valid ingestion and is independent of
+  its 160-column storage limit. The capacity frozen/live controls and the fresh
+  browser producer-close scenario pass. C26-B is accepted; do not undo it.
+
+### C27-A / F33 — preserve every upstream same-capture branch constraint
+
+**High / blocking.** In `pane-clock-policy.ts`,
+`buildDerivedSlotLineage()` fills `selectedStartSec`, `selectedEndSec`, and
+`memberOffsetSec` from the first upstream branch when no pane override exists.
+New `buildBranchConstraint()` then applies those inferred values to every branch
+of a single-capture derived source. These are not necessarily explicit user
+choices. The result can silently change the selected source windows and hide
+incompatible timing.
+
+The independent probe uses a valid Dual Delta metadata graph with two distinct
+replay inputs from the same capture, feeding one downstream time-series pane.
+No explicit downstream window/offset override is set:
+
+| Inputs / operation | Required UD-02 result | Actual production `evaluatePaneClockPlan()` result |
+| --- | --- | --- |
+| A `[0,2]`, B `[10,12]` | Incompatible; retain selections | Compatible, clock `[0,2]` |
+| Same graph with input iteration order reversed | Same incompatibility | Compatible, clock `[10,12]` |
+| A `[10,30]`, B `[20,40]` | Common clock `[20,30]` | Clock `[10,30]` |
+| Same capture, branch offsets 1 s and 2 s, no explicit override | Incompatible offsets | Compatible, one 1 s offset |
+
+This is not a synthetic numerical-data question or a new synchronization rule:
+the binding plan already states the exact overlap and disjoint outcomes. It is
+an order-dependent planning regression. The affected function is called before
+lease acquisition/reconciliation, so incorrect decisions change runtime readers.
+
+**Required correction:** keep inferred display defaults separate from explicit
+pane/slot overrides. Preserve each upstream branch's window and offset for
+validation/intersection. Do not copy the first branch onto the others or treat
+its nonzero offset as a user override. Apply intentional user edits according
+to the established contract without losing original selection/provenance or
+silently making conflicting branches compatible.
+
+**Required regressions:** the four cases above, input-order permutations, and
+at least one nested graph. Exercise live inventory, retained owned fallback,
+and saved logical graph forms. Verify actual effective capture clocks and the
+replay acquisition arguments, in addition to compatibility booleans. Preserve
+valid post-close reuse/replacement, same-capture sharing and sibling isolation.
+
+### C27-B / F33 — honor explicit offset edits and prove their replay arguments
+
+**Blocking within C26-A's requested replacement behavior.** A single-capture
+derived pane explicitly sets `memberOffsetSec: 2.5` while its upstream replay
+has offset 0. Production planning omits the requested offset (effective default
+0). `buildDerivedSlotLineage()` selects `first.offsetSec` before the raw pane
+value; `buildBranchConstraint()` additionally uses a nonzero sentinel instead
+of explicitness. An explicit value of 0 must also remain distinguishable from
+an absent override when clearing a previous nonzero selection.
+
+**Required correction/evidence:** carry explicit offset edits, including zero,
+through planning, `buildCaptureReplayModel`, real `syncPaneBindings()` and its
+replay request. Extend the existing test to assert exact
+`memberOffsetSec/startSeconds/endSeconds/groupId` arguments and the transform's
+new upstream key. Verify the existing capture-to-command conversion still
+subtracts the offset exactly once; preserve coordinate/epoch precision and
+uniform pane controls. Extend detached Save/Reopen coverage to effective
+windows/offset/group values, rather than checking transform identity alone.
+Do not weaken the conflicting-branch checks from C27-A to make this pass.
+
+### Fresh verification receipt
+
+Node **v24.21.0**, Python **3.12.12**, `UV_NO_SYNC=1 UV_OFFLINE=1`.
+All requested primary suites ran sequentially; no packages were installed.
+
+| Check | Current-turn result |
+| --- | --- |
+| Fresh isolated service numerical probe | Exit 0; 1,024-sample selected baseline, 100 PSD bins, maximum subtraction error `7.105427357601002e-15` versus independent FFT (asserted `<=1e-12`). |
+| `npm run check:all` | Exit 0; Ruff 102 files; Pyright 0 errors/warnings; formatter/lint/TypeScript pass. Pytest **216 passed / 4 skipped / 0 warnings**, **89.26%** statement coverage (6460 statements, 694 missed). Frontend **46 files / 212 tests**, **86.4% statements**, 88.84% lines, 75.89% branches. Statement gates exceed 80%; branch coverage does not. |
+| `npm run build` | Exit 0; 670 ms; separate main/Butterchurn descriptor/engine/presets and Dual Delta chunks retained; existing >500 kB warning remains. |
+| Focused Python: delta + C22/C23/C24 regressions, `--no-cov -v` | **18 passed**, exit 0, 5.03 s. Includes the permanent 64 s/EOF/gap/rate/terminal/baseline regressions. |
+| Focused frontend: C26, C26 nested/cap, survival, Dual Delta, F30, spectrogram GL | **6 files / 15 passed**, exit 0, 4.32 s. |
+| Full `npm run e2e` | **10 passed**, exit 0, 1.5 min. No isolated rerun substituted for this gate. |
+| Fresh production clock/owned-graph diagnostic | Exit 0 as an observation probe; verifies corrected retained reuse/replacement and reproduces C27-A/B violations. It does not mark the incorrect policy outcomes accepted. |
+| Boundary scan | 61 non-test TS/TSX/declaration files; 0 AnyKeyword, 0 direct fetch/new WebSocket, 0 forbidden names. |
+
+**Browser/server diagnostics:** completed E2E reaches and passes its browser
+error checks, including the expected injected `Phase4PaneFaultProbe`. Separately,
+the server output has **0 `write EPIPE`**, **0 `read ECONNRESET`**, and **0 Python
+tracebacks**. Existing jsdom canvas-context notices, NO_COLOR/FORCE_COLOR notice,
+and bundle-size warning remain. Four physical-validation skips are not hardware
+acceptance. Historic browser failures remain unchanged in earlier entries.
+
+**Probe availability limitation:** older Cycle 023–026 scratch directories were
+cleaned up before this turn. A preflight reuse attempt returned FileNotFoundError
+for the old runner, so a new runner was created outside the repo. The old
+`probe-followups.py`, `probe-delta.py`, and edge/ownership scripts were not
+represented as freshly passing. Their committed behavioral regressions were
+run, and a new independent service FFT probe and current-interface clock/owned
+probe supply fresh evidence. Do not depend on temporary evidence paths for the
+only durable description of a failure; the reproduction cases above are kept
+in this feedback log.
+
+### Evidence and preservation
+
+Evidence directory:
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle027-s6qn16p2/`.
+See `run-results.json`, suite logs, `probe-service-numerics.py` / `.log`,
+`probe-clock-and-owned.cjs` / `.log`, `boundaries-and-bundles.json`,
+`browser-diagnostics.json`, and preservation receipts.
+
+Before append, all **583 non-metadata** baseline source/test/doc/config/manifest
+hashes match, including Antigravity's response and the unrelated DEFINITIONS
+work. Feedback preappend hash:
+`f5d284d79c5063f2d63baafa0bbf550cc8eb6086c5abbde604d1bd995779b3f4`.
+Database SHA-256 remains
+`d9a3cf3a6c97dab3d431b5e84da63596d95554a7d59656cbe2d9e832cbbcf73c`
+with size/mtime unchanged. All 56 personal recording-file size/mtime records
+match; sample contents were not read/copied. Manifests match HEAD and their
+initial hashes; index is unchanged; `recordings/cap-blink-ok` is absent. Existing
+dirty work is preserved. After append, the prefix and protected-file receipt is
+saved as `postappend-preservation.json`; no other source file was edited.
+
+Sources checked: MuseBoard AGENTS/project standards; standing instructions,
+Cycle 026 and Antigravity's `2026-12-09T03:42:16-06:00` response; active plan,
+master and STATUS; all changed lease/lineage/clock/binding/serialization/selector
+and spectrogram paths; new and preserved tests; current diffs, fresh commands,
+and independent numerical/policy evidence. Verification-before-completion was
+freshly loaded and applied. No hardware, production operation or new approval
+is implied.
+
+### FOR ANTIGRAVITY — Cycle 027 implementation handoff
+
+```text
+FOR ANTIGRAVITY — IMPLEMENTER. Codex has performed Cycle 027; this prompt is
+for your implementation session, not for independent Codex verification.
+
+Work in /Users/joshc/develop/museboard. Read AGENTS.md and Cycle 027 at
+2026-12-09T03:53:53-06:00 in docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md,
+your latest response, IMPLEMENTATION-PLAN.md,
+SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and docs/STATUS.md.
+
+Current evidence: full E2E 10/10, check:all, build and focused suites pass;
+C26-B frame-counter/capacity proof is resolved. Retained ownership, nested
+replacement and basic detached Save/Reopen now pass. F33 remains partially
+resolved because the new derived timing overrides regress binding UD-02 rules.
+
+C27-A / F33: preserve each same-capture upstream branch constraint and distinguish
+explicit user overrides from first-branch display defaults. Codex reproduced:
+- [0,2] + [10,12] incorrectly compatible, picking whichever branch is first;
+- [10,30] + [20,40] incorrectly producing [10,30] rather than [20,30];
+- branch offsets 1 s / 2 s incorrectly compatible with offset 1 s.
+Fix the policy without weakening same-capture intersection/incompatibility or
+silently changing selections. Add order-permutation, nested, inventory, retained
+fallback and logical-snapshot regressions checking exact clocks/replay arguments.
+
+C27-B / F33: an explicit derived-pane memberOffsetSec=2.5 currently becomes
+effective zero. Preserve explicit offset edits, including explicit zero, through
+planning, replay acquisition/replacement and save/reopen. Assert exact offset,
+window and group request values in the production syncPaneBindings test, not
+only allocated replay IDs. Preserve the single capture-to-command conversion,
+coordinate precision, ownership/adoption safety and sibling continuity.
+
+Keep the verified C26 ownership/nested reconstruction and frame telemetry fixes,
+resolved F01–F32, UD-01a, the six visualization outcomes and existing contracts.
+Update checkpoint wording honestly. Phase 5 remains unaccepted pending F33;
+Phase 6's original live criterion and N13/N14/N17 remain pending and unchanged.
+
+Run current applicable probes, check:all, build, focused Python/frontend suites,
+and full e2e sequentially under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1.
+Report actual checks, coverage, warnings, expected injected faults, unexpected
+browser errors and server diagnostics separately. Older scratch probes were
+cleaned up; do not claim to run unavailable files. The durable reproduction
+table is in Cycle 027, with a current diagnostic in its evidence directory.
+
+Use isolated DB/capture roots; preserve personal recordings, manifests and
+unrelated work. Do not edit DESIGN-REVIEW-FEEDBACK.md, access hardware, run a
+live trial, change production services/dependencies, commit, or push.
+Append a timestamped Cycle 027 per-ID response to
+ANTIGRAVITY-DESIGN-RESPONSES.md with paths, evidence and remaining gaps.
+
+End with a prompt labeled FOR CODEX — COPY INTO THE CODEX CHAT, NOT ANTIGRAVITY.
+Request independent Cycle 028 verification, referencing Cycle 027 and your exact
+new response, asking Codex to inspect/retest, append feedback and return the next
+Antigravity handoff. Do not self-close Codex findings or claim Phase 6 complete.
+```
+
+
+## 2026-12-09T05:31:28-06:00 — Cycle 028 — Independent C27-A/C27-B verification (F33) and multi-pane persistence finding F34
+
+**Decision:** `changes_requested`. **Phase 5:** not accepted. **Phase 6:**
+`partially_verified`, original live gate unchanged `[ ]`.
+The reported branch-constraint and explicit-offset cases are corrected.
+F33 remains `partially_resolved` because no fresh full E2E gate passed in this
+turn. New **F34** is a separately reproduced, blocking multi-pane detached
+Save/Reopen defect. A correct single-pane round-trip must not be generalized to
+multiple independent panes without that evidence.
+
+**Apply:** append only this section. **Verify:** inspect the actual revisions;
+run both existing Cycle 027 probes and requested suites sequentially; retain
+host-load samples; make one justified full-browser recheck after substantially
+lower sampled starting load; and exercise production serialization/reconstruction
+in an outside-repo synthetic diagnostic. **Undo:** remove only this append if
+requested. **Change class:** reversible documentation and isolated verification.
+No application code, author response, dependency, hardware, production service,
+commit, or push was changed by Codex.
+
+### Per-ID dispositions
+
+| Item | Disposition | Fresh evidence / practical limit |
+| --- | --- | --- |
+| F33 / C27-A reported timing cases | Corrected in inspected/retested paths | Disjoint windows reject in both orders; overlap is exactly `[20,30]`; conflicting offsets remain incompatible with/without pane overrides. Permanent tests cover inventory, retained, saved-graph and nested forms; the old independent probe agrees. |
+| F33 / C27-B reported explicit-offset cases | Corrected for the reported single-pane cases | Explicit 2.5 and explicit 0 reach asserted replay arguments and owned replacements; single offset conversion and single-pane detached Save/Reopen assertions pass. New multi-pane persistence failure is F34 below. |
+| F33 overall | `partially_resolved` — blocking browser verification gap | First full run: 9 passed / 1 timed out. One full recheck: 8 passed / 2 failed. Load is measured but causation is unproved; no timeout/assertion weakening or isolated-pass substitution is accepted. C28-C below. |
+| F34 (new) | `open` — high, blocking | Detached snapshot import can alias different panes onto one transform/source, lose offsets, and include unrelated panes in reconstructed lineage. C28-A/B below. |
+| F01–F32 / historical accepted Phases 0–4 | Prior dispositions retained as history | Current numerical, EOF, gap, rate, lifecycle and focused regressions pass. This is not a claim of fresh whole-suite acceptance: browser coverage is incomplete and F34 violates the independent-experiment contract. |
+| C25-B, C26-B | `resolved` — preserved | Checkpoint prose remains honest about pending acceptance; real Frames telemetry, capacity frozen/live control, explicit post-close refresh and cleanup assertions remain intact. |
+| UD-01a / UD-02 | Binding | Do not weaken same-capture validation to hide corrupted saved graphs. Original source-selection, per-pane independence, clock, metadata and read-only disclosure requirements remain. |
+| Phase 6 / N13, N14, N17 | Pending | Original live four-pane active-WebGL2 criterion remains unchecked. Partial trial, unavailable WebGL2, later failed-run receipt, and undetermined cause remain disclosed; no new trial was run. |
+
+### Verified C27 corrections
+
+`SlotLineageInfo` now distinguishes `explicitStartSec/explicitEndSec/
+explicitOffsetSec` from inferred display values. Uniformity guards preserve
+per-branch windows and offsets when upstream branches differ, while explicit
+uniform edits, including zero, pass through. The existing Cycle 027
+`probe-clock-and-owned.cjs` observes correct disjoint rejection, common overlap,
+offset conflict rejection, explicit 2.5, unchanged graph reuse, replacement
+wired to `replay:reader2`, replaced `L1` release, and final `L2` release with zero
+owned nodes. The new `pane-clock-c27.test.ts` and extended C26 tests pass their
+order permutations, nested/retained/snapshot forms, exact replay request fields,
+zero clearing, and single-pane round-trip assertions. No speculative clock rule
+change is needed for those corrected cases.
+
+### F34 / C28-A — detached snapshot identities collide across panes
+
+**High / blocking.** Fresh diagnostic invokes the real
+`snapshotLogicalTransformGraph()`, `buildExperimentSpec()`,
+`reconstructPanesFromExperiment()`, and `evaluatePaneClockPlan()` with synthetic
+metadata. It does not write a database or access recordings. A one-pane control
+round-trips correctly; adding another independently selected pane changes the
+result.
+
+| Save/Reopen setup | Actual production-function observation |
+| --- | --- |
+| One pane A: capture 1 `[5,15]`, group A, offset 2.5 | Correct: one source/transform; A reopens compatible with offset 2.5. |
+| Two panes: A as above; B uses a different capture, same transform kind/params | Two source records but **one transform**. Both pane refs point to `tx-1`, whose input is source A; source B is not wired to its own root. Both reopened offsets are absent. |
+| Two panes, same capture: A `[5,15]` / group A / 2.5; B `[20,30]` / group B / 0 | Two source records but one transform/root, both offsets absent; both reconstructed panes report `incompatible_same_capture_offset` because their lineage includes unrelated pane inputs. |
+| Two panes, same capture/window `[5,15]`, independent groups A/B and offsets 2.5/0 | One source is assigned to both groups; A's reopened offset becomes **0**. |
+
+The same-capture synchronization rule applies **within a pane**, not between
+independent panes. Two independent panes choosing different windows/groups is
+valid. Do not make these corrupted round-trips appear valid by relaxing UD-02.
+
+In `experiment-snapshot-helpers.ts`, `importGraphSnapshot()` caches a transform
+using only `snapshot:${tx.logicalTransformId}:${JSON.stringify(tx.params)}`.
+Snapshot-local IDs such as `tx-1` are not global identity; this key omits remapped
+inputs, transform ID/version, and the effective imported graph. Different
+captures/windows therefore collide. `snapshotSourceOpts()` also omits effective
+group/offset ownership from its source key, allowing one reader identity to be
+placed in two independent groups. This is a real serialized-reference problem,
+not merely a cosmetic restored label.
+
+**Required correction:** preserve snapshot-local identity boundaries and the
+complete effective input/source/playback identity during import and deduplication.
+Different effective graphs must not share a saved transform root or reader merely
+because local names/params match. Preserve intentional sharing for genuinely
+identical inputs/ownership; do not solve this by disabling all deduplication.
+
+### F34 / C28-B — reconstruct timing and overrides from each selected root
+
+`resolveTransformSlotOverrides()` in `experiment-serializer-helpers.ts` decides
+whether to restore coordinates using the number of capture sources in the
+**entire experiment**, rather than sources reachable from the pane's selected
+transform. `resolveReconstructedSlot()` attaches all experiment sources and
+transforms to each snapshot, and `walkGraphSnapshot()` walks all those sources.
+Consequently an unrelated pane can remove another pane's offset restoration or
+become one of its timing branches. The group-by-source map then overwrites
+membership when C28-A has aliased a source into multiple groups.
+
+**Required correction:** recover group/offset/window metadata and timing lineage
+from the selected logical reference's reachable DAG, preserving real dependency
+branches while excluding unrelated panes. Keep distinct source/group ownership
+and the intended sharing relationship. Reordering/adding an unrelated pane must
+not change the first pane's selected inputs or effective clock.
+
+**Required regressions for F34:** the four cases above; reversed pane order;
+independent snapshots whose local IDs both start at `src-1/tx-1`; a nested DAG;
+and a positive intentional-sharing control. Assert each pane's reachable source
+capture, selected window, group, offset, transform parameters/projection/output,
+and effective clock after complete teardown/reopen. Include explicit zero versus
+nonzero offsets and unrelated added captures. Check valid serialized references
+and end-to-end isolated store/runtime behavior where applicable. Existing tests
+exercise one detached pane; their green result does not cover this requirement.
+
+### F33 / C28-C — browser gate still unsuccessful; no established host-only cause
+
+Tests were run sequentially, with both test ports free before each browser run
+and no other repo suite launched by Codex concurrently. The host itself was
+not uncontested: unrelated applications remained active. No process was stopped,
+no browser user session was closed, and no host tuning was attempted.
+
+**First fresh full `npm run e2e`: exit 1, 9 passed / 1 failed (2.0 min).**
+Test 10 at `e2e/visualization.spec.ts:302` exceeded its unchanged 60,000 ms limit,
+ending at line **421**, while waiting for the Spectrogram pane to be visible:
+
+```text
+Test timeout of 60000ms exceeded.
+Expected: visible
+Received: undefined
+```
+
+Sampled one-minute load during this run fell from **107.04 to 30.17**. The high
+value followed the preceding portable checks; it is not proven to originate
+only from external work. Load averages are context, not a root-cause diagnosis.
+
+**One full recheck after lower sampled starting load: exit 1, 8 passed / 2 failed
+(2.3 min), with no code/assertion/timeout changes:**
+
+- Phase 5 case fails at `e2e/visualization-phase5.spec.ts:169`, before producer
+  closure. Expected `State: ready/valid` within 10,000 ms; observed
+  `State: ready/gapped`, `Frames: 0`, and a column count alternating 0–2.
+- Test 10 again exceeds 60,000 ms, this time at
+  `e2e/visualization.spec.ts:409`, waiting to click `butterchurn-preset-next`
+  after resolving the button and waiting for visible/enabled/stable state.
+
+The recheck started at load **15.93**, sampled range **15.93–30.34**, ended at
+**28.46**. No quiet-host full pass was obtained. Both failed logs and error
+contexts are preserved; no third blind rerun was made. Do not count Antigravity's
+older timeouts, Cycle 027's passing full run, or these two fresh failures as
+interchangeable evidence.
+
+**Required next evidence:** retain traces and current epoch/reset/drop/lease/
+source-coordinate diagnostics for a bounded reproduction. Distinguish actual
+DSP gap/reset/readiness failures from browser actionability/deadline or host
+resource limits before changing code. Correct a demonstrated issue within
+approved scope and obtain a fresh full 10/10 gate in a suitable test window.
+Do not weaken assertions, hide `gapped` output, inflate timeouts without measured
+justification, or treat a presumed environmental cause as a passing result.
+
+### Fresh command receipt
+
+Environment: Node **v24.21.0**, Python **3.12.12**,
+`UV_NO_SYNC=1 UV_OFFLINE=1`; no installs/upgrades.
+
+| Check | Fresh result |
+| --- | --- |
+| Unmodified Cycle 027 service numerical probe | Exit 0; 1,024-sample baseline, 100 bins, subtraction error `7.105427357601002e-15` versus independent FFT. |
+| Unmodified Cycle 027 clock/owned probe | Exit 0; corrected C27 cases and zero-resource retained replacement as described above. |
+| `npm run check:all` | Exit 0; Ruff 102 files, Pyright 0 errors/warnings, format/lint/types pass. Python **216 passed / 4 skipped / 0 pytest warnings**, **89.26%** statement coverage (6460 statements, 694 missed). Frontend **47 files / 216 tests**, **86.72% statements**, 89.19% lines, 76.23% branches. Statement gates exceed 80%; branch coverage does not. |
+| `npm run build` | Exit 0; 507 ms; lazy Butterchurn descriptor/engine/presets and Dual Delta remain separate; existing >500 kB warning retained. |
+| Focused Python: delta + C22/C23/C24 files, `--no-cov -v` | **18 passed**, exit 0, 5.41 s. |
+| Focused frontend: C27 clocks, C26, nested/cap, survival, Dual Delta/F30/spectrogram | **7 files / 19 passed**, exit 0, 4.35 s. |
+| Full E2E, first run | **Exit 1: 9 passed / 1 failed**, 60 s test-10 timeout at line 421. |
+| Full E2E, one lower-starting-load recheck | **Exit 1: 8 passed / 2 failed**, Phase 5 ready/gapped and test-10 timeout at line 409. |
+| Fresh detached multi-pane production-function probe | Exit 0 as an observation report; correct one-pane control and deterministic F34 failures. No product acceptance assertion is implied by the probe's process exit. |
+| Boundary scan | 62 non-test TS/TSX/declaration files; 0 AnyKeyword, 0 direct fetch/new WebSocket, 0 forbidden names. |
+
+**Error accounting:** first browser log has **0 `write EPIPE`**, **4 `read
+ECONNRESET`** diagnostic lines; recheck has **6 `write EPIPE`**, **0 `read
+ECONNRESET`**. Both have **0 Python tracebacks**. Neither run reached the planned
+injected PaneFaultProbe step, so neither supplies fresh browser proof of that
+fault-isolation/recovery criterion. Completed cases enforce their browser-error
+assertions, but failed cases do not reach all final console/page-error checks;
+zero unexpected browser errors cannot be certified for the complete suite.
+Existing jsdom canvas, NO_COLOR/FORCE_COLOR and bundle-size notices remain
+separate. Physical-validation skips and Phase 6 live acceptance remain pending.
+
+### Evidence and preservation
+
+Current evidence directory:
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle028-te4s79ei/`.
+See `run-results.json`, suite logs, `host-load.json`, `e2e-recheck-result.json`,
+`e2e-recheck-load.json`, preserved first/recheck error contexts,
+`probe-detached-multipane.cjs` / `.log` (including single-pane and different-capture
+controls), boundary/bundle diagnostics, and preservation receipts. Temporary
+paths are supplementary; the durable failure descriptions above stand alone.
+The two Cycle 027 probes still exist and were run unmodified; their hashes match.
+
+Before append, all **585** non-metadata source/test/doc/config/manifest baseline
+hashes match, including the response log and unrelated plan edits.
+Feedback preappend SHA-256:
+`b4739843bb1e3b13ee13f78a59c1c8773c02afe950595ca78b11f5dbe50684fd`.
+Database SHA-256 remains
+`d9a3cf3a6c97dab3d431b5e84da63596d95554a7d59656cbe2d9e832cbbcf73c`
+with size/mtime unchanged; all 56 personal recording-file size/mtime records
+match and sample contents were not read/copied. Manifests match HEAD and their
+initial hashes; Git index is unchanged; `recordings/cap-blink-ok` is absent.
+Postappend prefix/protected-file checks are saved in
+`postappend-preservation.json`. Existing dirty work is preserved.
+
+Sources checked: current MuseBoard AGENTS/project standards; standing review
+instructions, Cycle 027 and Antigravity's `2026-12-09T04:18:45-06:00` response;
+active plan/master/STATUS; changed clock, snapshot-import, serializer,
+reconstruction and offset paths; C27/C26 regressions; both current probes,
+fresh browser evidence and independent multi-pane diagnostics.
+Verification-before-completion was freshly loaded and applied. No hardware or
+production operation was performed or authorized by this review.
+
+### FOR ANTIGRAVITY — Cycle 028 implementation handoff
+
+```text
+FOR ANTIGRAVITY — IMPLEMENTER. Codex completed Cycle 028 verification.
+Read AGENTS.md and Cycle 028 at 2026-12-09T05:31:28-06:00 in
+ docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md, your latest response,
+IMPLEMENTATION-PLAN.md, SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md and STATUS.md.
+
+The reported C27-A branch rules and C27-B single-pane offset cases pass. Preserve
+those fixes and resolved C26-B telemetry. F33 still lacks a passing fresh full
+browser gate. New F34 blocks independent multi-pane detached Save/Reopen.
+
+C28-A / F34: fix detached graph/source identity and deduplication. Codex's real
+buildExperimentSpec/reconstructPanesFromExperiment probe reproduces:
+- different captures producing two sources but one transform/root for both panes;
+- independent windows/groups losing offsets and becoming incompatible after reopen;
+- same-window independent groups collapsing onto one source and changing A's
+  offset from 2.5 to 0.
+Snapshot-local src-1/tx-1 names are not global identity. Include effective remapped
+inputs, transform identity/version/params and playback ownership as appropriate;
+preserve intentional sharing for genuinely identical graphs.
+
+C28-B / F34: scope coordinate/group recovery and graph timing to the selected
+logical reference's reachable DAG, not the entire experiment or a global
+single-capture count. Unrelated panes must not enter a pane's lineage or erase
+its offsets. Do not weaken UD-02 to hide corrupted graphs. Add independent
+multi-pane, reversed-order, different-capture, nested, explicit-zero/nonzero,
+and intentional-sharing round-trip regressions. Assert exact source references,
+windows, groups, offsets and effective clocks after runtime teardown/reopen.
+See the durable reproduction table and probe in Cycle 028's evidence folder.
+
+C28-C / F33: preserve and address the failed browser evidence. Codex first ran
+9 passed/1 timeout (test 10, visualization.spec.ts:421). A single lower-starting-
+load full recheck ran 8 passed/2 failed: Phase 5 at visualization-phase5.spec.ts:169
+stayed ready/gapped with Frames:0, and test 10 timed out at line 409 while clicking
+Next Preset. Host load was sampled, but a host-only cause is not established.
+Use bounded trace/epoch/reset/drop/lease/readiness diagnostics, fix any demonstrated
+issue, and obtain a fresh full gate in a suitable window. Do not mask gaps, remove
+assertions, inflate timeouts without evidence, or repeat blind reruns.
+
+Keep F01–F32, accepted historic Phases 0–4, UD-01a/UD-02, six visualization outcomes,
+C26 retained/nested ownership and current clock fixes intact. Update checkpoint
+wording: F33 partially resolved, F34 open until verified, Phase 5 not yet accepted;
+Phase 6 original live gate/N13/N14/N17 remain pending with honest trial receipts.
+Run current probes, check:all, build, focused suites and full e2e sequentially with
+Node 24.21.0 and UV_NO_SYNC=1 UV_OFFLINE=1. Report load, every failure, coverage,
+warnings, expected injected faults, browser errors and server diagnostics separately.
+
+Use isolated DB/capture roots; preserve personal recordings, manifests and unrelated
+work. Do not edit DESIGN-REVIEW-FEEDBACK.md, access hardware, run a live trial,
+change production services/dependencies, commit, or push. Append a timestamped
+Cycle 028 per-ID response to ANTIGRAVITY-DESIGN-RESPONSES.md with paths, evidence
+and remaining gaps. Do not self-close Codex findings.
+
+End with FOR CODEX — COPY INTO THE CODEX CHAT, NOT ANTIGRAVITY, requesting
+independent Cycle 029 verification of F33/F34, referencing Cycle 028 and your
+exact response, fresh inspection/checks, a feedback append and the next handoff.
+```

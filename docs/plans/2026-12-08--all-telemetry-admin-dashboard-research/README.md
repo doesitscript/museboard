@@ -1,12 +1,17 @@
 # All-Telemetry Admin Dashboard Research (Python-Native & External Products)
 
-Requested December 8, 2026. **Draft / research and planning only:** this packet
+Requested December 8, 2026. **Track 3 selected December 9, 2026; implementation
+not started:** this packet
 catalogs MuseBoard's existing dashboard and visualization research, defines the
 target "display every collectible metric" admin-page workload from
 [MUSE-TELEMETRY-AND-CAPTURE-AUDIT.md](../../MUSE-TELEMETRY-AND-CAPTURE-AUDIT.md),
 evaluates the strongest **Python-native** dashboard frameworks and **external /
-non-Python** telemetry products, and outlines an implementation plan awaiting
-design selection and approval.
+non-Python** telemetry products, and outlines the selected **NiceGUI + Lichtblick
+hybrid**. Required design review and verification still apply. Delivery is tracked
+in [DOE-88](https://linear.app/doesitscript/issue/DOE-88), with execution order
+[DOE-89](https://linear.app/doesitscript/issue/DOE-89) (telemetry) →
+[DOE-90](https://linear.app/doesitscript/issue/DOE-90) (shared hub) →
+[DOE-91](https://linear.app/doesitscript/issue/DOE-91) (Track 3 integration).
 
 > **Provenance note:** Context7 MCP was not attached to the active session and
 > the local `ctx7` CLI wrapper reported an unconfigured API key (`CONTEXT7_API_KEY`).
@@ -26,9 +31,9 @@ design selection and approval.
   (`Lichtblick`/`Foxglove`, `Grafana + QuestDB/TimescaleDB/Prometheus`, `NASA
   OpenMCT`, `Rerun`, `PlotJuggler 4`, plus cross-links to existing EEG workbench
   research), full telemetry-audit coverage matrix, and ranked recommendations.
-- [PLAN.md](PLAN.md) — Decision matrix, architectural boundaries, and reversible
-  phased implementation options (`Apply / Verify / Undo`) once a direction is
-  approved.
+- [PLAN.md](PLAN.md) — Recorded Track 3 decision, issue dependencies,
+  architectural boundaries, and reversible implementation phases
+  (`Apply / Verify / Undo`).
 
 ## Related Documents in MuseBoard
 
