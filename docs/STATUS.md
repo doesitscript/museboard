@@ -116,9 +116,10 @@ recording. [Operator guide](observations/BOOKMARKS-AND-RANGES.md). A scan during
 this work found no Muse advertiser; physical reconnection remains unverified.
 
 
-Visualization Workspace (Phases 0–4 accepted; Phase 5 remediated for Cycle 022
-findings `F26–F32` awaiting Cycle 023 verification; Phase 6 `partially_verified` /
-pending live 4-pane acceptance): implemented under
+Visualization Workspace (Phases 0–4 accepted; Phase 5 has `F26–F32` resolved
+in Cycles 023–025 with `F33` (`C25-A`) remediated awaiting Cycle 026
+verification; Phase 6 `partially_verified` / pending original
+`01 + 02 + 04 + 05` live acceptance): implemented under
 [IMPLEMENTATION-PLAN.md](visualize-discussion/IMPLEMENTATION-PLAN.md) with
 engine-independent typed signal/transform contracts, bounded DSP worker pool,
 single-owner leases, logical saved experiments, and all 6 first-pass plugins

@@ -5771,3 +5771,819 @@ ANTIGRAVITY-DESIGN-RESPONSES.md. End with a ready-to-copy prompt requesting
 independent Codex Cycle 023 verification of F26–F32, including both outside-repo
 probes, full fresh suites, storage boundaries and an appended review/handoff.
 ```
+
+
+## 2026-12-08T13:51:17-06:00 — Cycle 023 — Independent Phase 5/6 remediation verification (F26–F32)
+
+**Verdict: Phase 5 `changes_requested`; Phase 6 remains `partially_verified` /
+pending its original live acceptance gate.** Resolve **F26, F30, F32** at the
+reviewed scope. Carry forward **F27, F28, F29, F31** with the narrower remaining
+corrections below. Preserve accepted Phases 0–4, **F01–F25**, **UD-01a/UD-02**,
+and the useful new remediation; no new finding IDs are needed.
+
+Reviewed author response: **2026-12-01T22:42:30-06:00 — Cycle 022 Remediation
+Complete** in ANTIGRAVITY-DESIGN-RESPONSES.md. This review's date is December 8;
+old live-trial receipts and database hashes are historical, not today's baseline.
+
+### Per-ID dispositions
+
+| Finding | Independent disposition | What remains |
+| --- | --- | --- |
+| F26 / C22-A | **resolved** for independent/one-sided paired-buffer retention and tested recovery | Original 6400/3200-sample retention cases are corrected; baseline-range processing has its own F27 obligations |
+| F27 / C22-B | **partially_resolved**, High / blocking Phase 5 | C23-A: whole-range working-memory bounds, truthful long-range fallback, and derived-baseline completion |
+| F28 / C22-C | **partially_resolved**, High / blocking Phase 5 | C23-B: explicit clock-discontinuity handling and sample-rate propagation through derived outputs |
+| F29 / C22-D | **partially_resolved**, High / blocking Phase 5 | C23-C: EOF admission ordering when another input continues sending data |
+| F30 / C22-E | **resolved** for truthful AF8-AF7 projection/reuse, functional spectral chart/settings and corrected scale/fallback tests | Coverage limits below remain explicit; no separate blocker identified in these fixes |
+| F31 / C22-F | **partially_resolved**; remaining documentation correction C23-D | Honest pending/partial wording is restored, but the original live roster/continuity criterion is still changed |
+| F32 / C22-G | **resolved** | Both new API tests explicitly isolate DB and capture roots; cap-blink-ok absent before and after checks |
+| F01–F25, UD-01a/UD-02 | retain accepted/resolved scope | Full regressions pass; this is not an exhaustive reproof of every old invariant |
+
+### What the remediation independently establishes
+
+- Independent comparison now retains **0 pending A /0 pending B**, with bounded
+  256-sample analysis rings; the one-sided 3200-sample case retains **64**, and
+  the checked-in recovery test passes.
+- The real baseline loader is wired through `VisualizationService` in **api.py**;
+  it is no longer only a test-supplied result. The selected-range/nonstationary
+  loader test and short-range streaming mean work. The cache has a 64-entry LRU
+  bound. Paired fixed-range processing **does call the loader** and preserves
+  `baselinePolicy="fixed_range_mean"` (independent probe: 3 calls). My preliminary
+  concern that paired mode ignored this setting was not borne out by that probe.
+- Late sequence batches behind the committed frontier are discarded. Sequence
+  holes flush paired windows, mark residual discontinuity, and produce a gapped
+  partial spectral window. Nonzero sequence origins and direct HTTP422 for
+  declared 128-vs-256 Hz registered sources are now tested.
+- The original saturated single-input EOF case now delivers `end:slotA`.
+  Per-output residual invalidity and Plugin06 null-frame clearing are implemented;
+  retain them while correcting the remaining cross-input terminal ordering.
+- Sources advertise `AF8-AF7`; generic derived binding adapts raw presets and ALL
+  to that actual single derived channel. StreamManager's checked-in regression
+  now delivers the residual channel without `missing_channel`. Plugin06 draws a
+  zero-centered curve and diverging bars, and `deltaPMax` affects the draw calls.
+  Correct `signedScaleMode` values select distinct modes; the fallback test asserts
+  the full 640×256 drawImage destination. All focused frontend tests pass.
+- Plan/master/STATUS now disclose the partial live trial, unavailable WebGL2,
+  unconfirmed candidates, the later failed run, and open N13/N14/N17. The
+  unsupported false-positive claim is replaced by a candidate-count observation.
+
+### C23-A / F27 — Baseline processing still has unbounded or incomplete range paths
+
+Sources: `transforms/delta_baseline.py:87`, `_extract_range_rows()`,
+`_project_rows_scalar()`, `compute_welch_mean_over_series():129`;
+`transforms/delta.py:513`, `_append_range_baseline_sample()` and baseline resolution;
+`leases.py:810` effective baseline params and transform output metadata.
+
+1. **The cache is bounded; baseline computation is not.** `_extract_range_rows()`
+   returns a list of every selected sample; projection allocates a full-range
+   array; the Welch helper accumulates **every window density** in a list before
+   averaging. Working memory therefore grows with selected recording duration
+   and window count, including an unbounded full-capture selection. Off-loop
+   execution and a 64-entry final-result LRU do not bound that working set.
+2. **Streaming fallback silently truncates long ranges.** A synthetic request for
+   **[0,64] seconds @256 Hz** finalized a baseline with **15360 samples**, ending
+   at sequence **15359**, rather than the requested **16384 samples /16383**.
+   `MAX_STREAMING_BASELINE_SAMPLES=15360` caps storage by discarding the rest,
+   then the result is treated as the requested fixed-range baseline.
+3. **Derived baseline A can wait forever.** Auto-param propagation only finds
+   capture identity on a directly captured output; transform output descriptors
+   do not carry that baseline capture identity. The production loader returns
+   None for missing `baseline_capture_id`, but its mere presence disables the
+   streaming accumulator. A fresh probe using the real loader plus synthetic
+   calculated-source A /independent B, selected [0,4], then EOF A, returned:
+
+```json
+{
+  "baselineCaptureParam": null,
+  "rangeAccumulatorCount": 0,
+  "cachedBaseline": false,
+  "endedSlots": ["slotA"],
+  "finalOutputIds": []
+}
+```
+
+Use bounded chunk/window iteration with a running spectral sum/count. For a
+calculated baseline, compute its transformed values over the selected range;
+do not substitute raw capture data or silently truncate. If a selection cannot
+be evaluated, report explicit unsupported/insufficient/error state instead of
+waiting indefinitely or mislabeling a partial range as complete. Preserve
+canonical cache/provenance/window coordinates. Cover long ranges, derived A,
+end-of-range/EOF, cache reuse/invalidation and actual emitted service outputs.
+The existing nonstationary API test calls a newly constructed loader directly;
+its transform request checks creation/channels but does not verify the emitted
+fixed-baseline subtraction through the full service path.
+
+### C23-B / F28 — Clock-gap flags are erased, and derived rates default to 256 Hz
+
+**Explicit clock discontinuity:** the new frontier checks sequence adjacency,
+but ingest does not honor `discontinuityBeforeFirstSample` /
+`gapDurationBeforeFirstSampleSec`. Feed matched sequences **0..31**, then matched
+**32..63** with timestamps/elapsed coordinates advanced by **10 seconds** and
+an explicit `sample_clock_discontinuity` flag on both inputs. Current result:
+
+```json
+{
+  "spectralStatus": "valid",
+  "windowCount": 64,
+  "windowCenterElapsedSec": 5.123046875,
+  "residualDiscontinuity": "none"
+}
+```
+
+Thus the known gap is bridged into one uniformly sampled window and removed
+from the residual, despite contiguous sequence counters. Honor the explicit
+input discontinuity/timing contract as well as sequence holes, flush/reset
+appropriate analysis state and forward truthful gap metadata. This does not
+require proving a physical clock on hardware: the synthetic upstream frame
+already explicitly declares the discontinuity. Add tests through real runner
+and downstream Welch paths, not only integer-sequence jumps.
+
+**Derived sample rate:** direct source descriptors now carry rates, but
+`_create_managed_transform()` does not set its output descriptor's rate, so it
+inherits `OutputDescriptor.sample_rate_hz = 256.0` (`leases.py:100`). A real
+HTTP probe with one declared **128 Hz** source created a dual_delta residual
+successfully (**201**), then attempted to combine that rate-preserving residual
+with the original **128 Hz** stream. The second request returned **422**:
+
+```text
+Mismatched sample rates: slotA=256.0 Hz, slotB=128 Hz.
+```
+
+No resampling occurred; the intermediate metadata manufactured the mismatch.
+The probe released all leases (**0** remaining). Propagate/declare truthful
+per-output rates for rate-preserving transforms, and validate rates without
+inventing a default on derived streams. Preserve the correct direct unequal-rate
+422 behavior and add a multi-transform same-rate chain regression.
+
+### C23-C / F29 — Later data overtakes an earlier EOF; continuous traffic can starve it
+
+`worker_pool.py:_schedule_next()` always dequeues data while the mailbox is
+nonempty; `_pop_ready_slot_end()` is considered only when the **entire mailbox
+is empty**. The per-slot terminal map fixes loss in the simple saturation case
+but does not preserve a terminal event's order relative to later data from the
+other input.
+
+A deferred-worker probe with both dependency epochs predeclared as 0 offered:
+**A0 (in flight), A1, EOF A, B0**. Observed processing was:
+
+```text
+data:slotA, data:slotA, data:slotB, end:slotA
+```
+
+B0 was admitted **after** EOF A yet processed before the processor knew A had
+ended. Replenished B traffic can keep the mailbox nonempty and postpone the
+terminal indefinitely. This affects exactly the unequal-length/live-target
+cases for which EOF/insufficient state was added.
+
+Keep bounded terminal storage, but preserve admission ordering/barriers and
+schedule a ready terminal without waiting for unrelated later traffic to stop.
+Do not revert to dropping EOF at capacity or introduce an unbounded queue.
+Test later and sustained other-input traffic, both slot orders, local/global
+pressure, stale/current epochs, reset/close and real invalidity delivery. Keep
+the new residual status and stale-visual improvements.
+
+### C23-D / F31 — Restore the actual original Phase 6 roster and exercised actions
+
+The updated pending criterion in IMPLEMENTATION-PLAN.md:389 lists
+**01 Raw +02 Butterchurn +03 Waveform +04 Spectrogram**. The original criterion
+reviewed in Cycle022 was **01 Raw +02 Butterchurn +04 Spectrogram +05 PSD &
+5-Band**. It also explicitly included visible N13/N14 caveats and continuity
+while **switching, evicting and closing** panes. The new pending sentence
+substitutes Waveform for PSD and drops those action-specific obligations.
+
+Restore those actual requirements, keeping Waveform optional/additional if
+useful; retain the unchecked gate and the honest partial-trial/failed-run
+receipt. Correcting this text does **not** require another hardware run. F31 can
+close on truthful documentation while Phase6 itself remains pending live proof.
+Neither AI may waive that proof or imply N13/N14/N17 have passed.
+
+### Fresh verification receipt
+
+Explicit **Node24.21.0**, `UV_NO_SYNC=1 UV_OFFLINE=1`. The reconstructed original
+probe, quality/unit, build, focused Python, focused frontend, and full E2E ran
+**sequentially in that order**. Follow-up diagnostics ran after those stages.
+
+| Command | Actual independent result |
+| --- | --- |
+| Reconstructed `probe-delta.py` | exit0; six documented Cycle022 cases now meet asserted corrected expectations |
+| `npm run check:all` | exit0; Ruff100 files, lint/Pyright/Prettier/ESLint/tsc pass; **208 Python passed /4 skipped /0 pytest warnings**,33.55s; **88.71%** Python coverage (6279 statements /709 missed, printed89%); **43 frontend files /207 tests passed**, statements **86.18%**, branches **75.77%**, functions **87.45%**, lines **88.59%** |
+| `npm run build` | exit0, **564ms**; lazy Dual Delta and Butterchurn vendor/preset chunks preserved |
+| `uv run pytest backend/tests/visualization/test_delta_and_sync.py backend/tests/visualization/test_c22_phase5_remediations.py --no-cov -v` | exit0; **10 passed**,3.47s |
+| `./node_modules/.bin/vitest run --root frontend src/visualization/plugins/scientific/dual-delta.test.ts src/visualization/plugins/scientific/dual-delta-f30.test.ts src/visualization/plugins/scientific/spectrogram-gl.test.ts` | exit0; **3 files /10 passed**,1.57s |
+| `npm run e2e` | exit0; **10 passed (1.5m)** |
+| Follow-up processor/runner/service diagnostics | exit0 as observational reproducers; reproduce remaining C23-A–C failures, not application acceptance |
+
+**Original probe availability:** the previous macOS temp path no longer exists.
+I reconstructed the six cases from Cycle022's recorded scenarios into this
+review's new outside-repo probe, with assertions on corrected results and safe
+handling of deliberately dropped late output. This is a fresh equivalent-case
+run, not a claim of byte-identical execution of the expired script. Permanent
+regressions should carry these behaviors beyond temporary artifact lifetimes.
+
+**Diagnostics separately:** E2E assertions report **0 unexpected browser
+console/page errors under the existing filters**. The named Phase4 injected
+fault is expected. Server log contains **2 `Error: write EPIPE` /4 `Error: read
+ECONNRESET` proxy notices**, **0 Python tracebacks** and clean shutdown; these
+are separate from browser errors. Mocked canvas tests retain nonfatal jsdom
+getContext notices. NO_COLOR/FORCE_COLOR and >500kB build warnings remain.
+The frontend configured 80% gate is statements, not branches; branch coverage
+is75.77%. Four physical-validation skips remain skips.
+
+**Coverage limits:** the new StreamManager test verifies projected delivery
+callbacks using the two plugins' real subscription resolvers, not residual-fed
+GPU pixels. The browser test improves Spectrogram ready/valid/column checks,
+Waveform derived-channel checks and producer-close survival; its Butterchurn
+check still primarily establishes binding/no missing_channel. Final teardown
+checks the absence of dual_delta outputs, not an explicit global lease counter.
+Existing Phase4 rendering/context tests also pass. These limits do not negate
+F30's reproduced projection/scaling corrections, and should not be described
+as exhaustive GPU or all-resource proof. The new direct source rate test is
+useful but misses the derived-rate chain above. The original saturation test
+uses only A traffic, missing the terminal/data ordering edge above.
+
+### Preservation, sources and next authority
+
+Before this append all **571 baseline source/test/doc/manifest files** matched;
+feedback SHA-256 was
+`b42c377aba30275cd3db2eb1e24dc86597b8073eab17a86899b6e4e234324dcd`.
+Earlier history remains byte-identical. The current real database remained
+**unchanged across this review**: SHA-256
+`b25a9153fc2f770fff68293a2070a6e02e95513571d99bf1c160853ef0782dbc`,
+size**2068480**, mtime**1796738401096925402ns**. This is a fresh December8
+baseline, not the December1 author hash. Manifests match HEAD; Git index is
+unchanged. `recordings/cap-blink-ok` is absent before and after the suites.
+Existing UPCOMING_FIXES edits and other draft plan folders remain untouched.
+Only this feedback section is deliberately edited; tests/builds create their
+normal ignored artifacts and the diagnostics use disposable private storage.
+No personal sample read/copy, hardware access, production service change,
+package install/upgrade, commit or push occurred.
+
+Boundary checks: **59 non-test/helper production TS/TSX files**, **0 AnyKeyword
+nodes /0 direct fetch() /0 new WebSocket()**, **0 forbidden product naming hits**
+in backend/frontend source. Build bytes: main**820256**, Dual Delta**11672**,
+Butterchurn descriptor**14626**, engine**197234**, presets**645541**. Main
+references lazy descriptors; Butterchurn's descriptor references its separate
+engine/presets. The inspected preset marker is absent from main.
+
+Sources checked: AGENTS/required project guidance and validation boundaries;
+Cycle022/standing instructions and named author response; current plan/master,
+STATUS/CAPABILITY-MAP; delta/baseline/registry/lease/API/worker code; Plugin06,
+projection seams, renderer/config/tests, fallback, E2E and isolation paths.
+Superpowers verification-before-completion was loaded. Evidence here is fresh;
+no new live trial was attempted. Existing user authorization covers the
+software/documentation corrections; this review does not expand it.
+
+**Apply / Verify / Undo / Change class:** append review; fresh sequential suites,
+synthetic diagnostics and preservation checks; remove only this new entry if
+requested; reversible review documentation.
+
+Outside-repo receipts:
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle023-aa6fdmb1/`
+contains baseline.json, probe-delta.py/probe.log, check-all.log, build.log,
+focused-python.log, focused-frontend.log, e2e.log, probe-followups.py,
+followups.json/.stderr and followups-final.json/.stderr,
+probe-derived-baseline.py/derived-baseline.json/.stderr, boundaries.json,
+bundles.json, diagnostics.json and preappend/postappend-preservation.json.
+
+### Copyable Antigravity handoff
+
+```text
+Continue authorized MuseBoard Phase 5 software remediation and Phase 6
+status-documentation correction ONLY in /Users/joshc/develop/museboard.
+Read AGENTS.md and Codex Cycle 023 at 2026-12-08T13:51:17-06:00 in
+ docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md, its C23-A–C23-D evidence,
+current plan/master/STATUS/CAPABILITY-MAP, and your Cycle022 response.
+
+Codex resolved F26, F30 and F32. Preserve those corrections, accepted Phases0–4,
+F01–F25, UD-01a/UD-02 and personal recordings. Phase5 remains changes_requested;
+Phase6 remains partially_verified/pending its actual original live criterion.
+
+Address only the remaining findings:
+- C23-A/F27: bounded whole-range Welch computation, no 60-second truncation,
+  and a real derived-source baseline path that completes rather than waits forever.
+- C23-B/F28: honor explicit clock-gap flags/timing as well as sequence holes;
+  propagate truthful derived sample rates (128Hz residual +128Hz raw must not
+  become a false 256-vs-128 HTTP422). Keep genuine unequal-rate rejection.
+- C23-C/F29: bounded terminal ordering so later/sustained B data cannot overtake
+  or starve EOF A. Preserve new residual invalidity and null-frame clearing.
+- C23-D/F31: restore original pending live roster 01+02+04+05 and its caveat/
+  switching/eviction/closing continuity checks. Do not require hardware merely
+  to correct that text, and do not mark the live gate complete.
+
+Use the recorded synthetic cases and new scratch probes where available;
+encode permanent deterministic regressions and verify emitted service behavior.
+Do not edit Codex's feedback log, access hardware, change production services,
+install/upgrade dependencies, commit or push in this correction pass.
+
+Run check:all, build, focused regressions and full e2e sequentially under
+Node24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1. Preserve failures and separate proxy,
+expected injected-fault, browser and hardware evidence honestly. Verify current
+DB/capture isolation and manifests against a fresh baseline.
+
+Append a timestamped per-ID response to ANTIGRAVITY-DESIGN-RESPONSES.md with
+actual changed files, results, evidence and limitations. End with a fully filled
+copyable prompt requesting independent Codex Cycle024 verification of F27/F28/
+F29/F31, preserving resolved F26/F30/F32, fresh checks, a feedback append and the
+next handoff. Do not broaden the feature or silently waive acceptance criteria.
+```
+
+
+## 2026-12-08T16:24:58-06:00 — Cycle 024 — Independent Phase 5/6 remediation verification (C23-A–C23-D)
+
+**Decision:** `changes_requested`. **Phase 5:** not yet accepted. **Phase 6:**
+`partially_verified`; the original live acceptance gate remains unchecked.
+F28, F29, and F31 are resolved. F27 remains partially resolved for three finite
+baseline cases reproduced below. New F33 records an unsuccessful full browser
+regression gate; its cause is not established. It does not establish a new
+regression in previously accepted Phase 4.
+
+**Authority:** verify the already authorized Phase 5/6 software remediation;
+no hardware access, new live trial, production service changes, dependency
+changes, commits, or pushes. Earlier implementation approvals supersede the
+initial design-only standing instruction for their approved scope. This review
+adds no implementation or live-operation authorization.
+**Apply:** append this review only. **Verify:** inspect actual production paths,
+run the requested suites sequentially, and test synthetic boundary cases in
+outside-repo scratch with isolated databases and capture roots. **Undo:** remove
+only this appended section if requested, preserving all prior history.
+**Change class:** reversible documentation update and isolated verification.
+
+### Per-ID dispositions
+
+| Finding | Disposition | Evidence and remaining scope |
+| --- | --- | --- |
+| F27 / C23-A | `partially_resolved` — high, blocking | Bounded streaming accumulation, explicit-range completion, cache wiring, and service numerical subtraction pass. Unspecified-end derived baselines freeze at the first window, completely empty baseline EOF emits no spectral insufficiency, and stored baseline windows bridge a known gap. C24-A below. |
+| F28 / C23-B | `resolved` | Explicit +10 s discontinuity clears paired state, marks the post-gap window gapped, and forwards residual discontinuity/gap metadata. Derived sample-rate propagation correctly accepts 128/128 and rejects 128/256, with zero leases after cleanup. |
+| F29 / C23-C | `resolved` | Per-slot terminal admission ordering prevents later sibling data from overtaking EOF. Both slot orders, saturation/drop pressure, and reset invalidation pass; residual invalidity and Plugin 06 null-frame clearing remain covered. |
+| F31 / C23-D | `resolved` | The original live criterion is restored unchecked, including active-WebGL2 Butterchurn, the four specified panes, N13/N14 caveats, and continuity during pane changes. Master and STATUS retain honest partial/failed-trial receipts. Resolution is documentation correction, not live acceptance. |
+| F26, F30, F32 | `resolved` — preserved | Bounded independent/one-sided state, published derived channel/rendering/reuse fixes, and isolated recording storage remain intact in inspected paths and regressions. |
+| F01–F25 | Prior resolved dispositions preserved | Accepted Phases 0–4, F23 preset persistence, F24/UD-02 timing/source rules, F25 context release, UD-01a disclosures, and lazy Butterchurn chunks are retained. This cycle does not claim exhaustive new hardware validation. |
+| F33 / C24-B | `open` — medium, blocking verification gap | Required full E2E run failed its workspace PSD readiness assertion (9 passed / 1 failed); one isolated rerun passed. Root cause remains unknown; a full passing gate is still needed. |
+
+### C24-A / F27 — finish finite baseline completion and continuity
+
+**Positive verification:** `StreamingWelchMeanAccumulator` uses a bounded sample
+ring plus running spectral sums and counters, rather than retaining all rows,
+samples, or per-window densities. The unchanged Cycle 023 follow-up probe
+consumed all 16,384 samples of the 64 s fixture, ending at sequence 16,383.
+Explicit-end derived EOF and short-input behavior pass the new permanent tests.
+The real `VisualizationService` selected-range path also passes an independent
+NumPy FFT oracle: the nonstationary 1,024-sample baseline contributes seven
+256-sample, 128-hop windows; emitted subtraction has 100 bins and maximum
+absolute error `7.105427357601002e-15`. This verifies the explicit bounded-range
+case without treating the production Welch helper as its own oracle.
+
+Three additional synthetic cases remain incorrect:
+
+1. **An unspecified-end finite derived baseline silently becomes its first
+   window.** With `baseline_policy="fixed_range_mean"`, the production loader
+   present, no raw `baseline_capture_id`, no explicit end, and 1,024 baseline
+   samples followed by EOF, the cached and emitted baseline window count stays
+   **256** both before and after EOF. The fixture changes amplitude after the
+   first 256 samples, so the omitted data materially changes the mean.
+   In `backend/visualization/transforms/delta.py`,
+   `_finalize_streaming_fixed_baseline()` treats
+   `end_s is None and acc.total_samples >= window_samples` as range completion.
+   A finite derived source must complete the intended baseline at EOF when no
+   end is selected; do not relabel its first window as the full-range mean.
+   For an unbounded source, require a truthful bounded policy or waiting/status
+   behavior rather than silently choosing an arbitrary first-window baseline.
+2. **Completely empty baseline EOF produces no spectral insufficiency.** Feed
+   target B, send EOF for A without any A data, then continue B: both
+   `mark_slot_ended("slotA")` and subsequent processing return no output frames.
+   `mark_slot_ended()` only finalizes an existing accumulator;
+   `_validate_rates_and_mode()` returns early when A has never supplied a frame.
+   Handle terminal absence explicitly and publish `insufficient_data` through
+   the appropriate output/status path without fabricating A coordinates. The
+   new short-input fixture is not evidence for a truly empty input. Preserve
+   residual terminal invalidity as well as spectral/relational clearing.
+3. **Stored baselines form a Welch window across a known capture gap.** The real
+   capture loader receives two 32-sample runs, sequences 0–31 and 2560–2591,
+   with matching elapsed-time separation. A 64-sample window cannot fit in
+   either run, yet the loader returns a 64-sample spectrum. Resetting only the
+   rolling window at that discontinuity produces no valid spectrum, as expected.
+   `_stream_capture_range_baseline()` in `delta_baseline.py` feeds rows into
+   `acc.push()` without applying coordinate continuity checks. Honor the same
+   established sample/time discontinuity contract on stored and streamed
+   baseline paths, keep the running mean of valid contiguous windows, and
+   report honest gap/insufficient status when no valid window exists. Do not
+   bridge unrelated samples to manufacture a valid baseline. This is the F27
+   baseline path; it does not reopen the resolved F28 paired-stream correction.
+
+**Required evidence:** production-path tests for all three cases, including
+finite derived EOF with omitted end and changing data, truly zero-row EOF,
+and stored/derived gaps with no full contiguous window. Check complete-range
+coordinates and independent numerical means, statuses/nulls, cache behavior,
+bounded state, and isolated storage. Retain the explicit-end 64 s and service
+subtraction regressions. Do not change `fixed_range_mean` to mean first-window
+normalization or weaken the baseline contract to make the tests pass.
+
+### C24-B / F33 — establish the full browser regression gate
+
+The fresh sequential `npm run e2e` returned **exit 1: 9 passed / 1 failed**.
+`e2e/visualization.spec.ts:163` waited 12,000 ms for `Alpha (8–13 Hz)` but received:
+
+```text
+TP9/AF7/AF8/TP10 (first: TP9) (warming_up) · Centroid: — · Peak: — · Entropy: —Bands unavailable (flat / warming up / gapped).
+```
+
+The assertion log alternates warming-up and gapped states. The single isolated
+rerun of `Visualization workspace opens plugins` passed (**1 passed, 12.2 s**)
+without any source or test changes. That pass narrows the conditions but does
+not erase the full-run failure or establish its cause.
+
+Investigate the actual PSD readiness, sample/epoch/drop state, lease lifecycle,
+and test isolation as applicable; record evidence rather than assuming a timeout
+or product cause. Preserve the failing output. Correct any demonstrated issue
+within approved software scope and obtain a fresh passing full E2E run after
+corrections. Do not remove the assertion or inflate a timeout/relax thresholds
+without a measured cause and justified requirement.
+
+### Fresh verification receipt
+
+All requested stages ran **sequentially** using Node **v24.21.0**, with
+`UV_NO_SYNC=1 UV_OFFLINE=1`; no installation or upgrades were performed.
+
+| Command / check | Current-turn result |
+| --- | --- |
+| Unmodified Cycle 023 `probe-followups.py` | Exit 0: complete 64 s accumulation, +10 s gap behavior, FIFO EOF order, derived 128/128 acceptance, and zero leases. |
+| Unmodified Cycle 023 `probe-delta.py` | Exit 0: bounded independent/one-sided state, late-coordinate handling, and original terminal-pressure probe. |
+| `npm run check:all` | Exit 0: Ruff 101 files; Pyright 0 errors/warnings; Prettier, ESLint, TypeScript pass. Pytest **212 passed / 4 skipped / 0 warnings**; Python coverage **89.12%** (6427 statements, 699 missed). Frontend **43 files / 207 tests**, **86.18% statements**, 88.59% lines, 75.77% branches. The aggregate statement gates exceed 80%; branch coverage does not. |
+| `npm run build` | Exit 0, 458 ms. Main, Butterchurn descriptor/engine/presets, and Dual Delta remain separate chunks; existing large-chunk warning remains. |
+| Focused Python: `test_delta_and_sync.py`, `test_c22_phase5_remediations.py`, `test_c23_phase5_remediations.py`, `--no-cov -v` | **14 passed**, exit 0. |
+| Focused frontend: `dual-delta.test.ts`, `dual-delta-f30.test.ts`, `spectrogram-gl.test.ts` | **3 files / 10 tests passed**, exit 0. |
+| Full `npm run e2e` | **9 passed / 1 failed**, exit 1; F33 above. |
+| Synthetic baseline edge probe | Exit 0; observed all three remaining F27 failures above. Its JSON is an observation report, not a passing product acceptance assertion. |
+| Synthetic service numerical oracle | Exit 0; maximum PSD error `7.105427357601002e-15`. |
+| One isolated workspace E2E recheck | **1 passed**, exit 0; does not replace the required full-run gate. |
+| Production visualization boundaries | 59 TS/TSX files; **0 TypeScript AnyKeyword, 0 direct fetch, 0 new WebSocket, 0 forbidden product naming**. |
+
+**Diagnostics:** nonfatal jsdom canvas-context notices and the build size warning
+remain. The intentionally injected `Phase4PaneFaultProbe` appears in the full
+browser run; completed scenarios enforce their expected-error filters. The
+failed workspace case did not reach its final console/page-error assertions,
+so this review does **not** claim zero unexpected browser errors for the entire
+full suite. Both browser logs have **0 EPIPE, 0 ECONNRESET, and 0 Python
+tracebacks**; normal teardown and the NO_COLOR/FORCE_COLOR notice are separate
+from the browser assertion failure.
+
+**Evidence directory:**
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle024-giv4uuh0/`.
+It contains `baseline.json`, the two original probe outputs, `check-all.log`,
+`build.log`, focused-suite logs, `e2e.log`, `e2e-isolated-workspace.log`,
+`probe-baseline-edges.py` / `baseline-edges.json`,
+`probe-service-numerics.py` / `service-numerics.json`, and preservation/boundary/
+bundle receipts. Original Cycle 023 scripts ran from
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle023-aa6fdmb1/`.
+The older `probe-derived-baseline.py` references removed `_range_accum_a` and
+was not represented as a passing current probe; its explicit-end case is covered
+by the new permanent tests, with current-interface EOF edges checked above.
+
+### Preservation, limits, and sources checked
+
+Before this append, all **575** baseline source/test/doc/manifest hashes match,
+including Antigravity's response file. Feedback SHA-256 before append:
+`6caf10b3447aacf98881932b157b9b531661d954a9137aa4e04089f34c1bb553`.
+The current database SHA-256 stayed
+`d9a3cf3a6c97dab3d431b5e84da63596d95554a7d59656cbe2d9e832cbbcf73c`
+(size 2,199,552; original mtime retained). This is the current review baseline,
+not an older author's receipt. Package/uv manifests match HEAD and their initial
+hashes; the Git index is unchanged. Synthetic capture roots are under disposable
+temporary databases, `recordings/cap-blink-ok` remains absent, and no personal
+recording was read, copied, or written by these diagnostics. Existing unrelated
+working-tree changes are preserved. Final prefix/hash checks are recorded in
+`postappend-preservation.json` after this entry is written.
+
+Sources checked: MuseBoard `AGENTS.md` and required guidance;
+`DESIGN-REVIEW-FEEDBACK.md` Cycle 023; Antigravity's
+`2026-12-08T14:29:45-06:00` response; current implementation plan, master contract,
+and STATUS; production `delta.py`, `delta_baseline.py`, `worker_pool.py`,
+`leases.py`, Welch processing, and relevant Plugin 06/residual/spectrogram paths;
+focused Python/frontend tests, browser tests, generated bundles, and fresh
+outside-repo probe outputs. Superpowers `verification-before-completion` was
+loaded and applied. No new hardware trial or production service/database
+migration was attempted. N13/N14/N17 remain open; software regression checks
+cannot substitute for the pending original Phase 6 live criterion.
+
+### Next Antigravity handoff
+
+```text
+Continue MuseBoard Phase 5/6 software remediation in /Users/joshc/develop/museboard.
+Read AGENTS.md and the standing instructions plus Cycle 024 at
+2026-12-08T16:24:58-06:00 in docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md,
+your latest response, IMPLEMENTATION-PLAN.md,
+SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and docs/STATUS.md.
+
+Open items: F27 / C24-A (high, blocking) and F33 / C24-B (blocking full-browser
+verification gap). F28, F29, F31 are now resolved; preserve F26/F30/F32 and all
+accepted Phases 0–4 / F01–F25, UD-01a and UD-02.
+
+C24-A: complete an unspecified-end finite derived fixed_range_mean baseline at
+EOF rather than freezing its first window; emit explicit insufficient_data for
+truly empty baseline EOF without fabricated coordinates; prevent stored and
+streamed baseline Welch windows from bridging known sequence/time gaps. Preserve
+O(window_samples) state, valid-window running means, canonical cache behavior,
+complete selected-range coordinates, and production off-loop service wiring.
+Add production-path regressions for all three synthetic failures and retain
+the 64 s / 16,384-sample and independent service numerical subtraction checks.
+See the exact observations and scratch scripts in Cycle 024's evidence folder.
+
+C24-B: retain the full E2E failure (workspace Alpha readiness assertion at
+visualization.spec.ts:163, warming_up/gapped; 9 passed/1 failed) and the isolated
+passing rerun as distinct results. Diagnose its cause using actual readiness,
+stream/epoch/drop/lease/test-isolation evidence. Fix any demonstrated issue and
+obtain a fresh passing full suite; do not silently remove assertions or inflate
+timeouts to hide the failure. Correct status/acceptance wording honestly.
+
+Run the applicable current-interface probes, check:all, build, focused Phase 5
+Python/frontend tests, and full e2e sequentially under Node 24.21.0 with
+UV_NO_SYNC=1 UV_OFFLINE=1. Report coverage, warnings, expected injected faults,
+unexpected browser errors, and server diagnostics separately. Use isolated DBs
+and capture roots, preserve personal recordings and manifests, and do not edit
+DESIGN-REVIEW-FEEDBACK.md. Do not access hardware, run a new live trial, change
+production services/dependencies, commit, or push. Keep the original Phase 6
+live acceptance criterion unchecked with the honest trial receipts and
+N13/N14/N17 caveats; this handoff adds no live-operation authorization.
+
+Append a timestamped per-ID response to ANTIGRAVITY-DESIGN-RESPONSES.md with
+changed paths, actual checks, residual gaps, and evidence locations. End with a
+copyable prompt requesting independent Codex Cycle 025 verification, directing
+Codex to read Cycle 024 and your exact new response, inspect the actual changes,
+rerun the proving checks, append its feedback, and return the next handoff.
+```
+
+
+## 2026-12-08T16:53:24-06:00 — Cycle 025 — Independent Phase 5/6 verification (F27 / C24-A and F33 / C24-B)
+
+**Decision:** `changes_requested`. **F27 is resolved. F33 is partially resolved
+and remains blocking. Phase 5 is not yet accepted. Phase 6 remains
+`partially_verified`, with its original live criterion unchecked.**
+
+The earlier workspace PSD-readiness assertion now passes in the fresh full
+browser run, and the replay pacing correction has independent causal evidence.
+However, this cycle's full E2E result is again **9 passed / 1 failed**, at a
+**different assertion**: the Phase 5 producer-close / consumer-survival check.
+A single isolated rerun of that Phase 5 test passed with tracing enabled. It
+cannot replace the failed full-suite gate or establish this new failure's cause.
+
+**User clarification about the failed test:** Antigravity's sentence preserving
+Cycle 024's `9 passed / 1 failed` and its isolated rerun describes historical
+pre-fix evidence; it is not a current passing gate. Both that history and the
+new failure below remain recorded. The next handoff explicitly requires
+addressing the current failed assertion, rather than merely returning another
+verification prompt or treating an isolated pass as resolution.
+
+**Apply:** append only this review. **Verify:** inspect current production code,
+rerun the requested commands sequentially, then perform bounded synthetic
+outside-repo diagnostics and one isolated browser investigation. **Undo:** remove
+only this new section if requested. **Change class:** reversible documentation
+and isolated verification. No application-code edits, dependency installation or
+upgrades, hardware access, new live trial, production service changes, commit,
+or push were performed. The already approved software-remediation scope remains
+in effect; this review adds no live-operation authorization.
+
+### Dispositions and preserved decisions
+
+| ID / scope | Disposition | Independent evidence / qualification |
+| --- | --- | --- |
+| F27 / C24-A | `resolved` | Omitted-end derived baseline waits for EOF and includes all 1,024 samples; empty EOF publishes all three ended/insufficient statuses without data coordinates; stored/streamed gap handling rejects bridged windows; bounded state, 64 s accumulation, canonical cache wiring, and service numerical subtraction are retained. |
+| F33 / C24-B | `partially_resolved` — medium, blocking verification gap | Old PSD readiness failure passes in the current full run; signal-duration pacing is verified. Full E2E fails the separate producer-close/consumer-survival assertion at `e2e/visualization-phase5.spec.ts:227`. Root cause is undetermined. C25-A below. |
+| F26, F28, F29, F30, F31, F32 | Prior `resolved` dispositions preserved | Inspected fixes and focused regressions pass. The unsuccessful full-suite consumer-survival observation is explicitly tracked under F33; this review does not claim that all F30 browser behavior is newly proved under full-suite conditions. F31's restored unchecked live criterion remains intact. |
+| F01–F25 / Phases 0–4 | Prior resolved / accepted dispositions preserved | Full check/build, the workspace case, and the Phase 4 fault-isolation browser case pass. No unrelated implementation is rewritten; preset persistence, source/clock independence, context lifecycle, and lazy chunks remain protected. |
+| UD-01a / UD-02 | Binding and preserved | No custom processing/seed controls added; same-capture overlap synchronization, cross-capture independent origins, uniform rate, derived lineage, and input traceability contracts remain in scope. |
+| Phase 6 live acceptance / N13, N14, N17 | Pending; no new hardware evidence | Original four-pane active-WebGL2 criterion stays `[ ]`; partial trial, unavailable WebGL2, later failed-run receipt, and undetermined cause remain disclosed. |
+
+### F27 / C24-A — verified resolution
+
+- In `delta.py`, `_finalize_streaming_fixed_baseline()` no longer completes an
+  unspecified-end baseline upon reaching its first Welch window. The unchanged
+  Cycle 024 edge probe observes **no cache before EOF**, **1,024 samples after
+  EOF**, and **1,024 samples in the emitted baseline coordinate**. An additional
+  independent FFT check over the changing-amplitude fixture uses the actual
+  default **256-sample window / 32-sample hop / 25 windows**, and measures maximum
+  baseline error **`1.7053025658242404e-13`**, below `1e-12`. Coordinates are 0–1023
+  and the streaming accumulator is released after finalization.
+- `mark_slot_ended()` sets terminal insufficiency when baseline A has no samples;
+  `BoundedProcessorRunner` emits `StatusEnvelope(slotState="ended",
+  reason="insufficient_data")` for **waveform_residual, signed_spectral_delta,
+  and relational_metrics**. The permanent test passes, and an independent
+  EOF-before-any-data runner probe observes exactly those output IDs, no data
+  envelope, and therefore no fabricated `inputWindowA`. The old processor-only
+  edge probe still prints empty frame dictionaries for this case: those are
+  expected because terminal validity is now published by the runner as status,
+  not as invented numerical frames.
+- `StreamingWelchMeanAccumulator.push()` detects sequence holes and elapsed-time
+  jumps, flushing the sliding window while retaining sums of valid contiguous
+  windows. The stored two-32-sample-runs fixture returns **None**, rather than
+  manufacturing a 64-sample spectrum. Permanent tests verify insufficient
+  spectral status. Additional sequence-only and elapsed-only gap probes each
+  produce **two valid windows**, with only **64 retained samples**, across two
+  separate valid runs. Explicit streamed discontinuity flags also clear the
+  baseline window through `_append_range_baseline_sample()`.
+- Inspection confirms bounded ring/spectral-sum state and a 64-entry canonical
+  LRU loader, with the loader called through the off-loop processor path. The
+  unchanged 64 s probe includes all **16,384 samples**, ending at **16,383**.
+  The unchanged service-level independent FFT oracle again measures maximum
+  emitted subtraction error **`7.105427357601002e-15`** on a real isolated
+  `VisualizationService` selected-range fixture.
+
+### F33 — pacing correction verified; different full-suite failure remains
+
+**C24-B positive evidence:** `CaptureReplayInstance._pace_frame()` now enforces
+`max(elapsed_delta, sample_count / 256 Hz) / effective_speed` for independent
+replay, preserves longer elapsed gaps, and replaces grouped catch-up `sleep(0)`
+with the existing interruptible minimum wait. E2E files and Playwright config
+are unchanged from HEAD; no assertion was removed and no timeout increased.
+
+A synthetic comparison joins actual replay pacing to `BoundedProcessorRunner`
+and the real Welch processor with controlled 40 ms worker latency, processing
+sixteen 32-sample batches. The elapsed-only negative control produces **3
+processor drops**, **0 valid PSD frames**, and `viz_queue_drop` resets. Current
+production pacing produces **0 drops**, **9 valid PSD frames**, and no reset.
+This substantiates the independent replay burst mechanism; it is not a universal
+latency guarantee for every GPU, playback group, or workload.
+
+The formerly failing workspace Alpha-readiness case passes in the full run
+(**7.4 s**). The newly failing case is:
+
+```text
+e2e/visualization-phase5.spec.ts:54:1
+Phase 5 Dual Delta (Plugin 06) renders all 5 delivery slots and feeds ...
+
+Error: expect(received).toBe(expected) // Object.is equality
+Expected: true
+Received: false
+Call Log:
+- Timeout 10000ms exceeded while waiting on the predicate
+at e2e/visualization-phase5.spec.ts:227:6
+```
+
+After closing the Dual Delta producer and returning to Spectrogram, the test
+polls `/api/visualization/sources` for an active `dual_delta` transform while
+consumer panes should still own their derived resources. That poll remains
+false. The preceding `State: ready/valid` assertion passes, but the saved page
+snapshot also reports **stale input**, **unbound**, and **Columns: 19**; cached
+rendered status is not proof of continued delivery. The selected-source control
+appears as Live EEG (inactive) in that snapshot; the runtime source model and
+actual ownership need inspection before attributing the cause to a particular
+module. This is a failed observable outcome, not proof of which layer failed.
+
+One isolated run with `--trace on` passes (**1 passed, 21.8 s**, test 16.3 s).
+Preserve that narrow pass, Antigravity's reported earlier 10/10 pass, Cycle 024's
+older PSD failure, and this cycle's different full-run failure as distinct
+observations. No further blind retries or source changes were made by Codex.
+
+**C25-A / F33 — required next correction and evidence:**
+
+1. Reproduce/instrument the producer-close transition under full-suite
+   conditions. Capture actual consumer selections/models, original and
+   pane-owned transform/output IDs, lease acquisitions/releases, catalogue
+   snapshots, dependency graph, cancellation/disposal order, and post-close
+   delivery sequences. Separate a browser/test race from a real ownership or
+   catalogue/reconciliation defect using evidence.
+2. Inspect the seam among `useVisualizationPane.ts` binding keys,
+   `pane-sync.ts`, `pane-derived-sync.ts`, catalogue refresh, binder disposal,
+   and backend lease ref-counting. These are investigation locations, not an
+   established root cause. Preserve pane-owned reconstruction: consumers may
+   legitimately use new transform IDs rather than the producer's original ID.
+3. Fix the demonstrated cause within approved software scope and add a
+   deterministic regression for the failing ordering. Verify that surviving
+   consumers actually receive advancing frames, not just cached ready text;
+   close the final consumer and confirm zero resources. Do not remove this
+   consumer-survival requirement, mask source loss with a stale display,
+   inflate timeouts without measured justification, or special-case fixtures.
+4. Obtain a fresh sequential **full** `npm run e2e` pass after corrections,
+   alongside the applicable focused and portable gates. An isolated pass does
+   not resolve F33. Preserve failed artifacts and report exact assertions.
+
+### C25-B — nonblocking documentation reconciliation
+
+The documents still contain stale checkpoints: the implementation plan header
+awaits Cycle 022 and Key Assumption 2 says all Phase 5–6 items are unchecked,
+while its Phase 5 rows are checked; the detailed status and master/STATUS await
+Cycle 024. Reconcile these statements with Cycle 025: **F27 resolved, F33 still
+blocking full software acceptance, Phase 6 live acceptance pending**. Preserve
+historic receipts and the original unchecked live gate. This editorial follow-up
+does not introduce a new product blocker or reopen resolved design decisions.
+
+### Fresh sequential command receipt
+
+Environment: Node **v24.21.0**, Python **3.12.12**,
+`UV_NO_SYNC=1 UV_OFFLINE=1`. Full commands and exits are in `run-results.json`.
+
+| Requested check | Current result |
+| --- | --- |
+| Cycle 024 `probe-baseline-edges.py` | Exit 0; full 1,024-sample EOF completion and stored-gap rejection corrected; runner status checked separately as above. |
+| Cycle 024 `probe-service-numerics.py` | Exit 0; service subtraction error `7.105427357601002e-15`. |
+| Cycle 023 `probe-followups.py` | Exit 0; 64 s accumulation, explicit clock gap, terminal ordering, derived-rate acceptance, and zero final leases. |
+| Cycle 023 `probe-delta.py` | Exit 0; bounded independent/one-sided state and original ordering/terminal probes. |
+| `npm run check:all` | Exit 0: Ruff 102 files, lint/format/types pass; Pyright 0 errors/warnings; pytest **216 passed / 4 skipped / 0 warnings**, coverage **89.26%** (6460 statements, 694 missed); frontend **43 files / 207 tests**, **86.18% statements**, 88.59% lines, 75.77% branches. Statement coverage exceeds 80%; branch coverage does not. |
+| `npm run build` | Exit 0; 481 ms; separate main, Butterchurn descriptor/engine/presets, and Dual Delta chunks retained. Existing >500 kB warning remains. |
+| Focused Python: `test_delta_and_sync.py`, `test_c22_phase5_remediations.py`, `test_c23_phase5_remediations.py`, `test_c24_phase5_remediations.py`, `--no-cov -v` | **18 passed**, exit 0, 4.01 s. |
+| Focused frontend: `dual-delta.test.ts`, `dual-delta-f30.test.ts`, `spectrogram-gl.test.ts` | **3 files / 10 passed**, exit 0, 1.33 s. |
+| Full `npm run e2e` | **Exit 1: 9 passed / 1 failed**, 1.6 min; current failure at Phase 5 line 227, not the earlier PSD line 163. |
+| Additional synthetic FFT/terminal/gap/pacing probe | Final exit 0; numerical and negative-control observations above. |
+| One isolated Phase 5 E2E run with trace | **Exit 0: 1 passed**, 21.8 s; does not replace the full gate. |
+| Visualization boundary AST/source scan | 60 non-test TS/TSX/declaration files; **0 AnyKeyword, 0 direct fetch/new WebSocket, 0 forbidden product names**. |
+| Integrity and `git diff --check` | Source baseline and protected storage unchanged before append; whitespace check exit 0. |
+
+**Warnings and error accounting:** full browser output has **2 `write EPIPE`**
+and **2 `read ECONNRESET`** server-side proxy diagnostics, **0 Python tracebacks**,
+and the expected injected `Phase4PaneFaultProbe` error. The isolated run has none
+of those socket/traceback diagnostics. Completed tests enforce their browser
+error expectations, and the isolated Phase 5 case reaches its zero-error
+assertions. The failed full-run Phase 5 case does **not** reach its final browser
+console/page-error assertions; do not claim zero unexpected browser errors for
+that incomplete scenario. jsdom canvas-context notices, the build size warning,
+and the NO_COLOR/FORCE_COLOR notice remain separate from the failed assertion.
+Four explicitly skipped physical-validation tests remain skips, not hardware
+acceptance.
+
+The extra outside-repo diagnostic initially failed due to reviewer harness
+setup: the FFT oracle used hop 128 against production default hop 32; the pacing
+fixture lacked capture metadata; and the comparison reused one asyncio Event
+across separate event loops. Each error was inspected and corrected without
+application edits. All three initial error logs are retained; only the final
+successful diagnostic supports the numerical/causal claims above. The requested
+four original probe scripts were run unmodified and their hashes are unchanged.
+
+### Evidence, preservation, and scope limits
+
+**Current evidence directory:**
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle025-0ju3as1z/`.
+It contains command logs and `run-results.json`, `full-e2e-error-context.md`,
+`e2e-isolated-phase5.log` and its synthetic browser `trace.zip`,
+`probe-c25-verification.py` / `.log`, the initial diagnostic-setup error logs,
+`boundaries-and-bundles.json`, `browser-diagnostics.json`, and preservation
+receipts. Cycle 023/024 source probes remain at the paths recorded in Cycle 024.
+
+Before this append, **all 580** baseline source/test/doc/config/manifest hashes
+match, including Antigravity's response and E2E files. Feedback preappend SHA-256:
+`8b9f413ebc387c2279377e06a3aa05eb477b0d8e7ffd846c2bd0a8229ff433af`.
+Database SHA-256 remains
+`d9a3cf3a6c97dab3d431b5e84da63596d95554a7d59656cbe2d9e832cbbcf73c`
+(size 2,199,552; original mtime retained). All **56** personal recording-file
+size/mtime records are unchanged; their signal contents were not read or copied.
+Manifests match HEAD and their initial hashes, Git index is unchanged, and
+`recordings/cap-blink-ok` remains absent. Synthetic tests/probes use disposable
+DB/capture roots; unrelated work is preserved. After append,
+`postappend-preservation.json` records prefix preservation and the same checks.
+
+Sources checked: MuseBoard `AGENTS.md`, application standards/process and
+validation guidance; Cycle 024 and Antigravity's `2026-12-08T16:40:00-06:00`
+response; current plan, master contract and STATUS; production `delta.py`,
+`delta_baseline.py`, `worker_pool.py`, `sources.py`, Welch processing, lease and
+frontend binding/derived-ownership/catalogue paths; permanent C22–C24 regressions,
+original probes, generated bundles, and fresh full/isolated browser evidence.
+Superpowers verification-before-completion was freshly loaded and applied.
+No live hardware, production service, or personal recording investigation was
+performed. N13/N14/N17 and the original Phase 6 live criterion remain open.
+
+### Next Antigravity handoff
+
+```text
+Continue MuseBoard Phase 5/6 software remediation in /Users/joshc/develop/museboard.
+Read AGENTS.md and Cycle 025 at 2026-12-08T16:53:24-06:00 in
+ docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md (including C25-A and C25-B),
+your latest response, IMPLEMENTATION-PLAN.md,
+SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and docs/STATUS.md.
+
+F27 / C24-A is now resolved. Preserve its full finite-EOF mean, empty-EOF status,
+gap-safe bounded accumulator, cache, and off-loop numerical regressions.
+F33 remains partially resolved and blocking: the old PSD workspace case passed,
+but Codex's fresh full E2E run was 9 passed / 1 failed at
+ e2e/visualization-phase5.spec.ts:227 (producer closed; API poll found no surviving
+ dual_delta transform while consumers remained). One isolated traced rerun passed;
+it does not resolve the failed full gate. Read the exact saved error context and
+logs in the Cycle 025 evidence directory. Address this failed test explicitly.
+
+C25-A: diagnose actual consumer source/ownership and catalogue/reconciliation
+state across producer close under full-suite conditions; capture lease/output
+IDs, dependency graph and disposal/cancellation ordering. Do not assume a cause
+from a timeout. Fix the demonstrated cause, add a deterministic regression, prove
+continued fresh consumer delivery and final zero-resource cleanup, then obtain
+a fresh passing full E2E gate. Preserve legitimate consumer-owned graph clones;
+do not require the original producer ID to survive, remove assertions, mask
+lost sources with stale displays, or inflate timeouts without measured evidence.
+Retain the verified pacing correction: Codex's controlled old/new comparison had
+3 drops/0 valid PSD frames versus 0 drops/9 valid frames.
+
+C25-B: reconcile stale plan/master/STATUS checkpoint wording with Cycle 025:
+F27 resolved, F33 still blocking Phase 5 acceptance, Phase 6 live gate pending.
+Preserve all resolved F01–F32, accepted Phases 0–4, UD-01a/UD-02, original live
+criterion and honest trial/failed-run receipts, personal recordings and manifests.
+
+Run applicable probes, npm run check:all, npm run build, focused Phase 5 Python
+and frontend suites, and full npm run e2e sequentially with Node 24.21.0 and
+UV_NO_SYNC=1 UV_OFFLINE=1. Report every failed assertion, coverage, warnings,
+expected injected faults, unexpected browser errors and server diagnostics
+separately. Keep full versus isolated runs distinct. Use isolated DB/capture
+roots. Do not edit DESIGN-REVIEW-FEEDBACK.md, access hardware, run another live
+trial, change production services or dependencies, commit, or push.
+
+Append a timestamped per-ID response to ANTIGRAVITY-DESIGN-RESPONSES.md with
+changed paths, cause/evidence, actual checks, and remaining gaps. End with a
+copyable prompt for independent Codex Cycle 026 verification referencing
+Cycle 025 and your exact new response, asking Codex to inspect actual changes,
+rerun proving checks, append feedback, and return the next handoff. Do not claim
+Phase 5 accepted or Phase 6 complete on either AI's unverified assertion.
+```

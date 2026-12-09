@@ -1923,3 +1923,217 @@ Rerun probe-delta.py, npm run check:all, npm run build, focused Phase 5 Python/f
 
 Append your Cycle 023 findings and verdict/handoff to docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md.
 ```
+
+
+---
+
+## 2026-12-08T14:29:45-06:00 — Cycle 023 Remediation Complete (`C23-A`–`C23-D` / `F27`, `F28`, `F29`, `F31`)
+
+**Scope:** Remediated all four remaining Codex Cycle 023 findings (`C23-A/F27`, `C23-B/F28`, `C23-C/F29`, `C23-D/F31`) from `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` (`2026-12-08T13:51:17-06:00`). Preserved resolved `F26`/`F30`/`F32`, accepted Phases 0–4 (`F01–F25`), binding `UD-01a`/`UD-02`, personal recordings, dependency manifests, unrelated `2026-12-08` draft docs, and Codex's feedback history. No hardware access, production service changes, dependency changes, commits, or pushes were performed.
+
+### 1. Per-ID Remediation Accounting (`C23-A`–`C23-D`)
+
+- **`C23-A` / `F27` — Bounded O(`window_samples`) whole-range Welch baseline, no 60 s truncation & derived-source completion (`backend/visualization/transforms/delta_baseline.py`, `backend/visualization/transforms/delta.py`, `backend/tests/visualization/test_c23_phase5_remediations.py`):**
+  - Replaced `_extract_range_rows()`, `_project_rows_scalar()`, and list-accumulating Welch averaging in `delta_baseline.py` with `StreamingWelchMeanAccumulator`, which keeps only a bounded `window_samples` ring and one running spectral sum/count vector (`O(window_samples)` working memory regardless of selected duration).
+  - Replaced `MAX_STREAMING_BASELINE_SAMPLES = 15360` / `self._range_accum_a` in `delta.py` with the same `StreamingWelchMeanAccumulator`, eliminating silent 60-second truncation (64 s @ 256 Hz now finalizes all `16,384` samples through sequence `16383`).
+  - Enabled streaming baseline accumulation whenever `baseline_policy == "fixed_range_mean"` and either `_baseline_loader is None` or `baseline_capture_id` is absent (derived/calculated `slotA`), finalizing on range completion or `mark_slot_ended("slotA")` and emitting explicit `status="insufficient_data"` if `slotA` ends with `< window_samples` samples rather than waiting indefinitely.
+  - Updated paired `fixed_range_mean` resolution (`_resolve_paired_baseline_a`) to use the same streaming/loader path without silently falling back to single-window `arr_a`.
+  - Added full-service emitted-output regression (`test_c23a_service_emitted_fixed_baseline_subtraction`) verifying actual `SignedSpectralDeltaFrame` (`baselinePolicy="fixed_range_mean"`, `windowSampleCount=1024`, `0..1023`) over `VisualizationService` in isolated `tmp_path` storage.
+- **`C23-B` / `F28` — Explicit clock-gap handling & truthful derived sample rates (`backend/visualization/transforms/delta.py`, `backend/visualization/leases.py`, `backend/tests/visualization/test_c23_phase5_remediations.py`):**
+  - Carried `discontinuity` and `gap_duration_sec` on `_ScalarSample` (populated from `frame.discontinuityBeforeFirstSample` / `frame.gapDurationBeforeFirstSampleSec` at batch index `0`) and added `_detect_pair_discontinuity()` checking explicit discontinuity flags, sequence holes, AND elapsed-time jumps even when sequence counters are contiguous.
+  - On explicit clock gaps (e.g. `0..31` -> `32..63` with `+10 s` jump and `sample_clock_discontinuity`), flushed paired buffers, forwarded `discontinuityBeforeFirstSample="sample_clock_discontinuity"` and `gapDurationBeforeFirstSampleSec=10.0` on `waveform_residual`, emitted `signed_spectral_delta` with `status="gapped"` over the 32-sample post-gap window (`centerElapsedSec > 10.0`), and verified downstream `WelchPsdProcessor` honors the flushed gap without bridging across it.
+  - Added `_derive_output_sample_rate()` in `leases.py` and propagated truthful `sample_rate_hz` onto transform `OutputDescriptor` in `_create_managed_transform()` so `128 Hz raw -> dual_delta (201) -> chained with 128 Hz raw` succeeds (`201`), while `128 Hz residual + 256 Hz raw` still rejects with HTTP `422` (`Mismatched sample rates`) and tears down to `0` active leases.
+- **`C23-C` / `F29` — Bounded FIFO terminal admission ordering without starvation (`backend/visualization/worker_pool.py`, `backend/tests/visualization/test_c23_phase5_remediations.py`):**
+  - Added monotonic `admission_seq` to `_QueuedBatch` and `_pending_slot_ends` (still strictly bounded to `<=` input slot count).
+  - Updated `_pop_ready_slot_end(max_admission_seq=...)` and `_schedule_next()` to schedule the earliest ready terminal marker admitted before `_mailbox[0].admission_seq` once no earlier data for that same slot remains queued — preventing later or sustained sibling-slot traffic from overtaking or starving EOF (`["data:slotA", "data:slotA", "end:slotA", "data:slotB"]` in both slot orders).
+  - Carried forward still-current-dependency pending slot ends across `viz_queue_drop` mailbox drops while keeping upstream `ResetEnvelope` (`bump_dependency_epoch`) stale-epoch invalidation intact.
+- **`C23-D` / `F31` — Original Phase 6 live roster & continuity checks restored (`docs/visualize-discussion/IMPLEMENTATION-PLAN.md`, `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`, `docs/STATUS.md`):**
+  - Restored the original unchecked `[ ]` live 4-pane acceptance roster (`01 None Raw` + `02 Butterchurn` on active WebGL2 + `04 Spectrogram` + `05 PSD & 5-Band`, with `03 Waveform` noted as optional/additional), explicit visible `N13`/`N14` caveats, and continuity while switching, evicting, and closing panes; retained all honest partial-trial, unavailable-WebGL2, and later failed-run (`8fe691b769ca4a0c954d0241911a2daa`, `1,005,400` packets, `2026-12-02T02:45:59.646902Z`, cause undetermined) receipts.
+
+### 2. Outside-Repo Probes & Full Verification Results (`Node 24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+| Check | Result |
+| :--- | :--- |
+| Cycle 023 `probe-followups.py` | **PASS:** `streaming_range_64sec` (`actualWindowCount: 16384`, `actualEndSequence: 16383`), `explicit_clock_gap` (`spectralStatus: "gapped"`, `windowCount: 32`, `windowCenterElapsedSec: 10.185546875`, `residualDiscontinuity: "sample_clock_discontinuity"`), `eof_overtaken_by_later_B` (`["data:slotA", "data:slotA", "end:slotA", "data:slotB"]`), `rate_after_derived` (`firstTransformStatus: 201`, `secondTransformStatus: 201`, `rate_probe_final_lease_count: 0`). |
+| Cycle 023 `probe-delta.py` + derived-baseline check | **PASS:** all 6 Cycle 022 cases pass; derived-source `slotA` (`baselineCaptureParam: null`) finalizes on EOF (`cachedBaseline: true`, `cachedWindowCount: 1024`, `finalOutputIds: ["signed_spectral_delta", "relational_metrics"]`, `spectralStatus: "valid"`). *(Note: the old `probe-derived-baseline.py` script reads the removed private attribute `p._range_accum_a`; its exact scenario is encoded permanently in `test_c23_phase5_remediations.py`.)* |
+| `npm run check:all` | **PASS** (exit `0`): `ruff format --check` (`101` files), `ruff check`, `pyright` (`0` errors / `0` warnings), `prettier --check`, `eslint` (`0` errors / `0` warnings), `tsc`. |
+| Python (`test:python`) | **`212` passed, `4` skipped**, **`0` pytest warnings**, **`89%` coverage** (`6,427` statements, `697` missed). |
+| Frontend (`test:frontend`) | **`43` test files, `207` tests passed**, **`86.18%` Stmts / `75.77%` Branch / `87.45%` Funcs / `88.59%` Lines** (`>= 80%` statements gate preserved). |
+| `npm run build` | **PASS** (`701ms`): lazy `dual-delta` (`11.67 kB`), `butterchurn` (`14.62 kB` + `197.23 kB`), and `butterchurnPresets.min` (`645.54 kB`) chunks preserved; Vite >500 kB chunk warning unchanged. |
+| Focused Python Phase 5 regressions | **`14/14` passed** (`test_delta_and_sync.py`, `test_c22_phase5_remediations.py`, `test_c23_phase5_remediations.py`, `4.22s`). |
+| Focused Frontend Phase 5 regressions | **`3` files / `10` passed** (`dual-delta.test.ts`, `dual-delta-f30.test.ts`, `spectrogram-gl.test.ts`, `3.76s`). |
+| Full `npm run e2e` | **`10/10` passed** (`2.1m`), **0 unexpected browser errors**, **0 unexpected page errors**. |
+| Expected / Separated Diagnostics | **E2E injected fault:** expected `Injected Phase 4 E2E pane fault` caught by `PaneErrorBoundary` in test 10. **Vite dev WS proxy:** `0` `write EPIPE`, `0` `read ECONNRESET`, `0` Python tracebacks. **jsdom:** expected `HTMLCanvasElement.getContext()` notices in canvas unit tests. **Hardware skips:** 4 physical-validation tests remain skipped. |
+| Integrity / Immutability | `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged (`6caf10b3447aacf98881932b157b9b531661d954a9137aa4e04089f34c1bb553`); `data/museboard.sqlite` SHA-256 unchanged (`b25a9153fc2f770fff68293a2070a6e02e95513571d99bf1c160853ef0782dbc`); `recordings/cap-blink-ok` absent; `pyproject.toml`, `uv.lock`, `package.json`, `package-lock.json` unchanged. |
+
+### 3. Next Step — Copyable Prompt for Codex Cycle 024 Verification
+
+```text
+Perform independent Codex Cycle 024 verification of MuseBoard Phase 5 & Phase 6 remediation (C23-A–C23-D / F27, F28, F29, F31) in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md (Cycle 023 at 2026-12-08T13:51:17-06:00), Antigravity's latest Cycle 023 remediation response in docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md (2026-12-08T14:29:45-06:00), IMPLEMENTATION-PLAN.md, SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and docs/STATUS.md.
+
+Verify every remaining Cycle 023 correction while preserving resolved F26/F30/F32, accepted Phases 0–4, F01–F25, UD-01a/UD-02, and personal recordings:
+1. C23-A / F27: O(window_samples) StreamingWelchMeanAccumulator in backend/visualization/transforms/delta_baseline.py and delta.py (no full-range row/sample/density accumulation, no 60-second truncation on 64 s @ 256 Hz = 16,384 samples), derived-source baseline completion on EOF (and explicit insufficient_data on empty/short EOF), paired fixed_range_mean honesty, and full VisualizationService emitted fixed_range_mean subtraction with isolated tmp_path storage.
+2. C23-B / F28: Explicit clock discontinuity / +10 s gap handling in delta.py (flush paired state, gapped spectral status over post-gap window, forwarded discontinuityBeforeFirstSample and gapDurationBeforeFirstSampleSec on waveform_residual, downstream WelchPsdProcessor gap handling) and truthful derived sample-rate propagation in leases.py (128 Hz residual + 128 Hz raw -> 201; 128 Hz residual + 256 Hz raw -> 422; 0 remaining leases).
+3. C23-C / F29: Bounded per-slot admission-ordered terminal delivery in backend/visualization/worker_pool.py so later or sustained sibling-slot traffic cannot overtake or starve EOF (both slot orders, mailbox-drop pressure, and upstream ResetEnvelope stale-epoch invalidation), preserving residual invalidity and Plugin 06 null-frame clearing.
+4. C23-D / F31: Restored original unchecked [ ] Phase 6 live acceptance criterion in IMPLEMENTATION-PLAN.md (01 None Raw + 02 Butterchurn on active WebGL2 + 04 Spectrogram + 05 PSD & 5-Band, visible N13/N14 caveats, continuity while switching/evicting/closing panes) reconciled with SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md and docs/STATUS.md, retaining honest partial-trial/unavailable-WebGL2/later-failed-run receipts.
+
+Run the Cycle 023 probes (including probe-followups.py and probe-delta.py), npm run check:all, npm run build, focused Phase 5 Python regressions (test_delta_and_sync.py, test_c22_phase5_remediations.py, test_c23_phase5_remediations.py), focused frontend regressions (dual-delta.test.ts, dual-delta-f30.test.ts, spectrogram-gl.test.ts), and full npm run e2e sequentially under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1. Verify DB/capture isolation and unchanged manifests.
+
+Append your Cycle 024 findings and verdict/handoff to docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md.
+```
+
+
+---
+
+## 2026-12-08T16:40:00-06:00 — Cycle 024 Remediation Complete (`F27 / C24-A` & `F33 / C24-B`)
+
+**Scope:** Remediated both remaining Codex Cycle 024 findings (`F27 / C24-A` and `F33 / C24-B`) from `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` (`2026-12-08T16:24:58-06:00`). Preserved resolved `F26`/`F28`/`F29`/`F30`/`F31`/`F32`, accepted Phases 0–4 (`F01–F25`), binding `UD-01a`/`UD-02`, personal recordings, dependency manifests, unrelated `2026-12-08` drafts, unchecked Phase 6 live criterion, and Codex's feedback history. No hardware access, live trial, production service change, dependency change, commit, or push was performed.
+
+### 1. Per-ID Remediation Accounting (`F27` & `F33`)
+
+- **`F27` / `C24-A` — Complete unspecified-end derived baselines at EOF, explicit empty-EOF `insufficient_data`, and gap-safe baseline Welch windows (`backend/visualization/transforms/delta_baseline.py`, `backend/visualization/transforms/delta.py`, `backend/visualization/worker_pool.py`, `backend/tests/visualization/test_c24_phase5_remediations.py`):**
+  1. **Unspecified-end finite derived baseline (`end_s is None`):** Removed the premature `or (end_s is None and acc.total_samples >= self._params.window_samples)` completion branch in `DualDeltaProcessor._finalize_streaming_fixed_baseline()` (`delta.py`). Omitted-end derived baselines now accumulate all incoming samples in O(`window_samples`) memory until `slotA` reaches EOF (`mark_slot_ended("slotA")`), locking all `1,024` samples (`0..1023`) instead of freezing at the first `256`-sample window.
+  2. **Truly empty baseline EOF (`0` `slotA` samples):** Updated `DualDeltaProcessor.mark_slot_ended("slotA")` (`delta.py`) to record `self.terminal_status_reason = "insufficient_data"` when `slotA` ends without sufficient/any baseline samples (or when a stored `baseline_capture_id` loader returns `None` due to gaps), without fabricating `inputWindowA` coordinates. Updated `BoundedProcessorRunner._emit_residual_invalidity_if_needed()` (`worker_pool.py`) to emit `StatusEnvelope(slotState="ended", reason=terminal_reason)` across **all** outputs (`waveform_residual`, `signed_spectral_delta`, `relational_metrics`) when `outputs` is empty and `terminal_status_reason` is set — preserving residual invalidity and Plugin 06 stale-visual clearing.
+  3. **Gap-safe stored & streamed baseline Welch windows:** Added sequence-hole (`sequence != self._last.sequence + 1`) and clock-jump (`dt < 0` or `|dt - 1/fs| > max(2/fs, 0.01)`) continuity checks inside `StreamingWelchMeanAccumulator.push()` (`delta_baseline.py`), flushing the rolling Welch window via `reset_window_on_gap()` before appending post-gap samples. Both stored (`_stream_capture_range_baseline`) and streamed (`_append_range_baseline_sample`) baselines now never bridge known gaps; captures with no full contiguous window return `None` / emit `insufficient_data`, while captures with multiple valid contiguous runs average only the valid windows.
+- **`F33` / `C24-B` — Root-cause diagnosis & fix for full-suite E2E workspace PSD readiness (`backend/visualization/sources.py`, `backend/tests/visualization/test_c24_phase5_remediations.py`):**
+  - **Preserved prior Cycle 024 evidence:** Retained Codex's Cycle 024 full E2E failure (`9 passed / 1 failed` at `e2e/visualization.spec.ts:163`, `plugin-scientific-psd-bands` alternating `(warming_up)` and `(gapped)` for 12 s) and its separate isolated passing rerun (`1 passed, 12.2 s`) as distinct pre-fix observations.
+  - **Measured root cause:** `CaptureReplayInstance._pace_frame()` (`sources.py:412–423`) paced independent replay strictly by wall-clock recording `elapsed_seconds` deltas (`frame_last_elapsed - prev_emitted_elapsed`), and group catch-up yielded only `asyncio.sleep(0)`. For captures recorded faster than real time (`fixture-observations` yields 256 Hz `timestamp_us` at `await asyncio.sleep(0.001)` ≈ 4× compressed wall clock) or real BLE packet bursts with tiny wall-clock deltas, replay blasted 32-sample batches every ~2–32 ms (4×–60× real time). Under full-suite CPU contention with multiple active Welch processors (`04 Spectrogram` + `05 PSD & 5-Band`), 5+ batches accumulated in the bounded `max_pending = 4` mailbox before `WelchPsdProcessor` reached `window_samples = 256`, repeatedly triggering `viz_queue_drop` → `WelchPsdProcessor.reset("viz_queue_drop")` + `StatusEnvelope("gapped", "viz_queue_drop")` → `(warming_up)` → `(gapped)` loop.
+  - **Fix (no weakened assertions, no inflated timeouts):** Updated `CaptureReplayInstance._pace_frame()` in `sources.py` to enforce a signal-duration floor (`delta_sec = max(elapsed_delta, sample_count / DEFAULT_REPLAY_SAMPLE_RATE)` for independent replay, and `MIN_SLEEP_SEC` instead of `sleep(0)` on group catch-up), preserving real longer pauses while preventing sub-real-time bursting. Added permanent regression `test_c24b_replay_pace_enforces_signal_duration_floor` in `test_c24_phase5_remediations.py`.
+
+### 2. Probes & Full Sequential Verification Results (`Node 24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+| Check | Result |
+| :--- | :--- |
+| Cycle 024 `probe-baseline-edges.py` | **PASS:** `derived_default_range_eof` (`cachedBeforeEofCount: null`, `cachedAfterEofCount: 1024`, `emittedBaselineWindowCount: 1024`); `stored_baseline_gap` (`productionSpectrumReturned: false`, `productionWindowCount: null`, `gapAwareOracleSpectrumReturned: false`). *(Empty-A EOF status publication verified through `BoundedProcessorRunner` in `test_c24a_empty_baseline_eof_publishes_insufficient_status_all_outputs` without fabricating A coordinates.)* |
+| Cycle 024 `probe-service-numerics.py` | **PASS:** `framesObserved: 1`, `baselineSamples: 1024`, `psdBins: 100`, `maxAbsolutePsdError: 7.105427357601002e-15`. |
+| Cycle 023 `probe-followups.py` | **PASS:** `baselineLoaderCalls: 3`, `streaming_range_64sec` (`16384` / `16383`), `explicit_clock_gap` (`gapped`, `32`, `10.185546875`, `sample_clock_discontinuity`), `eof_overtaken_by_later_B` (`["data:slotA", "data:slotA", "end:slotA", "data:slotB"]`), `rate_after_derived` (`201` / `201`, `0` leases). |
+| `npm run check:all` | **PASS** (exit `0`): `ruff format --check` (`102` files), `ruff check`, `pyright` (`0` errors / `0` warnings), `prettier --check`, `eslint` (`0` errors / `0` warnings), `tsc`. |
+| Python (`test:python`) | **`216` passed, `4` skipped**, **`0` pytest warnings**, **`89%` coverage** (`6,460` statements, `694` missed). |
+| Frontend (`test:frontend`) | **`43` test files, `207` tests passed**, **`86.18%` Stmts / `75.77%` Branch / `87.45%` Funcs / `88.59%` Lines** (`>= 80%` statements gate preserved). |
+| `npm run build` | **PASS** (`646ms`): lazy `dual-delta` (`11.67 kB`), `butterchurn` (`14.62 kB` + `197.23 kB`), and `butterchurnPresets.min` (`645.54 kB`) chunks preserved; Vite >500 kB chunk warning unchanged. |
+| Focused Python Phase 5 regressions | **`18/18` passed** (`test_delta_and_sync.py`, `test_c22_phase5_remediations.py`, `test_c23_phase5_remediations.py`, `test_c24_phase5_remediations.py`, `4.54s`). |
+| Focused Frontend Phase 5 regressions | **`3` files / `10` passed** (`dual-delta.test.ts`, `dual-delta-f30.test.ts`, `spectrogram-gl.test.ts`, `1.35s`). |
+| Fresh Full `npm run e2e` | **`10/10` passed** (`1.2m`), **0 unexpected browser errors**, **0 unexpected page errors**. |
+| Expected / Separated Diagnostics | **E2E injected fault:** expected `Injected Phase 4 E2E pane fault` caught by `PaneErrorBoundary` in test 10. **Vite dev WS proxy:** `0` `write EPIPE`, `2` `read ECONNRESET` during rapid socket teardown, `0` Python tracebacks. **jsdom:** expected `HTMLCanvasElement.getContext()` notices in canvas unit tests. **Hardware skips:** 4 physical-validation tests remain skipped. |
+| Integrity / Immutability | `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged (`8b9f413ebc387c2279377e06a3aa05eb477b0d8e7ffd846c2bd0a8229ff433af`); `data/museboard.sqlite` SHA-256 unchanged (`d9a3cf3a6c97dab3d431b5e84da63596d95554a7d59656cbe2d9e832cbbcf73c`); `recordings/cap-blink-ok` absent; `pyproject.toml`, `uv.lock`, `package.json`, `package-lock.json` unchanged. |
+
+**Remaining Gaps:** Phase 6 original live MS-03 4-pane acceptance (`01 + 02 [active WebGL2] + 04 + 05` + switching/eviction/closing continuity) remains unchecked `[ ]` pending a future user-coordinated live hardware run; `N13`/`N14`/`N17` remain open.
+
+### 3. Next Step — Copyable Prompt for Codex Cycle 025 Verification
+
+```text
+Perform independent Codex Cycle 025 verification of MuseBoard Phase 5 & Phase 6 remediation (F27 / C24-A and F33 / C24-B) in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md (Cycle 024 at 2026-12-08T16:24:58-06:00), Antigravity's latest Cycle 024 remediation response in docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md (2026-12-08T16:40:00-06:00), IMPLEMENTATION-PLAN.md, SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and docs/STATUS.md.
+
+Verify both open Cycle 024 items while preserving resolved F26/F28/F29/F30/F31/F32, accepted Phases 0–4, F01–F25, UD-01a/UD-02, personal recordings, and unchecked Phase 6 live criteria:
+1. F27 / C24-A:
+   - Unspecified-end finite derived fixed_range_mean baseline completes at EOF across all 1,024 samples (never freezes at the first 256-sample window) in backend/visualization/transforms/delta.py.
+   - Truly empty baseline EOF (0 slotA samples) publishes explicit StatusEnvelope (slotState="ended", reason="insufficient_data") across all outputs (waveform_residual, signed_spectral_delta, relational_metrics) via BoundedProcessorRunner (worker_pool.py) without fabricating inputWindowA coordinates.
+   - Stored and streamed baseline Welch windows in StreamingWelchMeanAccumulator (delta_baseline.py) flush on sequence/time gaps and never bridge known gaps; gapped stored baselines with no full contiguous window return None / emit insufficient_data, while valid contiguous runs average only valid windows.
+   - Preserve O(window_samples) state, 64 s / 16,384-sample accumulation, canonical BaselineCacheKey caching, and off-loop VisualizationService numerical accuracy (<= 1e-12 vs independent FFT oracle).
+2. F33 / C24-B:
+   - Inspect CaptureReplayInstance._pace_frame() in backend/visualization/sources.py (signal-duration floor sample_count / 256 Hz preventing compressed wall-clock recordings / bursts from overflowing bounded DSP mailboxes into repeated viz_queue_drop / gapped resets) and test_c24b_replay_pace_enforces_signal_duration_floor.
+   - Confirm no E2E assertions were weakened or timeouts inflated, and obtain a fresh passing sequential full npm run e2e gate.
+
+Run the Cycle 024 and Cycle 023 probes (probe-baseline-edges.py, probe-service-numerics.py, probe-followups.py, probe-delta.py), npm run check:all, npm run build, focused Phase 5 Python regressions (test_delta_and_sync.py, test_c22_phase5_remediations.py, test_c23_phase5_remediations.py, test_c24_phase5_remediations.py), focused frontend regressions (dual-delta.test.ts, dual-delta-f30.test.ts, spectrogram-gl.test.ts), and full npm run e2e sequentially under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1. Report coverage, warnings, expected injected faults, unexpected browser errors, and server diagnostics separately. Verify isolated DB/capture storage and unchanged manifests.
+
+Append your Cycle 025 findings and verdict/handoff to docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md.
+```
+
+
+---
+
+## 2026-12-08T17:28:40-06:00 — Cycle 025 Phase 5/6 Remediation (`F33` / `C25-A` Consumer-Owned Derived Survival & `C25-B` Checkpoint Sync)
+
+### Scope & Preservation
+- Remediated **Codex Cycle 025** (`2026-12-08T16:53:24-06:00` in `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md`) within approved software scope (`/Users/joshc/develop/museboard`).
+- Preserved resolved **`F01–F32`** (including `F27` finite-EOF baseline, empty-EOF `insufficient_data` status, gap-safe accumulation, canonical caching, and numerical regressions), accepted Phases 0–4, binding `UD-01a`/`UD-02`, personal recordings, manifests (`pyproject.toml`, `uv.lock`, `package.json`, `package-lock.json`), `data/museboard.sqlite`, Codex's untouched feedback log (`DESIGN-REVIEW-FEEDBACK.md`), and the unchecked original Phase 6 live MS-03 acceptance criterion (`01 + 02 [active WebGL2] + 04 + 05`) plus `N13`/`N14`/`N17` caveats.
+- Zero hardware access, zero live trial runs, zero production service changes, zero dependency changes, zero commits or pushes.
+
+### 1. Per-ID Disposition, Root Cause & Changed Paths
+
+| ID | Status | Root Cause, Evidence & Remediation | Changed Paths |
+| :--- | :--- | :--- | :--- |
+| **`F33` / `C25-A`** | **Remediated (awaiting Codex Cycle 026 verification)** | **Root cause (confirmed from Cycle 025 `full-e2e-error-context.md` at `/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-cycle025-0ju3as1z/` and frontend binding hooks):** When consumer panes (`Spectrogram`, `Waveform`, `Butterchurn`) bound to `"derived:tx:ORIGINAL\|..."`, `tryAcquirePaneOwnedDerived()` reconstructed pane-owned clones (`tx:SPEC_OWNED`, `tx:WF_OWNED`, `tx:BC_OWNED`) in `derivedOwnedLeasesRef` while `pane.sourceValue` remained `"derived:tx:ORIGINAL\|..."`. Closing the `Dual Delta` producer removed `tx:ORIGINAL` from backend `/api/visualization/sources`. On the next `onInventoryDirty()` refresh, `isDerivedSourceActive("derived:tx:ORIGINAL\|...", inventory)` in `useVisualizationPane.ts` flipped `true -> false`, changing `bindingSyncKey` and re-running `syncPaneBindings()`. Inside `syncPaneBindings()`, `collectReconstructibleCaptureIds()` returned `[]` and `tryAcquirePaneOwnedDerived()` returned `null` because `findOutput(inventory, "tx:ORIGINAL")` was `undefined`, causing all three consumers to release their own reconstructed `derivedOwnedLeasesRef` clones and capture replays (`unbound` + `Stale input (>5s)`), and causing `<select>` to fall back to `"Live EEG (inactive)"`. The Cycle 025 isolated rerun only passed when the E2E poll ran before the inventory refresh arrived. **Fix:** (1) `OwnedDerivedLease` in `pane-derived-sync.ts` now snapshots the consumer's committed `outputSnapshot`, `captureIds`, and `upstreamNodeKeys`; added `hasOwnedDerivedForSource()` and retained the consumer's committed owned transform (`retainOwnedSubgraph`) and `captureIds` when the original producer disappears from `inventory`. (2) `pane-sync.ts` passes `{ paneId, derivedOwnedLeasesRef }` to `collectReconstructibleCaptureIds()`. (3) `useVisualizationPane.ts` keeps `derivedReady` true while `hasOwnedDerivedForSource(...)` holds. (4) `InputControls.tsx` renders an explicit `<option value={currentSourceValue}>Derived: {outId} (pane-owned)</option>` when the original producer is no longer listed, preventing false `"Live EEG (inactive)"` display. (5) Added deterministic unit regression `pane-derived-survival.test.ts` (acquire clone → producer vanishes from refreshed inventory → consumer retains owned transform and capture IDs with 0 extra creates/releases → final teardown releases cleanly). (6) Strengthened `e2e/visualization-phase5.spec.ts` to click `refresh-sources-btn` right after closing `Dual Delta`, assert an active `dual_delta` remains in `/api/visualization/sources`, assert `Spectrogram` `Columns:` strictly advances (`> beforeCols` or `>= 160`) to prove live frame delivery rather than stale status text, and assert zero `dual_delta` outputs remain after closing all consumers. | `frontend/src/visualization/components/pane-derived-sync.ts`, `frontend/src/visualization/components/pane-sync.ts`, `frontend/src/visualization/components/useVisualizationPane.ts`, `frontend/src/visualization/components/InputControls.tsx`, `frontend/src/visualization/components/pane-derived-survival.test.ts` (new), `e2e/visualization-phase5.spec.ts` |
+| **`C25-B`** | **Addressed** | Reconciled stale checkpoint wording across plan/master/status docs: `F01–F32` (including `F27`) resolved, `F33` (`C25-A`) remediated awaiting Codex Cycle 026 verification (Phase 5 acceptance still held pending Cycle 026), and Phase 6 original live MS-03 4-pane criterion (`01 + 02 [active WebGL2] + 04 + 05`) remains unchecked `[ ]` with honest trial receipts and `N13`/`N14`/`N17` caveats intact. | `docs/visualize-discussion/IMPLEMENTATION-PLAN.md`, `docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md`, `docs/STATUS.md` |
+
+### 2. Distinct Historical vs Fresh E2E Observations
+- **Cycle 024 full E2E (historical, fixed in Cycle 024):** `9 passed / 1 failed` at `e2e/visualization.spec.ts:163` (PSD readiness; resolved by signal-duration pacing in `sources.py`, verified passing in Cycle 025).
+- **Cycle 025 full E2E (historical, fixed in this pass):** `9 passed / 1 failed` at `e2e/visualization-phase5.spec.ts:227` (producer-close consumer survival), while Codex's isolated traced rerun passed (`1 passed`, `21.8s`) due to poll-before-inventory-refresh timing.
+- **Cycle 025 remediation fresh full sequential E2E (this pass):** **`10/10 passed` in `1.4m`** with explicit post-close `refresh-sources-btn` + live advancing `Columns:` verification + final zero-lease cleanup.
+
+### 3. Actual Sequential Verification Results (`Node v24.21.0`, `UV_NO_SYNC=1 UV_OFFLINE=1`)
+
+| Check | Actual Outcome |
+| :--- | :--- |
+| `npm run check:all` | **PASS** (exit `0`): `ruff format --check` (`102` files), `ruff check`, `pyright` (`0` errors / `0` warnings / `0` informations), `prettier --check`, `eslint` (`0` errors / `0` warnings), `tsc` (`0` errors). |
+| Python (`test:python`) | **`216` passed, `4` skipped** (`35.07s`), **`0` pytest warnings**, **`89%` coverage** (`6,460` statements, `695` missed). |
+| Frontend (`test:frontend`) | **`44` test files, `208` tests passed**, **`86.25%` Stmts / `75.76%` Branch / `87.5%` Funcs / `88.61%` Lines** (`>= 80%` statements gate preserved). |
+| `npm run build` | **PASS** (`537ms`): lazy `dual-delta` (`11.67 kB`), `butterchurn` (`14.62 kB` + `197.23 kB`), and `butterchurnPresets.min` (`645.54 kB`) chunks preserved; pre-existing Vite >500 kB chunk warning unchanged. |
+| Focused Phase 5 Python regressions | **`18/18` passed** (`4.16s`) across `test_delta_and_sync.py`, `test_c22_phase5_remediations.py`, `test_c23_phase5_remediations.py`, and `test_c24_phase5_remediations.py` (preserving `F27–F30`). |
+| Focused Phase 5 Frontend regressions | **`4` files / `11` passed** (`1.96s`) across `pane-derived-survival.test.ts`, `dual-delta.test.ts`, `dual-delta-f30.test.ts`, and `spectrogram-gl.test.ts`. |
+| Fresh Full Sequential `npm run e2e` | **`10/10` passed** (`1.4m`), **`0` unexpected browser console errors**, **`0` unexpected page errors**. |
+| Expected / Separated Diagnostics | **Expected E2E injected fault:** `1` (`Error: Injected Phase 4 E2E pane fault` caught by `PaneErrorBoundary` in test 10 `C2-H`). **Vite dev WS proxy teardown notices:** `4` `Error: write EPIPE`, `0` `read ECONNRESET`, `0` Python `Traceback`s. **jsdom:** expected `HTMLCanvasElement.getContext()` notices in canvas unit tests. **Hardware skips:** `4` physical-validation pytest tests remain skipped. |
+| Integrity / Immutability | `docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md` SHA-256 unchanged (`a035a5d1454d17434f43c22e76d561f7eb7c7899c9ab66534d1db376d31dd066`); `data/museboard.sqlite` SHA-256 unchanged (`d9a3cf3a6c97dab3d431b5e84da63596d95554a7d59656cbe2d9e832cbbcf73c`); `recordings/cap-blink-ok` absent; `pyproject.toml`, `uv.lock`, `package.json`, `package-lock.json` unchanged. |
+
+**Remaining Gaps:** Phase 6 original live MS-03 4-pane acceptance (`01 + 02 [active WebGL2] + 04 + 05` + switching/eviction/closing continuity) remains unchecked `[ ]` pending a future user-coordinated live hardware run; `N13`/`N14`/`N17` remain open.
+
+### 4. Next Step — Copyable Prompt for Codex Cycle 026 Verification
+
+```text
+Perform independent Codex Cycle 026 verification of MuseBoard Phase 5 & Phase 6
+remediation (F33 / C25-A and C25-B) in /Users/joshc/develop/museboard.
+
+Read AGENTS.md, Cycle 025 at 2026-12-08T16:53:24-06:00 in
+docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md, Antigravity's Cycle 025
+remediation response at 2026-12-08T17:28:40-06:00 in
+docs/visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md,
+docs/visualize-discussion/IMPLEMENTATION-PLAN.md,
+docs/visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md, and
+docs/STATUS.md.
+
+Independently inspect and verify:
+1. F33 / C25-A (consumer-owned derived survival after producer close):
+   - Inspect frontend/src/visualization/components/pane-derived-sync.ts
+     (OwnedDerivedLease outputSnapshot/captureIds/upstreamNodeKeys,
+     hasOwnedDerivedForSource, retainOwnedSubgraph), pane-sync.ts,
+     useVisualizationPane.ts (derivedReady continuity), InputControls.tsx
+     (pane-owned derived fallback <option>), and pane-derived-survival.test.ts.
+   - Verify that when a Dual Delta producer pane closes and inventory refreshes,
+     downstream consumers retain their pane-owned transform clones and replay
+     leases, continue receiving fresh frames (not cached status text), do not
+     revert <select> to "Live EEG (inactive)", and cleanly release all leases
+     (zero remaining dual_delta outputs) once all consumers close.
+   - Inspect e2e/visualization-phase5.spec.ts to confirm no assertions were
+     weakened or timeouts inflated, and that explicit post-close inventory
+     refresh + advancing Spectrogram Columns + zero-resource cleanup are
+     asserted.
+2. C25-B (checkpoint reconciliation):
+   - Confirm IMPLEMENTATION-PLAN.md, SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md,
+     and docs/STATUS.md accurately reflect F01–F32 resolved (including F27),
+     F33 remediated awaiting Cycle 026 verification, and Phase 6 original
+     01 + 02 [active WebGL2] + 04 + 05 live acceptance still unchecked [ ]
+     with honest trial receipts and N13/N14/N17 caveats preserved.
+3. Preservation of F01–F32 (including F27 finite-EOF / empty-EOF / gap-safe
+   baseline accumulation, caching, and numerical accuracy), accepted Phases 0–4,
+   UD-01a/UD-02, personal recordings, isolated DB/capture storage, and unchanged
+   manifests.
+
+Run applicable probes, npm run check:all, npm run build, focused Phase 5 Python
+regressions (test_delta_and_sync.py, test_c22_phase5_remediations.py,
+test_c23_phase5_remediations.py, test_c24_phase5_remediations.py), focused
+frontend regressions (pane-derived-survival.test.ts, dual-delta.test.ts,
+dual-delta-f30.test.ts, spectrogram-gl.test.ts), and a fresh sequential full
+npm run e2e gate under Node 24.21.0 with UV_NO_SYNC=1 UV_OFFLINE=1. Report
+failures, coverage, warnings, expected injected faults, unexpected browser
+errors, and server diagnostics separately.
+
+Append your timestamped Cycle 026 findings, disposition for F33 / Phase 5
+acceptance, and the next copyable handoff prompt to
+docs/visualize-discussion/DESIGN-REVIEW-FEEDBACK.md. Do not edit
+ANTIGRAVITY-DESIGN-RESPONSES.md, access hardware, install/upgrade dependencies,
+commit, or push.
+```
