@@ -1,19 +1,14 @@
-# MVP Stored-Session Analysis
+# MVP Stored-Session Spike Analysis
 
-Status: **draft / planning only (requires reviewed design approval before implementation)**.
+Status: **approved scaffold in progress; the user will implement the spike
+detector separately**.
 
-Add a small, versioned backend framework for statically analyzing stopped Muse
-recordings, plus a first "relative alpha" algorithm that reuses MuseBoard's
-existing bounded capture and spectral review contracts.
+The front page can identify a saved blink-test recording by the `single-blink`
+and `triple-blink` marker labels, list registered algorithms, apply the
+placeholder and reopen its saved pending report. The placeholder intentionally
+performs no detection and cannot report "no spikes".
 
-For the MVP, automatically select the **most recently stopped usable capture**
-for the current use case. Selection is intentionally simple:
-
-1. Prefer a completed range with enough selected samples.
-2. Otherwise use the newest stopped/failed/interrupted capture that can provide
-   enough whole-recording samples.
-3. Ignore active, empty, unreadable, or over-limit captures.
-
-The MVP must include `#TODO` comments and a tracked follow-up for replacing this
-selection rule with a robust selector. No live acquisition, clinical conclusion,
-trained model, or causal interpretation is included.
+The reusable framework, revised selection behavior, API contract, dashboard
+section and tests are described in [the implementation plan](PLAN.md). The
+algorithm registry is designed to accept additional typed offline algorithms
+without changing acquisition or capture storage.

@@ -23,6 +23,7 @@ dist/
 playwright-report/
 test-results/
 .DS_Store
+ws-museboard.code-workspace
 # Generated staging transport manifest; resource catalogs remain tracked
 share-only-pdf-sync.json
 # Local SDK working copies and lab run evidence

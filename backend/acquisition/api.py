@@ -23,6 +23,7 @@ from backend.acquisition.service import (
     SessionBusy,
 )
 from backend.acquisition.store import Run
+from backend.analysis.api import algorithms_router
 from backend.analysis.api import router as analysis_router
 from backend.capture.api import router as capture_router
 from backend.capture.models import CaptureError
@@ -68,6 +69,7 @@ def create_app(
     app.include_router(capture_router)
     # TODO N18: Exercise this offline review with a real user-labeled MS-03 capture.
     app.include_router(analysis_router)
+    app.include_router(algorithms_router)
     return app
 
 

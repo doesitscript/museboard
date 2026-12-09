@@ -1,246 +1,230 @@
-# MVP Stored-Session Analysis — Implementation Plan
+# MVP Stored-Session Spike Analysis — Implementation Plan
 
-Status: **draft / planning only (not yet approved for implementation)**.
+Status: **approved scaffold; spike-detection algorithm intentionally left for
+the user to implement**.
 
 ## Goal
 
-Create the first reusable offline analysis capability for a stored Muse
-session. The system should select one session deterministically, run a named
-algorithm against its canonical NDJSON samples, publish a typed immutable
-result, and expose that result through existing private capture storage.
+Create a reusable offline algorithm framework and a dashboard section for
+reviewing spike-analysis output on the saved blink-test recording. Keep
+algorithm registration, capture selection, API dispatch and presentation
+independent so additional algorithms can be added without changing capture
+storage or acquisition.
 
-This MVP establishes an extension pattern for future algorithms. It does not
-provide a general session recommendation engine or classify a user's mental or
-physical state.
+The framework and user interface are scaffolded, but the spike-detection
+algorithm is deliberately a placeholder. Until the user implements it, the
+result must say that analysis is pending and must never imply that no spikes
+were found.
 
 ## Scope
 
 ### In scope
 
-- One first-party algorithm registry or equivalent typed dispatch seam.
-- One starting algorithm: **relative alpha summary**.
-- Static/offline analysis of a stopped recording only.
-- Deterministic MVP session selection.
+- A first-party algorithm registry with stable IDs, versions, typed results and
+  independent dispatch.
+- One placeholder algorithm entry: **blink-test spike candidates**. The user
+  implements its signal-processing logic separately.
+- Static/offline analysis of stopped recordings only.
+- Use the saved blink-test recording marked with both `single-blink` and
+  `triple-blink`; do not select the newest recording as a fallback.
+- A new front-page section to choose that recording, run a registered algorithm
+  and view candidate spike output or an explicit pending/no-session state.
 - Bounded reads and existing source/provenance checks.
-- Immutable, content-identified derived result storage.
-- Synthetic tests first, with `TODO N18` hardware limits where applicable.
-- Small API/UI presentation that reuses existing capture review behavior.
+- Immutable, content-identified derived result storage when an algorithm
+  produces a completed result.
+- Synthetic tests first; hardware limits remain separately identified.
+- Reuse existing capture and report conventions where applicable.
 
 ### Out of scope
 
-- Analysis of an active recording.
-- Live or rolling algorithm execution.
-- Selecting and comparing multiple sessions.
-- Robust ranking by age, labels, ranges, duration, quality, or user intent.
-- Trained models, MRI data, audio, causal claims, or clinical conclusions.
-- Claims that relative alpha represents focus, calmness, activity, or contact quality.
+- Analysis of an active recording or live/rolling algorithm execution.
+- Automatic selection of a newest or "best" session, or substitution of another
+  recording when the blink-test recording is missing or ambiguous.
+- Trained models, MRI data, audio, causal claims or clinical conclusions.
+- Claims that spikes identify an activity, mental state, cause or contact quality.
+- Implementing the spike-detection logic in this scaffold.
 
 ## Existing contracts to reuse
 
 - `backend/capture/models.py` for capture status and marker metadata.
 - `backend/capture/store.py` for persisted capture discovery.
 - `backend/capture/samples.py` and `samples.ndjson` for canonical source rows.
-- `backend/analysis/models.py` for typed review data and limits.
-- `backend/analysis/spectral.py` for bounded Welch/alpha/window logic.
-- `backend/analysis/review.py` for stopped-capture, range, checksum, warning,
-  and immutable-report behavior.
+- `backend/analysis/models.py` and `backend/analysis/review.py` for existing
+  stopped-capture, checksum, warning and immutable-report conventions.
 - `recordings/<capture-id>/analysis/` for private derived reports.
-- Existing observation review components and capture APIs for presentation.
+- Existing capture APIs and the front-page React composition.
 
-Implementation should extract or extend these contracts rather than duplicate
-capture parsing, range semantics, or report storage.
+Keep algorithm-specific work out of acquisition. Extend existing source and
+report contracts instead of duplicating capture parsing, marker semantics or
+storage behavior.
 
-## MVP session selection
+## Blink-test recording selection
 
-The selector returns exactly one stored capture and one optional completed range.
-It runs locally from SQLite capture metadata and marker metadata.
+The target is the saved blink-test recording documented in the project status:
+the recording whose marker labels include both `single-blink` and
+`triple-blink`. Use these labels to recognize the intended capture without
+embedding a private capture ID in source code. Only stopped, failed or
+interrupted recordings are eligible.
 
-### Selection rule
+The dashboard may preselect the capture when exactly one match exists. When
+there are zero matches, show that the blink-test recording is unavailable.
+When there are multiple matches, require an explicit choice. Never silently
+substitute another session, live data or synthetic data.
 
-1. Find persisted captures with `status` in
-   `stopped`, `failed`, or `interrupted`.
-2. Prefer a completed range with valid boundaries and at least 1024 source
-   samples inside it.
-3. If no usable range exists, use the newest usable whole capture.
-4. Require source `samples.ndjson`, matching capture sample count, and at least
-   one usable analysis window.
-5. Ignore captures that are active, malformed, unreadable, over the existing
-   one-million-selected-sample limit, or have no valid channel.
+Use the whole blink-test recording for this first pass. Do not silently narrow
+analysis to a marker range. Preserve the marker snapshot as source context if
+the completed result contract includes it.
 
-When a usable completed range exists, choose the newest range in the newest
-capture that has not been superseded or invalidated by marker revisions.
-Marker label/tag changes do not rewrite the source window; they may be included
-as report metadata.
+## User-owned algorithm
 
-If no usable capture exists, return a typed "no eligible session" result rather
-than falling back to synthetic or live data.
+Register the placeholder as `blink_spike_candidates` version `1.0.0`. It
+advertises `implementation_pending` and returns an explicit pending result with
+no candidate list. This means "not implemented", not "no spikes".
 
-```python
-# TODO: Replace newest/first usable session selection with a robust,
-# user-intent-aware ranking strategy. Consider explicit session/range choice,
-# label/activity filters, minimum quality gates, recency, duration, contact
-# evidence, source provenance, and a no-auto-selection option.
-```
+The user will implement the actual detector separately. The scaffold provides
+typed candidate output fields (channel, elapsed seconds and amplitude), but
+does not prescribe detection thresholds, filtering, event merging or scientific
+interpretation.
 
-The code comment and any implementation-facing TODO must use a distinct project
-TODO identifier if the repository convention requires one.
-
-## Starting algorithm: relative alpha summary
-
-The first algorithm should be named `relative_alpha_summary_v1` and should
-produce the current existing exploratory four-channel summary:
-
-- Nominal 256 Hz source assumption.
-- Four-second/1024-sample Welch windows.
-- 512-sample advance.
-- Alpha band: 8–13 Hz.
-- Normalization band: 1–40 Hz.
-- Relative alpha: integrated alpha power divided by integrated 1–40 Hz power.
-- Per-channel bounded waveform preview and PSD.
-- Valid/excluded window counts and observed discontinuities.
-- Existing warnings for nominal timing, units, packet loss, and contact uncertainty.
-
-The result must state that this is exploratory frequency power, not a
-clinical, mental-state, calmness, or activity score. The algorithm must remain
-detached from Bluetooth acquisition and must never infer cause or label meaning
-from the signal.
+The implementation must remain offline and detached from Bluetooth acquisition.
+It must not infer clinical state, activity, cause or contact quality from the
+signal. Keep channel units, timing uncertainty and other validation limits
+visible when the user implementation becomes available.
 
 ## Scalable architecture
 
-Add purpose-specific modules, not a second broad capture analysis implementation:
+Add purpose-specific modules, not a second broad capture-analysis implementation:
 
 ```text
 backend/analysis/
-  algorithms.py       # registry and algorithm metadata
-  session_selection.py # MVP selector + explicit TODO
-  models.py           # shared and versioned result types
-  spectral.py         # reusable bounded signal primitives
-  review.py           # capture/range/source/report orchestration
-  api.py              # HTTP dispatch and persisted result routes
+  algorithms.py          # registry, dispatch protocol and result contract
+  source.py              # bounded, checksum-identified stopped-capture input
+  spike_candidates.py    # user-owned TODO; placeholder only
+  models.py              # existing observation review types
+  spectral.py            # existing bounded spectral primitives
+  review.py              # existing capture/range/source/report orchestration
+  api.py                 # reviews plus algorithm registry/dispatch routes
+frontend/src/analysis/
+  analysis-types.ts      # typed API contracts
+  analysis-api.ts        # centralized HTTP client adapter
+  SpikeAnalysisPanel.tsx # front-page blink-test selection and result view
 ```
 
-Future algorithms should declare:
-
-- A stable algorithm ID and version.
-- Supported source/session requirements.
-- Optional range requirements.
-- Existing or new typed input/result contracts.
-- Bounded processing limits.
-- Warnings and claim limits.
-- A content-identifying report format.
-
-The selector and algorithm registry are separate: session selection chooses a
-source, while algorithm dispatch determines how to analyze it.
+Future algorithms should declare a stable ID and version, supported source and
+session requirements, typed input/result contracts, bounded processing limits,
+warnings and claim limits. Keep blink-test capture recognition separate from
+algorithm registration: selection chooses the source, while dispatch chooses
+how to analyze it. The registry must not be coupled to one algorithm's result
+shape. Each new result schema must have a matching frontend decoder and
+presentation renderer before the dashboard offers it.
 
 ## API shape
 
-Reuse capture review where practical. MVP routes may expose:
+The scaffold exposes:
 
-- `POST /api/captures/{capture_id}/analysis/{algorithm_id}`
-- `GET /api/captures/{capture_id}/analysis`
-- `GET /api/captures/{capture_id}/analysis/{report_id}`
-- A convenience endpoint that runs the current default algorithm against the
-  selector's chosen session.
+- `GET /api/analysis/algorithms`
+- `POST /api/analysis/captures/{capture_id}/algorithms/{algorithm_id}`
+- `GET /api/analysis/captures/{capture_id}/algorithms/{algorithm_id}/results`
+- `GET /api/analysis/captures/{capture_id}/algorithms/{algorithm_id}/results/{report_id}`
 
-The final API names should remain stable and operation IDs should be explicit.
-No route may start or stop acquisition.
+The registry route returns stable IDs, versions, names and implementation
+status. The run route accepts only a stopped capture and never starts or stops
+acquisition. Every operation has a stable operation ID.
 
-The convenience response must identify:
+The pending placeholder returns the selected capture ID/status, algorithm ID
+and version, a pending status, an explanation and an empty candidate array.
+Do not report an empty candidate array as a completed "no spikes" result.
 
-- Selected capture ID.
-- Selected range ID, if any.
-- Algorithm ID and version.
-- Source SHA-256 and marker snapshot used.
-- Whether the source is stopped/failed/interrupted.
-- Claim and validation warnings.
+Results include source identity, marker snapshot and warnings, and are persisted
+as immutable, content-identified reports. The scaffold's report routes also
+save the explicit pending result so it can be reopened.
 
-## Frontend presentation
+## Front-page presentation
 
-Use or extend `frontend/src/observations/` for the MVP. The first pass should:
+The front page adds a distinct stored-session analysis section. It should:
 
-- Show which stored capture/range was selected.
-- Label it as automatic MVP selection.
-- Link to saved result reopening.
-- Reuse existing waveform, PSD, and relative-alpha presentation.
-- Surface no-session and insufficient-data states.
-- Preserve synthetic/live honesty and existing warning text.
-- Avoid a ranking, comparison, or "best session" visual until selection becomes robust.
-
-If adding an automatic route is unnecessary to the MVP, keep it backend-only and
-present it through the existing saved-recording review UI.
+- Identify the blink-test recording by its `single-blink` and `triple-blink`
+  labels and show recording date, status and sample count.
+- Allow an explicit choice if multiple labeled matches exist.
+- List registered algorithms with their implementation status.
+- Show the pending placeholder distinctly from completed analysis and never
+  display an empty candidate list as proof that no spikes exist.
+- When implemented, show candidate time, channel and amplitude and provide a
+  route to reopen the immutable result.
+- Surface missing/ambiguous-session and unreadable-source errors honestly.
+- Keep synthetic/live evidence and physical timing/units/contact limits explicit.
 
 ## Test plan
 
 Tests should be written red-first for application behavior.
 
-### Session selection
+### Session selection and algorithm scaffold
 
-- No stored captures returns no eligible session.
-- Active capture is ignored.
-- Newest stopped capture is selected.
-- Completed range in a newer stopped capture is preferred as defined.
-- Empty and malformed captures are ignored.
-- A range shorter than 1024 samples is not selected.
-- Capture with more than one million selected samples is rejected.
-- Source/checksum mismatch is rejected.
-- Marker revisions do not silently change the source range.
-- `TODO` for robust selection is present in implementation and/or plan.
+- No stopped capture with both blink labels shows an explicit unavailable state.
+- The blink-test capture is identified by marker labels, not a hard-coded ID.
+- When multiple matches exist, the UI requires an explicit capture choice.
+- Active capture is excluded and the API refuses direct analysis requests.
+- Registry metadata exposes algorithm ID, version and implementation status.
+- The placeholder returns `implementation_pending`; no empty result is called
+  "no spikes".
+- Unknown algorithms and unreadable/unknown captures return explicit errors.
+- Adding another registered algorithm does not alter capture storage.
 
-### Relative alpha algorithm
+### User-owned spike algorithm (separate implementation)
 
-- Synthetic 10 Hz retains more relative alpha than synthetic 20 Hz.
-- Amplitude scaling does not change relative alpha.
-- Flat channels return unavailable, not zero.
-- Insufficient data returns unavailable.
-- Channel/clock/discontinuity spanning windows are excluded.
-- Invalid NDJSON and partial tails return explicit results/errors.
-- Source checksum and marker snapshot create a stable content ID.
-- Retries produce the same report ID.
-- Concurrent publication does not replace an existing immutable report.
+- Implement and test signal processing against synthetic data independently.
+- Verify candidate channel/time/amplitude bounds and all source warnings.
+- Verify source checksum and marker snapshot create a stable immutable result ID.
+- Retries produce the same report ID; concurrent publication cannot replace a
+  saved result.
+- Do not use personal recordings as committed fixtures.
 
 ### API/UI
 
-- Stopped selected capture can generate and reopen a report.
+- The front-page panel selects the blink-test recording and displays the pending
+  algorithm result honestly.
+- A completed implementation can generate and reopen an immutable report.
 - Active capture cannot be selected for generation.
-- Saved report listing omits signal values.
-- No-session, insufficient-data, and unreadable-source states are honest.
+- No-session, ambiguous-session and unreadable-source states are honest.
 - Existing capture/review tests remain compatible.
 - Existing 80% coverage gates remain unchanged.
 
 ## Verification
 
-Portable checks:
+Run the focused checks during scaffold work, then the project portable checks:
 
 ```text
-npm run test:python
+uv run pytest backend/tests/analysis/
 npm run test:frontend
-npm run e2e
 npm run check:all
 npm run build
+npm run e2e
 ```
 
 Live acceptance is separate. A synthetic pass does not validate Muse channel
-units, physical timing, packet loss, electrode contact, or a real activity.
-If hardware is available, run only an explicitly authorized bounded capture,
-then report stored-session evidence separately from physical gate evidence.
+units, physical timing, packet loss, electrode contact or the occurrence of a
+real blink. Use only an explicitly authorized bounded capture and report stored
+session evidence separately from physical gate evidence.
 
 No test fixture should represent the user's real biosignal or be copied into
-prompts, logs, or Git.
+prompts, logs or Git.
 
 ## Definition of done
 
-- One stopped stored session is selected by a deterministic documented rule.
-- The relative-alpha algorithm runs from canonical local session files.
-- Results are typed, bounded, immutable, source-linked, and reopenable.
+- The intended blink-test recording is recognized from its labels without a
+  source-code capture ID or fallback to another session.
+- The front page lists the target session and registered algorithms and can
+  display the placeholder result.
+- The placeholder clearly reports that spike detection remains unimplemented.
 - Future algorithms can register without changing capture storage or acquisition.
-- All existing capture, review, API, frontend, and coverage contracts remain intact.
-- No-session and insufficient-signal states are explicit.
-- `#TODO` documents the missing robust session selector.
-- Synthetic software checks pass, while live validation remains separately gated.
+- Existing capture, review, API, frontend and coverage contracts remain intact.
+- Missing/ambiguous-session states are explicit.
+- The user's algorithm is tested separately; synthetic checks do not certify
+  real blink or hardware interpretation.
 
 ## Reversibility
 
-Keep the registry, selector, convenience route, and frontend entry point
+Keep the registry, blink-session recognition, routes and frontend entry point
 detachable. Algorithm files and analysis reports must not modify canonical
 samples or markers. Removing the analysis capability should leave acquisition,
-captures, manifests, NDJSON, CSV exports, and observation markers unchanged.
+captures, manifests, NDJSON, CSV exports and observation markers unchanged.

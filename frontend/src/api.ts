@@ -7,6 +7,8 @@ import * as decode from "./api-decode";
 import * as captureDecode from "./capture-decode";
 import type { CaptureApi } from "./capture-types";
 import { createReviewApi } from "./observations/review-api";
+import { createAnalysisApi } from "./analysis/analysis-api";
+import type { AnalysisApi } from "./analysis/analysis-types";
 import type { VisualizationApi } from "./visualization/contracts";
 import {
   decodeExperimentRecord,
@@ -77,6 +79,7 @@ export type NativeEvent =
     };
 export interface AcquisitionApi {
   capture?: CaptureApi;
+  analysis?: AnalysisApi;
   visualization?: VisualizationApi;
   currentSession?: () => Promise<Run | null>;
   runtime(): Promise<RuntimeView>;
@@ -285,6 +288,7 @@ export function createHTTPApi(
   const visualization = createVisualizationHttpApi(request, socketFactory);
   return {
     visualization,
+    analysis: createAnalysisApi(request),
     currentSession: async () => {
       const current = await request(`${SESSIONS}/current`);
       return current === null ? null : decode.run(current);

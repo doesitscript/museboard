@@ -13,6 +13,7 @@ import RuntimeStatus from "./RuntimeStatus";
 import { useAcquisitionView } from "./acquisition/useAcquisitionView";
 import SessionRecovery from "./recovery/SessionRecovery";
 import { VisualizationWorkspace } from "./visualization/components/VisualizationWorkspace";
+import SpikeAnalysisPanel from "./analysis/SpikeAnalysisPanel";
 
 export default function App({ client }: Readonly<{ client: AcquisitionApi }>) {
   const [runtime, setRuntime] = useState<RuntimeView | null>(null);
@@ -194,6 +195,7 @@ export default function App({ client }: Readonly<{ client: AcquisitionApi }>) {
               onRecordingStatus={setRecordingStatus}
             />
           )}
+          <StoredSessionAnalysis client={client} />
           <RuntimeStatus
             runtime={runtime}
             runs={runs}
@@ -237,6 +239,18 @@ function WorkspaceViewTabs({
         Visualization Workspace
       </button>
     </nav>
+  );
+}
+
+function StoredSessionAnalysis({
+  client,
+}: Readonly<{ client: AcquisitionApi }>) {
+  if (!client.capture || !client.analysis) return null;
+  return (
+    <SpikeAnalysisPanel
+      captureApi={client.capture}
+      analysisApi={client.analysis}
+    />
   );
 }
 

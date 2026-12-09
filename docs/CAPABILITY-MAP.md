@@ -192,6 +192,42 @@ and CSV remain independent. Reports snapshot source hash and marker revisions;
 regeneration after edits creates a distinct content ID. Unknown contact/units/
 physical timing and nominal-clock assumptions remain explicit.
 
+## Stored-session algorithm scaffold
+
+First-party, user-directed scaffold; no external detector or analysis algorithm
+was imported. [Plan and user-owned algorithm boundary](plans/2026-12-08--mvp-stored-session-analysis/PLAN.md).
+The selected session is the stopped blink-test recording carrying both
+`single-blink` and `triple-blink` marker labels; no capture ID is hard-coded.
+
+```text
+backend/analysis/algorithms.py               typed registry and dispatch contract
+backend/analysis/source.py                   bounded validated source + marker snapshot
+backend/analysis/algorithm_reports.py        immutable private report store/list/reopen
+backend/analysis/spike_candidates.py         placeholder; user implements detector
+backend/analysis/api.py                      algorithm listing and run routes
+backend/acquisition/api.py                   mounts the analysis registry routes
+frontend/src/analysis/analysis-types.ts       shared frontend contract
+frontend/src/analysis/analysis-api.ts         centralized API adapter
+frontend/src/analysis/SpikeAnalysisPanel.tsx  front-page selection/result/reopen view
+backend/tests/analysis/test_algorithm_api.py  registry/pending/API tests
+frontend/src/analysis/SpikeAnalysisPanel.test.tsx selection/pending-state tests
+```
+
+**Run/verify:** `uv run pytest backend/tests/analysis/test_algorithm_api.py`;
+`npx vitest run --root frontend src/analysis/SpikeAnalysisPanel.test.tsx`.
+The placeholder explicitly says `implementation_pending` and returns no finding;
+this is not evidence that the recording has no spikes. `source.py` validates
+stopped metadata, sample rows/count and bounded file identity before providing
+the algorithm a fresh sample iterator and source/marker digests. No
+signal-processing or hardware-validation claim is made.
+
+**Removal boundary:** detach the algorithm router mount, its registry import,
+`frontend/src/App.tsx` panel mount and `frontend/src/analysis/`. Existing
+observation-review routes, stored captures, markers, canonical samples and CSV
+exports remain independent. The report store persists immutable pending or
+completed results beneath each private capture's `analysis/algorithms/` folder;
+list routes return metadata only, while reopen routes validate the content ID.
+
 
 ## Bookmark continuity and explicit recovery
 
