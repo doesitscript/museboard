@@ -25,6 +25,7 @@ import {
   createPaneStreamBridge,
   releaseReplayRef,
 } from "./pane-binding-helpers";
+import { hasOwnedDerivedForSource } from "./pane-derived-sync";
 import { clearReplayLedger } from "./pane-replay-ownership";
 import {
   isDerivedSourceActive,
@@ -258,9 +259,18 @@ function usePaneStreamBridge(opts: {
 function buildBindingKeys(
   pane: WorkspacePaneModel,
   inventory: VisualizationSourcesInventory | null,
+  derivedOwnedLeasesRef: {
+    current: Record<string, OwnedDerivedLease | null>;
+  },
 ): { telemetryResetKey: string; bindingSyncKey: string } {
   const liveRunId = inventory?.live?.run_id ?? null;
-  const derivedReady = isDerivedSourceActive(pane.sourceValue, inventory);
+  const derivedReady =
+    isDerivedSourceActive(pane.sourceValue, inventory) ||
+    hasOwnedDerivedForSource(
+      pane.paneId,
+      pane.sourceValue,
+      derivedOwnedLeasesRef,
+    );
   const configSig = JSON.stringify(pane.pluginConfig);
   const secondarySlotsSig = JSON.stringify(pane.secondarySlots ?? null);
   return {
@@ -406,6 +416,7 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
   const { telemetryResetKey, bindingSyncKey } = buildBindingKeys(
     pane,
     inventory,
+    derivedOwnedLeasesRef,
   );
 
   useEffect(() => {

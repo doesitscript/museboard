@@ -220,7 +220,10 @@ function collectCaptureClockSpecs(
     if (sel.sourceValue.startsWith("capture:")) {
       capIds = [sel.sourceValue.slice("capture:".length)];
     } else if (canOwnDerived && sel.sourceValue.startsWith("derived:")) {
-      capIds = collectReconstructibleCaptureIds(sel.sourceValue, a.inventory);
+      capIds = collectReconstructibleCaptureIds(sel.sourceValue, a.inventory, {
+        paneId: a.pane.paneId,
+        derivedOwnedLeasesRef: a.derivedOwnedLeasesRef,
+      });
     }
     for (const cid of capIds) {
       if (isPrimary && primaryCaptureId === null) primaryCaptureId = cid;

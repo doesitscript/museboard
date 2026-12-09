@@ -186,10 +186,27 @@ function SecondarySlotRow({
 
 function SourceOptions({
   inventory,
-}: Readonly<{ inventory: VisualizationSourcesInventory | null }>) {
+  currentSourceValue,
+}: Readonly<{
+  inventory: VisualizationSourcesInventory | null;
+  currentSourceValue?: string;
+}>) {
   const derivedOutputs = (inventory?.active_outputs ?? []).filter(
     (o) => o.resource_kind === "transform",
   );
+  const derivedValues = new Set(
+    derivedOutputs.flatMap((out) =>
+      Object.keys(out.output_ids).map(
+        (outId) => `derived:${out.stream_output_key}|${outId}`,
+      ),
+    ),
+  );
+  const hasDetachedOwnedDerived =
+    Boolean(currentSourceValue?.startsWith("derived:")) &&
+    !derivedValues.has(currentSourceValue ?? "");
+  const detachedOutId = hasDetachedOwnedDerived
+    ? (currentSourceValue?.split("|")[1] ?? "derived")
+    : "";
   return (
     <>
       <option value="live">
@@ -211,6 +228,11 @@ function SourceOptions({
             Derived: {out.label} ({outId})
           </option>
         )),
+      )}
+      {hasDetachedOwnedDerived && currentSourceValue && (
+        <option value={currentSourceValue}>
+          Derived: {detachedOutId} (pane-owned)
+        </option>
       )}
     </>
   );
@@ -244,7 +266,9 @@ export function InputControls({
   }
 
   const errorText = formatInputError(incompatibleError);
-  const sourceOptions = <SourceOptions inventory={inventory} />;
+  const sourceOptions = (
+    <SourceOptions inventory={inventory} currentSourceValue={sourceValue} />
+  );
 
   return (
     <div className="viz-input-bar">

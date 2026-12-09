@@ -204,10 +204,12 @@ test("Phase 5 Dual Delta (Plugin 06) renders all 5 delivery slots and feeds sign
   await bcSource.selectOption(`derived:${dualTxKey}|waveform_residual`);
   await expect(bcPane).not.toContainText("missing_channel");
 
-  // Producer-close / consumer-survival: closing Dual Delta keeps consumer-owned dual_delta outputs alive while consumers hold leases.
+  // Producer-close / consumer-survival: closing Dual Delta + refreshing sources keeps
+  // consumer-owned dual_delta outputs alive and actively delivering new frames (C25-A/F33).
   await page.locator(".dv-tab", { hasText: "Dual Delta" }).first().click();
   await deltaPane.locator("[data-testid^='pane-close-btn-']").click();
   await expect(deltaPane).toHaveCount(0);
+  await page.getByTestId("refresh-sources-btn").click();
   await page.locator(".dv-tab", { hasText: "Spectrogram" }).first().click();
   await expect(specPane).toContainText("State: ready/valid");
   await expect
@@ -221,6 +223,20 @@ test("Phase 5 Dual Delta (Plugin 06) renders all 5 delivery slots and feeds sign
           }[];
         };
         return body.active_outputs.some((o) => o.transform_id === "dual_delta");
+      },
+      { timeout: 10000 },
+    )
+    .toBe(true);
+
+  // Confirm live continued frame delivery (Columns counter advances after producer close).
+  const beforeColsText = (await specPane.textContent()) ?? "";
+  const beforeCols = Number(/Columns:\s*(\d+)/.exec(beforeColsText)?.[1] ?? 0);
+  await expect
+    .poll(
+      async () => {
+        const txt = (await specPane.textContent()) ?? "";
+        const cols = Number(/Columns:\s*(\d+)/.exec(txt)?.[1] ?? 0);
+        return cols > beforeCols || cols >= 160;
       },
       { timeout: 10000 },
     )

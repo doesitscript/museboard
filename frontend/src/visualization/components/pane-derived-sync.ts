@@ -23,6 +23,9 @@ export interface OwnedDerivedLease {
   readonly leaseId: string;
   readonly streamOutputKey: string;
   readonly specKey: string;
+  readonly outputSnapshot?: ActiveOutputInventory;
+  readonly captureIds?: readonly string[];
+  readonly upstreamNodeKeys?: readonly string[];
 }
 
 export interface ProvisionalDerivedTracker {
@@ -154,13 +157,34 @@ function findOutput(
   );
 }
 
+export function hasOwnedDerivedForSource(
+  paneId: string,
+  sourceValue: string,
+  derivedOwnedLeasesRef?: {
+    current: Record<string, OwnedDerivedLease | null>;
+  },
+): boolean {
+  if (!sourceValue.startsWith("derived:") || !derivedOwnedLeasesRef) {
+    return false;
+  }
+  const [rootKey] = sourceValue.slice("derived:".length).split("|");
+  return Boolean(derivedOwnedLeasesRef.current[`${paneId}:${rootKey}`]);
+}
+
 /**
  * Return all originating capture IDs needed to reconstruct a `derived:` DAG
- * under pane ownership.
+ * under pane ownership, falling back to this pane's already-owned snapshot
+ * when the original producer has closed (C25-A / F33).
  */
 export function collectReconstructibleCaptureIds(
   sourceValue: string,
   inventory: VisualizationSourcesInventory | null,
+  ownedCtx?: {
+    readonly paneId: string;
+    readonly derivedOwnedLeasesRef?: {
+      current: Record<string, OwnedDerivedLease | null>;
+    };
+  },
 ): readonly string[] {
   if (!sourceValue.startsWith("derived:")) return [];
   const [rootKey] = sourceValue.slice("derived:".length).split("|");
@@ -189,7 +213,13 @@ export function collectReconstructibleCaptureIds(
     return true;
   }
 
-  return walk(rootKey) ? [...captures] : [];
+  if (walk(rootKey)) return [...captures];
+  if (ownedCtx?.derivedOwnedLeasesRef) {
+    const owned =
+      ownedCtx.derivedOwnedLeasesRef.current[`${ownedCtx.paneId}:${rootKey}`];
+    if (owned?.captureIds?.length) return owned.captureIds;
+  }
+  return [];
 }
 
 interface ReconstructCtx {
@@ -248,6 +278,9 @@ async function ensureNodeLease(
     leaseId: created.lease_id,
     streamOutputKey: created.stream_output_key,
     specKey,
+    outputSnapshot: out,
+    captureIds: [...ctx.captureBindings.keys()],
+    upstreamNodeKeys: [...ctx.provisional.retainedKeys],
   };
   ctx.provisional.staged.set(nodeKey, lease);
   ctx.provisional.retainedKeys.add(nodeKey);
@@ -294,6 +327,19 @@ async function remapSingleInputBinding(
   };
 }
 
+function retainOwnedSubgraph(
+  ctx: ReconstructCtx,
+  nodeKey: string,
+  committed: OwnedDerivedLease,
+): void {
+  ctx.provisional.retainedKeys.add(nodeKey);
+  for (const upKey of committed.upstreamNodeKeys ?? []) {
+    if (ctx.derivedOwnedLeasesRef.current[upKey]) {
+      ctx.provisional.retainedKeys.add(upKey);
+    }
+  }
+}
+
 async function reconstructDerivedNode(
   ctx: ReconstructCtx,
   origStreamKey: string,
@@ -302,9 +348,20 @@ async function reconstructDerivedNode(
   if (memoHit) return memoHit;
   if (ctx.visiting.has(origStreamKey)) return null;
   const out = findOutput(ctx.inventory, origStreamKey);
-  const inputEntries = Object.entries(out?.input_bindings ?? {});
+  if (!out) {
+    // C25-A / F33: Original producer closed; retain this pane's owned clone if active.
+    const nodeKey = `${ctx.paneId}:${origStreamKey}`;
+    const committed = ctx.derivedOwnedLeasesRef.current[nodeKey];
+    if (committed) {
+      retainOwnedSubgraph(ctx, nodeKey, committed);
+      ctx.nodeMemo.set(origStreamKey, committed.streamOutputKey);
+      return committed.streamOutputKey;
+    }
+    return null;
+  }
+  const inputEntries = Object.entries(out.input_bindings ?? {});
   if (
-    out?.resource_kind !== "transform" ||
+    out.resource_kind !== "transform" ||
     !out.transform_id ||
     inputEntries.length === 0
   ) {
@@ -334,7 +391,14 @@ export async function tryAcquirePaneOwnedDerived(
   const { api, clientId, derivedOwnedLeasesRef, slotId, sourceValue } = opts;
   if (!api || !clientId || !derivedOwnedLeasesRef) return null;
   const [streamKey, outId] = sourceValue.slice("derived:".length).split("|");
-  const out = findOutput(opts.inventory, streamKey);
+  const committedRoot =
+    derivedOwnedLeasesRef.current[`${opts.paneId}:${streamKey}`];
+  const out =
+    findOutput(opts.inventory, streamKey) ??
+    (committedRoot
+      ? (findOutput(opts.inventory, committedRoot.streamOutputKey) ??
+        committedRoot.outputSnapshot)
+      : undefined);
   if (out?.resource_kind !== "transform") return null;
 
   const ownedKey = await reconstructDerivedNode(
