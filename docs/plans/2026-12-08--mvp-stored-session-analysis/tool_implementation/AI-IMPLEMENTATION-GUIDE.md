@@ -1,9 +1,22 @@
-# AI handoff: Windows PlotJuggler with WSL Bash
+# AI handoff: Windows PlotJuggler and MuseBoard export
 
-Implement this on the **colleague's Windows + WSL development machine**.
-All command blocks below are Bash run inside WSL; the GUI and its MCP bridge are
-Windows executables. Nothing in this handoff requires installing on the Mac.
-Read [the research](CONTEXT7-RESEARCH.md) and the parent plan before starting.
+Use the **colleague's Windows + WSL development machine**. The GUI and its MCP
+bridge are Windows executables. Existing Bash blocks are for WSL; the exporter
+can also be invoked from PowerShell when the Windows Python environment has the
+project's Python 3.12 dependencies installed. Nothing here requires installing
+on the Mac. Read [the research](CONTEXT7-RESEARCH.md) and the parent plan first.
+
+The isolated adapter is implemented at `experiments/plotjuggler/export.py`.
+It gets capture metadata from the loopback API, reuses `load_analysis_source`
+for canonical files, and writes private CSV segments plus manifest and marker
+sidecars. Synthetic tests are at `backend/tests/analysis/test_plotjuggler_export.py`.
+The official PlotJuggler 4.2.1 Windows x64 portable ZIP is SHA-256 verified and
+extracted under `%LOCALAPPDATA%\MuseBoard\PlotJuggler\app-4.2.1`. Its version and
+help commands exit successfully. The GUI CSV Loader preview opened a synthetic
+nonzero-offset file with all four channel columns. The import was not completed:
+the loader defaults to row-index time, and selecting `elapsed_seconds`, plotting,
+and reopening a layout still need manual Windows verification. Optional MCP and
+the colleague's private capture remain unconfigured.
 
 ## 1. Establish the checkout and private dataset
 
@@ -93,54 +106,66 @@ path before altering networking or installing a Linux copy. Record the actual
 application and CSV Loader versions. Open the Windows GUI once and verify CSV
 Loader availability; install it through the app's Marketplace only if absent.
 
-## 3. Export the colleague's stopped recording privately
+## 3. Identify the colleague's stopped recording
 
-Use the configured capture root, which defaults to `recordings/`. The following
-example assumes that default and a running loopback API inside this same WSL
-environment. Set the capture ID from step 1. Do not print sample bodies into
-agent messages, terminal logs or research documents.
+Use the running local API for capture and marker metadata when available:
+`GET /api/sessions/current`, `GET /api/captures`,
+`GET /api/captures/{capture_id}`, and
+`GET /api/captures/{capture_id}/markers`. Match the saved capture using both
+`single-blink` and `triple-blink` marker labels, then confirm its ID and source
+hash with the colleague. Never print sample bodies or signal values in agent
+messages, terminal logs or research documents.
 
-```bash
-export MUSEBOARD_CAPTURE_ID='REPLACE_WITH_VERIFIED_32_HEX_CAPTURE_ID'
-export MUSEBOARD_API_BASE='http://127.0.0.1:8000'
-[[ "$MUSEBOARD_CAPTURE_ID" =~ ^[0-9a-f]{32}$ ]] || exit 1
-umask 077
-pj_export_dir="$PWD/recordings/$MUSEBOARD_CAPTURE_ID/plotjuggler"
-mkdir -p "$pj_export_dir"
-git check-ignore "$pj_export_dir/samples.long.csv" || exit 1
-curl --fail --silent --show-error \
-  "$MUSEBOARD_API_BASE/api/captures/$MUSEBOARD_CAPTURE_ID" \
-  --output "$pj_export_dir/capture.json"
-curl --fail --silent --show-error \
-  "$MUSEBOARD_API_BASE/api/captures/$MUSEBOARD_CAPTURE_ID/markers" \
-  --output "$pj_export_dir/markers.json"
-curl --fail --silent --show-error \
-  "$MUSEBOARD_API_BASE/api/captures/$MUSEBOARD_CAPTURE_ID/samples.csv" \
-  --output "$pj_export_dir/samples.long.csv"
-curl --fail --silent --show-error \
-  "$MUSEBOARD_API_BASE/api/captures/$MUSEBOARD_CAPTURE_ID/markers.csv" \
-  --output "$pj_export_dir/markers.csv"
+The exporter requires that explicit capture ID and reads capture/marker metadata
+from `GET /api/captures/{capture_id}/manifest`, then validates the canonical
+sample file through the bounded source loader. It does not initialize
+`CaptureManager`, whose normal startup recovers recordings marked `recording`.
+If the API is unavailable, do not open SQLite over the Windows/WSL UNC path or
+copy a live database; wait for the local API to be available or report the
+blocker. Never start a second hardware owner or choose a replacement.
+Recordings and SQLite state are private local files and are not transferred by
+Git. If the matching capture is absent, stop and report that blocker.
+
+The exporter always processes the whole canonical capture, matching the
+algorithm scaffold. It keeps both the host elapsed clock and segment-relative
+sample clock, splits discontinuities into separate CSV files, preserves marker
+history, and verifies the canonical file hash again before publishing. It does
+not use the dashboard's long-format CSV endpoint or silently crop a range.
+
+## 4. Run the implemented offline adapter
+
+The isolated first-party exporter is documented in `experiments/README.md` and
+the capability map. It remains independent of acquisition and the user-owned
+detector, adds no root runtime dependency, and uses the existing capture bounds
+and validation.
+
+From the MuseBoard root in PowerShell, after confirming the intended capture is
+stopped and the target paths are private:
+
+```powershell
+$CaptureId = 'REPLACE_WITH_VERIFIED_32_HEX_CAPTURE_ID'
+$RepoPath = (Get-Location).ProviderPath.Replace('\', '/')
+if ($RepoPath.StartsWith('//')) {
+  $GitSafeDirectory = '%(prefix)///' + $RepoPath.TrimStart('/')
+} else {
+  $GitSafeDirectory = $RepoPath
+}
+$SourceRevision = (git -c "safe.directory=$GitSafeDirectory" rev-parse HEAD).Trim()
+$DirtyFiles = git -c "safe.directory=$GitSafeDirectory" status --porcelain -- backend/analysis/source.py backend/analysis/spectral.py experiments/plotjuggler
+if ($DirtyFiles) { $SourceRevision += '+working-tree' }
+$OutputDir = Join-Path (Join-Path $PWD 'recordings') "$CaptureId\plotjuggler"
+python -m uv run python -m experiments.plotjuggler.export `
+  --capture-id $CaptureId `
+  --source-revision $SourceRevision `
+  --output-dir $OutputDir
 ```
 
-Validate status and capture identity from `capture.json` before using the files.
-Require `stopped`, `failed` or `interrupted`; never stop an active capture to make
-it eligible. Use `load_analysis_source` through the existing configured manager
-when implementing the exporter: it checks file identity, count, channel bounds,
-source hash, allowed partial tails and marker snapshot. An active capture's
-sample export is already rejected by the existing API.
-
-Full-capture CSV is the initial parity path: the algorithm scaffold analyzes the
-whole capture. `GET /api/captures/{id}/ranges/{range_id}.csv` is an optional
-completed-range export; do not silently crop the colleague's algorithm input.
-Keep snapshots and a before/after canonical-source hash in the private output.
-
-## 4. Implement the small offline adapter
-
-**Proposed work, not an existing command:** add an isolated first-party
-`experiments/plotjuggler/` exporter, documented in `experiments/README.md` and the
-capability map when implemented. Keep it independent of acquisition and the
-user-owned detector. Reuse capture validation; add no root runtime dependency
-unless the implementation actually needs one. Use `uv run` for Python.
+The CLI also accepts `--api-base` and `--recordings-root`, or reads
+`MUSEBOARD_API_BASE` and `MUSEBOARD_RECORDINGS_ROOT`. It does not start the API,
+instantiate a recovering capture manager, stop a recording, or auto-select a
+session. It refuses to overwrite an existing destination. The output folder
+contains per-segment CSV and sequence files, `capture.json`, `markers.json`, and
+`manifest.json`; keep the complete folder private. No signal values are printed.
 
 Required behavior:
 
@@ -175,11 +200,11 @@ Required behavior:
    make disconnected segments look continuous, use separate plots/tabs or
    point rendering and explicit gap labels. Keep missing/unknown values explicit.
 
-Write synthetic behavior tests before the adapter: four distinguishable channel
-signals survive conversion; repeated timestamps do not collapse events; clock
-reset/layout change/arrival gap splits segments; marker offsets do not shift;
-partial-tail and source mutation behavior matches capture validation. Include
-`TODO N18` on synthetic fixtures. No real EEG fixture enters Git.
+Run the synthetic behavior tests against the adapter: four distinguishable
+channel signals survive conversion; repeated timestamps do not collapse events;
+clock reset/layout change/arrival gap splits segments; marker offsets do not
+shift; partial-tail and source mutation behavior matches capture validation.
+The tests retain `TODO N18`. No real EEG fixture enters Git.
 
 ## 5. Make derived files visible to Windows and load them
 

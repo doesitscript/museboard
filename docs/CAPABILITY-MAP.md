@@ -196,11 +196,13 @@ physical timing and nominal-clock assumptions remain explicit.
 
 First-party, user-directed scaffold; no external detector or analysis algorithm
 was imported. [Plan and user-owned algorithm boundary](plans/2026-12-08--mvp-stored-session-analysis/PLAN.md).
-The [Windows PlotJuggler + WSL Bash handoff](plans/2026-12-08--mvp-stored-session-analysis/tool_implementation/README.md)
-is **research only**: it references upstream PlotJuggler/CSV/MCP documentation and
-proposes a removable offline export adapter. No dependency, loader, transport or
-detector was added. Its guide records proposed run/verification steps, Windows
-path and clock boundaries, private derivative storage and rollback.
+The [Windows PlotJuggler handoff](plans/2026-12-08--mvp-stored-session-analysis/tool_implementation/README.md)
+references pinned upstream PlotJuggler/CSV/MCP documentation. Its removable
+first-party offline adapter (`experiments/plotjuggler/export.py`) reads the
+canonical stopped-capture source through the bounded validator and emits
+channel-separated, discontinuity-aware CSV plus private provenance/marker
+sidecars. It adds no runtime dependency, loader, transport, MCP configuration or
+detector; Windows GUI loading and private-capture acceptance remain unverified.
 The selected session is the stopped blink-test recording carrying both
 `single-blink` and `triple-blink` marker labels; no capture ID is hard-coded.
 
@@ -216,10 +218,17 @@ frontend/src/analysis/analysis-api.ts         centralized API adapter
 frontend/src/analysis/SpikeAnalysisPanel.tsx  front-page selection/result/reopen view
 backend/tests/analysis/test_algorithm_api.py  registry/pending/API tests
 frontend/src/analysis/SpikeAnalysisPanel.test.tsx selection/pending-state tests
+experiments/plotjuggler/export.py             optional private CSV/sidecar export
+backend/tests/analysis/test_plotjuggler_export.py synthetic adapter checks
 ```
 
 **Run/verify:** `uv run pytest backend/tests/analysis/test_algorithm_api.py`;
 `npx vitest run --root frontend src/analysis/SpikeAnalysisPanel.test.tsx`.
+For the optional PlotJuggler adapter run
+`uv run pytest backend/tests/analysis/test_plotjuggler_export.py --no-cov`;
+the CLI requires an explicit capture ID, source revision and destination and
+refuses to replace existing exports. The exporter is offline and separate from
+the detector.
 The placeholder explicitly says `implementation_pending` and returns no finding;
 this is not evidence that the recording has no spikes. `source.py` validates
 stopped metadata, sample rows/count and bounded file identity before providing

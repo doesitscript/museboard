@@ -13,7 +13,12 @@ section and tests are described in [the implementation plan](PLAN.md). The
 algorithm registry is designed to accept additional typed offline algorithms
 without changing acquisition or capture storage.
 
-[PlotJuggler implementation research for Windows + WSL Bash](tool_implementation/README.md)
-provides an offline companion-tool handoff for the same saved capture, including
+[PlotJuggler implementation research and handoff](tool_implementation/README.md)
+provides a Windows companion-tool workflow for the same saved capture, including
 Context7 sources, channel/clock conversion, Windows paths and optional AI control.
-This handoff is documentation; the tool integration has not been implemented.
+The isolated offline CSV/sidecar exporter is implemented at
+`experiments/plotjuggler/`; Windows GUI loading, MCP and real-capture acceptance
+remain pending. The official Windows x64 portable app is now SHA-256 verified
+and extracted, and its CSV Loader previewed synthetic data. Full time-column
+import/layout reopening remains pending; see the
+[Windows setup handoff](tool_implementation/handoff_wsl.md).

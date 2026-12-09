@@ -1,11 +1,13 @@
-# PlotJuggler implementation research — Windows + WSL Bash
+# PlotJuggler implementation research — Windows + PowerShell/WSL Bash
 
-Researched: **2026-12-09**. Status: **research and AI handoff only**; no tool
-installation, MCP configuration, exporter or PlotJuggler layout was implemented.
+Researched: **2026-12-09**. Status: **offline adapter implemented; the official
+Windows x64 portable app is SHA-256 verified and extracted, and a synthetic CSV
+was previewed in the GUI loader. Time-column import/layout, MCP configuration,
+and real-capture acceptance remain pending.**
 
-Target: **PlotJuggler 4 desktop on Windows x64**, with MuseBoard development,
-data preparation and all command-line instructions in **WSL Bash**. This is not
-a macOS installation guide or a proposal to move the GUI into WSLg.
+Target: **PlotJuggler 4 desktop on Windows x64**, with MuseBoard source/data in
+the existing WSL checkout and native Windows command-line or WSL Bash options.
+This is not a macOS installation guide or a proposal to move the GUI into WSLg.
 
 Read in order:
 
@@ -19,7 +21,14 @@ analysis scaffold. The first useful outcome is reopening the **same saved
 blink-test capture** as the colleague, plotting each channel separately, and
 locating saved observation times without altering acquisition or the detector.
 
-The earlier multi-tool comparison is
+The offline adapter is `experiments/plotjuggler/export.py`; it fetches only
+capture/marker metadata from the loopback API, validates canonical samples,
+creates separate clock-aware CSV segments, and saves marker/source provenance
+sidecars. This avoids opening SQLite on the Windows/WSL UNC boundary. It has
+focused synthetic tests. It does not read or select private recordings
+automatically, install PlotJuggler, configure MCP, or claim that a real capture
+was loaded. See [the WSL handoff](handoff_wsl.md) for Windows results and the
+remaining regression/data-dependent checks. The earlier multi-tool comparison is
 [07 — EEG & Signal Exploration Workbenches](../../../visualize-discussion/research_comparison/07-eeg-exploration-workbenches.md).
 Its broad CSV/JSON/streaming claims need the version and loader qualifications
 in this folder. In particular, MuseBoard's existing CSV is in long format and

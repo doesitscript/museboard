@@ -10,9 +10,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
+from typing import Protocol
 
 from backend.analysis.models import MAX_CHANNELS, MAX_SELECTED_SAMPLES
-from backend.capture.manager import CaptureManager
 from backend.capture.models import Capture, CaptureError, Marker
 from backend.capture.samples import SampleRow, read_samples
 
@@ -22,6 +22,15 @@ SOURCE_WARNINGS = (
     "independently validated.",
     "Spike candidates are exploratory signal events, not clinical or activity labels.",
 )
+
+
+class CaptureAccess(Protocol):
+    @property
+    def root(self) -> Path: ...
+
+    def get(self, capture_id: str) -> Capture: ...
+
+    def markers(self, capture_id: str) -> list[Marker]: ...
 
 
 @dataclass(frozen=True)
@@ -48,7 +57,9 @@ class AnalysisSource:
 
 
 def _file_identity(info: os.stat_result) -> tuple[int, ...]:
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    # Windows can report different ctime values from fstat and path.stat for the
+    # same open file. Content hashes remain the authoritative mutation check.
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
 
 
 def _fingerprint(path: Path) -> tuple[str, tuple[int, ...]]:
@@ -100,7 +111,7 @@ def _validate_sample_count(path: Path, capture: Capture, partial_tail: bool) -> 
         )
 
 
-def load_analysis_source(captures: CaptureManager, capture_id: str) -> AnalysisSource:
+def load_analysis_source(captures: CaptureAccess, capture_id: str) -> AnalysisSource:
     """Validate metadata and source bytes before handing them to an algorithm."""
     if not CAPTURE_ID.fullmatch(capture_id):
         raise CaptureError("Invalid recording path.")

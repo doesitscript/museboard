@@ -45,7 +45,8 @@ NORMALIZATION_MASK = (NORMALIZATION_BAND_HZ[0] <= FREQUENCIES) & (
 )
 
 
-def _window_breaks(previous: SampleRow, current: SampleRow) -> Iterator[WindowBreak]:
+def sample_breaks(previous: SampleRow, current: SampleRow) -> Iterator[WindowBreak]:
+    """Yield the shared source-clock and arrival discontinuity contract."""
     before, after = previous.event, current.event
     if before.channels != after.channels:
         yield "channel layout change"
@@ -176,7 +177,7 @@ class WindowAnalysis:
         self.observed_breaks: set[WindowBreak] = set()
 
     def add(self, row: SampleRow) -> None:
-        reasons = tuple(_window_breaks(self.frames[-1], row)) if self.frames else ()
+        reasons = tuple(sample_breaks(self.frames[-1], row)) if self.frames else ()
         self.observed_breaks.update(reasons)
         self.frames.append(row)
         self.breaks.append(bool(reasons))
