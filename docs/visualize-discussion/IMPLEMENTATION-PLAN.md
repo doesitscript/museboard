@@ -1,5 +1,9 @@
 # Plan: MuseBoard Visualization Workspace & Engine-Independent Signal Contract
 
+> **Paused by user, 2026-12-09:** Read [PAUSE-RESUME.md](PAUSE-RESUME.md) before
+> continuing. It records the conversation checkpoint and pending independent
+> Codex Cycle 029 verification; this pause does not change acceptance criteria.
+
 **Status:** Design approved (`F01–F10` resolved), Phases 0–4 accepted (`F11–F25` resolved in Cycles 008, 012 & 021), Phase 5 has `F26–F32` and `C26-B` resolved (Cycles 023–028) with `F33` (`C28-C`) and `F34` (`C28-A`/`C28-B`) remediated and awaiting independent Codex Cycle 029 verification (Phase 5 not yet accepted), and **Phase 6 remains `partially_verified` / pending** its original `01 + 02 [active WebGL2] + 04 + 05` live acceptance gate (`N13`/`N14`/`N17` remain open).
 **Date:** 2026-12-09 (Updated for Cycle 028 `C28-A`/`C28-B`/`C28-C` remediation; preserving accepted Phases 0–4, resolved `F01–F32` & `C26-B`, binding `UD-01a`/`UD-02`, and unchecked Phase 6 live gate) · **Target:** `/Users/joshc/develop/museboard`.
 

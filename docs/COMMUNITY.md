@@ -29,6 +29,14 @@ fit together, what replay could enable, the local MNE-LSL clone and power limits
 | [BrainFlow supported boards](https://brainflow.readthedocs.io/en/stable/SupportedBoards.html#muses-athena), [issues](https://github.com/brainflow-dev/brainflow/issues) | Athena board docs checked: explicitly lists Mac/Linux. Candidate independent acquisition + processing; package version, macOS 12 binary compatibility and device trial still pending. |
 | [SerialBridge](https://github.com/IrtizaNasar/SerialBridge) | Search lead only; provenance, maintenance, license and actual Athena implementation **unreviewed**. Not recommended over tested clients. |
 
+## Additional projects
+
+- **[Mind Monitor](https://mind-monitor.com/#features)** — Third-party iOS and Android companion app for InteraXon Muse headbands (including Muse 2, Muse S, and Muse S Athena). Provides real-time raw EEG waveforms, 5-band frequency breakdowns (`Delta`, `Theta`, `Alpha`, `Beta`, `Gamma`), spectrograms, built-in accelerometer/gyroscope tracking, session recording to CSV and Muse Protobuf (with Dropbox/iCloud export), and live Wi-Fi **OSC (Open Sound Control)** streaming to external desktop tools. External commercial/community tool (not a MuseBoard dependency); shares the headband's single-Bluetooth-owner hardware limit, so it cannot connect to the `MS-03` at the same time as MuseBoard.
+- **[TouchDesigner Interoperability](https://derivative.ca/feature/interoperability/73) & [Application Building](https://derivative.ca/feature/application-building/76)** — **Parked for later sandboxing** (not a MuseBoard dependency or BLE ingestion/DSP replacement). Derivative's node-based real-time visual and interactive media environment could serve as a passive downstream consumer via the `backend/visualization/workbench_bridge.py` (`ExternalWorkbenchBridge`) WebSocket/OSC seam, Mind Monitor Wi-Fi OSC, or offline CSV imports. Current releases require macOS 13+ and a discrete AMD GPU on Intel Macs (not runnable locally on macOS 12.7.6 without a separate newer Mac/Windows host over LAN); the free Non-Commercial tier caps output at `1280x1280`.
+  - **Where TouchDesigner Does Accelerate You (Creative Representations):**
+    - **Fastest sandbox for visual/sensory metaphors:** Drag-and-drop nodes (`OSC In CHOP` / `WebSocket DAT` → `Filter CHOP` → `Math CHOP` → shaders/3D geometry) with instant UI sliders (Widgets) to explore *"what should a live brainwave art piece, 3D head-tilt view, or calming visual installation look and feel like?"*—much faster than hand-coding React + WebGL plugins from scratch.
+    - **Offline pre-visualization:** Feed a recorded MuseBoard CSV into TouchDesigner (`Table DAT` / `File In CHOP`) and iterate on visual reactions without wearing or draining the headband.
+
 ## Lookup tools and limits
 
 Context7 checked muse-lsl, Bleak 3.1.0 and MNE-LSL. No matching official

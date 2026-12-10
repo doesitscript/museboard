@@ -23,6 +23,15 @@ in [DOE-88](https://linear.app/doesitscript/issue/DOE-88), with execution order
 
 ## Packet Contents
 
+- [PRAGMATIC-NEXT-STEP.md](PRAGMATIC-NEXT-STEP.md) — Concise summary of the
+  selected next-step path (Track 3 Hybrid: `DOE-89` prerequisite telemetry →
+  `DOE-90` shared `TelemetryAdminHub` → `DOE-91` opt-in `NiceGUI` +
+  `Lichtblick` via `foxglove-websocket`, optional companions, and rollback
+  guardrails).
+- [APPENDIX.md](APPENDIX.md) — Grouped tabular reference of every evaluated
+  Python-native framework, external telemetry/observability product, and
+  architectural track, with dedicated **Pick Order & Reason** and **Potential
+  Fit Inside MuseBoard** columns.
 - [RESEARCH.md](RESEARCH.md) — Inventory of existing MuseBoard dashboard research,
   target telemetry workload profile, deep evaluation of Python-native frameworks
   (`NiceGUI`, `HoloViz Panel`, `Plotly Dash`, `Solara`, `Reflex`, `Shiny for
