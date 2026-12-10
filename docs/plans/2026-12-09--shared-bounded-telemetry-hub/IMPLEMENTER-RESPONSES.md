@@ -206,3 +206,268 @@ Implementer claims F02 is addressed while preserving F01, F03, F04, F05, and F06
 
 Request: independently verify Cycle 003 F02 corrections and preserved F01/F03–F06 slices using static Markdown/link/fence/whitespace checks, arithmetic, literal scheduler/raw-epoch walkthroughs, `git diff --check`, and baseline SHA-256 preservation; append Cycle 004 to REVIEW-FEEDBACK.md with per-ID dispositions; and emit the next handoff prompt (set disposition `ready_for_user_implementation_approval` waiting for explicit user coding approval if F01–F06 are resolved, or specific design corrections if defects remain). Do not edit application code, run app suites/benchmarks, mutate Linear, or grant implementation permission yourself.
 ```
+
+
+---
+
+## 2026-12-09T23:52:25-06:00 — User Implementation Approval Recorded — DOE-90 Phase A (Software-Only)
+
+- **Approval gate addressed:** `2026-12-09T23:29:48-06:00 — Cycle 004 — DOE-90 F02 correction verification and design readiness gate` (`REVIEW-FEEDBACK.md`, SHA-256 `b471586df9daacf12bc83e7bd415390f6d7556d60cc54f06b0bd903c9dfde2ff`).
+- **Pre-implementation Git baseline committed & pushed:** Branch `DOE-89/implement_full_telemetry_capture_and_open_derived_analytics`, commit `b62a3e5cfda1f9225b960993f86a977742255183` (pushed to `origin`).
+- **Explicit user authorization source:** User prompt at `2026-12-09T23:48:51-06:00`: *"Yes proceed with DOE 90 phase a software only implementation. But before that add all unerased files and create a multiline commit for your committed files. Then push to origin before proceeding"*.
+- **Authorized scope:** Bounded DOE-90 Phase A **software-only** implementation (`backend/telemetry_admin/`, minimal `backend/app.py` default-off lifespan assembly, and synthetic `TODO N18` proving suites under `backend/tests/telemetry_admin/`). Excludes hardware access, Stage 3B enablement, Linear edits, or `DOE-91` implementation (`UD-01` **NiceGUI AND Lichtblick**; `UD-02` `DOE-92` live/physical/concession scope preserved intact).
+
+
+---
+
+## 2026-12-10T01:27:48-06:00 — Response to Cycle 004 — DOE-90 Phase A replacement implementation and software verification
+
+**Author disposition: implementation submitted for independent Cycle 005 review;
+F01–F05 addressed by the implementer, F06 partially addressed. Performance
+acceptance remains open. This is not independent acceptance or DOE-91 closeout.**
+
+### Transition, approval and protected baseline
+
+Codex replaced Antigravity as IMPLEMENTER, resumed the unfinished modules/tests,
+and retained the existing separate Codex Reviewer/Coordinator and human relay.
+Read the human-relayed-feature-review-alpha skill and handoffs, required repository
+context, packet, Cycle 004 at **2026-12-09T23:29:48-06:00**, approval entry at
+**2026-12-09T23:52:25-06:00**, and predecessor producer/capture/privacy/analytics
+contracts. Earlier design-only approval-absence statements are historical.
+
+Existing authorization is the user's **2026-12-09T23:48:51-06:00** prompt:
+“Yes proceed with DOE 90 phase a software only implementation. But before that add
+all unerased files and create a multiline commit for your committed files. Then
+push to origin before proceeding”. The attachment repeated that authorization.
+Implementation approval was not requested again. Arrival HEAD and live origin
+matched **b62a3e5cfda1f9225b960993f86a977742255183** on
+`DOE-89/implement_full_telemetry_capture_and_open_derived_analytics`; the completed
+checkpoint was not repeated. Subsequent changes remain uncommitted; no checkout,
+reset, commit, push or Linear operation was performed.
+
+Initial read-only `GET http://127.0.0.1:8000/api/sessions/current` returned `null`
+before backend edits. No active recording was stopped and no production service
+was manually restarted for testing. Tests used explicit synthetic adapters and
+disposable `MUSEBOARD_DB` **and** `MUSEBOARD_RECORDINGS_ROOT` under
+`/tmp/museboard-doe90.Y6UxTM/`, pytest temporary directories and benchmark worker
+TemporaryDirectories. Browser servers were the isolated Playwright-owned servers.
+No personal recording was inspected/replayed, no hardware accessed, no Stage 3B
+flag enabled and no DOE-91 implementation undertaken. TODO N18 fixture comments
+and all false physical-validation flags remain intact.
+
+Reviewer history is untouched: `REVIEW-FEEDBACK.md` SHA-256 remains
+`b471586df9daacf12bc83e7bd415390f6d7556d60cc54f06b0bd903c9dfde2ff`.
+The predecessor producer document remains
+`5e1ee634307a5afc5a0038a33227f7f89f7b5c83b66fd4f88d2e4b4785c72da4`;
+producer, capture, analytics, legacy CSV/marker/v1-review and frontend source
+files were not changed.
+
+### Actual changed files (21)
+
+- `backend/app.py`: default-off observer/lifespan assembly before visualization's
+  early return; register/start maintenance, unregister/close at teardown.
+- `backend/telemetry_admin/__init__.py`, `contracts.py`, `ring.py`, `lifecycle.py`,
+  `hub.py`: resumed and corrected the existing implementation; public DTOs/errors,
+  fixed retention/counters, fair pull cursors, lifecycle/freshness and raw privacy.
+- `backend/tests/telemetry_admin/_fixtures.py`,
+  `test_hub_budget_and_admission.py`, `test_hub_subscriptions.py`,
+  `test_hub_lifecycle_and_freshness.py`, `test_hub_privacy_and_integration.py`,
+  `test_hub_service_load.py`, `test_hub_regressions.py`, `benchmark.py`,
+  `benchmark_report.py`: synthetic proving plus explicit full-duration measurements
+  and a nonzero gate evaluator. Short bursts remain clearly labeled smoke tests.
+- `docs/CAPABILITY-MAP.md`, `docs/TELEMETRY-HUB.md`, and this packet's
+  `README.md`, `PLAN.md`, `HUB-CONTRACT.md`, `IMPLEMENTER-RESPONSES.md`: actual
+  implementation status, approval provenance, verification, run/disable/removal
+  instructions and open gates. These are pending-review implementation docs,
+  not independent closeout or a Linear status change.
+
+### Response by finding ID
+
+| ID | Author disposition | Implementation and proving evidence |
+| --- | --- | --- |
+| F01 | addressed | Fixed ring families and 75 scalar counters; charged capacities remain 14,155,776 + 1,048,576 = **15,204,352 B <= 16 MiB**. Tuple-backed immutable mapping projections; fixed seven-stream tables and <=4 derived version keys (including capture churn). Reject oversized vectors, strings and topic containers before proportional copying/encoding; wire-valid 95,000-character SDK string and generator/duplicate-heavy topics rejected. Foreign-thread calls raise immediately with no hub-owned scheduling bridge. Admission does not fan out to subscribers, run DSP, dump JSON or do I/O. |
+| F02 | addressed | Preserved frozen-origin canonical RR, fitting siblings, finite all-blocked/empty exits and peek cursor/rotation/epoch idempotence. Actual hub tests cover 140 combinations of topic count/start/record limit, FIFO, repeated distributions, subsets, 1-based reset/wrap and no double overrun. Raw epochs reconcile only on raw pulls; caught-up/stalled readers, capture changes, empty purges and 135-into-128 new-epoch wrap remain distinct from intentional privacy purge. Lease/capacity and real maintenance expiry checks pass. |
+| F03 | addressed | Accepted event source clocks drive freshness and envelopes, preserving numeric 0.0; later state merges cannot overwrite newer timestamps. Capture attribution remains unproven session scope; capture-aligned derived DTOs explicitly identify their membership. Reject late old-run state as well as old events/snapshots; metadata stays bounded. Real AcquisitionService test holds synthetic capture finalization open after ErrorEvent and observes failed_pending_end / failed_unconfirmed_cause / unknown_finalizing. Silent EOF/timeout still has no invented early callback. |
+| F04 | addressed | Default-off assembly remains independent of visualization. All **16 startup flag combinations** use explicit synthetic adapters and disposable storage, with unregister/task/ring teardown assertions. Privileged raw delivery remains capture/generation/lifecycle gated. Error/disconnect/end purges clear every raw slot, reset retained bounds and latch the run against delayed rearm. Safe error classification retains no upstream free text; synthetic sentinel is absent from output/logs. |
+| F05 | addressed | All 15 NativeEvent variants, derived and state inputs mapped; all **20 metadata names and values** compared with producer metadata. Preserve EEG legacy source/units/rate fallbacks, optics units, IMU dual units, neutral DRL/REF states and callback-supplied connection clock. Recursively check returned DTO trees for mutable dict/list/set storage and mutate source fields after admission. No visualization/NiceGUI/Lichtblick/MCAP/rosbag imports in the hub family; existing capture/export/review suites pass. |
+| F06 | partially_addressed | Full 5 s warmup + 3 x 30 s measurements, all trial distributions, paired real-service capture checks, separate tracing/RSS passes, ten churn/run-switch cycles and shutdown measurements executed. Numerical callback, memory and shutdown comparisons pass, but **three Flood parity comparisons fail and seven rate qualifications remain inconclusive**. The gate evaluator exits **1**, not a software-performance pass. Details below; thresholds unchanged. |
+
+These are implementer claims responding to the resolved Cycle 004 design; only
+the independent reviewer may resolve implementation findings or accept a slice.
+
+### Portable verification and failures retained
+
+All final npm commands used **Node v24.21.0**. No dependencies, lockfiles,
+coverage thresholds or existing check configuration were changed.
+
+| Command / receipt under `.artifacts/doe90/` | Actual result |
+| --- | --- |
+| `uv run pytest backend/tests/telemetry_admin --no-cov` (`focused-complete.log`) | **54 passed**, exit 0, before adding the 16 startup combinations; final full suite includes all 70 hub cases. |
+| `npm run check:all` (`check-all-release.log`, `.exit`) | **exit 0**: Ruff format/lint, Pyright **0 errors / 0 warnings**, frontend format/lint/types; **347 Python passed / 4 physical skips**, **89.87% backend coverage**; **218 frontend tests passed**. Frontend coverage: statements 86.63%, branches 76.11%, functions 87.87%, lines 89.16%; unchanged configured gates passed. |
+| `npm run build` (`build.log`, `.exit`) | **exit 0**, production frontend bundle. |
+| `npm run e2e` (`e2e.log`, `.exit`) | **exit 0**, **10 browser scenarios passed** with scripted hardware and isolated DB/recordings. App wiring behavior did not change after this run; subsequent backend edits corrected hub DTO/admission contracts, with all 16 wiring combinations in the final Python run. |
+| Final focused Ruff checks / static AST and docs validation | exit 0: no forbidden hub imports; exact 20 metadata fields; budget arithmetic; local links/fences/whitespace; `git diff --check`. Local receipts `static-contract.json`, `doc-validation.json`, `final-source-sha256.json`. |
+
+The four preserved skips are N14 contact, N13 clock, N13 physical loss/reorder and
+N17 power/keepalive contracts. They remain DOE-92 work and are not hardware passes.
+Frontend canvas warnings and intentionally injected test failures/errors are not
+hardware evidence or a new runtime acceptance claim.
+
+Retained unsuccessful attempts and why they were rerun:
+
+1. `initial-focused.log`: **47 passed / 1 failed** (exit 1), undefined `paused`
+   in inherited short-burst memory test. `initial-ruff.log` and
+   `initial-pyright.log` also record early lint/type failures in fixture and projection
+   typing, including my edits. The unfinished
+   work was not assumed accepted; no predecessor benchmark outcome was invented.
+2. `check-all-first.log`: **328 passed / 1 failed / 4 skipped**, exit 1. The new
+   recursive immutability check found my snapshot conversion was misplaced; it
+   was corrected. A later broad run (`check-all-final.log`) passed **331 / 4
+   physical skips**, backend coverage 88.95%, and 218 frontend tests. Both logs
+   remain; the final source is covered by `check-all-release.log` above.
+3. `check-all-complete.log`, `.exit`: **exit 1**, three Pyright optional-member
+   errors in the newly added flag-matrix shutdown assertions. Added explicit
+   type narrowing; final full rerun passed without suppression.
+4. Early `full-measurements.json` / `.log` was an exploratory incomplete run,
+   stopped at **exit 143** after six nominal service trials, because its service
+   workload/timer omitted raw-path coverage. `service-smoke*` and
+   `raw-service-smoke*` are short **smoke** diagnostics, not benchmark gates.
+5. First complete `final/measurements.json` has 27 full-duration trials but the
+   service timer covered only `_observe` and the tracing pass missed the tail
+   sample window (`tail_growth_bytes=None`). Its `final/gate-results.json` and
+   logs retain the failures. Reran **all 12 service trials** with `_observe` and
+   `_observe_raw_debug` timing (`service-all-lanes/`) and **all 6 memory trials**
+   with prefilled rings, <=64-callback tracing batches and an explicit end-heap
+   sample (`memory-bounded/`). No old trial was silently replaced in its source
+   receipt and no median-trial rule was used to discard a failure.
+
+### Full measurement environment, sources and numerical results
+
+OS **macOS 12.7.6 x86_64**, CPU **Intel Core i7-4770HQ @ 2.20 GHz**, Python
+**3.12.12**, clock **time.perf_counter_ns**. Every selected trial uses **5 s
+warmup + 30 s measurement**, **three trials per configuration**, in fresh worker
+processes. Service trials pace nominal A and flood B through real
+AcquisitionService + CaptureManager, with synthetic raw capture and six polling,
+one stalled and one paused subscriber when enabled. Direct Profile B also tests
+0/2/8 subscribers. Raw capture's cap is raised to 512 MiB **inside synthetic
+worker processes only**; ordinary startup/capture defaults are unchanged.
+Latency is measured without tracemalloc; memory passes trace separately.
+
+The final selected **27 trials** are assembled, with explicit source paths, in
+`.artifacts/doe90/final-evidence/measurements.json`; full min/p50/p95/p99/p99.9/max,
+counts, capture digests/completeness/errors, current/peak heap, sampled tail
+clocks, churn and peak process RSS are retained per trial. Selection is nine
+unchanged direct trials from `final/`, twelve corrected service trials from
+`service-all-lanes/`, and six corrected memory trials from `memory-bounded/`.
+All 27 selected production-source hash sets match the current five hub modules
+(`final-source-sha256.json`). The app integration and standard suites provide
+separate evidence; no benchmark substitutes for those tests.
+
+Commands and exits:
+
+- `uv run python -m backend.tests.telemetry_admin.benchmark --output .artifacts/doe90/final/measurements.json` -> **0**, all 27 workers exited 0; first-generation measurement limitations retained above.
+- Same command with `--service-only --output .artifacts/doe90/service-all-lanes/measurements.json` -> **0**, twelve corrected workers exited 0.
+- Same command with `--memory-only --output .artifacts/doe90/memory-bounded/measurements.json` -> **0**, six corrected workers exited 0.
+- `uv run python -m backend.tests.telemetry_admin.benchmark_report --input .artifacts/doe90/final-evidence/measurements.json` -> **1**: **54 comparisons pass, 3 fail, 7 inconclusive**. Exact dispositions are in `final-evidence/gate-results.json`; no gate is waived.
+
+Direct ingest, all units below in microseconds; limits remain **p99 <=250 us**
+and **p99.9 <=1,000 us**, assessed for every trial:
+
+| Subscribers / trial (zero-based) | min | p50 | p95 | p99 | p99.9 | max | Exact scheduled input counts |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 / 0 | 11.602 | 23.322 | 51.156 | 81.224 | 196.835 | 18127.860 | yes |
+| 0 / 1 | 12.706 | 23.214 | 50.555 | 80.831 | 219.221 | 81995.326 | yes |
+| 0 / 2 | 11.865 | 23.022 | 50.768 | 82.740 | 207.233 | 76948.006 | yes |
+| 2 / 0 | 12.599 | 23.337 | 49.849 | 78.655 | 213.067 | 76417.169 | yes |
+| 2 / 1 | 12.703 | 23.467 | 51.339 | 83.031 | 216.989 | 43031.159 | **no** |
+| 2 / 2 | 12.451 | 23.288 | 50.557 | 81.316 | 198.444 | 2819.731 | yes |
+| 8 / 0 | 12.774 | 23.121 | 49.668 | 79.378 | 202.970 | 59073.195 | yes |
+| 8 / 1 | 12.916 | 22.986 | 51.338 | 85.176 | 232.464 | 9227.541 | yes |
+| 8 / 2 | 12.103 | 22.854 | 49.435 | 81.107 | 203.261 | 12340.089 | yes |
+
+All nine callback percentile comparisons meet their numerical bounds. Maxima are
+retained, including **81.995 ms**; these measurements are not a hard-real-time
+claim. The 2-subscriber trial 1 offered **303,838 / 303,840** scheduled
+discontinuities before its wall cutoff, so its exact-rate qualification remains
+**inconclusive**, despite passing latency percentiles. These are callbacks never
+offered by the synthetic driver, not an inferred hub/physical packet-loss count.
+
+Service comparison uses all main and raw callback timings. Primary counts below
+are **four-channel EEG frames/events**, not BLE notifications or channel-value
+counts. The SHA-256 comparison covers deterministic values and nominal sample
+timestamps in `samples.ndjson`, excluding nondeterministic host/capture metadata;
+it is not a claim of byte-identical NDJSON files.
+
+| Profile / trial | EEG frames baseline / enabled (target 8,960) | Value/time digest equal | Added service p99 (us; <=1,000) | Peak RSS delta (MiB; <=128) |
+| --- | --- | --- | --- | --- |
+| A / 0 | 8960 / 8960 | True | 137.433 | 2.746 |
+| A / 1 | 8960 / 8960 | True | 141.193 | 2.898 |
+| A / 2 | 8960 / 8960 | True | 153.455 | 2.551 |
+| B / 0 | 2782 / 2265 | False | 57.952 | 1.180 |
+| B / 1 | 2909 / 2156 | False | 88.049 | 1.402 |
+| B / 2 | 2798 / 2308 | False | 44.503 | 1.812 |
+
+All three **Nominal A** pairs match primary count, digest, sample metadata count,
+stream counts, stopped status and completeness, with zero observed capture,
+analytics or observer errors/drops. Each measured **23,677 main + 7,680 raw**
+callbacks after warmup. Nominal service delta and RSS comparisons pass.
+
+**Flood B does not qualify.** Its baseline already falls behind the unchanged
+10,128-discontinuity/s profile (128/s nominal + 10,000/s added). Baseline/enabled
+primary counts and digests differ; all three parity comparisons therefore fail.
+All six B schedules are rate-inconclusive: baseline lag **23.64–24.13 s** and
+enabled lag **25.99–26.58 s** within the 35-second run. Observed final captures
+remain stopped with no incomplete streams, and observed analytics/observer
+error/drop counters are zero for events actually offered. Each side also timed
+30,720 raw callbacks. Underloaded callback deltas do **not** establish valid
+10k/s service impact or an absence of losses at the required rate.
+
+Read-only inspection identified per-event async consumption plus the existing
+capture dedup/enqueue/writer path as profiling boundaries; it did not isolate a
+single cause. No producer/capture fix or threshold reduction was made. Next
+software check: independently profile synthetic generation, existing service
+consumption and capture throughput, then obtain a valid unchanged-rate baseline
+before repeating paired parity. Any producer/capture remediation remains outside
+this DOE-90 handoff and requires the appropriate DOE-92/authorized scope.
+
+Memory uses fresh-process baseline comparisons, tracemalloc current versus peak,
+and peak process RSS (`ru_maxrss`, macOS bytes). Corrected tracing trials prefill
+all rings before paced warmup, sample throughout bounded batches and conservatively
+measure a tail spanning about **11 seconds**, at/before the final 10-second
+boundary through the actual end heap. Trace overhead prevents a full source-rate
+claim; the saturated retention measurement is separate from callback timing.
+
+| Trial | Retained heap delta vs off (MiB; <=64) | Peak RSS delta vs off (MiB; <=128) | Tail growth (KiB; <=1,024) | Tail span (s) | Enabled current / peak traced heap (MiB) |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 2.900 | 24.211 | 64.580 | 11.001 | 7.892 / 7.944 |
+| 1 | 2.900 | 24.379 | 59.383 | 10.997 | 7.895 / 7.945 |
+| 2 | 2.901 | 24.543 | 62.865 | 10.999 | 7.893 / 7.946 |
+
+All ten subscribe/unsubscribe and run-switch churn cycles in each enabled memory
+trial plateaued or declined in retained hub allocations after fixed-history
+priming. The benchmark's results-list allocation is excluded from that churn
+accounting. Actual per-cycle values and complete tail samples remain in receipts.
+Poll checks enforce <=128 returned records / <=256 KiB charged records; maintenance
+has <=8 handles and <=4 derived keys, no ring scanning for expiry/freshness.
+The maximum measured unregister/close or direct close across selected enabled
+trials was **0.004943456 s <=1 s**. These are synthetic software observations.
+
+### Remaining gates and return to independent review
+
+- [x] Approved Phase A implementation, provenance/run/disable docs and portable
+  verification recorded; working changes left reviewable and uncommitted.
+- [ ] **F06 complete performance qualification:** three Flood parity failures,
+  six invalid Flood schedules and the exact-count direct cutoff remain open.
+  No numerical gate or rate requirement was weakened to manufacture a pass.
+- [ ] **Independent Cycle 005 implementation verification/acceptance.** Reviewer
+  should inspect actual diffs, regression cases, measurement methods and receipts;
+  author passing subchecks are not independent acceptance.
+- [ ] Authorized closeout, including any later Linear update; no closeout done here.
+- [ ] DOE-91 kickoff only after DOE-90 acceptance and authorized closeout.
+
+**UD-01 remains BOTH NiceGUI AND Lichtblick in DOE-91. UD-02 remains DOE-92's
+live MS-03/firmware CONTROL/0x88/0x53, Stage 3B, N13/N14/N17, counter-stride and
+finalization work.** No new user feature decision or implementation approval is
+needed for the already approved Phase A slice. Protected hardware, private
+recordings, producer/capture contracts and reviewer history stay outside this
+implementer's mutation scope. Next actor: existing independent reviewer, Cycle 005.

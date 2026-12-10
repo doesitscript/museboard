@@ -1,13 +1,26 @@
 # DOE-90 Phase A plan and readiness gates
 
-Status: **Cycle 003 design corrections (`F02` refined; `F01`, `F03`, `F04`, `F05` resolved for design; `F06` methodology resolved) submitted for independent Cycle 004 verification** (`HUB_CONTRACT_VERSION = "1.0.0"` draft). Application coding requires independent Cycle 004 design readiness (`ready_for_user_implementation_approval`) AND explicit user implementation approval.
+**Current implementation status (2026-12-10):** explicit user approval at
+2026-12-09T23:48:51-06:00 is recorded in IMPLEMENTER-RESPONSES.md. The prerequisite
+checkpoint b62a3e5 was pushed. Replacement Codex implementer has submitted the
+Phase A software implementation, synthetic proving and full benchmark evidence
+for independent Cycle 005 review; F06 qualification remains open. Earlier design-stage approval/absence
+statements below are historical and superseded by that recorded approval. No
+independent software acceptance or DOE-91 kickoff is claimed. See
+[run/disable guide](../../TELEMETRY-HUB.md) and the latest implementation response.
+
+
+Status: **Phase A implementation under explicit user approval; independent Cycle
+005 verification pending.** Cycle 004 design readiness and the subsequent approval
+are recorded in the two owned logs. Scope and numerical thresholds below remain
+binding; measurements are reported separately from synthetic unit-test success.
 
 ## Scope and accepted prerequisite
 
 Build `backend/telemetry_admin/` (`__init__.py`, `contracts.py`, `ring.py`, `lifecycle.py`, `hub.py`) against the DOE-89 `TelemetryProducerObserver` seam in `telemetry_hooks.py`, with small `backend/app.py` lifespan assembly and synthetic `TODO N18` proving suites under `backend/tests/telemetry_admin/`.
-These paths are **proposed, absent today**.
+These paths are implemented; verification evidence is in IMPLEMENTER-RESPONSES.md.
 
-Verified local and live origin branch:
+Historical design baseline (the subsequent approved checkpoint is b62a3e5):
 `DOE-89/implement_full_telemetry_capture_and_open_derived_analytics`,
 HEAD **ac86c0e50b38e341ef36b0efa403db8815c93bbe**; ancestor software closeout
 **f36ad75df0ab3238ea72a934dd14d06388ad3b08**. No application changes between
@@ -37,7 +50,7 @@ related context, not a prerequisite or an installation task.
 
 ## Refined design & obligation-to-proving-case matrix
 
-[HUB-CONTRACT.md](HUB-CONTRACT.md) preserves resolved Cycle 002/003 design decisions (`F01`, `F03`, `F04`, `F05`, and `F06` verification methodology) and incorporates Cycle 003 `F02` corrections: exact **20**-field `HubPacketTimingMeta` + callback-supplied `ConnectionEvent` clock + per-variant sample fallbacks (`F05`); reconciled **75**-scalar `6`-struct counter reservation (`15,204,352 B <= 16 MiB`), strict loop-thread-only interface, and pre-traversal finite `topics`/name bounds (`F01`); **frozen-origin** fair round-robin (`CANONICAL_RING_TOPICS` ordering, deterministic subset rotation, fitting-sibling progress, all-blocked/empty exits, idempotent `peek`, `60 s`/`300 s` pause-lease rules) plus **actual retained bounds & `(hub_generation, raw_epoch)` pull reconciliation** across raw purges/rearms (`F02`); callback-driven per-stream freshness + `ErrorEvent`-without-`disconnected` state + honest EOF/timeout limits (`F03`); conservative `ErrorEvent` raw purge + terminal rearm latch + allowlisted `HubSafeErrorSummary` (`F04`); and `TODO N18` proving methodology (`F06`, unmeasured pre-implementation gates). **Independent Cycle 004 verification and explicit user coding approval are still required.**
+[HUB-CONTRACT.md](HUB-CONTRACT.md) preserves resolved Cycle 002/003 design decisions (`F01`, `F03`, `F04`, `F05`, and `F06` verification methodology) and incorporates Cycle 003 `F02` corrections: exact **20**-field `HubPacketTimingMeta` + callback-supplied `ConnectionEvent` clock + per-variant sample fallbacks (`F05`); reconciled **75**-scalar `6`-struct counter reservation (`15,204,352 B <= 16 MiB`), strict loop-thread-only interface, and pre-traversal finite `topics`/name bounds (`F01`); **frozen-origin** fair round-robin (`CANONICAL_RING_TOPICS` ordering, deterministic subset rotation, fitting-sibling progress, all-blocked/empty exits, idempotent `peek`, `60 s`/`300 s` pause-lease rules) plus **actual retained bounds & `(hub_generation, raw_epoch)` pull reconciliation** across raw purges/rearms (`F02`); callback-driven per-stream freshness + `ErrorEvent`-without-`disconnected` state + honest EOF/timeout limits (`F03`); conservative `ErrorEvent` raw purge + terminal rearm latch + allowlisted `HubSafeErrorSummary` (`F04`); and `TODO N18` proving methodology (`F06`, unmeasured pre-implementation gates). **Cycle 004 design readiness and explicit user coding approval are recorded; independent implementation verification remains required.**
 
 | DOE-90 obligation | Refined contract section | Planned `TODO N18` proving suite (`backend/tests/telemetry_admin/`) | Gate |
 | --- | --- | :--- | --- |
@@ -47,7 +60,7 @@ related context, not a prerequisite or an installation task.
 | Callback-driven freshness, `ErrorEvent`-without-`disconnected` slow-finalization handling, EOF/timeout limits, late attach, `#1->#2` attribution honesty, `A->B` reset | `HUB-CONTRACT.md` §4.1–4.2 | `test_hub_lifecycle_and_freshness.py` (EEG-only callback freshness + `2s`/`15s` decay + `control` age, `ErrorEvent` without `disconnected` during slow `stop_run`, EOF limit, `#1->#2`, `A->B`, real `0.0` vs unavailable & `n14_validated=False`) | F03 |
 | Default-off flags, viz-off assembly, 6-gate raw debug, conservative `ErrorEvent` raw purge + terminal rearm latch, allowlisted `HubSafeErrorSummary` | `HUB-CONTRACT.md` §5.1–5.3 | `test_hub_privacy_and_integration.py` (`VISUALIZATION=0` + `HUB=1` lifespan, flag truth table, `ErrorEvent` raw purge + stale rearm latch, sentinel inside `ErrorEvent.message` never leaks) | F04 |
 | Synthetic Nominal + Flood benchmarks, disabled-vs-enabled parity, `time.perf_counter_ns()`, `tracemalloc`, RSS trials (`F06` methodology resolved) | `HUB-CONTRACT.md` §6.1–6.3 | `test_hub_service_load.py` (`HUB=0` vs `HUB=1` `AcquisitionService` + `CaptureManager` parity, `p99 <= 250 µs`, `p99.9 <= 1 ms`, added service `p99 <= 1 ms`, heap `<= 64 MiB`, RSS `<= 128 MiB`, `close <= 1 s`) | F06 |
-| Capability map, run/disable doc & verified `DOE-91` closeout kickoff | `HUB-CONTRACT.md` §6.4 | Executed **only after** user coding approval and independent implementation acceptance | F06 |
+| Capability map and run/disable guide; later verified `DOE-91` closeout kickoff | `HUB-CONTRACT.md` §6.4 | Pending-review implementation documentation is current; verified closeout/kickoff still requires independent implementation acceptance and authorized closeout | F06 |
 
 ## Gate sequence
 
@@ -79,5 +92,6 @@ Change class: reversible local backend consumer; no database migration or servic
 UD-01: Track 3 NiceGUI AND Lichtblick is settled.
 UD-02: user-authorized move of live/physical/concession obligations to DOE-92
 supersedes earlier DOE-89 completion blockers; validation flags remain false.
-No user feature choice is needed for design refinement. Explicit implementation
-approval is a later gate, and hardware still needs its own authorization.
+No additional implementation approval is needed for this Phase A slice. Hardware
+still needs separate authorization. DOE-91 remains gated by acceptance and
+authorized closeout.

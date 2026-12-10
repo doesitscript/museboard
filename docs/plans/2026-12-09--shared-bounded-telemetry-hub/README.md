@@ -1,19 +1,33 @@
 # DOE-90 — Shared bounded telemetry hub
 
-Status: **Cycle 003 design corrections (`F02` refined; `F01`, `F03`, `F04`, `F05` resolved for design; `F06` resolved for design-verification methodology) submitted for independent Cycle 004 verification (`HUB_CONTRACT_VERSION = "1.0.0"` draft)**. Codex reviewed Cycle 001 (`2026-12-09T21:00:13-06:00`), Cycle 002 (`2026-12-09T22:28:28-06:00`, resolving `F06`), and Cycle 003 (`2026-12-09T23:01:49-06:00`, resolving `F01`, `F03`, `F04`, `F05`, while keeping `F02` partially addressed). Antigravity updated [HUB-CONTRACT.md](HUB-CONTRACT.md), [PLAN.md](PLAN.md), and [README.md](README.md) with Cycle 003 `F02` corrections. **DOE-90 application implementation has no approval recorded.**
+**Current implementation status (2026-12-10):** explicit user approval at
+2026-12-09T23:48:51-06:00 is recorded in IMPLEMENTER-RESPONSES.md. The prerequisite
+checkpoint b62a3e5 was pushed. Replacement Codex implementer has submitted the
+Phase A software implementation, synthetic proving and full benchmark evidence
+for independent Cycle 005 review; F06 qualification remains open. Earlier design-stage approval/absence
+statements below are historical and superseded by that recorded approval. No
+independent software acceptance or DOE-91 kickoff is claimed. See
+[run/disable guide](../../TELEMETRY-HUB.md) and the latest implementation response.
 
-The hub will provide bounded, passive, consumer-neutral telemetry reads for the
+
+Status: **Phase A software implementation and proving submitted under the
+recorded user approval; F06 qualification and independent Cycle 005 verification pending.** Cycle 004
+resolved F01–F06 for design at 2026-12-09T23:29:48-06:00. Current runtime results
+belong to the latest [implementer response](IMPLEMENTER-RESPONSES.md); historical
+reviews do not establish software or physical acceptance.
+
+The implemented hub provides bounded, passive, consumer-neutral telemetry reads for the
 later **DOE-91 NiceGUI AND Lichtblick** surfaces. It will not own hardware,
 perform DSP, persist data, or implement either UI.
 
 - [PLAN.md](PLAN.md): scope, predecessor evidence, obligation-to-proving-case matrix and gates.
 - [HUB-CONTRACT.md](HUB-CONTRACT.md): refined **implementer-submitted** v1.0.0 Phase A contract
   (reconciled budgets, DTOs, O(1) rings, pull API, lifecycle, privacy, and proving methodology;
-  pre-implementation acceptance targets only, not approved for coding or measured at runtime).
-- [REVIEW-FEEDBACK.md](REVIEW-FEEDBACK.md): reviewer-owned Cycles 001–003 and handoffs.
+  acceptance targets remain unchanged; actual measurement results are reported separately).
+- [REVIEW-FEEDBACK.md](REVIEW-FEEDBACK.md): reviewer-owned Cycles 001–004 and handoffs.
 - [IMPLEMENTER-RESPONSES.md](IMPLEMENTER-RESPONSES.md): implementer-owned responses.
 
-Delivery: [DOE-88](https://linear.app/doesitscript/issue/DOE-88) →
+Recorded delivery sequence (no Linear read/update during implementation): [DOE-88](https://linear.app/doesitscript/issue/DOE-88) →
 [DOE-89](https://linear.app/doesitscript/issue/DOE-89) **Done** →
 [DOE-90](https://linear.app/doesitscript/issue/DOE-90) **Backlog / prerequisite satisfied** →
 [DOE-91](https://linear.app/doesitscript/issue/DOE-91) **blocked by DOE-90**.
@@ -35,5 +49,6 @@ Root authority: current user scope, repo AGENTS, current Linear issues/discussio
 and accepted producer contracts. Direct inputs: committed code at
 ac86c0e50b38e341ef36b0efa403db8815c93bbe and research packet.
 Outputs: this design/review packet and human-relayed implementer prompt.
-Skill: human-relayed-feature-review-alpha. All numerical hub limits are proposed;
-no hub implementation or performance measurement is claimed.
+Skill: human-relayed-feature-review-alpha. Hub limits remain the reviewed
+acceptance targets. Implementation and measurements are author evidence pending
+independent verification; no closeout or next-phase authorization is implied.

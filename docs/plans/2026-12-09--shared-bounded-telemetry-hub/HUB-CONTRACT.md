@@ -1,8 +1,20 @@
 # DOE-90 Phase A Shared Bounded Telemetry Hub Contract (`HUB_CONTRACT_VERSION = "1.0.0"`)
 
-**Cycle 003 design corrections (`F02` refined; `F01`/`F03`/`F04`/`F05` and `F06` methodology preserved) submitted by Antigravity for independent Codex Cycle 004 verification — NOT implementation-approved or implemented yet.**
+**Current implementation status (2026-12-10):** explicit user approval at
+2026-12-09T23:48:51-06:00 is recorded in IMPLEMENTER-RESPONSES.md. The prerequisite
+checkpoint b62a3e5 was pushed. Replacement Codex implementer has submitted the
+Phase A software implementation, synthetic proving and full benchmark evidence
+for independent Cycle 005 review; F06 qualification remains open. Earlier design-stage approval/absence
+statements below are historical and superseded by that recorded approval. No
+independent software acceptance or DOE-91 kickoff is claimed. See
+[run/disable guide](../../TELEMETRY-HUB.md) and the latest implementation response.
 
-Every class, function, flag, test module, and benchmark under `backend/telemetry_admin/` and `backend/tests/telemetry_admin/` is **proposed specification text**, absent today. All numerical capacity, byte, latency, heap, and RSS figures below are **pre-implementation acceptance targets**, not measured runtime results.
+
+This is the reviewed Phase A contract, now being implemented under the recorded
+user approval. Earlier design drafts were verified in Cycle 004. The module and
+test paths below exist. Numerical figures remain **acceptance targets**, with
+actual author measurements and limitations recorded in IMPLEMENTER-RESPONSES.md;
+no independent implementation acceptance is claimed here.
 
 ---
 
@@ -15,7 +27,7 @@ Every class, function, flag, test module, and benchmark under `backend/telemetry
 - **Binding user decisions preserved:**
   - **`UD-01` (`2026-12-09`):** `DOE-91` delivers Track 3 (**NiceGUI AND Lichtblick**). `DOE-90` exposes a **UI-agnostic, bridge-agnostic, pull-based** backend hub with zero imports from `nicegui`, `lichtblick`, `mcap`, `rosbag`, or `backend/visualization/`.
   - **`UD-02` (`2026-12-09`):** User moved unachieved live MS-03 checks (`fw 3.1.29` incoming `CONTROL`/`0x88`/`0x53`, Stage 3B `0x53`, `N14` lift trial) and bench/RF concessions (`N13` sub-ms oracle / phantom scaling / Faraday drops, `N17` keepalive, plus later live findings on counter-stride skips and disconnect/finalize lag) into Linear **`DOE-92`**. `DOE-90` consumes `DOE-89` events faithfully **without** hiding `DOE-92` gaps or rewriting `openmuse_framing.py` / `capture/manager.py`.
-- **Proposed module family (absent today; clean removal seam):**
+- **Implemented module family (clean removal seam):**
   - `backend/telemetry_admin/__init__.py` — public exports (`TelemetryAdminHub`, `HubConfig`, typed DTOs/exceptions).
   - `backend/telemetry_admin/contracts.py` — immutable `@dataclass(frozen=True, slots=True)` projections, fixed constants/limits, `charged_bytes` calculator, typed error/allowlist classes, and status literals (`HUB_CONTRACT_VERSION = "1.0.0"`).
   - `backend/telemetry_admin/ring.py` — 1-based fixed-slot O(1) indexed ring (`FixedSlotRing`), round-robin cursor state, and fixed-dimension counter storage (`75` scalar counters across `6` fixed structs).
@@ -371,7 +383,7 @@ The raw `ErrorEvent.message` string is **never** stored in `HubSafeErrorSummary`
 
 ## 6. Proving Cases, Obligation Matrix & Acceptance Benchmark Methodology (`F06`)
 
-All `DOE-90` verification uses synthetic `TODO N18` fixtures and temporary storage (`MUSEBOARD_DB` + `MUSEBOARD_RECORDINGS_ROOT`); **never** replay private files from `recordings/`. Every numerical gate below is a pre-implementation test requirement — **none are run or passed today**.
+All `DOE-90` verification uses synthetic `TODO N18` fixtures and temporary storage (`MUSEBOARD_DB` + `MUSEBOARD_RECORDINGS_ROOT`); **never** replay private files from `recordings/`. Every numerical gate below remains a required implementation check. Actual runs, failures and inconclusive measurements are recorded in IMPLEMENTER-RESPONSES.md; none is waived by unit-test success.
 
 ### 6.1 Obligation-to-Proving-Case Matrix (`backend/tests/telemetry_admin/`)
 
