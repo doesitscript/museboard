@@ -42,7 +42,7 @@ class Events:
         self.stop = stop
         self.events = []
 
-    def offer(self, kind, **payload):
+    def offer(self, kind, /, **payload):
         self.events.append((kind, payload))
         if kind == "eeg":
             asyncio.get_running_loop().call_later(1.5, self.stop.set)

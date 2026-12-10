@@ -4,9 +4,9 @@ Priority and release/feature dependency: [validation gates](../VALIDATION-GATES.
 Runnable work awaiting a window: [brief_deferral.MD](../../brief_deferral.MD).
 
 These are open obligations, not passing tests. Discoverable placeholders live in
-`backend/tests/labs/test_openmuse_pending.py`; each is explicitly skipped with a
+`backend/tests/acquisition/test_openmuse_pending.py`; each is explicitly skipped with a
 reason and will fail if enabled before its assertions are implemented.
-The [scenario registry](../testing/scenarios/README.md) tracks their broader prerequisites.
+The [scenario registry](../testing/scenarios/README.md) tracks their broader prerequisites, and deferred hardware validations and bench/RF concessions split from `DOE-89` are tracked in Linear `DOE-92`.
 
 | Pending check | Affected tools/areas | Pseudocode and remaining work |
 | --- | --- | --- |

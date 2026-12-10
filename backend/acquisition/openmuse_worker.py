@@ -14,9 +14,10 @@ import sys
 from contextlib import redirect_stdout
 from dataclasses import dataclass
 
-from backend.acquisition.openmuse_packets import PacketDecoder
+from backend.acquisition.openmuse_packets import TelemetryPacketDecoder
 from backend.acquisition.openmuse_session import run_session
 from backend.acquisition.protocol import ProtocolError
+from backend.acquisition.telemetry_hooks import extended_telemetry_enabled
 from backend.acquisition.worker_io import Controls, Output
 
 MAX_SCAN_SECONDS = 10
@@ -82,12 +83,17 @@ async def operation(args: Arguments, controls: Controls, output: Output) -> None
             stopped.cancel()
             await asyncio.gather(scan, stopped, return_exceptions=True)
     elif args.device_id:
+        ext = extended_telemetry_enabled()
         await run_session(
             BleakConnection(args.device_id),
-            PacketDecoder(decode),
+            TelemetryPacketDecoder(
+                decode, extended_telemetry=ext, stage3b_enabled=False
+            ),
             output,
             controls.stop,
             args.device_id,
+            commands=getattr(controls, "commands", None),
+            extended_telemetry=ext,
         )
     if controls.invalid:
         raise ProtocolError("Invalid acquisition control command.")

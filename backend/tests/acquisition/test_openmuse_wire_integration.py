@@ -8,6 +8,7 @@ Related implementation/run map: docs/CAPABILITY-MAP.md#athena-acquisition.
 
 import asyncio
 import os
+from contextlib import suppress
 from types import SimpleNamespace
 
 import pytest
@@ -60,17 +61,25 @@ def test_athena_commands_notifications_decoder_and_cleanup_work_together(monkeyp
         read, write = os.pipe()
         try:
             output = Output("8.0.5", write)
-            await run_session(
-                connection,
-                PacketDecoder(client.decode),
-                output,
-                stop,
-                "synthetic-athena",
-            )
+            writer = asyncio.create_task(output.run())
+            try:
+                await run_session(
+                    connection,
+                    PacketDecoder(client.decode),
+                    output,
+                    stop,
+                    "synthetic-athena",
+                )
+                await output.drain()
+            finally:
+                writer.cancel()
+                with suppress(asyncio.CancelledError):
+                    await writer
             decoder = EventDecoder("8.0.5", "openmuse")
-            frames = []
-            while not output.queue.empty():
-                frames.append(decoder.decode(output.queue.get_nowait().decode()))
+            raw_bytes = os.read(read, 65536)
+            frames = [
+                decoder.decode(line.decode("utf-8")) for line in raw_bytes.splitlines()
+            ]
             samples = [event for event in frames if isinstance(event, EegEvent)]
             assert len(samples) == 2
             assert samples[0].channels == ["TP9", "AF7", "AF8", "TP10"]

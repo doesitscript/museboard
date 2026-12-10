@@ -33,6 +33,17 @@ ObservationTags = Annotated[
 ]
 
 
+TELEMETRY_STREAM_NAMES: tuple[str, ...] = (
+    "aux_eeg",
+    "optics",
+    "imu",
+    "battery",
+    "control",
+    "drl_ref",
+    "discontinuities",
+)
+
+
 class CaptureError(ValueError):
     """An invalid capture operation, with a safe user-facing explanation."""
 
@@ -53,6 +64,9 @@ class Capture(BaseModel):
     elapsed_seconds: FiniteFloat = 0
     sample_count: int = 0
     message: str | None = None
+    telemetry_stream_counts: dict[str, int] = Field(default_factory=dict)
+    raw_debug_enabled: bool = False
+    streams_incomplete: tuple[str, ...] = ()
 
 
 class MarkerInput(BaseModel):

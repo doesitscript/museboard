@@ -1,6 +1,7 @@
 """Native worker ownership, bounded protocol queues, and verified process exit."""
 
 import asyncio
+import json
 from collections.abc import AsyncGenerator, Callable
 from contextlib import suppress
 from pathlib import Path
@@ -18,7 +19,12 @@ from backend.acquisition.protocol import (
     EventDecoder,
     NativeEvent,
     ProtocolError,
+    RawDebugEvent,
 )
+
+RAW_DEBUG_QUEUE_LIMIT = 256
+ESSENTIAL_QUEUE_LIMIT = 1024
+CONTROL_COMMAND_BYTES = 4096
 
 
 class NativeAdapter:
@@ -47,8 +53,12 @@ class NativeAdapter:
         self._stop_task: asyncio.Task[None] | None = None
         self._stop_requested = False
         self._queue: asyncio.Queue[NativeEvent | ProtocolError | None] = asyncio.Queue(
-            128
+            ESSENTIAL_QUEUE_LIMIT
         )
+        self._raw_debug_queue: asyncio.Queue[RawDebugEvent | None] = asyncio.Queue(
+            RAW_DEBUG_QUEUE_LIMIT
+        )
+        self.adapter_raw_debug_dropped_count = 0
         self._eof = asyncio.Event()
         self._failure: ProtocolError | None = None
         self._decoder = EventDecoder(sdk_version, transport)
@@ -150,13 +160,59 @@ class NativeAdapter:
                     if not line.endswith(b"\n"):
                         self._fail("Truncated native event frame.")
                         continue
-                    await self._offer(self._decoder.decode(line.decode("utf-8")))
+                    event = self._decoder.decode(line.decode("utf-8"))
+                    if isinstance(event, RawDebugEvent):
+                        self._enqueue_raw_debug(event)
+                    else:
+                        await self._offer(event)
                 except (UnicodeError, ValueError):
                     self._fail("Invalid or oversized native event frame.")
             if self._failure is None:
                 await self._offer(None)
         finally:
+            self._close_raw_debug_queue()
             self._eof.set()
+
+    def _enqueue_raw_debug(self, event: RawDebugEvent) -> None:
+        if self._stop_requested:
+            return
+        try:
+            self._raw_debug_queue.put_nowait(event)
+        except asyncio.QueueFull:
+            self.adapter_raw_debug_dropped_count += 1
+
+    def _close_raw_debug_queue(self) -> None:
+        if self._raw_debug_queue.full():
+            with suppress(asyncio.QueueEmpty):
+                self._raw_debug_queue.get_nowait()
+                self.adapter_raw_debug_dropped_count += 1
+        with suppress(asyncio.QueueFull):
+            self._raw_debug_queue.put_nowait(None)
+
+    async def raw_debug_events(self) -> AsyncGenerator[RawDebugEvent, None]:
+        """Yield side-channel raw BLE frames off `_queue`."""
+        while True:
+            item = await self._raw_debug_queue.get()
+            if item is None:
+                return
+            yield item
+
+    async def send_command(self, payload: dict[str, object]) -> None:
+        """Write a bounded runtime JSON control command while keeping stdin open."""
+        worker = self._worker()
+        if worker.stdin is None or worker.returncode is not None:
+            raise ProtocolError("The native worker cannot accept control commands.")
+        encoded = (json.dumps(payload, separators=(",", ":")) + "\n").encode("utf-8")
+        if len(encoded) > CONTROL_COMMAND_BYTES:
+            raise ProtocolError("Control command exceeds size limit.")
+        try:
+            async with asyncio.timeout(self.timeout):
+                worker.stdin.write(encoded)
+                await worker.stdin.drain()
+        except (OSError, TimeoutError) as error:
+            raise ProtocolError(
+                "The native control command could not finish."
+            ) from error
 
     async def _next(self) -> NativeEvent | None:
         event = await self._queue.get()

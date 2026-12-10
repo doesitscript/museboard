@@ -150,7 +150,7 @@ records additional fixtures and precise validations still needing work.
 
 ## Pending validation contracts
 
-`backend/tests/labs/test_openmuse_pending.py` contains four explicitly skipped
+`backend/tests/acquisition/test_openmuse_pending.py` contains four explicitly skipped
 TODO tests for contact quality, reference timing, packet loss/order and
 power-off/keepalive behavior. Default verbose pytest output shows their names
 and `SKIPPED`; `-rs` also prints the reasons. Skips are not passes and do not

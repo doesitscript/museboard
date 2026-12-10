@@ -1,9 +1,11 @@
 """Dashboard recording/annotation endpoints and streaming offline exports.
 
 Capability: activity capture. First-party HTTP boundary for manager.py.
-Related: frontend/src/api.ts, capture-types.ts, capture-decode.ts and CapturePanel.
+Related: frontend/src/api.ts, capture-types.ts, capture-decode.ts, telemetry_readers.py.
 Run/source/replacement map: docs/CAPABILITY-MAP.md#activity-capture.
 """
+
+from __future__ import annotations
 
 from typing import Annotated, Literal
 
@@ -21,6 +23,7 @@ from backend.capture.models import (
     MarkerUpdate,
 )
 from backend.capture.samples import chunk_rows
+from backend.capture.telemetry_readers import ExportableTelemetryStream
 
 router = APIRouter(prefix="/api/captures")
 
@@ -48,6 +51,11 @@ class StartCapture(BaseModel):
     mode: Literal["continuous", "range"] = "continuous"
 
 
+class DebugRawRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    enabled: bool
+
+
 @router.get("", operation_id="list_captures")
 def list_captures(captures: Manager) -> list[Capture]:
     """List recordings without reading or transmitting sensor values."""
@@ -67,9 +75,17 @@ def get_capture(capture_id: str, captures: Manager) -> Capture:
 
 
 @router.post("/{capture_id}/stop", operation_id="stop_capture")
-def stop_capture(capture_id: str, captures: Manager) -> Capture:
-    """Flush and stop recording while leaving the hardware session running."""
-    return captures.stop(capture_id)
+async def stop_capture(capture_id: str, current: Service) -> Capture:
+    """Disarm any opt-in debug sink and flush/stop recording cleanly."""
+    return await current.stop_capture(capture_id)
+
+
+@router.post("/{capture_id}/debug-raw", operation_id="set_capture_debug_raw")
+async def set_capture_debug_raw(
+    capture_id: str, body: DebugRawRequest, current: Service
+) -> Capture:
+    """Explicit opt-in arm/disarm for capture-scoped raw BLE debug bytes."""
+    return await current.set_capture_raw_debug(capture_id, body.enabled)
 
 
 @router.get("/{capture_id}/markers", operation_id="list_capture_markers")
@@ -120,6 +136,27 @@ def export_csv(
         media_type="text/csv",
         headers={
             "Content-Disposition": f'attachment; filename="{capture.id}-{kind}.csv"'
+        },
+    )
+
+
+@router.get(
+    "/{capture_id}/streams/{stream_name}.csv", operation_id="telemetry_stream_csv"
+)
+def telemetry_stream_csv(
+    capture_id: str,
+    stream_name: ExportableTelemetryStream,
+    captures: Manager,
+) -> StreamingResponse:
+    """Stream a CSV export for one decoded non-debug telemetry/audit stream."""
+    capture = captures.ensure_exportable(capture_id)
+    return StreamingResponse(
+        chunk_rows(captures.stream_csv(capture.id, stream_name)),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="{capture.id}-{stream_name}.csv"'
+            )
         },
     )
 

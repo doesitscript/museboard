@@ -13,17 +13,20 @@ from starlette.requests import HTTPConnection
 from starlette.websockets import WebSocketDisconnected, WebSocketState
 
 from backend.acquisition.prepare import PreparationError
-from backend.acquisition.protocol import Device
+from backend.acquisition.protocol import ControlCommandAckEvent, Device
 from backend.acquisition.runtime import RuntimeReadiness
 from backend.acquisition.service import (
     AcquisitionService,
     AdapterFactory,
+    ControlRateLimitError,
+    ControlTimeoutError,
     NativeUnavailable,
     RunNotFound,
     SessionBusy,
 )
 from backend.acquisition.store import Run
 from backend.analysis.api import router as analysis_router
+from backend.analysis.api import telemetry_router as telemetry_analysis_router
 from backend.capture.api import router as capture_router
 from backend.capture.models import CaptureError
 
@@ -59,6 +62,8 @@ def create_app(
         PreparationError,
         SessionBusy,
         CaptureError,
+        ControlTimeoutError,
+        ControlRateLimitError,
     ):
         app.add_exception_handler(error, client_error)
 
@@ -68,6 +73,7 @@ def create_app(
     app.include_router(capture_router)
     # TODO N18: Exercise this offline review with a real user-labeled MS-03 capture.
     app.include_router(analysis_router)
+    app.include_router(telemetry_analysis_router)
     return app
 
 
@@ -85,7 +91,14 @@ router = APIRouter()
 
 
 async def client_error(request: Request, error: Exception) -> JSONResponse:
-    status = 404 if isinstance(error, RunNotFound) else 409
+    if isinstance(error, RunNotFound):
+        status = 404
+    elif isinstance(error, ControlTimeoutError):
+        status = 504
+    elif isinstance(error, ControlRateLimitError):
+        status = 429
+    else:
+        status = 409
     return JSONResponse(status_code=status, content={"detail": str(error)})
 
 
@@ -117,6 +130,15 @@ def current_session(service: Service) -> Run | None:
 async def stop_session(run_id: str, service: Service) -> Run:
     """Stop a session and return its final result after cleanup."""
     return await service.stop_session(run_id)
+
+
+@router.post(
+    "/api/sessions/{run_id}/query-control-status",
+    operation_id="query_control_status",
+)
+async def query_control_status(run_id: str, service: Service) -> ControlCommandAckEvent:
+    """Issue a bounded rate-limited read-only `v6`/`s` query on OpenMuse."""
+    return await service.query_control_status(run_id)
 
 
 @router.get("/api/runs", operation_id="list_runs")

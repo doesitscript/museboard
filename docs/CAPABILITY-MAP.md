@@ -21,6 +21,7 @@ implementation was imported. There is no runtime component to activate/remove.
 | muse-lsl / muse-js | Reviewed test/lifecycle/visualization patterns, not production acquisition dependencies. | Exact revisions and accepted/rejected adaptations: [test-source review](testing/UPSTREAM-INTEGRATION-REVIEW.md), [fitting review](bluetooth/contact-display-research.md). |
 | Visualization workspace (Phases 0–5) / user-requested design | First-party: `backend/visualization/` (contracts, registries, leases, bounded DSP pool, replay groups, `welch_psd@1.0.0`, `dual_delta@1.0.0`, `sync_anchors.py`, `workbench_bridge.py`, experiment store; flag `MUSEBOARD_ENABLE_VISUALIZATION`, default on, `0` removes routes) and `frontend/src/visualization/` (Dockview workspace, TransformBinder, all 6 plugins 01–06). Calls pinned `dockview-react@8.9.0`, `webgl-plot@1.1.2`, lazy-split `butterchurn@2.6.7`, and `butterchurn-presets@2.4.7`. | [Plan](visualize-discussion/IMPLEMENTATION-PLAN.md), [master spec](visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md), [responses log](visualize-discussion/ANTIGRAVITY-DESIGN-RESPONSES.md). Removal: export `MUSEBOARD_ENABLE_VISUALIZATION=0` or delete both folders, `backend/app.py` router mount, `App.tsx` view toggle, and optional observers in `acquisition/service.py`; capture/acquisition contracts are unchanged. |
 | MNE-LSL / Krigolson / processing proposals | Research references and sibling source checkout; no replay/analysis product implementation imported. | [Resource roles](RESOURCE-ROLES.md), [Krigolson review](KRIGOLSON-REVIEW.md), [proposals](../proposal.markdown). The MNE-LSL checkout is `/Users/joshc/develop/mne-lsl`. |
+| Full MS-03 telemetry & open derived analytics (`DOE-89`) | First-party bounded Athena framing/CONTROL/multi-stream capture, opt-in raw debug storage guards, and open 5-band/score/candidate analytics (`MNE` not installed; calls NumPy `2.5.5` / SciPy `1.18.1` and `OpenMuse 0.1.8`; reconciles header refs with `eugenehp/muse-rs`). | [Packet & plan](plans/2026-12-08--full-telemetry-capture-and-open-equivalents/PLAN.md), [producer contract](plans/2026-12-08--full-telemetry-capture-and-open-equivalents/PRODUCER-CONTRACT.md); OpenMuse `a9be252188321e269537eabf609bc207be293f8c`; `eugenehp/muse-rs` `0293bc791c2c53a1c5a2c4e1047bbcc4f5836d2a` (Apache-2.0 reference). |
 
 “Calls upstream” means our code invokes an installed library. “Adapted” means
 behavior/patterns were deliberately translated into our implementation. A
@@ -247,3 +248,23 @@ First-party multi-pane visualization workspace and engine-independent typed sign
   1. Instant disable (zero edits): `MUSEBOARD_ENABLE_VISUALIZATION=0` (skips mounting `/api/visualization/*` and hides the Visualization tab).
   2. Single-plugin removal: delete `frontend/src/visualization/plugins/<plugin>/` and its `builtin.ts` registration (saved experiments fall back to `PlaceholderPane`).
   3. Full removal: delete `backend/visualization/`, `backend/tests/visualization/`, `frontend/src/visualization/`, `e2e/visualization*.spec.ts`, the `backend/app.py` router mount, the `App.tsx` view toggle, and the optional `set_visualization_observers` hook in `backend/acquisition/service.py`. Existing captures, markers, recordings, and Activity Observation Reviews remain intact.
+
+## Full MS-03 telemetry & open derived analytics (`DOE-89`)
+
+First-party producer, multi-stream capture, privacy guard, and open derived analytics layer ([PLAN](plans/2026-12-08--full-telemetry-capture-and-open-equivalents/PLAN.md), [PRODUCER-CONTRACT](plans/2026-12-08--full-telemetry-capture-and-open-equivalents/PRODUCER-CONTRACT.md), [CAPTURE-AND-PRIVACY-CONTRACT](plans/2026-12-08--full-telemetry-capture-and-open-equivalents/CAPTURE-AND-PRIVACY-CONTRACT.md), [DERIVED-ANALYTICS-CONTRACT](plans/2026-12-08--full-telemetry-capture-and-open-equivalents/DERIVED-ANALYTICS-CONTRACT.md)). Software-only Phases 1–2, Stage 3A framing, and Phase 4 accepted in Cycle 008; remaining live MS-03 inspection & physical/concession obligations split with user approval to Linear `DOE-92`.
+
+```text
+backend/acquisition/openmuse_framing.py   bounded Athena packet/subpacket walker, 0x88 var, Stage 3A 0x53 skip, discontinuities
+backend/acquisition/openmuse_control.py   fail-closed explicit-mode CONTROL JSON reassembler + strict allowlist
+backend/acquisition/telemetry_hooks.py    consumer-neutral TelemetryProducerObserver seam for DOE-90 TelemetryAdminHub
+backend/capture/storage_guard.py          per-destination Git ignore/tracking, symlink-subtree, and SDK-root guards
+backend/capture/telemetry_readers.py      bounded stream CSV exports & NDJSON/discontinuity readers
+backend/analysis/bands_v2.py              spectral_bands_v2@1.0.0 (512/64 NumPy/SciPy Welch) & causal session_score_v1@1.0.0
+backend/analysis/detectors_v1.py          detectors_v1@1.0.0 causal blink/jaw/motion/contact candidates (n14_validated=False)
+backend/analysis/live_runner.py           LiveTelemetryAnalytics off-callback observer with per-run closing drain
+backend/analysis/telemetry_review.py      offline telemetry-reviews report engine, owned O_EXCL atomic publish
+```
+
+- **Integration seams:** `AcquisitionService._route_essential_event` / `LEGACY_EVENT_TYPES` keeps legacy 4-ch WS/events/samples.ndjson/CSV/v1-reviews unchanged; `register_telemetry_observer(..., include_raw_debug=False)` feeds `DOE-90` (`TelemetryAdminHub`) without duplicate BLE ownership.
+- **Verification & limits:** `npm run check:all && npm run build && npm run e2e` (isolated temp `MUSEBOARD_DB` + `MUSEBOARD_RECORDINGS_ROOT`); synthetic `TODO N18` fixtures do not close `DOE-92` (`fw 3.1.29` incoming `CONTROL`/`0x88`, Stage 3B `0x53`, or physical `N13`/`N14`/`N17`).
+- **Rollback:** export `MUSEBOARD_ENABLE_EXTENDED_TELEMETRY=0` or unregister `LiveTelemetryAnalytics` / detach `TelemetryStreamWriter` while keeping existing captures, markers, and v1 reviews readable.
