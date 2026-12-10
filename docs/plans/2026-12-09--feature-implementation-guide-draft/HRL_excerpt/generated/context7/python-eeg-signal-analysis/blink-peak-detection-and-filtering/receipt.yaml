@@ -1,0 +1,50 @@
+library_id: /scipy/scipy/v1.18.1
+additional_library_ids:
+  - /numpy/numpy/v2.5.4
+  - /websites/numpy_doc
+  - /mne-tools/mne-python/v1.13.2
+retrieved_at: '2026-12-09'
+topic: NumPy vector primitives, SciPy find_peaks/butter/sosfiltfilt/MAD, and MNE-Python EOG blink detection reference
+query: >-
+  scipy.signal.find_peaks parameters height distance prominence width examples;
+  scipy.signal.butter and scipy.signal.sosfiltfilt zero-phase bandpass filter;
+  scipy.stats.median_abs_deviation robust scale threshold MAD;
+  numpy.asarray numpy.median numpy.abs numpy.isfinite boolean masking;
+  mne find_eog_events and peak_finder blink detection frontal EEG
+tool: docker-ctx7-cli
+returned_version: 'scipy v1.18.1 / numpy v2.5.4+2.5.5 / mne v1.13.2'
+limitations:
+  - >-
+    Context7 docs on /scipy/scipy/v1.18.1 returned release notes and tutorial
+    snippets rather than full parameter tables for find_peaks, butter,
+    sosfiltfilt, and median_abs_deviation. Closed by querying ctx7 code on
+    /scipy/scipy/v1.18.1 and inspecting exact docstrings/signatures from the
+    pinned scipy==1.18.1 installation in MuseBoard's .venv.
+  - >-
+    MNE-Python (/mne-tools/mne-python/v1.13.2) is documented as a conceptual
+    algorithm reference only; it is NOT installed in MuseBoard's runtime.
+  - >-
+    Segment discontinuities (EEG gaps, channel changes, timestamp source changes)
+    must be handled before zero-phase filtering; see MuseBoard backend/analysis/spectral.py.
+source_refs:
+  - https://github.com/scipy/scipy/blob/v1.18.1/doc/source/release/1.1.0-notes.rst
+  - https://github.com/scipy/scipy/blob/v1.18.1/doc/source/release/1.2.0-notes.rst
+  - https://github.com/scipy/scipy/blob/v1.18.1/doc/source/release/0.16.0-notes.rst
+  - https://github.com/scipy/scipy/blob/v1.18.1/doc/source/release/0.18.0-notes.rst
+  - https://github.com/scipy/scipy/blob/v1.18.1/doc/source/release/1.5.0-notes.rst
+  - https://github.com/scipy/scipy/blob/v1.18.1/doc/source/release/1.17.0-notes.rst
+  - https://github.com/scipy/scipy/blob/v1.18.1/doc/source/tutorial/signal.rst
+  - https://numpy.org/doc/stable/reference/generated/numpy.asarray.html
+  - https://numpy.org/doc/stable/reference/generated/numpy.isfinite.html
+  - https://numpy.org/doc/stable/reference/generated/numpy.median.html
+  - https://github.com/mne-tools/mne-python/blob/v1.13.2/mne/preprocessing/eog.py
+  - https://github.com/mne-tools/mne-python/blob/v1.13.2/mne/preprocessing/_peak_finder.py
+local_evidence:
+  workspace: /Users/joshc/develop/museboard-doe-83
+  collected_at: '2026-12-09'
+  commands:
+    - uv run python -c 'import inspect, scipy.signal, scipy.stats, numpy, pydantic; ...'
+    - uv run python -c 'import scipy.signal, scipy.stats; ...'
+  verified_findings:
+    - 'MuseBoard runtime versions: Python 3.12.12, numpy 2.5.5, scipy 1.18.1, pydantic 2.14.4.'
+    - 'Exact parameter signatures verified for find_peaks, butter, sosfiltfilt, and median_abs_deviation.'

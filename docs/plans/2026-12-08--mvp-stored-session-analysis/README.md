@@ -11,7 +11,10 @@ performs no detection and cannot report "no spikes".
 The reusable framework, revised selection behavior, API contract, dashboard
 section and tests are described in [the implementation plan](PLAN.md). The
 algorithm registry is designed to accept additional typed offline algorithms
-without changing acquisition or capture storage.
+without changing acquisition or capture storage. For a system overview comparing
+this pending stored-session workflow with the implemented off-loop
+`AF7`+`AF8` blink-sync detector (`sync_anchors.py`), see
+[Blink Identification & Workflow Design](../../BLINK-IDENTIFICATION-DESIGN.md).
 
 [PlotJuggler implementation research and handoff](tool_implementation/README.md)
 provides a Windows companion-tool workflow for the same saved capture, including

@@ -1,0 +1,9 @@
+interface:
+  display_name: "Feature HRL Study Pack"
+  short_description: "Build grouped HRL study packs, CLI cmds, and doc links"
+  default_prompt: >-
+    Use $feature-hrl-study-pack to research a feature's libraries, language
+    contracts, worked examples, CLI study commands, and official online doc
+    links, persist the grouped study guide and Context7 packs into
+    homelab-reference-library, rebuild HRL indexes, and optionally export an
+    HRL_excerpt copy into the project.

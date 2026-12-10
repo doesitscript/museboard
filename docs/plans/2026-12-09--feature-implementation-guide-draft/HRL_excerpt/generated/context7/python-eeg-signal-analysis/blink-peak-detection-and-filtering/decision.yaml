@@ -1,0 +1,63 @@
+schema_version: 1
+information_requested:
+  - NumPy vector and finiteness primitives used for frontal EEG blink-series extraction
+  - SciPy peak finding (find_peaks), zero-phase IIR filtering (butter/sosfiltfilt), and robust MAD scale
+  - MNE-Python EOG blink/peak detection reference architecture vs MuseBoard sync_anchors.py
+  - CLI and official online documentation references for study and code review
+preferred_source:
+  type: context7
+  transport: docker-ctx7-cli
+  library_id: /scipy/scipy/v1.18.1
+  query: >-
+    find_peaks, butter, sosfiltfilt, median_abs_deviation, numpy median/asarray/isfinite,
+    and mne find_eog_events/peak_finder
+preferred_source_result:
+  attempted: true
+  success: partial
+  reason: >-
+    Docker ctx7 CLI succeeded for NumPy reference docs (/websites/numpy_doc),
+    SciPy release notes and signal tutorial (/scipy/scipy/v1.18.1), and MNE
+    source/changelog pointers (/mne-tools/mne-python/v1.13.2). Full SciPy
+    parameter docstrings were supplemented via ctx7 code and local pinned
+    scipy==1.18.1 inspection in MuseBoard's .venv.
+selected_source:
+  type: mixed
+  primary:
+    type: context7
+    transport: docker-ctx7-cli
+    library_ids:
+      - /scipy/scipy/v1.18.1
+      - /numpy/numpy/v2.5.4
+      - /websites/numpy_doc
+      - /mne-tools/mne-python/v1.13.2
+  local_supplement:
+    type: pinned_venv_docstrings
+    workspace: /Users/joshc/develop/museboard-doe-83
+    note: >-
+      Exact inspect.signature and __doc__ output from pinned scipy==1.18.1 and
+      numpy==2.5.5 in MuseBoard .venv.
+  location: generated/context7/python-eeg-signal-analysis/blink-peak-detection-and-filtering
+selection_reason: >-
+  Followed conversation-research-to-library-docker-context7-cli after Antigravity
+  MCP server had zero enabled tools. Combining Docker ctx7 CLI with pinned
+  runtime docstrings yields exact version-matched signatures and examples.
+confidence: high
+confidence_reason: >-
+  Signatures and parameter behavior verified directly against MuseBoard's
+  pinned scipy==1.18.1 and numpy==2.5.5 runtime plus upstream v1.18.1/v2.5.4
+  and MNE v1.13.2 Context7 sources.
+negative_results:
+  - question: Does MuseBoard install or run MNE-Python at runtime?
+    outcome: >-
+      NO. MNE-Python is NOT in MuseBoard pyproject.toml and is cited solely as
+      an upstream research reference alongside backend/visualization/sync_anchors.py.
+review_required: false
+review_notes:
+  - >-
+    Keep hardware caveats explicit: physical timing, channel units, and
+    electrode contact gates (N13, N14, N17) remain unvalidated on live hardware;
+    confirmed blink anchors never grant shared_clock.
+future_recheck:
+  when: >-
+    When MuseBoard updates numpy or scipy in pyproject.toml, or when
+    BlinkSpikeCandidates.run is implemented in backend/analysis/spike_candidates.py.

@@ -1,0 +1,28 @@
+# Excerpt from /Users/joshc/develop/homelab-reference-library/catalog.yaml
+# Canonical registration lives in homelab-reference-library/catalog.yaml under technologies.python-eeg-signal-analysis.
+
+technologies:
+  python-eeg-signal-analysis:
+    vendor_path: vendor/python-eeg-signal-analysis
+    source_document: vendor/python-eeg-signal-analysis/SOURCE.md
+    generated_context7_path: generated/context7/python-eeg-signal-analysis
+    implementation_path: implementation-guides/python
+    context7_library_ids:
+      - /scipy/scipy/v1.18.1
+      - /numpy/numpy/v2.5.4
+      - /websites/numpy_doc
+      - /mne-tools/mne-python/v1.13.2
+      - /python/cpython/v3.12.16
+      - /pydantic/pydantic/v2.14.1
+    status: selected_documented
+    notes: >
+      Grouped study & Context7 reference for MuseBoard (doesitscript/museboard)
+      blink-identification and stored-session spike-analysis workflows.
+      Pack 1 (generated/context7/python-eeg-signal-analysis/blink-peak-detection-and-filtering/)
+      covers NumPy primitives, SciPy find_peaks/butter/sosfiltfilt/MAD (pinned
+      scipy==1.18.1, numpy==2.5.5), and MNE-Python EOG reference patterns (not
+      installed in MuseBoard). Pack 2 (python312-and-pydantic-v2-patterns/) covers
+      classes/bound methods, @register_algorithm decorators, Protocol, frozen
+      dataclasses, yield/Iterator streaming, pydoc, and Pydantic v2 strict models.
+      Unified study + CLI/online command guide:
+      implementation-guides/python/blink-detection-algorithm-and-python-study-guide.md.

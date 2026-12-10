@@ -1,0 +1,45 @@
+schema_version: 1
+information_requested:
+  - Python 3.12 classes, bound methods (Class.method notation), and decorators
+  - Structural subtyping (typing.Protocol) and frozen dataclasses
+  - Streaming generators (yield / Iterator) and built-in pydoc CLI inspection
+  - Pydantic v2 BaseModel, ConfigDict(frozen=True, extra='forbid'), Field constraints, FiniteFloat, and JSON methods
+preferred_source:
+  type: context7
+  transport: docker-ctx7-cli
+  library_id: /python/cpython/v3.12.16
+  query: >-
+    CPython 3.12 classes/Protocol/dataclasses/generators/pydoc and Pydantic v2
+    BaseModel/ConfigDict/FiniteFloat/Field/JSON
+preferred_source_result:
+  attempted: true
+  success: full
+  reason: >-
+    Docker ctx7 CLI returned complete CPython v3.12.16 library/tutorial docs
+    and Pydantic v2.14.1 docs for every requested concept.
+selected_source:
+  type: context7
+  primary:
+    type: context7
+    transport: docker-ctx7-cli
+    library_ids:
+      - /python/cpython/v3.12.16
+      - /pydantic/pydantic/v2.14.1
+  location: generated/context7/python-eeg-signal-analysis/python312-and-pydantic-v2-patterns
+selection_reason: >-
+  Followed conversation-research-to-library-docker-context7-cli using exact
+  major/minor version streams matching MuseBoard's Python 3.12.12 and Pydantic 2.14.4.
+confidence: high
+confidence_reason: >-
+  All snippets come directly from official CPython v3.12.16 and Pydantic v2.14.1
+  docs via Docker ctx7 CLI and match MuseBoard's actual imports and behavior.
+negative_results: []
+review_required: false
+review_notes:
+  - >-
+    When using @runtime_checkable on a Protocol in Python 3.12+, remember that
+    isinstance() checks attribute presence via inspect.getattr_static() rather
+    than method parameter/return types.
+future_recheck:
+  when: >-
+    When MuseBoard upgrades past Python 3.12 or Pydantic v2.

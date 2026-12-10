@@ -1,0 +1,41 @@
+library_id: /python/cpython/v3.12.16
+additional_library_ids:
+  - /pydantic/pydantic/v2.14.1
+retrieved_at: '2026-12-09'
+topic: Python 3.12 classes, decorators, Protocol, frozen dataclasses, generators, pydoc, and Pydantic v2 strict models
+query: >-
+  classes methods instance objects dot notation tutorial examples;
+  typing.Protocol structural subtyping and class decorators examples;
+  dataclasses dataclass frozen=True immutable data class examples;
+  generators yield Iterator streaming examples;
+  pydoc command line documentation help usage;
+  BaseModel ConfigDict frozen extra forbid Field FiniteFloat Literal model_dump_json model_validate_json
+tool: docker-ctx7-cli
+returned_version: 'cpython v3.12.16 / pydantic v2.14.1 (runtime 3.12.12 / 2.14.4)'
+limitations:
+  - >-
+    Context7 returned CPython 3.12.16 and Pydantic 2.14.1 docs while MuseBoard's
+    local .venv pins Python 3.12.12 and Pydantic 2.14.4. FiniteFloat alias
+    definition was additionally verified directly in the local .venv.
+source_refs:
+  - https://github.com/python/cpython/blob/v3.12.16/Doc/tutorial/classes.rst
+  - https://github.com/python/cpython/blob/v3.12.16/Doc/howto/descriptor.rst
+  - https://github.com/python/cpython/blob/v3.12.16/Doc/library/functions.rst
+  - https://github.com/python/cpython/blob/v3.12.16/Doc/library/typing.rst
+  - https://github.com/python/cpython/blob/v3.12.16/Doc/library/dataclasses.rst
+  - https://github.com/python/cpython/blob/v3.12.16/Doc/howto/functional.rst
+  - https://github.com/python/cpython/blob/v3.12.16/Doc/library/pydoc.rst
+  - https://github.com/pydantic/pydantic/blob/v2.14.1/docs/errors/validation_errors.md
+  - https://github.com/pydantic/pydantic/blob/v2.14.1/docs/concepts/json.md
+  - https://github.com/pydantic/pydantic/blob/v2.14.1/docs/concepts/serialization.md
+  - https://github.com/pydantic/pydantic/blob/v2.14.1/docs/api/standard_library_types.md
+  - https://github.com/pydantic/pydantic/blob/v2.14.1/docs/concepts/fields.md
+local_evidence:
+  workspace: /Users/joshc/develop/museboard-doe-83
+  collected_at: '2026-12-09'
+  commands:
+    - uv run python -c 'import sys, numpy, scipy, pydantic, fastapi; ...'
+    - uv run python -c 'import inspect, scipy.signal, scipy.stats, numpy, pydantic; ...'
+  verified_findings:
+    - 'MuseBoard Python: 3.12.12; Pydantic: 2.14.4.'
+    - 'pydantic.FiniteFloat resolves to typing.Annotated[float, AllowInfNan(allow_inf_nan=False)].'

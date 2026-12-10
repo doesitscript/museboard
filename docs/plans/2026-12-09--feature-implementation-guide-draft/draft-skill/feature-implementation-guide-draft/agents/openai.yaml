@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feature Implementation Guide (Draft)"
+  short_description: "Map feature code, tests, data, and focused reading"
+  default_prompt: "Use $feature-implementation-guide-draft to explain where this feature belongs, its tests and test data, key functions and types, workflow, reading examples, and practical onboarding details."

@@ -281,7 +281,7 @@ No backend or recording lifecycle change is involved.
 
 ## Visualization workspace
 
-First-party multi-pane visualization workspace and engine-independent typed signal/transform contract ([plan](visualize-discussion/IMPLEMENTATION-PLAN.md), [master spec](visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md), [first-pass plugins](visualize-discussion/first_pass_visualizations/README.md)).
+First-party multi-pane visualization workspace and engine-independent typed signal/transform contract ([plan](visualize-discussion/IMPLEMENTATION-PLAN.md), [master spec](visualize-discussion/SIGNAL-COMPATIBILITY-MASTER-PROPERTIES.md), [first-pass plugins](visualize-discussion/first_pass_visualizations/README.md), [blink identification & workflow design](BLINK-IDENTIFICATION-DESIGN.md)).
 
 - **Pinned upstream runtime dependencies (SHA-512 verified in `package-lock.json`):**
   - `butterchurn@2.6.7` (`gitHead: d90f271be02969d8f16a3ed6b6960c971da6eff9`, `sha512-BJiRA8L0L2+84uoG2SSfkp0kclBuN+vQKf217pK7pMlwEO2ZEg3MtO2/o+l8Qpr8Nbejg8tmL1ZHD1jmhiaaqg==`) — lazy dynamic `import()` chunk (`plugins/butterchurn/`).
@@ -297,3 +297,26 @@ First-party multi-pane visualization workspace and engine-independent typed sign
   1. Instant disable (zero edits): `MUSEBOARD_ENABLE_VISUALIZATION=0` (skips mounting `/api/visualization/*` and hides the Visualization tab).
   2. Single-plugin removal: delete `frontend/src/visualization/plugins/<plugin>/` and its `builtin.ts` registration (saved experiments fall back to `PlaceholderPane`).
   3. Full removal: delete `backend/visualization/`, `backend/tests/visualization/`, `frontend/src/visualization/`, `e2e/visualization*.spec.ts`, the `backend/app.py` router mount, the `App.tsx` view toggle, and the optional `set_visualization_observers` hook in `backend/acquisition/service.py`. Existing captures, markers, recordings, and Activity Observation Reviews remain intact.
+
+## Feature implementation guide — draft skill
+
+First-party documentation guidance extracted from the user's implementation
+walkthrough and 2026-12-09 refinement requests. The
+[draft packet](plans/2026-12-09--feature-implementation-guide-draft/README.md)
+groups its plan, portable `feature-implementation-guide-draft` skill, UI metadata,
+worked example, a grouped copy of the companion global skill
+`feature-hrl-study-pack` (canonical source in `global-skills`), and the
+project-local `HRL_excerpt/` copy of the MuseBoard `python-eeg-signal-analysis`
+HRL study pack. It maps implementation, tests/test-data builders, project symbols,
+workflow, clickable reading examples + CLI lookup commands, onboarding, and
+important contracts. External API documentation is referenced; no detector or
+upstream code is imported.
+
+**Use/verify/remove:** invoke `feature-implementation-guide-draft` by the skill
+file path in the packet README (or invoke `$feature-hrl-study-pack` globally for
+persisting grouped HRL study packs); validation and pending trials are recorded in
+its PLAN. `feature-implementation-guide-draft` is not installed or synced and adds
+no application runtime hook. Stop invoking it, or remove this packet and entry,
+to disable the project-local draft and `HRL_excerpt/`; capture data and application
+contracts are
+independent.
