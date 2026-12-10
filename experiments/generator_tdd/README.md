@@ -1,19 +1,23 @@
-# Generator.py TDD exercise — runnable files
+# Deferred generator integration bridge
 
-The teaching documentation now lives beside the branch implementation plan:
+The learner's generator and its starter tests now live in the backend test tree:
 
-- [Teaching packet and session index](../../docs/plans/2026-12-08--mvp-stored-session-analysis_Teaching/README.md).
-- [Step-by-step walkthrough](../../docs/plans/2026-12-08--mvp-stored-session-analysis_Teaching/WALKTHROUGH.md).
+- [Generator](../../backend/tests/support/signal_generator.py) — reusable synthetic
+  input builder, moved from root `Generator.py` without function changes.
+- [Behavior tests](../../backend/tests/analysis/test_signal_generator.py) — included
+  in normal pytest discovery, with two intentionally red generator behaviors.
+  They use function/scenario/result names, three test classes, and reusable
+  module-local data/setup fixtures.
+- [Test-support conventions](../../backend/tests/support/README.md).
+- [Teaching packet](../../docs/plans/2026-12-08--mvp-stored-session-analysis_Teaching/README.md).
+- [Walkthrough](../../docs/plans/2026-12-08--mvp-stored-session-analysis_Teaching/WALKTHROUGH.md).
 
-This directory keeps the runnable [starter tests](test_generator_tdd.py) and
-[synthetic data builder](synthetic.py) together. From the repository root:
+Run the starter lesson from the repository root:
 
 ```bash
-uv run --no-sync pytest experiments/generator_tdd/test_generator_tdd.py --no-cov
+uv run --no-sync pytest backend/tests/analysis/test_signal_generator.py --no-cov
 ```
 
-The initial lesson result was one pass and two intentional behavioral failures.
-The tests are opt-in, outside default backend test discovery. They create only
-synthetic temporary data and do not access hardware or application recordings.
-For provenance, unit/rate boundaries, red-to-green steps and removal instructions,
-see the teaching packet. Keep future teaching discussions in that plan folder.
+Only the deferred [synthetic integration bridge](synthetic.py) remains here.
+Its import follows the generator's new home. It is unused by the starter tests;
+its file-backed helper is outside the current in-memory teaching sequence.

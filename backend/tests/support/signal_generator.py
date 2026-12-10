@@ -1,3 +1,11 @@
+"""Learner-owned synthetic signal generator used as shared test support.
+
+Moved from root Generator.py without function or behavior changes. Mature it
+through backend/tests/analysis/test_signal_generator.py, one behavior at a time.
+Teaching guide: docs/plans/2026-12-08--mvp-stored-session-analysis_Teaching/.
+This is first-party synthetic input code, not an acquisition or detector runtime.
+"""
+
 import csv
 import math
 import random

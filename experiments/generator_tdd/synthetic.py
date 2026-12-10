@@ -1,4 +1,4 @@
-"""Synthetic input bridge for the Generator.py teaching exercise.
+"""Synthetic input bridge for the signal_generator.py teaching exercise.
 
 First-party adaptation of the input-building pattern in
 backend/tests/visualization/test_delta_and_sync.py; calls the learner's generator,
@@ -10,21 +10,21 @@ not that test module. See README.md for units, sampling and removal boundaries.
 from datetime import UTC, datetime
 from pathlib import Path
 
-import Generator
 from backend.acquisition.protocol import EegEvent
 from backend.capture.manager import CaptureManager
 from backend.capture.models import Capture
 from backend.capture.samples import SampleRow
+from backend.tests.support import signal_generator
 
 
 def make_triangle_rows() -> list[SampleRow]:
     """Build two seconds with a 40 ms pulse starting at 980 ms, peaking at 1 s.
 
-    The caller controls Generator.fn_data for a quiet baseline. Keep placement
+    The caller controls signal_generator.fn_data for a quiet baseline. Keep placement
     explicit: random insertion and CSV output are separate later exercises.
     """
-    data = Generator.eval_data_fn(2000)
-    pulse = Generator.eval_spike_fn(40, 250.0)
+    data = signal_generator.eval_data_fn(2000)
+    pulse = signal_generator.eval_spike_fn(40, 250.0)
     data.update({980 + offset: value for offset, value in pulse.items()})
 
     rows: list[SampleRow] = []
@@ -44,7 +44,7 @@ def make_triangle_rows() -> list[SampleRow]:
                     timestamp_us=round(seconds * 1_000_000),
                     timestamp_source="sample-relative",
                     channels=["AF7"],
-                    # Generator.py documents mV; the reference detector uses uV.
+                    # signal_generator.py documents mV; the reference detector uses uV.
                     # Preserve that declared meaning rather than relabeling 250.
                     values=[data[time_ms] * 1000],
                 ),
