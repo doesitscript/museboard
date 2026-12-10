@@ -194,6 +194,23 @@ physical timing and nominal-clock assumptions remain explicit.
 
 ## Stored-session algorithm scaffold
 
+The opt-in [Generator.py TDD teaching packet](plans/2026-12-08--mvp-stored-session-analysis_Teaching/README.md)
+owns the walkthrough and future teaching notes beside the implementation plan.
+Its runnable lesson
+adds `experiments/generator_tdd/test_generator_tdd.py` and `synthetic.py`.
+It adapts first-party test-data/canonical-file fixture patterns, calls the
+learner's root `Generator.py`, and bridges explicit synthetic pulses to
+`SampleRow`, the reference detector and `run_algorithm()`. The input adapter
+explicitly handles declared mV-to-uV conversion and a synthetic 1 kHz-to-256 Hz
+sampling simplification. No detector or generator fix is implemented.
+Run `uv run --no-sync pytest experiments/generator_tdd/test_generator_tdd.py --no-cov`:
+the starting contract has one pass and two intentional assertion failures.
+This directory is outside default `backend/tests` discovery; gates and settings
+are unchanged. Remove the teaching packet, lesson directory and catalog/map links to detach
+it; preserve canonical samples, markers, source/provenance and result contracts.
+All generated recording data belongs to pytest temporary directories, not the
+application's recording tree. No upstream code is copied or promoted.
+
 First-party, user-directed scaffold; no external detector or analysis algorithm
 was imported. [Plan and user-owned algorithm boundary](plans/2026-12-08--mvp-stored-session-analysis/PLAN.md).
 The [Windows PlotJuggler handoff](plans/2026-12-08--mvp-stored-session-analysis/tool_implementation/README.md)

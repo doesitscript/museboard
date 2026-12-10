@@ -3,6 +3,9 @@
 Status: **approved scaffold in progress; the user will implement the spike
 detector separately**.
 
+The adjacent [teaching packet](../2026-12-08--mvp-stored-session-analysis_Teaching/README.md)
+contains the Generator.py TDD walkthrough and links to its runnable starter tests.
+
 The front page can identify a saved blink-test recording by the `single-blink`
 and `triple-blink` marker labels, list registered algorithms, apply the
 placeholder and reopen its saved pending report. The placeholder intentionally
