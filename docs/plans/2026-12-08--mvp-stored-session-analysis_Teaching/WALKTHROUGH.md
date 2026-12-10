@@ -168,6 +168,24 @@ samples. Follow with a test for an input that is too short.
 
 ## If the unfinished file path breaks a first run
 
+### If the editor first reports `No module named 'pytest'`
+
+The project `.venv` already contains pytest. Cursor's inspected log selected
+`/usr/local/bin/python3.13`, which does not contain it. Use **Python: Select
+Interpreter** and choose this checkout's `.venv/bin/python`. An already selected
+interpreter can remain cached even after changing the project default.
+
+[Project settings](../../../.vscode/settings.json) enable pytest discovery and
+set `.venv` as the default. For F5, select **Python: Debug current test file
+(pytest)** from [launch configurations](../../../.vscode/launch.json); it explicitly
+uses `.venv` and runs the open file through pytest, rather than as a plain script.
+The `--no-cov` argument is for focused practice; CLI coverage settings remain
+unchanged. A partial file containing only fixtures has no tests to execute until
+you add a `test_` method/function. Do not install pytest into the unrelated system
+Python to resolve this mismatch.
+
+### If calling `create_file()` reports a missing output path
+
 Importing the generator **does not execute `create_file()`**. Its `open()` call
 runs only when someone calls that function. The current path is relative to the
 process's working directory:

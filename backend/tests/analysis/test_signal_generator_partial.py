@@ -2,6 +2,8 @@
 
 Naming: test_<function>_<scenario>_<expected_behavior>. Signal data stays in
 memory; file output and detector integration are deferred.
+
+Run with: uv tool run --from pytest-watcher ptw backend/tests   --runner .venv/bin/pytest --now   backend/tests/analysis/test_signal_generator.py --no-cov
 """
 
 # TODO N18: Synthetic examples do not validate physical timing, units or contact.
