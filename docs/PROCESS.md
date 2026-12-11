@@ -78,6 +78,29 @@ no automatic .env loader. See [LABS](LABS.md) for overrides and individual comma
 `npm ci` does not install Git hooks or download browsers. `npm run hooks:install`
 is explicit. If Chromium is absent, install it with `npm run browsers:install`.
 
+## Sharing a branch
+
+When two people work on the same branch, pull before editing and again after
+committing, before pushing:
+
+```bash
+git pull --no-rebase
+# Edit files, review git diff, then stage and commit your work.
+git pull --no-rebase
+git push
+```
+
+Merge-based pulls preserve both people's published commits. If a pull reports
+conflicts, resolve the named files, stage them and complete the merge with
+`git commit` before pushing. If a push is rejected because the remote advanced,
+repeat the pull, resolve any conflicts and push again. Keep private recordings
+and credentials ignored. Each collaborator can make merging the default for
+their current branch with:
+
+```bash
+git config --local "branch.$(git branch --show-current).rebase" false
+```
+
 ## Approved implementation and checks
 
 [PLAN](PLAN.md) was approved for implementation; [verification](PLAN-VERIFICATION.md)
