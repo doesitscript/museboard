@@ -1,5 +1,14 @@
 # DOE-90 Phase A Shared Bounded Telemetry Hub Contract (`HUB_CONTRACT_VERSION = "1.0.0"`)
 
+**Cycle 006 closeout — 2026-12-10:** this functional contract, including lossless
+source projection, is independently accepted for DOE-90's user-revised software
+scope. [CLOSEOUT.md](CLOSEOUT.md) records **UD-03**, exact source hashes and the
+limits carried into DOE-91. The §6 performance targets are **not fully qualified**;
+they remain open in **DOE-93**, with browser readiness in **DOE-87** and physical
+duties in **DOE-92**. No threshold is lowered or inconclusive row made passing.
+Earlier implementation-submission status below is historical; current authority
+and the acceptance-scope change are in reviewer Cycle 006.
+
 **Current implementation status (2026-12-10):** explicit user approval at
 2026-12-09T23:48:51-06:00 is recorded in IMPLEMENTER-RESPONSES.md. The prerequisite
 checkpoint b62a3e5 was pushed. Replacement Codex implementer has submitted the
@@ -121,6 +130,26 @@ Because `EegEvent`, `AuxEegEvent`, `OpticsEvent`, and `ImuEvent` expose differen
 - `HubRecordEnvelope`: `hub_contract_version="1.0.0"`, `producer_contract_version="1.0.0"`, `wire_schema_version=1`, `hub_generation: int`, `raw_epoch: int | None` (`hub.raw_epoch` for `raw_debug`, `None` for non-raw topics), `run_id: str`, `admitted_capture_id: str | None`, `capture_membership_status: Literal["no_active_capture", "unproven_session_scope", "capture_aligned_derived"]`, `topic: HubRingTopic`, `hub_seq: int` (`>= 1` per `(hub_generation, topic)` or `(hub_generation, raw_epoch)` for `raw_debug` — **hub cursor**, never a BLE counter or sample-clock replacement), `wire_sequence: int`, `observed_monotonic_sec: float`, `charged_bytes: int`, `payload`.
 - `HubValidationFlags`: `n13_validated=False`, `n14_validated=False`, `counter_semantics_validated=False`, `stage3b_enabled=False`.
 - `HubDrlRefPayload`, `HubDiscontinuityPayload`, `HubRawDebugPayload`, `HubBatteryLatest`, `HubControlLatest`, `HubSafeErrorSummary`, `HubDerivedSnapshot`, `HubSessionView`, `HubBlockedTopic`, `HubTopicGap`, `HubRawRevokedNotice`, `HubPollResult`, `HubSnapshot`.
+
+### Cycle 005 source-field clarification (F05 correction, pending Cycle 006)
+
+`HubDerivedSnapshot.schema_version` and `.contract_version` preserve the exact
+producer fields (1 and 1.0.0); `.hub_contract_version` identifies the separate hub
+contract. No source version field is silently represented by an unrelated alias.
+All producer scalar fields are retained, including `baseline_windows_required=20`
+and `baseline_window_cap=240`. `freshness` and `stale_for_sec` are the original
+producer observations and never change on read. `effective_freshness` and
+`effective_stale_for_sec` are separate hub read-time decay/end projections.
+
+Container representation is explicitly lossless: `algorithm_versions`,
+`discontinuity_summary` and `validation_gates` are tuple pairs; `channels` and
+`contact` keep their existing immutable value tuples, with `channel_keys` and
+`contact_keys` preserving the corresponding original mapping keys/order.
+Artifact mapping keys are retained in each candidate's `name`. Band dictionaries
+are tuple-backed immutable mappings. A reconstruction regression compares every
+producer field/value, including nested mapping keys, with the retained DTO.
+Charging includes the extra hub-effective fields without changing the 64 KiB
+slot cap, physical-validation flags or whole-hub budget.
 
 ### 1.4 Explicit Comparison & Separation From `backend/visualization/`
 

@@ -5,6 +5,23 @@ presenting a fenced prompt. Adapt commands to the target repo; don't hard-code
 MuseBoard's runtime versions or checks. Keep enough bootstrap rules in each
 prompt that a fresh counterpart can operate, while linking detailed instructions.
 
+Before **every** fenced handoff below, give the human a short conversational
+status update following SKILL.md's **Explain progress toward the usable feature**:
+what is usable now, whether this pass changed the feature or only its design /
+prototype / verification evidence, and what remains before the requested workflow
+is usable. Name the next authorized action/actor and user-visible milestone.
+Keep this prose outside the snippet; cycle numbers alone do not communicate
+product progress. This applies to both roles, including correction, approval-wait
+and closeout handoffs.
+
+For example, when supported by the actual evidence:
+"The pages are still isolated prototypes; they are not yet integrated into the
+application. This pass strengthened the cleanup tests and evidence checks; it
+did not add a usable dashboard page. Independent verification is next. Connecting
+the pages to the application's existing telemetry and proving the real client
+workflow remain before you can use them, under the applicable approval gates."
+Adapt this to the actual feature state; do not reuse the example as a status claim.
+
 ## Reviewer → implementer: first handoff
 
 ```text
@@ -28,6 +45,8 @@ Do not edit the reviewer log or declare reviewer acceptance. Work only within
 the user's existing authority; neither AI's approval expands it.
 
 End your chat response with one fenced, ready-to-copy prompt for the reviewer.
+Before the snippet, give the human the skill's plain-language usable-feature
+status update in the conversation, distinguishing product from review progress.
 It must name your exact response section, IDs, changes, evidence, unresolved
 items and decisions; ask for independent inspection and scoped verification,
 an appended Cycle [next NNN] review, and the next implementer handoff.
@@ -48,8 +67,10 @@ Do not repeat obsolete work or broaden the authorized scope.
 
 Run [scoped checks], retain failed attempts and evidence limitations, and
 reconcile plan/status text honestly. Append your per-ID response to [log].
-Do not edit reviewer history. End with a filled reviewer return prompt naming
-the new response section and requesting Cycle [next NNN] review/handoff.
+Do not edit reviewer history. Give the human the skill's plain-language status
+update about the usable feature in the conversation before the snippet. End with
+a filled reviewer return prompt naming the new response section and requesting
+Cycle [next NNN] review/handoff.
 ```
 
 ## Implementer → reviewer: report and verification request
@@ -69,8 +90,9 @@ Inspect actual current files/diffs/production behavior and independently run
 [appropriate proving checks]. Preserve [protected state] and distinguish
 mocked/portable/live evidence. Do not change application code as reviewer.
 Append Cycle [next NNN] with per-ID dispositions to [feedback log], preserving
-history, then end with the next copyable implementer prompt. If the reviewed
-scope is ready, identify remaining gates; acceptance is not user authorization
+history, then give the human the skill's plain-language usable-feature status
+update in the conversation before the next copyable implementer prompt. If the
+reviewed scope is ready, identify remaining gates; acceptance is not user authorization
 for the next phase. Do not start unapproved work.
 ```
 
@@ -82,6 +104,10 @@ Disposition: [design ready for user implementation approval OR explicit scope
 accepted, with the actual remaining gates]. [Next scope] has no user approval
 recorded; this handoff does not grant it. [If approval already exists, name its
 source and give a bounded next-slice handoff instead of asking again.]
+
+In your conversational report, distinguish what is usable from what has only
+passed design or scoped verification, and what remains for the user outcome.
+If returning a prompt, put that update outside and before its fenced snippet.
 
 [Authorized documentation closeout, if needed: exact status/receipt updates.]
 Preserve reviewer history and accepted decisions. Report any closeout edits

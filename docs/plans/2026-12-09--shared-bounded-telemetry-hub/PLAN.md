@@ -1,19 +1,27 @@
 # DOE-90 Phase A plan and readiness gates
 
-**Current implementation status (2026-12-10):** explicit user approval at
-2026-12-09T23:48:51-06:00 is recorded in IMPLEMENTER-RESPONSES.md. The prerequisite
-checkpoint b62a3e5 was pushed. Replacement Codex implementer has submitted the
-Phase A software implementation, synthetic proving and full benchmark evidence
-for independent Cycle 005 review; F06 qualification remains open. Earlier design-stage approval/absence
-statements below are historical and superseded by that recorded approval. No
-independent software acceptance or DOE-91 kickoff is claimed. See
-[run/disable guide](../../TELEMETRY-HUB.md) and the latest implementation response.
+**Current scope/closeout — 2026-12-10:** Cycle 006 accepts functional software
+after the user's **UD-03** decision to move unfinished qualification to Backlog.
+See [CLOSEOUT.md](CLOSEOUT.md) for the acceptance ledger and source identity.
+The full F06 numerical targets below remain unchanged and unmet where noted;
+their completion moves to **DOE-93**. Browser readiness moves to existing
+**DOE-87**, physical/firmware work remains **DOE-92**. This explicit user decision
+supersedes the older all-F06-before-close gate; it does not relabel any check as
+passed. DOE-91 may start [design/research](DOE-91-KICKOFF.md); its own acceptance
+and reviewed-design-before-coding requirements remain. Earlier status is historical.
 
+**Current implementation status (2026-12-10):** Cycle 005 requests F05/F06
+corrections. Existing Phase A approval at 2026-12-09T23:48:51-06:00 remains in
+force. Source projection and benchmark corrections are submitted for independent
+Cycle 006; Flood service rate qualification remains open. F01–F04 reviewed cases
+are preserved. See the latest [implementer response](IMPLEMENTER-RESPONSES.md)
+and [run/disable guide](../../TELEMETRY-HUB.md).
 
-Status: **Phase A implementation under explicit user approval; independent Cycle
-005 verification pending.** Cycle 004 design readiness and the subsequent approval
-are recorded in the two owned logs. Scope and numerical thresholds below remain
-binding; measurements are reported separately from synthetic unit-test success.
+Status: **changes_requested; author corrections pending independent Cycle 006.**
+No software acceptance, closeout, commit/push or DOE-91 kickoff is claimed.
+Scope and numerical thresholds below remain binding; measurements are distinct
+from synthetic unit-test success. Historical design-stage approval statements
+are superseded by the recorded implementation approval.
 
 ## Scope and accepted prerequisite
 
@@ -95,3 +103,34 @@ supersedes earlier DOE-89 completion blockers; validation flags remain false.
 No additional implementation approval is needed for this Phase A slice. Hardware
 still needs separate authorization. DOE-91 remains gated by acceptance and
 authorized closeout.
+
+
+## Cycle 005 correction status (author evidence, pending Cycle 006)
+
+F01–F04 verified behavior is preserved. F05 now copies all derived producer
+fields, including source schema/contract versions, baseline 20/240 limits and
+mapping keys; source freshness/age survives clock-only decay and session end.
+Hub-effective freshness/age is separate. F05 closure belongs to the reviewer.
+
+F06 fixtures now validate each exercised branch against producer schemas; optics
+0x34/0x35/0x36 has matching channels, values and packet metadata. Receipts pin
+production, baseline, fixtures and harness; deterministic finite schedules expose
+scheduled, emitted, admitted, processed and persisted work. Late work drains
+without becoming an on-time rate pass. Historical failed receipts remain intact.
+
+The corrected hub-disabled Flood capacity probe isolates a real limitation:
+factory-only generation exceeds the required rate, but per-event future/shield
+scheduling plus the synthetic adapter is below it, and the unchanged real service
+is slower again, even without capture. This is a harness/baseline capacity blocker,
+not evidence of hub-caused loss. No producer/capture repair or threshold waiver is
+included. Fresh direct trials also expose small exact-deadline tail shortfalls
+(despite complete drains); traced trials explicitly retain unfinished counts.
+These are not rate passes. Full Flood service qualification remains open; diagnostic short runs
+cannot substitute for three full-duration disabled/enabled pairs. Current receipts
+and exact commands/results are in the latest implementer response.
+
+The original full browser suite passes this author run. Preserved reviewer failures
+show a readiness/frame mismatch; an isolated renderer reset reproduces ready/valid
+with zero frames, but the exact reset causing those failed runs is unproven.
+Paused visualization source and original assertions remain unchanged. DOE-90 is
+not accepted; independent verification and authorized closeout precede DOE-91.

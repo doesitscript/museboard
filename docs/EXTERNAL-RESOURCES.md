@@ -14,6 +14,68 @@ PSD/relative-alpha summaries; broader comparisons and classifiers remain proposa
 [Resource roles, status and practical possibilities](RESOURCE-ROLES.md) records
 the MNE-LSL sibling clone, sample-to-analysis boundaries and replay prerequisites.
 
+## High-priority research — EEGLAB automated pipelines
+
+**User priority, December 10, 2026:** This is a **high-priority item to research
+and incorporate into MuseBoard**. Incorporation is the intended direction;
+the integration approach and suitability still need research and design.
+
+Source: [EEGLAB — Automated processing pipelines](https://eeglab.org/tutorials/11_Scripting/automated_pipeline.html),
+reviewed December 10, 2026.
+
+The tutorial shows how to automate EEG analysis across datasets in MATLAB using
+EEGLAB. Its examples import BIDS data into a STUDY, re-reference and clean the
+recordings with clean_rawdata, run independent component analysis (ICA) using
+Picard, and use ICLabel to flag artifact components. They then produce either
+event-related potentials (averaged responses around events) or spectral
+comparisons between conditions. It also discusses dataset-specific cleaning
+parameters, checking how much data was rejected, and controlling randomness.
+
+For MuseBoard, research a repeatable offline preprocessing and analysis workflow
+with recorded settings, quality/rejection reports and reproducible comparisons.
+Determine how to connect our recordings and markers to EEGLAB, and compare direct
+interoperability with equivalent steps in the existing Python stack. Evaluate
+channel/reference/rank assumptions for our four primary EEG channels, preserve
+gaps and event clocks, and check MATLAB/plugin/runtime and licensing requirements
+before selecting an integration. Suitability of the tutorial defaults for
+Muse/Athena remains unvalidated.
+
+**Status:** research intake and user priority recorded; no pipeline executed or
+software installed. Original recordings and marker history remain authoritative;
+any cleaned data would be a separate derived artifact. Existing contact/timing
+validation gates remain open.
+
+## High-priority research — EEGChain
+
+**User priority, December 10, 2026:** As with the EEGLAB tutorial above, this is
+a **high-priority item to research and incorporate into MuseBoard**. The intended
+direction is recorded; the integration approach still needs research and design.
+
+Source: [fardinafdideh/EEGChain](https://github.com/fardinafdideh/EEGChain),
+[README at revision 3bf7300](https://github.com/fardinafdideh/EEGChain/blob/3bf730080e8623876ccc7d2a60f3890da907284e/README.md),
+reviewed December 10, 2026.
+
+EEGChain is an EEGLAB-based graphical toolbox for building and managing EEG
+processing pipelines in MATLAB. Its documented workflow lets users add, remove
+and reorder processing blocks, edit each block's parameters, save and reload
+named pipeline configurations, and execute them interactively or automatically
+across multiple datasets. It complements the EEGLAB scripting tutorial with a
+visual workflow editor and reusable batch-processing recipes.
+
+For MuseBoard, research its pipeline-editor design, reusable configurations,
+parameter tracking and batch-results workflow. Compare direct EEGChain/EEGLAB
+interoperability with incorporating suitable workflow ideas into our existing
+Python application. Evaluate four-channel inputs, units, gaps and marker/event
+timing, plus MATLAB/EEGLAB/plugin requirements. The pinned repository
+[license is GPL-3.0](https://github.com/fardinafdideh/EEGChain/blob/3bf730080e8623876ccc7d2a60f3890da907284e/LICENSE);
+include licensing in the integration review.
+
+**Status:** README and license reviewed; no toolbox installed, pipeline executed
+or Muse/Athena compatibility validated. Preserve original recordings and marker
+history, with any future processing outputs stored separately as derived data.
+
+## Earlier processing recommendations
+
 | Recommended order | Resource / useful outcome | Fit, missing work and honest limits |
 | --- | --- | --- |
 | 1 | [MNE-LSL rolling bandpower](https://mne.tools/mne-lsl/stable/generated/examples/20_bandpower.html): summarize how much signal energy lies in a frequency range instead of just drawing a waveform. [Source](https://github.com/mne-tools/mne-lsl/blob/main/examples/20_bandpower.py). | Concrete rolling-window example, also uses replay. Adapt channel names, sampling rate, units, artifact exclusions and gap handling. Its sample dataset is not Athena evidence; bandpower is not a validated calm/focus score. |

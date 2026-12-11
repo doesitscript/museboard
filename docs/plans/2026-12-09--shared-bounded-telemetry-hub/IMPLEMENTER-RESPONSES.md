@@ -471,3 +471,247 @@ finalization work.** No new user feature decision or implementation approval is
 needed for the already approved Phase A slice. Protected hardware, private
 recordings, producer/capture contracts and reviewer history stay outside this
 implementer's mutation scope. Next actor: existing independent reviewer, Cycle 005.
+
+
+## 2026-12-10T02:42:06-06:00 — Response to Cycle 005 — DOE-90 Phase A source projection correction and remaining load gates
+
+Role: replacement implementer, responding to reviewer **Cycle 005**,
+`2026-12-10T01:47:02-06:00`. This is author evidence and a request for independent
+Cycle 006 verification, not reviewer closure or DOE-90 acceptance.
+
+### Authority and preservation
+
+Read the human-relayed-feature-review-alpha skill and handoff reference, repo
+instructions/required docs, current packet/contract, Cycle 005 and my preceding
+Cycle 004 response. Existing approval at 2026-12-09T23:48:51-06:00 covers these
+Phase A software corrections; no new approval was requested. HEAD remains
+`83596cc4629c64ace5816552db2f70bfaa9f9af4`; both it and implementation commit
+`f46d3ee2de63f28d7038051cc171899a3eb02d7d` are preserved. No commit/push,
+reset/amend, hardware/private replay, Stage 3B, production-service operation,
+producer/capture repair, Linear mutation or DOE-91 implementation was performed.
+The reviewer-owned file was already dirty on arrival and retains SHA-256
+`4dbc0080b3e817f0b8f5ef996eb681c8bfd25a3998d25e937596eb888bfbcf7c`.
+
+All exercised acquisition paths are explicit synthetic adapters. Commands used
+Node **24.21.0** (`/Users/joshc/.nvm/versions/node/v24.21.0/bin` first in PATH)
+and uv Python **3.12.12**. Suite commands had disposable `MUSEBOARD_DB` and
+`MUSEBOARD_RECORDINGS_ROOT` under `/tmp/museboard-doe90-cycle005.eDJent`;
+benchmark workers additionally allocate their own TemporaryDirectory and both
+storage variables. Side effects were inspected before checks. No real recording
+was read or copied. Initial read-only port-8000 current-session probe was
+unreachable (curl exit 7); a subsequent probe returned JSON null (exit 0).
+No production process was started, restarted, stopped or reconfigured by these
+commands. The isolated browser servers own ports 8001/5174 and cleanly stopped.
+
+### Per-ID author dispositions
+
+| ID | Disposition | Evidence / remaining obligation |
+| --- | --- | --- |
+| F01 | addressed, preserved from reviewed cases | Fixed bounds, immutable ownership and loop-thread behavior are unchanged. All focused tests pass; numerical load qualification stays under F06. |
+| F02 | addressed, preserved from reviewed cases | Existing subscription/fairness/epoch cases pass; no scheduler/cursor code changed. |
+| F03 | addressed, preserved from reviewed cases | Callback freshness/error/end cases pass; F05 only separates source from read-time derived freshness. |
+| F04 | addressed, preserved from reviewed cases | Default-off/privacy/raw gates and assembly cases pass; flags are not promoted. |
+| F05 | addressed, pending independent verification | Every derived source field is reconstructable and value-equal, including versions, 20/240 limits and mapping identity; clock-only decay/end changes only effective fields. |
+| F06 | partially_addressed; numerical qualification remains blocked | Valid schemas, provenance, deterministic finite input and explicit work accounting corrected. Fresh measurements below do not replace missing full-rate Flood service pairs. Browser failures preserved and investigated without changing visualization. |
+
+Only the reviewer resolves findings. No DOE-90 acceptance is claimed.
+
+### F05 changes and source audit
+
+`backend/telemetry_admin/contracts.py` now retains source `schema_version=1`,
+`contract_version=1.0.0`, `freshness`, `stale_for_sec`,
+`baseline_windows_required=20` and `baseline_window_cap=240` by their exact
+source names. `hub_contract_version` identifies the separate hub contract;
+`effective_freshness` / `effective_stale_for_sec` are explicitly hub-derived.
+Source channel/contact mapping keys can differ from nested channel labels;
+`channel_keys` / `contact_keys` preserve those keys beside immutable value tuples.
+Other source maps remain reversible tuples; artifacts retain their original keys
+in each item name. Existing raw envelope wire/producer/hub version aliases remain
+explicitly documented in HUB-CONTRACT §1.3; no source version is inferred from a
+consumer version.
+
+The new `test_hub_source_projection.py` enumerates every current producer
+`model_fields` entry, reconstructs nested source maps and compares the whole
+result with `source.model_dump()`. It deliberately uses distinct mapping aliases,
+then mutates the producer map to verify ownership. The second regression advances
+only the clock (10→13 seconds), then ends the session, checking that source values
+survive while effective freshness becomes stale/ended. No producer schema or
+physical-validation contract changed. Charged source bytes already include source
+mapping keys; the extra effective fields/version are charged before copying.
+The same 64 KiB derived-slot and 16 MiB total limits remain enforced.
+
+`backend/telemetry_admin/lifecycle.py` updates only effective fields at read time.
+HUB-CONTRACT and `docs/TELEMETRY-HUB.md` describe the names and removal boundary.
+Packet README/PLAN and `docs/CAPABILITY-MAP.md` now identify Cycle 005 corrections,
+Cycle 006 review and the still-open load qualification; historical logs are intact.
+
+### F06 harness correction and capacity isolation
+
+Changed `_fixtures.py`, `benchmark.py`, `benchmark_report.py`; added
+`benchmark_accounting.py`, `capacity_probe.py`, `test_benchmark_sources.py`.
+Optics factories construct matching 0x34/0x35/0x36 layouts (4/8/16 channels),
+values and packet subpacket tags. Each worker revalidates every exercised
+odd/even native/raw factory, both derived scopes and producer session state before
+any measurements. No invalid `.model_copy(source_tag=...)` layout remains.
+
+Version-2 receipts pin all five hub modules, all telemetry test/harness/fixture
+Python files and seven unchanged producer/capture/analytics modules. The latter
+match HEAD exactly (`baseline-head-audit.json`). Hashes are captured before the
+worker measures. Schedule/value fingerprints exclude host clocks and capture
+UUIDs; expected, emitted and persisted primary timestamps/values use matching
+SHA-256 input/output digests. Rate accounting separately reports scheduled,
+emitted, emitted by deadline, emitted during the measurement window, hub-admitted,
+service-processed, processed by deadline and persisted counts. Ring prefill is
+reported separately from paced admission; paced counts are captured before the
+later churn exercise. An initial measurement attempt was deliberately stopped
+after this audit found churn being included in admission counters. Its six
+Nominal rows, completed direct row, partial worker state (controller terminated deliberately, exit 143) and executed harness
+snapshot remain in `initial-measurement-attempt`; they are not selected evidence.
+That first attempt also overlapped the end of Pyright, another reason to exclude
+it. Selected timed workers run serially without concurrent suite/check processes. Every non-traced finite input drains
+fully after the fixed window if late. Traced runs explicitly report unfinished
+counts. Neither late completion nor drained parity qualifies a missed rate gate.
+The evaluator still demands all **27** required configurations, three trials,
+5-second warmup/30-second measurement and unchanged numerical thresholds.
+
+Historical `.artifacts/doe90/final-evidence` was not overwritten. The original
+HEAD evaluator, copied to `.artifacts/doe90-cycle005/legacy-evaluation`, reproduces
+**54 pass / 3 fail / 7 inconclusive, exit 1** against its original selected
+receipt. Reviewer artifacts remain at
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-doe90-cycle005-po8_j1o4/`;
+the preexisting root browser results were copied into this turn's artifact folder
+before the new run. These old invalid-fixture rows are not reused to qualify gates.
+
+Capacity command (exit 0):
+`uv run python -m backend.tests.telemetry_admin.capacity_probe --output .artifacts/doe90-cycle005/capacity-final.json`.
+This receipt explicitly says `qualification=false`. For the same six seconds of
+finite Flood input (64,736 main records, plus setup where noted):
+
+| Diagnostic boundary | Elapsed / throughput | Interpretation |
+| --- | --- | --- |
+| Factories only | 0.824 s / 78,608 events/s | Model creation alone sustains the planned 10,789.2 main events/s. |
+| Adapter + per-event future/shield | 8.533 s / 7,587 events/s | The coupled synthetic adapter/accounting/task boundary already misses the schedule without the real service or hub. |
+| Prebuilt async-for | 0.016 s / 4,064,342 events/s | Models are built outside timing; iterator-only upper bound, not a qualifying workload. |
+| Prebuilt future/shield | 5.270 s / 12,284 events/s | Per-event task scheduling is substantial; this simplified prebuilt case alone exceeds the target. |
+| Unchanged real service, no capture, extended off | 10.926 s / 5,925 events/s | Hub disabled, no raw lane or capture; still below target. |
+| Unchanged real service, no capture, extended on | 11.383 s / 5,687 events/s | Hub disabled; analytics adds cost but does not explain all shortfall. |
+| Real capture + raw + analytics, hub disabled, paced | 16.634 s / 3,892 main events/s | Six-source-second plan fully drains; only 502/1,536 EEG and 19,850/60,768 diagnostics emitted by deadline. |
+
+The last case emits/processes/persists all 1,536 EEG, 60,768 discontinuities and
+6,144 raw records after drain. Its primary digest is
+`b8a0839e7b32dca4c7dbda5db10beb08d8a5ed629d7de1987952265c94b17c26`, matching
+expected/emitted/persisted values, with stopped capture and no incomplete marker.
+This diagnoses a coupled harness/task-scheduling/baseline capacity blocker, not
+proof of hub-caused corruption or a pure factory-speed failure. Factory-only and
+prebuilt-iterator speed must not be advertised as baseline capacity. The real
+service adds cost even after the harness boundary is over budget. Resolving that
+boundary would require separate harness design verification and potentially
+producer/capture work outside DOE-90; neither was repaired here. Repeating all six
+known-under-rate full Flood service trials would not supply qualifying evidence.
+They remain required and unfulfilled; no lower rate or threshold is substituted.
+
+### Fresh corrected measurements (selected receipt, not full qualification)
+
+The following commands each completed all requested workers, exit 0. All selected
+rows use the final frozen harness and production hashes; an end-of-run audit
+confirmed every hash against the current files. The wrapper is retained as
+`.artifacts/doe90-cycle005/run-selected.py`.
+
+- `uv run python -m backend.tests.telemetry_admin.benchmark --service-only --service-profile A --output .artifacts/doe90-cycle005/corrected-measurements/nominal.json`: six full Nominal service trials.
+- `uv run python -m backend.tests.telemetry_admin.benchmark --direct-only --output .artifacts/doe90-cycle005/corrected-measurements/direct.json`: nine full direct Flood trials (0/2/8 readers).
+- `uv run python -m backend.tests.telemetry_admin.benchmark --memory-only --output .artifacts/doe90-cycle005/corrected-measurements/memory.json`: six full traced memory trials, disabled/enabled.
+- `uv run python -m backend.tests.telemetry_admin.benchmark --worker service --profile B --enabled 0 --seconds 1 --output .artifacts/doe90-cycle005/corrected-measurements/flood-diagnostic-0.json`, repeated with enabled 1 and suffix 1: two short diagnostic rows, both exit 0, deliberately excluded from the selected qualification receipt.
+- `uv run python -m backend.tests.telemetry_admin.capacity_probe --output .artifacts/doe90-cycle005/capacity-selected.json`: exit 0, current-source corroborating capacity isolation, explicitly nonqualifying.
+- `uv run python -m backend.tests.telemetry_admin.benchmark_report --input .artifacts/doe90-cycle005/corrected-measurements/measurements.json`: **exit 1**, **45 pass / 0 fail / 13 inconclusive**. Gate results and evaluation log/exit are beside the receipt.
+
+| Evidence slice | Result and limitation |
+| --- | --- |
+| Nominal, three disabled/enabled pairs | All scheduled input emitted/processed by deadline, all persisted counts and expected/emitted/persisted primary digests match; parity true in all pairs. Added service p99: 130.101 / 134.166 / 122.049 µs, below unchanged 1 ms gate. |
+| Direct Flood, three trials per 0/2/8 readers | p99 76.624–81.219 µs; p99.9 189.740–232.631 µs, within unchanged 250 µs / 1 ms limits. All nine fully drain and final measurement-source counts equal target counts. Eight miss the exact deadline by 1–3 discontinuities out of 354,480; only two-reader trial 2 has no deadline shortfall. No rate waiver or silent discard. |
+| Traced memory, three pairs | Retained heap deltas 3,155,616 / 3,163,666 / 3,163,201 B; RSS deltas 22,671,360 / 27,680,768 / 23,183,360 B. Enabled tail growth 104,376 / 110,700 / 109,510 B. All within unchanged bounds; no monotonic churn growth. Tracing leaves substantial explicit unfinished input, so these are retention comparisons, not traced full-rate certification. |
+| Teardown | All enabled selected closes below 1 s (largest 0.004835 s). |
+| Required full Flood service | Six 35-second source-plan workers absent/blocked, never replaced by short rows. The evaluator records matrix-count/dimension and three missing-pair inconclusives. |
+
+The 13 inconclusives are eight direct exact-deadline misses, expected-27/found-21,
+missing trial dimensions and three missing full Flood service pairs. **Zero failed
+comparisons does not mean overall pass.** The missing rows and timing misses keep
+the process nonzero and F06 open.
+
+The corrected short Flood pair uses identical finite planned inputs, with every
+scheduled item emitted, processed and persisted after drain. Both have the same
+stimulus and expected/emitted/persisted primary digests. Disabled delivers only
+488/1,536 EEG and 19,274/60,768 discontinuities by deadline; enabled delivers
+384/1,536 and 15,173/60,768. Elapsed drain times are 17.308 / 20.906 s for six
+source seconds. Enabled native admission counts equal the full schedule; its
+separate derived count is 68. All 6,144 raw records also persist. Captures stop
+without incomplete markers. This supports equal-input eventual parity, **not**
+full-rate service parity or acceptance.
+
+The final-hash capacity probe corroborates the earlier preserved diagnostic:
+factory-only 80,975 events/s; adapter + future/shield 7,409/s; prebuilt async-for
+4,012,353/s; prebuilt future/shield 12,348/s; unchanged no-capture service 5,983/s
+(extended off) and 5,674/s (on); capture/raw/analytics baseline 3,842 main events/s.
+This still isolates the combined harness/scheduling/baseline limitation. It does
+not establish a pure producer-only capacity limit or authorize its remediation.
+
+### Checks, failed attempts and browser causality limits
+
+Evidence is under `.artifacts/doe90-cycle005/` (ignored local synthetic artifacts).
+
+| Command / check | Actual result |
+| --- | --- |
+| New source regressions before correction | `f05-red.log`, exit 1, two expected failures. |
+| Focused source/fixture checks after correction | `focused-source.log`, exit 0, five passed. |
+| `uv run pytest backend/tests/telemetry_admin --no-cov -vv` | Initial `focused-all.log`: exit 0, **76 passed**. Final frozen-harness `focused-final.log/.exit`: exit 0, **76 passed in 14.08 s**, disposable root `/tmp/museboard-doe90-final.ihDxPp`. |
+| Initial Pyright | `pyright-first.log`, exit 1, nine attribute errors in new preflight. Replaced dynamic hasattr branch with explicit event-type narrowing; no suppressions. |
+| Corrected Pyright | `pyright-next.log`, `pyright-final.log` and final `pyright-final-accounting.log/.exit`, exit 0, zero errors/warnings. |
+| `uv run ruff format --check backend/telemetry_admin backend/tests/telemetry_admin` and `uv run ruff check backend/telemetry_admin backend/tests/telemetry_admin` | Early formatting/import/line-length errors preserved in logs; final `format-final` / `lint-final` logs and exits both 0. |
+| `npm run check:all` | `check-all.log/.exit`, **exit 0**, **353 Python passed / 4 physical skips**, **89.88% Python coverage**, **48 frontend files / 218 tests passed**. |
+| `npm run build` | `build.log/.exit`, exit 0. |
+| `npm run e2e -- --output=.artifacts/doe90-cycle005/e2e-results` | `e2e.log/.exit`, **exit 0, original full 10/10 passed**, hub explicitly disabled; no assertion/skip changes. Deliberate PaneFaultProbe error is expected. |
+| Original Phase 5 test with extra read-only HUD instrumentation | `browser-probe.log/.exit`, exit 0, 1 passed; instrumentation can change timing, so not independent proof of failure removal. Playwright discarded passing-test attachments; no retained HUD timeline is claimed. |
+| Isolated real renderer reset probe | First run exit 1 because diagnostic cleanup guessed nonexistent `unmount`; preserved source/log/results. Corrected cleanup to actual `dispose`, rerun **exit 0, 1 passed**. |
+
+Final type command: `PATH=/Users/joshc/.nvm/versions/node/v24.21.0/bin:$PATH ./node_modules/.bin/pyright`, exit 0 (`pyright-final-accounting.log/.exit`). Browser diagnostics used `npx playwright test --config=.artifacts/doe90-cycle005/browser-probe/playwright.config.ts` with the respective `phase5-probe.spec.ts` or `renderer-reset.spec.ts` filename; original full-suite evidence remains separate.
+
+Full check:all/build/browser checks ran after application corrections. Final CLI
+selection/accounting-evaluator-only refinements were subsequently checked by
+scoped format/lint/Pyright; no application code changed after the full suites.
+
+Reviewer failures were both hub-disabled and reached `beforeFrames=0` at the
+unchanged `visualization-phase5.spec.ts:234`. Source inspection finds
+`spectrogram.ts` reset clears raw columns/frame count but retains slotState and
+lastStatus. Pane binding calls that reset on source/projection changes. The
+isolated probe mounts the real renderer, ingests one valid PSD frame, renders,
+resets and renders again. `browser-reset-observation.json` records:
+
+- Before: `State: ready/valid · Columns: 1 · Frames: 1`.
+- After: `State: ready/valid · Columns: 0 · Frames: 0`.
+
+Therefore the existing readiness predicate can observe ready/valid with zero
+frames immediately after reset. This is a demonstrated renderer/test readiness
+race boundary independent of the hub; the exact reset/timing that caused either
+reviewer full-suite failure is **not proven** by this probe. This author full run
+passes without repairs, but that does not erase two independent failures or
+prove deterministic browser reliability. `browser-provenance.json` pins diagnostic sources/configuration and confirms
+renderer, original test and Playwright configuration match HEAD. Visualization
+code and original test assertions remain byte-unchanged from HEAD. Any renderer/readiness repair remains
+outside this DOE-90 handoff; independent original-suite recheck is still requested.
+
+### Remaining gates and next actor
+
+Independent Cycle 006 must verify F05, preserved F01–F04, corrected fixture/data
+accounting and exact evidence provenance. F06 full-rate Flood disabled/enabled
+service qualification, direct exact-deadline shortfalls and all required
+configurations remain open. Traced retention comparisons do not prove traced
+full-rate delivery. The baseline
+capacity limitation must be resolved under an appropriate separately reviewed
+scope before claiming those measurements. Browser reliability needs independent
+recheck with preserved failures; no requirement is waived. No physical evidence
+is added.
+
+UD-01: DOE-91 delivers **both NiceGUI AND Lichtblick**. UD-02: DOE-92 retains all
+live MS-03/firmware CONTROL/0x88/0x53, physical/concession, Stage 3B,
+N13/N14/N17, counter-stride and finalization obligations; unvalidated flags remain
+intact. DOE-90 acceptance and authorized closeout must precede DOE-91. The next
+actor is the independent reviewer, not an implementer starting the next phase.

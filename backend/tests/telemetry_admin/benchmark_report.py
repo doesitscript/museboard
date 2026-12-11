@@ -22,6 +22,11 @@ def evaluate(receipt: dict) -> dict[str, list[str]]:
     if not receipt.get("full_duration"):
         inconclusive.append("Short duration: smoke evidence only")
     rows = receipt["results"]
+    if receipt.get("measurement_schema_version") != 2:
+        inconclusive.append(
+            "Legacy evidence lacks validated factory/harness/accounting provenance"
+        )
+        return {"passed": passed, "failed": failed, "inconclusive": inconclusive}
     if len(rows) != 27:
         inconclusive.append(f"Expected 27 trials; found {len(rows)}")
     expected_trials = {
@@ -54,8 +59,14 @@ def evaluate(receipt: dict) -> dict[str, list[str]]:
         if row.get("exit", 0):
             failed.append(f"{label}: worker exit {row['exit']}")
             continue
+        if not row.get("harness_sha256") or not row.get("factory_preflight"):
+            inconclusive.append(
+                f"{label}: missing harness/fixture provenance or schema preflight"
+            )
         if row["kind"] == "direct":
-            if row["counts"] != row["target_counts"]:
+            if row["counts"] != row["target_counts"] or row.get(
+                "emitted_by_deadline"
+            ) != row.get("scheduled_counts"):
                 inconclusive.append(f"{label}: target input rates not sustained")
             timing = row["latency"]
             destination = (
@@ -105,6 +116,9 @@ def evaluate(receipt: dict) -> dict[str, list[str]]:
                 if (
                     row["primary_count"] != expected
                     or row["stream_counts"].get("discontinuities") != disc_expected
+                    or row.get("emitted_by_deadline") != row.get("scheduled_counts")
+                    or row.get("service_processed_by_deadline")
+                    != row.get("scheduled_counts")
                 ):
                     inconclusive.append(
                         f"{label} enabled={row['enabled']}: overloaded schedule; "
@@ -112,6 +126,19 @@ def evaluate(receipt: dict) -> dict[str, list[str]]:
                         f"discontinuities={row['stream_counts'].get('discontinuities')}"
                         f"/{disc_expected}, lag={row['max_schedule_lag_sec']} s"
                     )
+            same_input = base.get("stimulus_sha256") == enabled.get(
+                "stimulus_sha256"
+            ) and all(
+                r.get("emitted_counts") == r.get("scheduled_counts")
+                and r.get("service_processed_counts") == r.get("scheduled_counts")
+                and r.get("persisted_counts") == r.get("scheduled_counts")
+                and r.get("emitted_primary_sha256") == r.get("expected_primary_sha256")
+                for r in (base, enabled)
+            )
+            if not same_input:
+                failed.append(
+                    f"{label}: deterministic input mismatch or unfinished input"
+                )
             parity = all(
                 base[k] == enabled[k]
                 for k in (
@@ -124,7 +151,7 @@ def evaluate(receipt: dict) -> dict[str, list[str]]:
                     "run_status",
                 )
             )
-            (passed if parity else failed).append(
+            (passed if parity and same_input else failed).append(
                 f"{label}: capture count/digest/completeness/stream parity={parity}"
             )
             for row in pair:
@@ -138,9 +165,14 @@ def evaluate(receipt: dict) -> dict[str, list[str]]:
                         "errors/drops or incomplete capture"
                     )
             delta = enabled["latency"]["p99_us"] - base["latency"]["p99_us"]
-            (passed if delta <= 1000 else failed).append(
-                f"{label}: added service p99={delta} us"
+            rate_ok = all(
+                r.get("emitted_by_deadline") == r.get("scheduled_counts")
+                and r.get("service_processed_by_deadline") == r.get("scheduled_counts")
+                for r in (base, enabled)
             )
+            (
+                inconclusive if not rate_ok else passed if delta <= 1000 else failed
+            ).append(f"{label}: added service p99={delta} us")
             rss = enabled["rss_bytes"] - base["rss_bytes"]
             (passed if rss <= 128 * MIB else failed).append(
                 f"{label}: process RSS delta={rss} B"

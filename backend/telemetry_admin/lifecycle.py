@@ -427,20 +427,20 @@ class LifecycleStateMachine:
     def derived_snapshots_at(self, now_mono: float) -> tuple[HubDerivedSnapshot, ...]:
         out: list[HubDerivedSnapshot] = []
         for slot in self.derived_slots.values():
-            eff = slot.effective_freshness
+            eff = slot.freshness
             stale_for = slot.stale_for_sec
-            if self.lifecycle_state == "ended":
-                eff = "ended"
-            elif slot.last_eeg_observed_monotonic_sec is not None:
+            if slot.last_eeg_observed_monotonic_sec is not None:
                 elapsed = now_mono - slot.last_eeg_observed_monotonic_sec
                 if elapsed > EEG_STALE_THRESHOLD_SEC:
                     eff = "stale"
-                    stale_for = elapsed
+                    stale_for = max(stale_for or 0.0, elapsed)
+            if self.lifecycle_state == "ended":
+                eff = "ended"
             out.append(
                 replace(
                     slot,
                     effective_freshness=eff,
-                    stale_for_sec=stale_for,
+                    effective_stale_for_sec=stale_for,
                 )
             )
         return tuple(out)

@@ -61,3 +61,22 @@ The draft is invoked by explicit file path until promotion and runtime bridging
 are requested. Structural validation is not proof of client discovery or of
 another AI following the workflow. Application suites and hardware checks were
 not run because only this documentation packet changed.
+
+## Usable-feature status refinement — 2026-12-10
+
+User request: make both agents explain practical progress in the inline
+conversation before the prompt snippet, explicitly distinguishing review progress
+from progress toward usable pages. Updated SKILL.md to0.1.1-alpha and the shared
+handoff instructions/all four templates. The update requires usable-now state,
+what actually advanced, remaining work and the next authorized actor/milestone.
+It applies to status answers without a prompt as well. No feature authority changes.
+
+- `skill-creator/scripts/quick_validate.py` using the existing global-skills
+  Python environment: **exit0, Skill is valid!** No installation.
+- Written-instruction walkthrough: a passing isolated cleanup/evidence test must
+  be described as verification progress; integrated pages cannot be claimed from
+  it. A genuinely usable page is described by the workflow actually verified.
+  An approval-wait handoff reports remaining work without starting it. Both roles
+  put this explanation outside the code fence rather than only in a log/prompt.
+- These are documentation walkthroughs, not new agent or cross-client trials.
+  No application, active feature log, runtime bridge or installed skill changed.

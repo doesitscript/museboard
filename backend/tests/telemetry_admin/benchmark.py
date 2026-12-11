@@ -27,9 +27,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from backend.acquisition.protocol import (
+    AuxEegEvent,
     ConnectionEvent,
     DebugControlAckEvent,
+    DrlRefEvent,
+    EegEvent,
+    ImuEvent,
     NativeEvent,
+    OpticsEvent,
     RawDebugEvent,
 )
 from backend.acquisition.runtime import OPENMUSE_VERSION
@@ -49,6 +54,13 @@ from backend.tests.telemetry_admin._fixtures import (
     make_optics,
     make_raw_debug,
     make_session_state,
+)
+from backend.tests.telemetry_admin.benchmark_accounting import (
+    PRIMARY_VALUES,
+    expected_counts,
+    expected_primary_digest,
+    primary_digest_entry,
+    stimulus_fingerprint,
 )
 
 WARMUP_SEC = 5
@@ -134,15 +146,78 @@ def schedule(profile: str, raw: bool) -> list[tuple[float, str]]:
     return sorted(result)
 
 
-def event_for(name: str, seq: int, obs: float) -> NativeEvent:
+def event_for(
+    name: str, seq: int, obs: float, *, relative_target: float | None = None
+) -> NativeEvent:
     if name == "raw_debug":
         return make_raw_debug(
             seq, obs=obs, capture_id="cap-bench", payload_hex="ab" * 1024
         )
-    event = FACTORIES[name](seq, obs=obs)
-    if name == "optics" and seq % 2:
-        event = event.model_copy(update={"source_tag": "0x36"})
-    return event.model_copy(update={"sdk_version": OPENMUSE_VERSION})
+    event = (
+        make_optics(seq, obs=obs, source_tag="0x36" if seq % 2 else "0x34")
+        if name == "optics"
+        else FACTORIES[name](seq, obs=obs)
+    )
+    updates: dict[str, object] = {"sdk_version": OPENMUSE_VERSION}
+    if event.type == "eeg":
+        updates["values"] = list(PRIMARY_VALUES)
+        if relative_target is not None:
+            updates["timestamp_us"] = round(relative_target * 1e6)
+    return event.model_copy(update=updates)
+
+
+def preflight_factories() -> dict[str, int]:
+    """Validate every exercised branch before any timed callbacks (Cycle 005 F06)."""
+    checked = {}
+    for name in (*FACTORIES, "raw_debug"):
+        for seq in (1, 2):
+            event = event_for(name, seq, 10.0)
+            type(event).model_validate(event.model_dump())
+            if event.type == "optics":
+                assert event.packet_meta.subpkt_tag == int(event.source_tag, 16)
+            checked[f"{name}:{seq}"] = (
+                len(event.channels)
+                if isinstance(
+                    event, (EegEvent, AuxEegEvent, OpticsEvent, ImuEvent, DrlRefEvent)
+                )
+                else 1
+            )
+    # Extra supported layout and derived/state branches are not exempt from validation.
+    event = make_optics(source_tag="0x35")
+    type(event).model_validate(event.model_dump())
+    checked["optics:0x35"] = len(event.channels)
+    for scope, cap in (("live_session", None), ("capture_aligned", "cap-bench")):
+        snap = make_derived_snapshot("run-bench", scope=scope, capture_id=cap)
+        type(snap).model_validate(snap.model_dump())
+        checked[scope] = 1
+    state = make_session_state("run-bench")
+    type(state).model_validate(state.model_dump())
+    checked["state"] = 1
+    return checked
+
+
+def provenance() -> dict[str, dict[str, str]]:
+    """Pin the executed harness, fixtures, schemas and baseline as well as hub code."""
+    groups = {
+        "source_sha256": list(Path("backend/telemetry_admin").glob("*.py")),
+        "harness_sha256": list(Path("backend/tests/telemetry_admin").glob("*.py")),
+        "baseline_sha256": [
+            Path(p)
+            for p in (
+                "backend/acquisition/service.py",
+                "backend/acquisition/protocol.py",
+                "backend/acquisition/telemetry_hooks.py",
+                "backend/capture/manager.py",
+                "backend/capture/writer.py",
+                "backend/capture/store.py",
+                "backend/analysis/live_runner.py",
+            )
+        ],
+    }
+    return {
+        name: {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+        for name, paths in groups.items()
+    }
 
 
 async def direct(  # noqa: C901, PLR0912 -- Explicit paced workload and measurement phases.
@@ -159,8 +234,14 @@ async def direct(  # noqa: C901, PLR0912 -- Explicit paced workload and measurem
             for seq in range(RING_CAPACITIES[topic][0]):
                 obs = time.monotonic()
                 hub.on_telemetry_event("run-bench", obs, event_for(topic, seq, obs))
+    admitted_before = (
+        {k: v.accepted for k, v in hub._counters.ring.items()} if hub else {}
+    )
     latencies: list[int] = []
     counts: Counter[str] = Counter()
+    emitted: Counter[str] = Counter()
+    within_deadline: Counter[str] = Counter()
+    measured_window: Counter[str] = Counter()
     entries = schedule(profile, True)
     start = time.monotonic()
     index = seq = 0
@@ -169,11 +250,10 @@ async def direct(  # noqa: C901, PLR0912 -- Explicit paced workload and measurem
     lateness: list[int] = []
     while True:
         target = (index // len(entries)) * 5 + entries[index % len(entries)][0]
-        if (
-            target >= WARMUP_SEC + seconds
-            or time.monotonic() - start >= WARMUP_SEC + seconds
-        ):
+        if target >= WARMUP_SEC + seconds:
             break
+        if memory and time.monotonic() - start >= WARMUP_SEC + seconds:
+            break  # Explicitly reported unfinished traced input; never a rate pass.
         await asyncio.sleep(max(0, start + target - time.monotonic()))
         # All due events are processed in one batch; no timer task per event.
         now = time.monotonic()
@@ -181,25 +261,31 @@ async def direct(  # noqa: C901, PLR0912 -- Explicit paced workload and measurem
         while (
             target <= now - start
             and target < WARMUP_SEC + seconds
-            and time.monotonic() - start < WARMUP_SEC + seconds
+            and (not memory or time.monotonic() - start < WARMUP_SEC + seconds)
             and (not memory or batch_count < 64)
         ):
             name = entries[index % len(entries)][1]
             batch_count += 1
             seq += 1
-            event = event_for(name, seq, start + target)
+            event = event_for(name, seq, start + target, relative_target=target)
             t0 = time.perf_counter_ns()
             if hub is not None:
                 hub.on_telemetry_event("run-bench", start + target, event)
             duration = time.perf_counter_ns() - t0
+            emitted[name] += 1
+            actual_elapsed = time.monotonic() - start
+            if actual_elapsed <= WARMUP_SEC + seconds:
+                within_deadline[name] += 1
+            if WARMUP_SEC <= actual_elapsed < WARMUP_SEC + seconds:
+                measured_window[name] += 1
             if target >= WARMUP_SEC:
                 counts[name] += 1
-                if not memory:
-                    latencies.append(duration)
+            if not memory and WARMUP_SEC <= actual_elapsed < WARMUP_SEC + seconds:
+                latencies.append(duration)
             index += 1
             target = (index // len(entries)) * 5 + entries[index % len(entries)][0]
         elapsed = time.monotonic() - start
-        if elapsed >= next_derived:
+        if elapsed >= next_derived and elapsed < WARMUP_SEC + seconds:
             for scope, cap in (
                 ("live_session", None),
                 ("capture_aligned", "cap-bench"),
@@ -213,7 +299,7 @@ async def direct(  # noqa: C901, PLR0912 -- Explicit paced workload and measurem
                 t0 = time.perf_counter_ns()
                 if hub is not None:
                     hub.on_derived_snapshot("run-bench", snap)
-                if elapsed >= WARMUP_SEC and not memory:
+                if WARMUP_SEC <= elapsed < WARMUP_SEC + seconds and not memory:
                     latencies.append(time.perf_counter_ns() - t0)
             next_derived += 0.25
         if elapsed >= next_poll and hub is not None:
@@ -233,13 +319,28 @@ async def direct(  # noqa: C901, PLR0912 -- Explicit paced workload and measurem
                 )
                 t0 = time.perf_counter_ns()
                 hub.on_session_state(state)
-                if elapsed >= WARMUP_SEC and not memory:
+                if WARMUP_SEC <= elapsed < WARMUP_SEC + seconds and not memory:
                     latencies.append(time.perf_counter_ns() - t0)
             if memory:
                 heap_samples.append((elapsed, tracemalloc.get_traced_memory()[0]))
             lateness.append(round(max(0, elapsed - next_heap) * 1e9))
             next_heap += 1
     measurement_end_sec = time.monotonic() - start
+    paced_admitted = (
+        {
+            **{
+                k: v.accepted - admitted_before.get(k, 0)
+                for k, v in hub._counters.ring.items()
+            },
+            **{
+                k: v.accepted
+                for k, v in hub._counters.non_ring.items()
+                if k != "derived"
+            },
+        }
+        if hub
+        else {}
+    )
     heap_current, heap_peak = tracemalloc.get_traced_memory() if memory else (0, 0)
     # Equivalent post-clear state after each churn iteration; IDs are bounded at 64.
     churn: list[int] = []
@@ -284,6 +385,17 @@ async def direct(  # noqa: C901, PLR0912 -- Explicit paced workload and measurem
         warmup_sec=WARMUP_SEC,
         measure_sec=seconds,
         counts=dict(counts),
+        scheduled_counts=expected_counts(entries, WARMUP_SEC + seconds),
+        emitted_counts=dict(emitted),
+        emitted_by_deadline=dict(within_deadline),
+        emitted_measurement_window=dict(measured_window),
+        stimulus_sha256=stimulus_fingerprint(entries, WARMUP_SEC + seconds),
+        prefill_admitted_counts=admitted_before,
+        unfinished_counts={
+            k: v - emitted[k]
+            for k, v in expected_counts(entries, WARMUP_SEC + seconds).items()
+        },
+        admitted_counts=paced_admitted,
         target_counts={
             k: int(v * seconds)
             for k, v in dict(
@@ -322,6 +434,23 @@ class PacedAdapter:
         self.raw_generation = 0
         self.elapsed_sec = 0.0
         self.max_lag_sec = 0.0
+        self.origin_ready = asyncio.Event()
+        self.raw_done = asyncio.Event()
+        self.raw_enabled = True
+        self.paced = True
+        self.emitted: Counter[str] = Counter()
+        self.deadline_counts: Counter[str] = Counter()
+        self.window_counts: Counter[str] = Counter()
+        self.primary_input_digest = hashlib.sha256()
+        self.factory_ns = 0
+
+    def account(self, name: str) -> None:
+        self.emitted[name] += 1
+        elapsed = time.monotonic() - self.started
+        if elapsed <= WARMUP_SEC + self.seconds:
+            self.deadline_counts[name] += 1
+        if WARMUP_SEC <= elapsed < WARMUP_SEC + self.seconds:
+            self.window_counts[name] += 1
 
     async def prepare(self) -> None:
         pass
@@ -353,33 +482,31 @@ class PacedAdapter:
         await self.ready.wait()
         start = time.monotonic()
         self.started = start
+        self.origin_ready.set()
         self.max_lag_sec = 0.0
         entries = schedule(self.profile, False)
         index, seq = 0, 1
         while True:
             target = (index // len(entries)) * 5 + entries[index % len(entries)][0]
-            if (
-                target >= WARMUP_SEC + self.seconds
-                or time.monotonic() - start >= WARMUP_SEC + self.seconds
-            ):
+            if target >= WARMUP_SEC + self.seconds:
                 break
             delay = start + target - time.monotonic()
-            if delay > 0:
+            if self.paced and delay > 0:
                 await asyncio.sleep(delay)
             self.max_lag_sec = max(self.max_lag_sec, time.monotonic() - start - target)
             name = entries[index % len(entries)][1]
             seq += 1
-            ev = event_for(name, seq, start + target)
-            # Stable sample clock and values independent of scheduling / run UUID.
+            generation_start = time.perf_counter_ns()
+            ev = event_for(name, seq, start + target, relative_target=target)
+            self.factory_ns += time.perf_counter_ns() - generation_start
+            self.account(name)
             if ev.type == "eeg":
-                ev = ev.model_copy(
-                    update={
-                        "timestamp_us": round(target * 1e6),
-                        "values": [1.0, 2.0, 3.0, 4.0],
-                    }
+                self.primary_input_digest.update(
+                    primary_digest_entry(ev.timestamp_us, ev.values)
                 )
             yield ev
             index += 1
+        await self.raw_done.wait()
         self.elapsed_sec = time.monotonic() - start
         yield ConnectionEvent(
             schema_version=1,
@@ -410,13 +537,17 @@ class PacedAdapter:
         )
 
     async def raw_debug_events(self) -> AsyncGenerator[RawDebugEvent, None]:
-        await self.ready.wait()
+        if not self.raw_enabled:
+            self.raw_done.set()
+            return
+        await self.origin_ready.wait()
         rate = 256 if self.profile == "A" else 1024
-        start = time.monotonic()
+        start = self.started
         for i in range(rate * (WARMUP_SEC + self.seconds)):
             delay = start + i / rate - time.monotonic()
-            if delay > 0:
+            if self.paced and delay > 0:
                 await asyncio.sleep(delay)
+            self.account("raw_debug")
             yield make_raw_debug(
                 i,
                 obs=start + i / rate,
@@ -424,6 +555,8 @@ class PacedAdapter:
                 debug_generation=self.raw_generation,
                 payload_hex="ab" * 1024,
             ).model_copy(update={"sdk_version": OPENMUSE_VERSION})
+
+        self.raw_done.set()
 
 
 class MeasuredService(AcquisitionService):
@@ -436,7 +569,12 @@ class MeasuredService(AcquisitionService):
             recording_root=folder / "recordings",
         )
         self.measure_start = float("inf")
+        self.measure_seconds = MEASURE_SEC
         self.latencies: list[int] = []
+        self.processed: Counter[str] = Counter()
+        self.processed_before_deadline: Counter[str] = Counter()
+        self.observe_total_ns = 0
+        self.observe_count = 0
         self.timed_main_callbacks = 0
         self.timed_raw_callbacks = 0
         self.analytics_max = {
@@ -452,11 +590,21 @@ class MeasuredService(AcquisitionService):
     def _observe(self, session: _Session, event: NativeEvent) -> bool:
         t0 = time.perf_counter_ns()
         result = super()._observe(session, event)
+        self.observe_total_ns += time.perf_counter_ns() - t0
+        self.observe_count += 1
+        if event.type in FACTORIES:
+            self.processed[event.type] += 1
+            if time.monotonic() < self.measure_start + self.measure_seconds:
+                self.processed_before_deadline[event.type] += 1
         for name in self.analytics_max:
             self.analytics_max[name] = max(
                 self.analytics_max[name], getattr(self._live_analytics, name, 0)
             )
-        if time.monotonic() >= self.measure_start:
+        if (
+            self.measure_start
+            <= time.monotonic()
+            < self.measure_start + self.measure_seconds
+        ):
             self.latencies.append(time.perf_counter_ns() - t0)
             self.timed_main_callbacks += 1
         return result
@@ -464,15 +612,30 @@ class MeasuredService(AcquisitionService):
     def _observe_raw_debug(self, session: _Session, event: RawDebugEvent) -> None:
         t0 = time.perf_counter_ns()
         super()._observe_raw_debug(session, event)
-        if time.monotonic() >= self.measure_start:
+        self.processed["raw_debug"] += 1
+        if time.monotonic() < self.measure_start + self.measure_seconds:
+            self.processed_before_deadline["raw_debug"] += 1
+        if (
+            self.measure_start
+            <= time.monotonic()
+            < self.measure_start + self.measure_seconds
+        ):
             self.latencies.append(time.perf_counter_ns() - t0)
             self.timed_raw_callbacks += 1
 
 
 async def service_trial(
-    profile: str, enabled: bool, seconds: int, folder: Path
+    profile: str,
+    enabled: bool,
+    seconds: int,
+    folder: Path,
+    *,
+    capture: bool = True,
+    paced: bool = True,
 ) -> dict:
     adapter = PacedAdapter(profile, seconds)
+    adapter.raw_enabled = capture
+    adapter.paced = paced
     service = MeasuredService(folder, adapter)
     hub = TelemetryAdminHub(allow_raw_debug=True) if enabled else None
     handles: list[str] = []
@@ -489,8 +652,10 @@ async def service_trial(
     run = service.start_session("synthetic-bench")
     while service._latest is None or not service._latest.connected:
         await asyncio.sleep(0.01)
-    cap = await service.start_capture(run.id)
-    await service.set_capture_raw_debug(cap.id, True)
+    cap = await service.start_capture(run.id) if capture else None
+    if cap is not None:
+        await service.set_capture_raw_debug(cap.id, True)
+    service.measure_seconds = seconds
     service.measure_start = time.monotonic() + WARMUP_SEC
     adapter.ready.set()
     adapter.acks.put_nowait(None)
@@ -501,11 +666,13 @@ async def service_trial(
                 hub.poll(handle)
         await asyncio.sleep(0.05)
     finished = await task
-    saved = service.captures.get(cap.id)
-    folder_cap = folder / "recordings" / cap.id
+    saved = service.captures.get(cap.id) if cap is not None else None
+    folder_cap = folder / "recordings" / cap.id if cap is not None else None
     digest = hashlib.sha256()
     count = 0
-    with (folder_cap / "samples.ndjson").open() as source:
+    with (
+        folder_cap / "samples.ndjson" if folder_cap else Path(os.devnull)
+    ).open() as source:
         for line in source:
             row = json.loads(line)["event"]
             digest.update(json.dumps([row["timestamp_us"], row["values"]]).encode())
@@ -522,10 +689,55 @@ async def service_trial(
         timed_raw_callbacks=service.timed_raw_callbacks,
         primary_count=count,
         primary_sha256=digest.hexdigest(),
-        capture_status=saved.status,
-        capture_sample_count=saved.sample_count,
-        incomplete=list(saved.streams_incomplete),
-        stream_counts=saved.telemetry_stream_counts,
+        capture_status=saved.status if saved else "not_requested_diagnostic",
+        capture_sample_count=saved.sample_count if saved else 0,
+        incomplete=list(saved.streams_incomplete) if saved else [],
+        stream_counts=saved.telemetry_stream_counts if saved else {},
+        scheduled_counts=expected_counts(
+            schedule(profile, capture), WARMUP_SEC + seconds
+        ),
+        emitted_counts=dict(adapter.emitted),
+        emitted_by_deadline=dict(adapter.deadline_counts),
+        emitted_measurement_window=dict(adapter.window_counts),
+        stimulus_sha256=stimulus_fingerprint(
+            schedule(profile, capture), WARMUP_SEC + seconds
+        ),
+        expected_primary_sha256=expected_primary_digest(
+            schedule(profile, capture), WARMUP_SEC + seconds
+        ),
+        emitted_primary_sha256=adapter.primary_input_digest.hexdigest(),
+        admitted_counts=(
+            {
+                **{k: v.accepted for k, v in hub._counters.ring.items()},
+                **{k: v.accepted for k, v in hub._counters.non_ring.items()},
+            }
+            if hub
+            else {}
+        ),
+        service_processed_counts=dict(service.processed),
+        service_processed_by_deadline=dict(service.processed_before_deadline),
+        persisted_counts=(
+            {
+                **{
+                    (
+                        "discontinuity"
+                        if k == "discontinuities"
+                        else "raw_debug"
+                        if k == "debug_raw_ble"
+                        else k
+                    ): v
+                    for k, v in saved.telemetry_stream_counts.items()
+                },
+                "eeg": saved.sample_count,
+            }
+            if saved
+            else {}
+        ),
+        factory_seconds=adapter.factory_ns / 1e9,
+        observed_seconds=service.observe_total_ns / 1e9,
+        observed_count=service.observe_count,
+        paced=paced,
+        capture_requested=capture,
         elapsed_sec=adapter.elapsed_sec,
         max_schedule_lag_sec=adapter.max_lag_sec,
         run_status=finished.status,
@@ -548,6 +760,8 @@ def main() -> None:
     parser.add_argument("--seconds", type=int, default=MEASURE_SEC)
     parser.add_argument("--service-only", action="store_true")
     parser.add_argument("--memory-only", action="store_true")
+    parser.add_argument("--direct-only", action="store_true")
+    parser.add_argument("--service-profile", choices=("A", "B"))
     parser.add_argument("--worker", choices=("direct", "service", "memory"))
     parser.add_argument("--profile", choices=("A", "B"), default="B")
     parser.add_argument("--readers", type=int, default=8)
@@ -559,10 +773,8 @@ def main() -> None:
         os.environ["MUSEBOARD_TELEMETRY_HUB_ALLOW_RAW_DEBUG"] = str(args.enabled)
         os.environ["MUSEBOARD_ENABLE_EXTENDED_TELEMETRY"] = "1"
         os.environ["MUSEBOARD_ENABLE_VISUALIZATION"] = "0"
-        source_hashes = {
-            str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in Path("backend/telemetry_admin").glob("*.py")
-        }
+        source_versions = provenance()
+        preflight = preflight_factories()
         with TemporaryDirectory(prefix="museboard-benchmark-") as temp:
             os.environ["MUSEBOARD_MAX_DEBUG_CAPTURE_BYTES"] = str(512 * MIB)
             os.environ["MUSEBOARD_DB"] = str(Path(temp) / "global.sqlite")
@@ -585,7 +797,9 @@ def main() -> None:
                         bool(args.enabled),
                     )
                 )
-        result["source_sha256"] = source_hashes
+        result["measurement_schema_version"] = 2
+        result.update(source_versions)
+        result["factory_preflight"] = preflight
         args.output.write_text(json.dumps(result, indent=2) + "\n")
         return
     cpu = platform.processor()
@@ -600,14 +814,21 @@ def main() -> None:
         python=platform.python_version(),
         clock="time.perf_counter_ns",
         full_duration=args.seconds == MEASURE_SEC,
+        measurement_schema_version=2,
         results=results,
     )
-    jobs = [("service", p, 8, en) for p in ("A", "B") for en in (0, 1)]
+    jobs = [
+        ("service", p, 8, en)
+        for p in ((args.service_profile,) if args.service_profile else ("A", "B"))
+        for en in (0, 1)
+    ]
     if not args.service_only:
         jobs += [("direct", "B", n, 1) for n in (0, 2, 8)]
         jobs += [("memory", "B", 8, en) for en in (0, 1)]
     if args.memory_only:
         jobs = [("memory", "B", 8, en) for en in (0, 1)]
+    if args.direct_only:
+        jobs = [("direct", "B", n, 1) for n in (0, 2, 8)]
     for kind, profile, readers, enabled in jobs:
         for trial in range(TRIALS):
             child = args.output.with_name(

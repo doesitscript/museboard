@@ -43,6 +43,14 @@ EEG compatibility, code/license findings and reversible experiment proposals.
 [EEGNet/CNN follow-up](docs/brain-model-research/EEGNET-CNN-REVIEW.md): later article,
 pinned primary source, input/rate contracts and optional offline experiment boundaries.
 
+[EEGLAB automated pipelines — high-priority research](docs/EXTERNAL-RESOURCES.md#high-priority-research--eeglab-automated-pipelines):
+user-prioritized direction to research and incorporate reproducible EEG preprocessing
+and analysis; tutorial synopsis, integration questions and current research status.
+
+[EEGChain — high-priority research](docs/EXTERNAL-RESOURCES.md#high-priority-research--eegchain):
+user-prioritized EEGLAB-based visual pipeline editor, reusable configurations and
+interactive/batch processing; synopsis, pinned source and integration questions.
+
 [Concrete input contracts and near-term experiments](docs/brain-model-research/INPUT-CONTRACT-EXAMPLES.md):
 activity-label examples, array shapes, mismatch scenarios and small useful deliverables.
 

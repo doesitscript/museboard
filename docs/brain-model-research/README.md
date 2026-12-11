@@ -6,6 +6,8 @@ these proposals. The MRI project originally remembered remains unconfirmed.
 
 | Read this for… | Document | Decision/status |
 | --- | --- | --- |
+| High-priority automated EEG preprocessing and analysis | [EEGLAB automated pipelines](../EXTERNAL-RESOURCES.md#high-priority-research--eeglab-automated-pipelines) | User priority recorded December 10, 2026: research and incorporate into MuseBoard; integration approach and four-channel suitability still to evaluate. |
+| High-priority visual EEG pipeline building and batch processing | [EEGChain](../EXTERNAL-RESOURCES.md#high-priority-research--eegchain) | Same user priority, December 10, 2026: research and incorporate into MuseBoard; README/license reviewed, integration and compatibility unvalidated. |
 | Models we decided against using directly | [Rejected direct-use candidates](REJECTED-FOR-DIRECT-USE.md) | BrainIAC and BrainLM: input/training/usage restrictions do not support direct Muse adoption. Not failed runtime tests. |
 | The EEG model worth investigating | [LaBraM candidate and bridge](LABRAM-CANDIDATE.md) | Promising source-contract match; four-channel performance, environment and preprocessing still unvalidated. |
 | A compact CNN architecture and later transfer-learning guidance | [EEGNet/CNN follow-up](EEGNET-CNN-REVIEW.md) | Article plus pinned primary implementation reviewed; optional training experiment only, no weights/model installed. |

@@ -1,5 +1,14 @@
 # Project status
 
+**2026-12-10 — telemetry foundation:** DOE-90 functional software passed
+independent Cycle 006 verification, including the complete derived source
+projection. The user explicitly accepted moving unfinished qualification to
+Backlog (**UD-03**) and proceeding. [Closeout](plans/2026-12-09--shared-bounded-telemetry-hub/CLOSEOUT.md)
+preserves DOE-93 high-rate/deadline qualification, DOE-87 browser readiness and
+DOE-92 physical duties as open obligations. DOE-91 is next for reviewed design
+of **NiceGUI AND Lichtblick**; its page/bridge are not implemented by DOE-90.
+No performance threshold or hardware flag is promoted by closure.
+
 2026-11-24: OpenMuse/Bleak integrated as default; full native SDK acceptance incomplete.
 
 The frontend, local API/CLI, SQLite results, strict five-release catalog,

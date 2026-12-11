@@ -3,7 +3,7 @@ name: human-relayed-feature-review-alpha
 description: Bootstrap or resume a human-relayed reviewer/implementer feature loop with separate timestamped feedback logs, independent verification, and copyable prompts between Codex, Antigravity, or other AI chats. Use when the user wants this paired feature-development process; not automatic agent orchestration.
 metadata:
   status: draft
-  version: 0.1.0-alpha
+  version: 0.1.1-alpha
 ---
 
 # Human-relayed feature review
@@ -90,6 +90,32 @@ old conversation memory. A pasted agent summary is a claim to inspect.
   These are author claims, not reviewer closure. Never edit reviewer history.
 - End with the filled reviewer return prompt in [handoffs.md](references/handoffs.md),
   naming the exact new response section, review targets and next review cycle.
+
+## Explain progress toward the usable feature
+
+Both roles must make substantive status reports understandable without cycle
+numbers or finding IDs. Before every copyable handoff prompt, include a short
+plain-language update in the conversation, outside the fenced prompt. A log entry
+or text inside the prompt does not replace this user-facing update. Cover:
+
+- **Usable now:** what the user can actually open or do, and what has been
+  verified there. For page-based work, explicitly distinguish designed pages,
+  isolated prototype pages and integrated usable pages. If availability or
+  usability has not been checked, say so; do not infer it from passing tests.
+- **What advanced:** whether this work changed the usable feature, its design,
+  an isolated experiment, the test harness or the evidence/review process. State
+  explicitly when only verification improved and no new usable page or workflow
+  was delivered. Keep author claims, scoped reviewer acceptance and full feature
+  acceptance distinct.
+- **What remains:** the concrete work or blocker between the current state and
+  the requested usable outcome, plus the next authorized step and responsible
+  actor. Describe the next user-visible milestone, even when the immediate step
+  is another technical review. Do not invent an ETA or completion percentage.
+
+Lead with these practical outcomes; use cycle numbers and finding IDs afterward
+as traceability. Apply the same distinction when answering a status question
+without a handoff. Keep this portable: for non-UI work, describe the equivalent
+usable command, service or workflow rather than inventing pages.
 
 ## Keep the loop effective
 

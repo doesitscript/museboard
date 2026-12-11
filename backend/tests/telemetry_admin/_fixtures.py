@@ -7,9 +7,11 @@ Never contains real hardware credentials, captured recordings, or personal EEG d
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Literal
 
 from backend.acquisition.protocol import (
     BAND_KEYS,
+    OPTICS_CHANNEL_MAP,
     ArtifactCandidateState,
     AuxEegEvent,
     BandKey,
@@ -127,20 +129,25 @@ def make_aux_eeg(seq: int = 2, *, obs: float = 10.1) -> AuxEegEvent:
     )
 
 
-def make_optics(seq: int = 3, *, obs: float = 10.2) -> OpticsEvent:
+def make_optics(
+    seq: int = 3,
+    *,
+    obs: float = 10.2,
+    source_tag: Literal["0x34", "0x35", "0x36"] = "0x34",
+) -> OpticsEvent:
     return OpticsEvent(
         schema_version=1,
         sdk_version=SDK,
         sequence=seq,
         transport="openmuse",
         type="optics",
-        source_tag="0x34",
+        source_tag=source_tag,
         timestamp_us=3_000 + seq,
-        channels=["OPTICS_LI_NIR", "OPTICS_RI_NIR", "OPTICS_LI_IR", "OPTICS_RI_IR"],
-        values=[100.0, 101.0, 102.0, 103.0],
+        channels=list(OPTICS_CHANNEL_MAP[source_tag]),
+        values=[100.0 + i for i in range(len(OPTICS_CHANNEL_MAP[source_tag]))],
         observed_monotonic_sec=obs,
         packet_meta=make_packet_meta(
-            seq, characteristic_uuid=UUID_OPTICS, subpkt_tag=0x34
+            seq, characteristic_uuid=UUID_OPTICS, subpkt_tag=int(source_tag, 16)
         ),
     )
 

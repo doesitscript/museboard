@@ -1,5 +1,15 @@
 # All-Telemetry Admin Dashboard — Draft Architecture & Implementation Plan
 
+**Delivery update — 2026-12-10:** Phase A / DOE-90 functional software is accepted
+in independent Cycle 006 under user decision **UD-03**, which moves unfinished
+load/deadline qualification to Backlog DOE-93 and existing browser readiness work
+to DOE-87. DOE-92 retains physical/firmware work. See the
+[DOE-90 closeout](../2026-12-09--shared-bounded-telemetry-hub/CLOSEOUT.md) and
+[DOE-91 design kickoff](../2026-12-09--shared-bounded-telemetry-hub/DOE-91-KICKOFF.md).
+Both Track 3 surfaces are still required. The original research/rollout text below
+is a historical proposal; it is not proof of current dependency compatibility,
+UI implementation, performance qualification or physical acceptance.
+
 Status: **Track 3 selected by the user on December 9, 2026; implementation not started.**
 The existing design-review and verification requirements still apply. Track
 selection is settled; do not ask the user to choose again.

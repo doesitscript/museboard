@@ -58,3 +58,16 @@ Before event-locked comparisons or training conclusions, complete N13 timing/uni
 and N14 contact validation; preserve operator labels separately from inferred
 activities. Point-window extraction, pre-trigger buffering and automatic training
 are not implemented or implied by the current exporter.
+
+## Telemetry hub closeout with explicit Backlog deferral — 2026-12-10
+
+User decision **UD-03** accepts DOE-90 functional software while moving unfinished
+qualification into documented Backlog. [Cycle 006 closeout](plans/2026-12-09--shared-bounded-telemetry-hub/CLOSEOUT.md)
+records the exact tested source and evidence. **DOE-93** must qualify high-rate
+Flood service capacity, exact-deadline accounting and the original numerical
+gates before those throughput/reliability claims are made. **DOE-87** retains
+the original-suite spectrogram ready/valid versus zero-frame reset follow-up;
+failed browser runs are not rewritten as passes. **DOE-92** retains all earlier
+physical/live/firmware duties. These deferrals permit DOE-91 design, not claims
+that unachieved validation succeeded. DOE-91's actual client and consumer-isolation
+requirements remain its own acceptance gates.

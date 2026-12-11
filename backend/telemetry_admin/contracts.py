@@ -492,8 +492,15 @@ class HubContactCandidate:
 
 @dataclass(frozen=True, slots=True)
 class HubDerivedSnapshot:
-    """Immutable bounded DerivedAnalyticsSnapshot projection."""
+    """Lossless producer fields plus separate hub-effective decay (DOE-90 F05).
 
+    Source freshness/stale_for_sec never change on read. Channel/contact key tuples
+    preserve producer mapping identity while retaining the existing value tuples.
+    """
+
+    schema_version: Literal[1]
+    contract_version: Literal["1.0.0"]
+    hub_contract_version: Literal["1.0.0"]
     algorithm_versions: tuple[tuple[str, str], ...]
     run_id: str
     capture_id: str | None
@@ -512,13 +519,19 @@ class HubDerivedSnapshot:
     window_start_sequence: int
     window_end_sequence: int
     window_sample_count: int
+    freshness: Literal["fresh", "stale", "ended"]
     effective_freshness: Literal["fresh", "stale", "ended"]
+    effective_stale_for_sec: float | None
     last_eeg_observed_monotonic_sec: float | None
     stale_for_sec: float | None
     baseline_mode: Literal["causal_rolling", "frozen_after_warmup"]
     baseline_origin: Literal["live_session_start", "capture_start", "range_start"]
     baseline_windows_collected: int
+    baseline_windows_required: Literal[20]
+    baseline_window_cap: Literal[240]
     spectral_status: str
+    channel_keys: tuple[str, ...]
+    contact_keys: tuple[str, ...]
     channels: tuple[HubBandScoreSnapshot, ...]
     mean_spectrum: HubBandScoreSnapshot
     artifacts: tuple[HubArtifactCandidate, ...]
@@ -1430,7 +1443,12 @@ def map_derived_snapshot(snap: DerivedAnalyticsSnapshot) -> HubDerivedSnapshot:
         else "no_active_capture"
     )
     charged = (
-        DEFAULT_ENVELOPE_CHARGE_BYTES + len(membership) + _derived_input_charge(snap)
+        DEFAULT_ENVELOPE_CHARGE_BYTES
+        + len(membership)
+        + _derived_input_charge(snap)
+        + len(HUB_CONTRACT_VERSION)
+        + len(snap.freshness)
+        + 8
     )
     if charged > MAX_DERIVED_BYTES:
         raise HubInvalidArgumentError("Derived snapshot exceeds 64 KiB cap.")
@@ -1473,6 +1491,9 @@ def map_derived_snapshot(snap: DerivedAnalyticsSnapshot) -> HubDerivedSnapshot:
         else None
     )
     return HubDerivedSnapshot(
+        schema_version=snap.schema_version,
+        contract_version=snap.contract_version,
+        hub_contract_version=HUB_CONTRACT_VERSION,
         algorithm_versions=alg_ver,
         run_id=run_id,
         capture_id=cap_id,
@@ -1487,13 +1508,23 @@ def map_derived_snapshot(snap: DerivedAnalyticsSnapshot) -> HubDerivedSnapshot:
         window_start_sequence=int(snap.window_start_sequence),
         window_end_sequence=int(snap.window_end_sequence),
         window_sample_count=int(snap.window_sample_count),
+        freshness=snap.freshness,
         effective_freshness=snap.freshness,
+        effective_stale_for_sec=stale_for,
         last_eeg_observed_monotonic_sec=last_obs,
         stale_for_sec=stale_for,
         baseline_mode=snap.baseline_mode,
         baseline_origin=snap.baseline_origin,
         baseline_windows_collected=int(snap.baseline_windows_collected),
+        baseline_windows_required=snap.baseline_windows_required,
+        baseline_window_cap=snap.baseline_window_cap,
         spectral_status=snap.spectral_status,
+        channel_keys=tuple(
+            check_utf8_bound(k, MAX_CHANNEL_STR_BYTES) for k in snap.channels
+        ),
+        contact_keys=tuple(
+            check_utf8_bound(k, MAX_CHANNEL_STR_BYTES) for k in snap.contact
+        ),
         channels=channels,
         mean_spectrum=mean_spec,
         artifacts=artifacts,

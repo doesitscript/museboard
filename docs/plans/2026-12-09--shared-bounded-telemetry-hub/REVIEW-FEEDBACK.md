@@ -659,3 +659,437 @@ After actual user approval, record its exact provenance/scope, then follow the a
 
 Current next actor: user. No implementation work starts while approval is absent.
 ```
+
+## 2026-12-10T01:47:02-06:00 — Cycle 005 — DOE-90 Phase A independent software verification
+
+**Disposition: `changes_requested`. Next actor: replacement Codex implementer.**
+Latest cycle is **005**. F01–F04 are verified for the software cases inspected
+and exercised below. F05 needs a derived-projection correction; F06 remains
+incomplete, with benchmark qualification and browser verification gates open.
+**DOE-90 is not independently accepted; no closeout or DOE-91 kickoff is authorized.**
+
+Reviewed response: [IMPLEMENTER-RESPONSES.md](IMPLEMENTER-RESPONSES.md) section
+**2026-12-10T01:27:48-06:00 — Response to Cycle 004 — DOE-90 Phase A replacement
+implementation and software verification**, all 21 implementation/doc/test paths,
+current PLAN/HUB-CONTRACT and accepted predecessor contracts. The separate
+replacement Codex instance is now Implementer; this Codex remains independent
+Reviewer/Coordinator. Human relay and artifact ownership remain unchanged.
+
+**Current authority:** existing user approval recorded at **2026-12-09T23:52:25-06:00**,
+citing the **2026-12-09T23:48:51-06:00** user prompt, covers Phase A software-only
+implementation and its bounded corrections. Approval persists; do not ask again.
+Earlier design-only/approval-absent entries are historical. No hardware, private
+replay, Stage 3B, producer/capture remediation, Linear writes, commits/pushes or
+DOE-91 work was authorized for this independent review.
+
+### Per-ID implementation dispositions
+
+| ID | Severity / blocking status | Disposition | Evidence / scope |
+| --- | --- | --- | --- |
+| F01 | No new blocker in reviewed functional slice; load qualification is F06 | verified in reviewed software cases | Fixed seven rings, bounded latest/derived/version keys, count/charge limits, finite pre-copy guards, immutable projections and loop-thread rejection inspected. Saturation/oversize/churn tests pass; no forbidden visualization/UI/bridge imports. This does not certify full-rate heap/latency behavior. |
+| F02 | No new blocker in reviewed functional slice | verified in reviewed software cases | Actual frozen-origin scheduler, canonical subsets, 1-based generation/raw-epoch resets, peek, fitting siblings, finite blocked/empty returns, independent gaps and leases pass the independent full suite, including the new hub cases. |
+| F03 | No new blocker in reviewed functional slice | verified in reviewed software cases | Callback/source-clock freshness, real zero, run/capture separation and ErrorEvent-before-delayed-finalization behavior pass synthetic tests; silent EOF observation limits remain explicit. No physical disconnect/counter claim is accepted. |
+| F04 | No new blocker in reviewed functional slice | verified in reviewed software cases | Default-off/headless lifespan and all 16 flag combinations, separate raw privilege/capture/generation gates, immediate purge/terminal latch, safe error projection and teardown tests pass. Existing browser failure below prevents a blanket integration-success claim. |
+| F05 | Medium / blocks consumer-contract acceptance | partially_verified; changes_requested | All 15 NativeEvent paths and 20 metadata values have substantial passing coverage, but the derived DTO drops promised baseline fields and source freshness provenance. Exact counterexample and correction below. |
+| F06 | High / blocks overall software acceptance | partially_verified; changes_requested | Author gate evaluator independently reproduces 54 passing comparisons, 3 failed Flood parity comparisons and 7 inconclusive rate checks. Fresh paired Flood reproduction also misses the schedule. Benchmark optics fixtures fail producer-schema validation; two full independent browser runs fail the same assertion. Numerical targets are not waived. |
+
+The Cycle 004 design closures remain historical design readiness. The F05
+implementation correction follows new executable evidence against the promised
+mapping; it does not reopen settled product choices or request a redesign.
+
+### F05 — Preserve the promised derived source fields
+
+HUB-CONTRACT §1.2 row 16 promises a complete immutable copy including `freshness`
+and `baseline_*`. Actual `HubDerivedSnapshot` (`contracts.py:494`) and mapper
+(`contracts.py:1407–1506`) omit **baseline_windows_required** and
+**baseline_window_cap** from the producer (`protocol.py:559–560`: **20**, **240**).
+Source `freshness` is renamed to `effective_freshness` at admission and then
+replaced with the hub's read-time value in `lifecycle.py:427–450`; there is no
+separate source-freshness field. `stale_for_sec` is likewise overwritten in
+the read-time view.
+
+Independent synthetic probe: source snapshot `freshness="fresh"`,
+`stale_for_sec=0.0`, last EEG observation **10.0**, hub clock **13.0**. Returned
+view is `effective_freshness="stale"`, `stale_for_sec=3.0`; source freshness is
+unavailable, and the two baseline limits are absent. A field comparison also
+finds producer schema/contract version fields absent from this DTO. Existing
+envelope/version constants may represent version identity, but the mapping must
+make that explicit instead of silently claiming every source field is copied.
+
+**Required outcome:** retain the two baseline limits and original source
+freshness/staleness provenance alongside clearly distinct hub-effective values.
+Audit the remaining producer fields, documenting any explicit aliases/version
+representation consistently with the accepted producer contract. Keep DTOs
+immutable, bounded and removable; do not change producer/capture contracts or
+relax N13/N14/Stage 3B gates. Update charging and the packet mapping as needed.
+
+**Proving cases:** compare required source fields/values with the DTO, including
+20/240 limits; advance only the hub clock to stale and end the run, verifying
+that original source freshness/staleness remains recoverable while effective
+freshness becomes stale/ended. Preserve existing immutability, clocks, metadata,
+capture attribution and parity/drop provenance tests.
+
+### F06 — Correct the evidence path and meet the remaining gates
+
+**A. Submitted full-duration evidence is not a qualifying pass.**
+
+- Selected `.artifacts/doe90/final-evidence/measurements.json` contains **27**
+  trials. All five production-module hash sets match the reviewed source in all
+  27 rows. Re-running the evaluator on a temporary copy reproduces the author's
+  gate-results.json exactly: **54 pass / 3 fail / 7 inconclusive**, process exit
+  **1**. Original author evidence was not overwritten.
+- All three failed predicates are Flood capture count/digest/completeness/stream
+  parity. Six service rate qualifications are invalid in both disabled/enabled
+  configurations; one direct trial is also short of its diagnostic target.
+  Because the wall-clock-limited generator emits different amounts of work,
+  unequal captured counts do **not** independently prove hub-induced corruption
+  or writer loss. They still fail the required equal-input/parity qualification.
+- Fresh independent diagnostic pair, each **5 s warmup + 30 s** measurement,
+  sequential fresh workers after the test/browser runs completed:
+
+| Submitted harness, Profile B | EEG / required | Discontinuities / required | Maximum schedule lag | Run / capture |
+| --- | --- | --- | --- | --- |
+| Hub disabled | **2,779 / 8,960** | **109,933 / 354,480** | **24.146 s** | passed / stopped, no incomplete-stream marker |
+| Hub enabled | **2,211 / 8,960** | **87,459 / 354,480** | **26.365 s** | passed / stopped, no incomplete-stream marker |
+
+Both diagnostic worker commands exit **0**, which means execution completed,
+not that the schedule or acceptance gate passed. Both main and raw callbacks
+are timed (100,473/30,720 disabled; 79,572/30,720 enabled). Diagnostic service p99
+is 95.862/159.131 microseconds at these achieved rates; that is **not** proof of
+full-rate service impact. This pair shares the fixture limitation below and is
+a reproduction of the submitted harness, not replacement qualification evidence.
+
+**B. The optics fixture is not a valid producer event.**
+
+`benchmark.py:137–145` changes `make_optics(...).source_tag` to **0x36** through
+`model_copy(update=...)` without changing its **four 0x34 channels/values** or
+packet metadata (`subpkt_tag=0x34`). This bypasses producer validation.
+Independent `OpticsEvent.model_validate(event.model_dump())` rejects that event
+with **"Optics channels do not match source_tag layout"**. Thus source hashes
+matching and completed worker runs do not establish a producer-valid mixed
+0x34/0x36 workload. Do not repair production parsing to accommodate the fixture.
+
+**Required outcome for A/B:** generate valid representative source layouts and
+matching packet metadata; preflight every exercised factory branch against the
+real producer schema without adding validation overhead inside measured hub
+callbacks. Pin harness/fixture provenance as well as production hashes. Track
+scheduled, emitted, admitted and persisted work separately and compare identical
+deterministic inputs, without silently dropping late records, changing measured
+duration/rates or treating an overloaded schedule as qualified. Correct cutoff
+accounting for the direct shortfall, preserving failed attempts. If the unchanged
+disabled service cannot sustain the required rate, isolate generator/instrumentation
+cost from baseline pipeline capacity and report the exact bound/blocker. Do not
+fix producer/capture internals or weaken accepted gates under this scope. A genuine
+scope/gate change requires explicit user agreement; no waiver is granted here.
+After relevant fixes, fresh qualifying measurements must cover the corrected
+source/harness and all required configurations, not reuse invalid old rows as
+passing replacements. Do not merely repeat all trials without a diagnosis.
+
+**C. Independent browser verification remains failed.**
+
+- First `npm run e2e`: **exit 1; 9 passed / 1 failed (1.4 m)**.
+- One full repeat: **exit 1; 9 passed / 1 failed (1.4 m)**, with hub explicitly
+  disabled. The original run also used the default-off hub (flag unset).
+- Both fail `e2e/visualization-phase5.spec.ts:234`, `beforeFrames > 0`, actual
+  **0**, in the Phase 5 Dual Delta/spectrogram test. The first run's isolated
+  browser artifacts were copied to the reviewer evidence folder before the
+  second run. No failure was erased or called a passing flaky retry.
+
+**Required outcome for C:** investigate with preserved logs/artifacts and explicit
+fixture/server settings. Supply a reproducible passing required browser run or
+precise evidence of the external/out-of-scope blocker. Causality is unassigned:
+these failures do not prove that DOE-90 caused a visualization regression.
+Do not modify paused visualization work, weaken assertions, skip the scenario or
+declare the gate irrelevant without authority. No unlimited rerun-until-green.
+
+### Independent checks and preservation
+
+| Reviewer check | Actual result |
+| --- | --- |
+| Node | **v24.21.0**, explicitly selected |
+| `npm run check:all` | **exit 0**; Ruff format/lint and Pyright (0 errors/warnings), frontend checks; **347 Python passed / 4 physical skips**, **89.89% backend coverage**, 80% gate preserved; **48 frontend files / 218 tests passed** |
+| `npm run build` | **exit 0**; existing bundle-size warning retained |
+| Full `npm run e2e`, then one full repeat | **exit 1 / exit 1**, each 9 passed / 1 failed as detailed above |
+| Copied author gate evaluator | **exit 1**, exact 54/3/7 reproduction |
+| Synthetic contract probes | **exit 0**, positively reproducing F05 omissions and invalid optics fixture; exit 0 is probe completion, not acceptance |
+| Independent full-duration diagnostic Flood workers | disabled **exit 0**, enabled **exit 0**; both rate qualifications invalid, no performance acceptance |
+| Static source/docs/preservation | corrected script **exit 0**; six packet/run-guide Markdown documents, **28 valid local links**, balanced fences/no trailing whitespace; no forbidden hub imports; predecessor contracts unchanged; `git diff --check` exit 0 |
+
+- Read AGENTS/required repo context, invoked skill/handoffs, Cycle 004, approval,
+  current packet, actual implementation/test/measurement paths and relevant
+  unchanged producer/capture/app seams. Runtime side effects were inspected;
+  tests used explicit synthetic adapters, disposable **MUSEBOARD_DB and
+  MUSEBOARD_RECORDINGS_ROOT**, pytest temp roots and Playwright-owned ports
+  **8001/5174**, never the production 8000/5173 servers or personal captures.
+  No reload-sensitive source file was edited, so this review did not interrupt
+  an active recording. Four N13/N14/N17 skips remain DOE-92 obligations, not passes.
+- Initial HEAD was **b62a3e5cfda1f9225b960993f86a977742255183**, with the 21
+  claimed paths dirty/new. **External commits landed during review**:
+  implementation **f46d3ee2de63f28d7038051cc171899a3eb02d7d**, then docs/evidence
+  **83596cc4629c64ace5816552db2f70bfaa9f9af4**. All **678** initial file hashes
+  remained identical; reviewed/tested content did not change. This reviewer
+  did not commit/push, reset, checkout or alter those commits. The handoff's
+  “uncommitted / HEAD b62a3e5” state is now historical; preserve the current HEAD.
+- An initial static script exited **1** when it expected 21 working-tree changes
+  but the external commits had made the tree clean. Rechecked the unchanged hashes
+  and compared against the initial commit instead; corrected run exits **0** and
+  confirms the same 21-path submission. No source was altered to satisfy a check.
+  A guessed root `backend/tests/conftest.py` read was absent; actual fixtures and
+  the browser server were inspected before runtime work.
+- Reviewer history before append matches **b471586df9daacf12bc83e7bd415390f6d7556d60cc54f06b0bd903c9dfde2ff**;
+  producer document matches **5e1ee634307a5afc5a0038a33227f7f89f7b5c83b66fd4f88d2e4b4785c72da4**.
+  Final receipt checks the original feedback prefix and every other **677** file
+  unchanged. Only this reviewer-owned log is appended. All source/manifests,
+  unrelated work, producer/capture/analytics contracts and frontend files remain
+  preserved. Author measurement JSON was evaluated via a temporary copy.
+- Reviewer evidence directory:
+  `/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-doe90-cycle005-po8_j1o4/`.
+  Includes baseline/static/final preservation JSON, check/build/browser logs and
+  exits, first-run browser artifacts, copied author measurement/gate evaluation,
+  `independent-contract-probes.json`, two fresh service-worker receipts and
+  `independent-service-pair-summary.json`. Author artifacts remain under
+  `.artifacts/doe90/`; selected measurement SHA-256 is
+  **dce45f7fa7627efb2978a7787024feca62177f69d01368175492bcd766dcd12e**.
+- No hardware, private replay, Stage 3B enablement, producer/capture remediation,
+  production-service changes, Linear operation, reviewer commit/push or DOE-91
+  work. UD-01 remains **both NiceGUI AND Lichtblick**; UD-02/DOE-92 keeps the live
+  firmware/physical/concession/counter/finalization obligations and false flags.
+
+### Next copyable implementer handoff
+
+```text
+FOR CODEX — IMPLEMENTER (SEPARATE INSTANCE)
+
+Continue DOE-90 Phase A in /Users/joshc/develop/museboard.
+Packet: /Users/joshc/develop/museboard/docs/plans/2026-12-09--shared-bounded-telemetry-hub.
+You are the replacement Implementer; this existing Codex chat remains independent Reviewer/Coordinator. The human relays prompts.
+
+Read /Users/joshc/develop/museboard/docs/plans/2026-12-08--human-relayed-feature-review-skill/draft-skill/human-relayed-feature-review-alpha/SKILL.md and references/handoffs.md beside it, repo AGENTS.md and required docs, current PLAN.md / HUB-CONTRACT.md, standing instructions, REVIEW-FEEDBACK.md section "2026-12-10T01:47:02-06:00 — Cycle 005 — DOE-90 Phase A independent software verification", and your IMPLEMENTER-RESPONSES.md section "2026-12-10T01:27:48-06:00 — Response to Cycle 004 — DOE-90 Phase A replacement implementation and software verification".
+
+Disposition: changes_requested. Existing user approval at 2026-12-09T23:48:51-06:00, recorded 23:52:25, covers Phase A software-only implementation and bounded corrections; do not ask again. F01–F04 are verified for reviewed software cases; preserve them. F05 and F06 need corrections/evidence. No DOE-90 acceptance or DOE-91 kickoff exists.
+
+Current reviewed content is now committed externally: implementation f46d3ee2de63f28d7038051cc171899a3eb02d7d and docs HEAD 83596cc4629c64ace5816552db2f70bfaa9f9af4. These landed during review with all 678 source/file hashes unchanged. Inspect current Git state; do not reset, amend or repeat checkpoints. No new commit/push is authorized by this handoff.
+
+F05: preserve baseline_windows_required=20 and baseline_window_cap=240 in the derived DTO, plus original source freshness/staleness separately from hub-effective decay. Audit remaining producer fields and explicit version/alias representation against row16's complete-copy promise. Add field/value and clock-only decay/end regressions without weakening immutable ownership or source contracts.
+
+F06: fix benchmark.event_for('optics', odd_seq), which changes source_tag to0x36 while retaining four0x34 channels and packet metadata; real producer validation rejects it. Preflight valid source layouts/metadata and retain harness/fixture provenance. Diagnose the wall-time source cutoff and rate limits with separate scheduled/emitted/admitted/persisted counts and deterministic identical inputs; do not silently drop work or relax targets. The author evaluator remains 54 pass/3 fail/7 inconclusive. A fresh reviewer Flood pair also failed rate qualification: disabled EEG2779/8960, discontinuities109933/354480; enabled EEG2211/8960, discontinuities87459/354480. Different emitted workloads do not independently prove corruption, but they cannot qualify parity/full-rate gates. If the unchanged disabled baseline cannot sustain the schedule, isolate the exact harness versus baseline capacity blocker; do not remediate producer/capture internals under DOE-90. Fresh qualifying results must match the corrected source and all required configurations; preserve old failures.
+
+Reviewer check:all passed (347 Python/4 preserved physical skips, 89.89% coverage;218 frontend), build passed. BOTH full browser runs failed9/10 at visualization-phase5.spec.ts:234, beforeFrames=0, with hub disabled. Preserve logs/artifacts and investigate causality boundedly; do not repair paused visualization work, weaken/skip assertions or declare the requirement waived. Report any genuine outside-scope blocker precisely.
+
+Use Node24.21.0, explicit synthetic adapters and disposable MUSEBOARD_DB AND MUSEBOARD_RECORDINGS_ROOT. Inspect side effects and protect active sessions before reload-sensitive edits. Run focused regressions and applicable full checks after final edits; run measurements only after a concrete diagnosis and with qualified schedules. Keep synthetic TODO N18 separate from hardware evidence.
+
+Preserve reviewer history, unrelated work, private storage, four-channel EEG/CSV/markers/v1 reviews and producer/capture/analytics contracts. No hardware/private replay, Stage3B, production-service changes, Linear mutation, commits/pushes or DOE-91. UD-01: DOE-91 delivers BOTH NiceGUI AND Lichtblick. UD-02: DOE-92 retains live/firmware/physical/concession/counter/finalization obligations with unvalidated flags intact.
+
+Append a timestamped response TO Cycle005 in IMPLEMENTER-RESPONSES.md with per-ID dispositions, changed files, exact checks/exits, failures/reruns, qualified versus inconclusive evidence and blockers. Reconcile docs honestly; do not edit reviewer history or claim independent acceptance. End with ONE fenced prompt naming your exact new response section and requesting independent Cycle006 software verification, reviewer-log append and next handoff. DOE-90 acceptance and authorized closeout must precede DOE-91.
+```
+
+## 2026-12-10T02:53:25-06:00 — Cycle 006 — DOE-90 corrected projection verification and user-authorized scoped closeout
+
+**Disposition: `accepted` for Phase A functional software under the user's revised
+scope, with explicit Backlog deferrals.** F01–F05 are verified for the reviewed
+software cases. **F06 full qualification remains open**, transferred to named
+Backlog owners by **UD-03**; it is not a numerical pass. No major correctness,
+privacy or dependency blocker to this software slice and DOE-91 design was found
+in the inspected code and tests. This is not sustained high-rate, unattended,
+real-client or physical validation.
+
+Latest cycle is **006**. Reviewed author section:
+**2026-12-10T02:42:06-06:00 — Response to Cycle 005 — DOE-90 Phase A source
+projection correction and remaining load gates**, current code/diffs, PLAN,
+HUB-CONTRACT, corrected measurement/capacity/browser evidence and prior Cycle 005.
+Existing implementation approval recorded at 2026-12-09T23:52:25-06:00 persists;
+it was not requested again. The replacement Codex instance is Implementer and
+this Codex remains independent Reviewer/Coordinator.
+
+### UD-03 — user decision during this review
+
+The user explicitly authorized unfinished DOE-90 work to be put in Backlog,
+documented and not lost, and authorized closing/proceeding if no major issue or
+dependency was found. User fragments: **"I authorize pretty much everything
+that we didn't do to be just put into the backlog"** and **"I'm authorizing to
+close this out and proceed"**. Decision date is **2026-12-10**; recorded at this
+Cycle 006 timestamp, not an invented exact timestamp for the original message.
+
+This changes the closing scope: prior all-F06-before-close requirements no longer
+block DOE-90 once the remaining obligations have named Backlog owners. Original
+thresholds, failed/inconclusive evidence and future reliability gates remain
+intact. The user's later instruction authorizes the scoped doc/Linear closeout
+and proceeding to DOE-91 design, superseding the earlier no-Linear-mutation
+boundary **for that closeout only**. It does not authorize hardware, private
+replay, producer/capture or paused visualization repairs, commits/pushes, package
+installation or unreviewed DOE-91 application code.
+
+### Per-ID dispositions
+
+| ID | Cycle 006 disposition | Independent evidence / remaining limit |
+| --- | --- | --- |
+| F01 | verified, preserved | Bounded ring/latest/derived ownership and immutable projections preserved. Hub/app/ring admission and wiring seams unchanged from the reviewed predecessor; complete suite passes. Physical/throughput claims remain separate. |
+| F02 | verified, preserved | Frozen-origin fairness, subset rotation, generation/raw-epoch cursors, overrun/peek/lease cases pass. No scheduler/cursor code changed in this submission. |
+| F03 | verified, preserved | Source-clock freshness and error/end boundaries remain; the derived view now changes effective fields without overwriting original source fields. No invented EOF notification or physical validation. |
+| F04 | verified, preserved | Default-off, 16 flag combinations, independent raw privilege, capture/generation/terminal gates and immutable snapshots pass; no physical flag is promoted. |
+| F05 | resolved for reviewed implementation | All producer derived model fields and nested map identity are reconstructable and value-equal, including schema/contract versions, baseline 20/240 and original freshness/staleness. Clock-only decay and end change only effective fields; ownership tests pass. |
+| F06 | partially verified; remaining acceptance explicitly deferred by UD-03 | Valid optics/factory preflight, exact provenance and layered work accounting corrected. The original gate still exits 1 with 45 pass / 0 fail / 13 inconclusive. DOE-93 owns missing full-rate qualification/deadline work; DOE-87 owns browser readiness/reset reliability. No false pass or lowered target. |
+
+### Corrected source and evidence inspection
+
+- Read invoked skill/handoffs, AGENTS and required repo context from this
+  continuing review, exact Cycle 005/author response, current plans/contracts,
+  actual application/test diffs and runtime side effects. Read current Linear
+  DOE-88/89/90/91/92 descriptions, relations and complete comments, plus DOE-87
+  and project issue inventory to avoid duplicate backlog work.
+- The derived DTO now keeps every producer field by exact source name, including
+  `schema_version`, `contract_version`, `freshness`, `stale_for_sec`,
+  `baseline_windows_required=20`, `baseline_window_cap=240`. Distinct
+  `effective_freshness` / `effective_stale_for_sec` identify read-time decay.
+  Channel/contact key tuples preserve mapping keys separately from nested
+  channel labels. Whole-source reconstruction equals `source.model_dump()`;
+  source mutation after admission does not leak, and stale/ended reads keep
+  original source values. Extra version/effective fields remain charged.
+- Optics factories now produce valid matching layouts/values/packet tags for
+  **0x34/0x35/0x36 = 4/8/16 channels**. Independent factory preflight verifies
+  odd/even native/raw branches, the extra optics layout, both derived scopes and
+  session state before timed callbacks. The old invalid source-tag-only clone
+  is removed; no producer parser was changed.
+- Every one of the **21** selected rows matches all three current hash groups:
+  five hub modules, harness/fixtures/tests, and the seven unchanged producer/
+  capture/analytics files. Selected receipt SHA-256:
+  **4023262ab1ed8274847c593c974fd1f0fe6fbb7b6b9a67522a2ec364b7ee4a20**.
+  Copied evidence and independent gate calculation reproduce author gate results
+  exactly: **45 pass / 0 fail / 13 inconclusive**, unchanged nonzero outcome.
+- All three Nominal service pairs satisfy schedule, same-input and persisted
+  count/digest assertions. Direct callbacks/retention/close subchecks are useful
+  but do not qualify absent full-rate service cases. **Eight direct deadline
+  misses**, **six missing full Flood service rows**, matrix-count/dimension checks
+  and three missing-pair checks account for the open qualification.
+- Corrected short Flood diagnostics have equal scheduled/emitted/processed/
+  persisted counts and primary digests after drain. Enabled hub-admitted counts
+  equal the native schedule; derived admission is reported separately. Deadline
+  counts remain lower. About six source seconds taking **17–21 seconds** to
+  drain supports eventual parity, **not rate qualification**.
+- `capacity-selected.json` explicitly has `qualification=false`: factories about
+  **80,975/s**, adapter/future/shield **7,409/s**, prebuilt future/shield **12,348/s**,
+  unchanged no-capture service **5,983/s / 5,674/s**, capture/raw/analytics
+  **3,842 main events/s**. This isolates combined harness/scheduling/baseline
+  cost, not a proven pure producer-only bottleneck. No need to rerun the known
+  blocked full matrix blindly; its remaining diagnosis/qualification is DOE-93.
+- The author preserves original failed browser runs and a real-renderer reset
+  probe. Its before/after HUD shows **ready/valid, Frames:1** becoming
+  **ready/valid, Frames:0** after reset. Diagnostic source and untouched renderer,
+  original E2E and config hashes were inspected. This demonstrates a readiness
+  race boundary, not the precise causal reset for each original-suite failure.
+  The author's original full 10/10 pass is retained as author evidence, not
+  independent proof that the race is fixed.
+
+### Fresh independent software checks
+
+| Check | Result |
+| --- | --- |
+| Node | **24.21.0**, explicitly selected |
+| `npm run check:all` | **Exit 0**, format/lint/types; **353 Python passed / 4 physical skips**, **89.89% backend coverage**, unchanged 80% gate; **218 frontend tests / 48 files passed** |
+| `npm run build` | **Exit 0** |
+| Original `npm run e2e`, hub explicitly disabled | **Exit 1**, **9 passed / 1 failed (1.3 m)**, original Phase 5 `beforeFrames=0` assertion at `visualization-phase5.spec.ts:234` |
+| Independent selected gate evaluation / hash audit | Exact 45/0/13 reproduction, 21/21 hash matches in every group; no full-rate qualification |
+| Scope/static and preservation | Final receipt verifies Markdown, links, fences, whitespace, source/contract hashes and allowed doc-only reviewer edits |
+
+Tests used explicit synthetic adapters, disposable DB **and** recordings root,
+pytest temporary paths and isolated Playwright servers at 8001/5174, with browser
+output in this review's own evidence folder. No production-service probe/reload
+or hardware/private recording access occurred. No application source was edited.
+The four physical skips remain DOE-92 obligations. No additional blind browser
+rerun was used to manufacture green evidence; this third independent failure is
+transferred to the existing DOE-87 Backlog with the original passes/failures intact.
+
+### Scope-adjusted acceptance, Backlog and next stage
+
+- **[DOE-93](https://linear.app/doesitscript/issue/DOE-93)** created in Backlog for
+  all remaining sustained Flood/deadline qualifications and capacity diagnosis.
+  Original numerical thresholds, required 27-row matrix, commands, source
+  provenance and completion criteria are retained. It is related context, not
+  a new blocking edge on DOE-91.
+- **[DOE-87](https://linear.app/doesitscript/issue/DOE-87)** remains Backlog/paused;
+  its existing visualization obligations were preserved and a specific reset/
+  readiness browser follow-up added. No duplicate issue or visualization code
+  repair was needed. It is not a new prerequisite for DOE-91 design.
+- **DOE-92** remains Backlog for UD-02 physical/live/firmware/counter/finalization
+  duties. No code/hardware flag, test skip or personal evidence was changed.
+- No major blocker to developing bounded opt-in DOE-91 consumers was identified
+  in the tested slice. This is **not** permission to claim qualified sustained
+  extreme-rate capture, unattended reliability, physical contact/timing, or
+  actual Lichtblick interoperability. DOE-91 still needs its own reviewed
+  design, dependency/client compatibility research, independent consumer
+  isolation budgets and real browser/client synthetic acceptance.
+- The user authorizes scoped DOE-90 closeout and progression. Linear closure
+  follows this evidence record; the final closeout receipt records actual status
+  readback. Keep the historical blocking relation to DOE-90 as a satisfied
+  prerequisite rather than removing provenance; leave parent DOE-88 open.
+
+Current source: HEAD **83596cc4629c64ace5816552db2f70bfaa9f9af4**, implementation
+base **f46d3ee2de63f28d7038051cc171899a3eb02d7d**, plus **uncommitted corrected
+source/harness**. Exact accepted five-module hashes are in [CLOSEOUT.md](CLOSEOUT.md).
+HEAD alone does not contain the F05 corrections. No commit/push was made or is
+implicitly authorized by closure. Preserve the current working tree for DOE-91.
+
+Reviewer history at entry matched
+**4dbc0080b3e817f0b8f5ef996eb681c8bfd25a3998d25e937596eb888bfbcf7c**;
+producer document remains
+**5e1ee634307a5afc5a0038a33227f7f89f7b5c83b66fd4f88d2e4b4785c72da4**.
+Baseline covers **682** tracked/nonignored files. Final verification permits only
+the explicit closeout docs and this append; application/test files, implementer
+response history, unrelated work and all preexisting reviewer bytes remain intact.
+Independent evidence is in
+`/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/museboard-doe90-cycle006-ir30za8k/`.
+Only scoped Backlog/closeout Linear updates are authorized by the later UD-03;
+no other external mutation, installation, hardware/private replay, Stage 3B,
+producer/capture or paused visualization repair occurred.
+
+### Next copyable implementer handoff
+
+```text
+FOR CODEX — IMPLEMENTER / DESIGN AUTHOR (SEPARATE INSTANCE)
+
+Proceed to DOE-91 DESIGN/RESEARCH in /Users/joshc/develop/museboard, following the complete ready-to-copy prompt in:
+/Users/joshc/develop/museboard/docs/plans/2026-12-09--shared-bounded-telemetry-hub/DOE-91-KICKOFF.md
+
+First read repo AGENTS.md and required docs; /Users/joshc/develop/museboard/docs/plans/2026-12-08--human-relayed-feature-review-skill/draft-skill/human-relayed-feature-review-alpha/SKILL.md and references/handoffs.md; DOE-90 CLOSEOUT.md; REVIEW-FEEDBACK.md section "2026-12-10T02:53:25-06:00 — Cycle 006 — DOE-90 corrected projection verification and user-authorized scoped closeout"; and IMPLEMENTER-RESPONSES.md section "2026-12-10T02:42:06-06:00 — Response to Cycle 005 — DOE-90 Phase A source projection correction and remaining load gates".
+
+DOE-90 functional software is accepted under explicit UD-03 scope adjustment, not a full numerical pass. F01–F05 are verified; remaining F06 qualification is open in DOE-93, browser readiness in existing DOE-87, and physical/firmware duties in DOE-92. Preserve every deferred obligation and unvalidated flag. No major blocker to the next reviewed design was found; no sustainable extreme-rate or physical reliability claim is added.
+
+The user authorized closing DOE-90 and proceeding after documented deferral. Prepare the DOE-91 packet and consumer/bridge/export design for BOTH NiceGUI AND Lichtblick (UD-01); do not reopen the track choice. AGENTS.md requires a reviewed design before new product coding. No UI/bridge code, installation, hardware/private replay, producer/capture or paused visualization repair, production-service change, commits/pushes or further Linear mutation is authorized by this design handoff.
+
+Read current DOE-88/89/90/91/92/93/87 issues/comments/relations and both source packets. Use verified producer1.0.0 / wire1 /15 variants and hub1.0.0 with loop-thread-only bounded consumers, complete source/effective projections, independent drops and raw privacy. Preserve HEAD83596cc plus reviewed uncommitted corrections, private storage, active sessions, all contracts and histories. Exact source hashes and evidence are in CLOSEOUT.md; HEAD alone is insufficient.
+
+Follow DOE-91-KICKOFF.md for compatibility/maintenance research, consumer lifecycle and numerical budgets, planned /telemetry-admin page, acknowledged service controls, explicit Lichtblick translation/layout/export interoperability, default-off flags and proving matrix. Preserve the existing main dashboard/Visualization Workspace. End the new design submission with a fenced prompt requesting DOE-91 Cycle001 independent design review from this existing reviewer. No DOE-91 coding starts before its design and explicit implementation-scope approval gates.
+```
+
+### Final authorized closeout receipt — 2026-12-10T03:14:04-06:00
+
+Linear write/readback confirms **DOE-90 Done**, completed at
+**2026-12-10T03:13:45-06:00**. DOE-89 remains Done; DOE-91 remains Backlog with
+its historical prerequisite pointing to the now-completed DOE-90. DOE-88 remains
+open/Backlog; its delivery summary now reflects those states. No new blocking
+relation from deferred work was introduced. DOE-93 and DOE-87 remain Backlog with
+the explicit remaining load/deadline and browser-readiness obligations; DOE-92
+remains Backlog with prior physical/producer obligations intact. Current issue
+descriptions link this receipt and the DOE-91 design handoff, while preserving
+historical prompts and acceptance text.
+
+Closeout documentation comprises this append, packet README/PLAN/HUB-CONTRACT,
+new CLOSEOUT.md and DOE-91-KICKOFF.md, the run/disable guide, capability map,
+validation gates, current status and dashboard source-plan status. It records
+UD-03 and deferrals explicitly; it does not change numerical thresholds or
+claim a full-rate/browser/physical pass. Application/test and implementer-response
+bytes remain unchanged by the reviewer. No commits, pushes, hardware access or
+production-service changes were performed.
+
+Scoped static verification checked **118 local links**, balanced fences and
+whitespace; `git diff --check` passed. One pre-existing broken historical
+`docs/STATUS.md` link to `../lab/experiments/README.md` was confirmed in HEAD and
+preserved; no new broken link was introduced. The initial all-doc link scan
+reported that historical link, then the scoped recheck classified it explicitly.
+The **682-file** preservation comparison found only authorized closeout-document
+changes; reviewer history prefix SHA-256 remains **4dbc0080b3e817f0b8f5ef996eb681c8bfd25a3998d25e937596eb888bfbcf7c**,
+and HEAD remains **83596cc4629c64ace5816552db2f70bfaa9f9af4**. Final machine-readable
+static/source preservation and Linear readback receipts are retained in the
+independent evidence folder named above. The next actor is the separate
+Implementer/Design Author using DOE-91-KICKOFF.md; this reviewer awaits its
+design submission for DOE-91 Cycle 001.
