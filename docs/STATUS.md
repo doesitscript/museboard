@@ -141,3 +141,12 @@ tab (`02 Butterchurn` isolated via `PaneErrorBoundary`), simultaneous live
 `1,005,400` packets (`2026-12-02T02:45:59.646902Z`, cause undetermined).
 Hardware validation gates (`N13`, `N14`, `N17`) remain open and disclosed in
 every pane's `ⓘ` popover.
+
+
+## DOE-96 — Cycle 005 accepted, 2026-12-16
+
+Independent Cycle 005 (`2026-12-16T13:04:08-06:00`) accepted the narrowed software inactivity/binding fix; F05–F08 are resolved. F01–F04 remain resolved for prior planning/scope. See the [packet](plans/2026-12-16--doe-96-visualizer-eeg-input/README.md) and reviewer log. Acceptance covers documented synthetic and recorded-browser evidence; the reviewer inspected the 42-row/206-assertion v7 receipt and logic without rerunning real EEG. No additional corrective coding is requested.
+
+Physical N13/N14/N17/N18 gates, unimplemented precision instrumentation and DOE-102 research remain open. See [VALIDATION-GATES.md](VALIDATION-GATES.md) for the unimplemented timing/queue checks. Documentation closeout is complete; no new tests or numbered review cycle were run. Next actor: Josh; wait for the next instruction.
+
+DOE-96 deferred physical inactivity validation is tracked in [DOE-103](https://linear.app/doesitscript/issue/DOE-103/validate-visualizer-inactivity-with-a-physical-muse-headband). Synthetic and recorded-EEG checks do not establish live physical-headband acceptance.

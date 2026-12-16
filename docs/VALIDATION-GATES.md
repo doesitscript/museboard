@@ -58,3 +58,22 @@ Before event-locked comparisons or training conclusions, complete N13 timing/uni
 and N14 contact validation; preserve operator labels separately from inferred
 activities. Point-window extraction, pre-trigger buffering and automatic training
 are not implemented or implied by the current exporter.
+
+## DOE-96 visualization corrective evidence
+
+Independent Cycle 005 (`2026-12-16T13:04:08-06:00`) accepted the narrowed software inactivity/binding fix; F05–F08 are resolved. F01–F04 remain resolved for prior planning/scope. See the
+[execution packet](plans/2026-12-16--doe-96-visualizer-eeg-input/README.md) and
+[diagnostic capability guide](../experiments/visualizer-eeg-diagnostic/README.md).
+Synthetic regressions and recorded-EEG browser cases are separate evidence.
+Failed and partial diagnostic receipts remain preserved in ignored local storage.
+
+Unimplemented diagnostic checks: per-processor admission/completion totals and historical mailbox
+counts, separate status-kind and WebSocket send/receive counters, browser
+per-slot arrival times, precise terminal-to-render latency, and a bounded
+500 ms/2000 ms quiescence search. Current topic counters and sampled UI/pixel
+windows cannot certify those timing or queue-drain bounds. Instrument those
+stages before making such quantitative claims. Physical N13/N14/N17/N18
+acceptance remains separate. Deeper repeatability, randomness and seed research
+remains open in DOE-102 and is outside these corrective fixes.
+
+DOE-96 deferred physical inactivity validation is tracked in [DOE-103](https://linear.app/doesitscript/issue/DOE-103/validate-visualizer-inactivity-with-a-physical-muse-headband). Synthetic and recorded-EEG checks do not establish live physical-headband acceptance.
