@@ -11,6 +11,7 @@ import type {
   DataIngestEvent,
   DriverMappingEntry,
   PsdSpectrumFrame,
+  ResetEvent,
   ResolvedSlotMeta,
   SignedSpectralDeltaFrame,
   StreamSubscriptionRequest,
@@ -133,9 +134,11 @@ class SpectrogramRenderer implements VisualizationRendererInstance<SpectrogramCo
     this.updateHud();
   }
 
-  reset(): void {
+  reset(event?: ResetEvent): void {
     this.rawColumns = [];
-    this.ingestedFrames = 0;
+    if (event?.reason !== "loop_wrap") {
+      this.ingestedFrames = 0;
+    }
     this.clippedBinCount = 0;
     this.dirty = true;
     this.paint();

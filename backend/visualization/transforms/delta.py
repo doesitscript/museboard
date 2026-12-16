@@ -516,6 +516,13 @@ class DualDeltaProcessor:
                         ),
                         lag_info=(lag, residual_us),
                     )
+        is_cached_fixed_baseline_a = (
+            slot_id == "slotA"
+            and self._params.baseline_policy == "fixed_range_mean"
+            and self._cached_baseline is not None
+        )
+        if self.terminal_status_reason is None and not is_cached_fixed_baseline_a:
+            self.terminal_status_reason = "capture_eof"
         return {}
 
     def _provenance(self) -> DerivationProvenance:

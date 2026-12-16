@@ -195,6 +195,36 @@
   flex-direction: column;
 }
 
+.viz-pane-stage--inactive {
+  border: 2px dashed #b42318;
+  border-radius: 0.45rem;
+  background: #f8fafc;
+}
+
+.viz-pane-stage--inactive .viz-renderer-host {
+  opacity: 0.55;
+  filter: grayscale(0.65);
+}
+
+.viz-inactive-banner {
+  padding: 0.35rem 0.6rem;
+  background: #fef2f2;
+  border-bottom: 1px solid #fecdca;
+  color: #991b1b;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.viz-below-stage-note {
+  margin: 0;
+  padding: 0.3rem 0.55rem;
+  border-radius: 0.35rem;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
 .viz-renderer-host {
   flex: 1 1 auto;
   min-height: 180px;

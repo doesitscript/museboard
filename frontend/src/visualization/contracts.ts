@@ -415,6 +415,16 @@ export interface DataIngestEvent {
   readonly subscriberDropCount: number;
 }
 
+export type PaneInactiveReason =
+  | "unbound"
+  | "waiting_for_data"
+  | "paused"
+  | "ended"
+  | "gapped"
+  | "error"
+  | "stale_input"
+  | "partial_slot_loss";
+
 export interface RenderTickState {
   readonly paneBindingRevision: number;
   readonly clockOwnerSlotId: string;
@@ -425,6 +435,8 @@ export interface RenderTickState {
   readonly isStaleInput: boolean;
   readonly staleDurationSec: number;
   readonly paused: boolean;
+  readonly hasReceivedAnyData?: boolean;
+  readonly inactiveReason?: PaneInactiveReason | null;
   readonly slotEpochs: Readonly<Record<string, number>>;
 }
 

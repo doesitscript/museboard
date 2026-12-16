@@ -58,6 +58,8 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
   private readonly residual: number[] = [];
   private residualState: SlotReadinessState = "unbound";
   private spectralState: SlotReadinessState = "unbound";
+  private traceAState: SlotReadinessState = "unbound";
+  private traceBState: SlotReadinessState = "unbound";
   private lastSpectral: SignedSpectralDeltaFrame | null = null;
   private lastRelational: RelationalMetricsFrame | null = null;
   private bindings: Readonly<Record<string, ResolvedSlotMeta | null>> = {};
@@ -109,6 +111,9 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
 
   ingest(event: DataIngestEvent): void {
     const slot = event.deliverySlotId;
+    const nextState = event.frame !== null ? "ready" : event.slotState;
+    if (slot === "traceA") this.traceAState = nextState;
+    if (slot === "traceB") this.traceBState = nextState;
     if (slot === "residual") this.residualState = event.slotState;
     if (slot === "spectralDelta") this.spectralState = event.slotState;
 
@@ -157,8 +162,14 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
   reset(event: ResetEvent): void {
     const slot =
       event.scope.kind === "stream" ? event.scope.deliverySlotId : null;
-    if (!slot || slot === "traceA") this.traceA.length = 0;
-    if (!slot || slot === "traceB") this.traceB.length = 0;
+    if (!slot || slot === "traceA") {
+      this.traceA.length = 0;
+      this.traceAState = "warming_up";
+    }
+    if (!slot || slot === "traceB") {
+      this.traceB.length = 0;
+      this.traceBState = "warming_up";
+    }
     if (!slot || slot === "residual") {
       this.residual.length = 0;
       this.residualState = "warming_up";
@@ -184,6 +195,8 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
     meta: Readonly<Record<string, ResolvedSlotMeta | null>>,
   ): void {
     this.bindings = meta;
+    this.traceAState = meta.traceA ? "warming_up" : "unbound";
+    this.traceBState = meta.traceB ? "warming_up" : "unbound";
     this.dirty = true;
   }
 
@@ -317,10 +330,25 @@ class DualDeltaRenderer implements VisualizationRendererInstance<DualDeltaConfig
       );
     }
     if (this.relationalEl) {
-      this.relationalEl.textContent = formatRelationalSummary(
+      const base = formatRelationalSummary(
         this.lastRelational,
         this.residualState,
       );
+      let slotALabel = this.traceAState as string;
+      if (this.config.baselinePolicy === "fixed_range_mean") {
+        if (
+          this.lastSpectral?.status === "valid" &&
+          this.traceAState === "ended"
+        ) {
+          slotALabel = "cached (static)";
+        } else if (
+          this.lastSpectral?.status === "insufficient_data" ||
+          this.lastSpectral?.status === "flat"
+        ) {
+          slotALabel = this.lastSpectral.status;
+        }
+      }
+      this.relationalEl.textContent = `${base} · A:${slotALabel} · B:${this.traceBState}`;
     }
     this.paintTraces();
     const sCtx = this.spectralCanvas?.getContext("2d");

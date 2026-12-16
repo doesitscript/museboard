@@ -62,6 +62,7 @@ export class ButterchurnRenderer implements VisualizationRendererInstance<Butter
   private restoredHandler: (() => void) | null = null;
 
   private bindings: Readonly<Record<string, ResolvedSlotMeta | null>> = {};
+  private slotStates: Record<string, string> = {};
   private visible = true;
   private disposed = false;
   private contextLost = false;
@@ -142,21 +143,36 @@ export class ButterchurnRenderer implements VisualizationRendererInstance<Butter
 
   ingest(event: DataIngestEvent): void {
     if (this.disposed) return;
+    const slot = event.deliverySlotId === "right" ? "right" : "left";
+    this.slotStates[slot] = event.frame !== null ? "ready" : event.slotState;
     if (
-      (event.slotState === "ended" || event.slotState === "gapped") &&
+      (event.slotState === "ended" ||
+        event.slotState === "gapped" ||
+        event.slotState === "error") &&
       event.frame === null
     ) {
-      // C16-B: Clear ended/gapped slot buffer to neutral 128 so stale samples
-      // are never presented as valid current paired data.
+      // C16-B / DOE-96: Clear ended/gapped/error slot buffer to neutral 128
+      // and freeze immediately so no autonomous motion masquerades as live EEG.
       if (event.deliverySlotId === "left" || event.deliverySlotId === "right") {
         this.adapter.reset(event.deliverySlotId);
       }
+      this.onPauseStateChange(true);
       return;
     }
     if (event.frame?.kind !== "time_series") return;
-    const slot = event.deliverySlotId === "right" ? "right" : "left";
     const values = event.frame.samples.map((row) => row[0] ?? 0);
     this.adapter.ingestSlot(slot, values);
+  }
+
+  private hasTerminalBoundSlot(): boolean {
+    const keys = Object.keys(this.bindings).filter(
+      (k) => this.bindings[k] !== null,
+    );
+    const activeKeys = keys.length > 0 ? keys : Object.keys(this.slotStates);
+    return activeKeys.some((k) => {
+      const s = this.slotStates[k];
+      return s === "ended" || s === "gapped" || s === "error" || s === "paused";
+    });
   }
 
   render(tick: RenderTickState): void {
@@ -168,9 +184,16 @@ export class ButterchurnRenderer implements VisualizationRendererInstance<Butter
     ) {
       return;
     }
-    if (tick.paused || tick.isStaleInput) {
+    if (
+      tick.paused ||
+      tick.isStaleInput ||
+      tick.hasReceivedAnyData === false ||
+      Boolean(tick.inactiveReason) ||
+      this.hasTerminalBoundSlot()
+    ) {
       this.onPauseStateChange(true);
-      // F11/F13/C2-F: ZERO visualizer.render() calls while paused or stale.
+      // F11/F13/C2-F/DOE-96: ZERO visualizer.render() calls while paused, stale,
+      // awaiting first EEG, or in terminal slot state.
       return;
     }
     if (this.pausedOrStale) {
@@ -224,17 +247,35 @@ export class ButterchurnRenderer implements VisualizationRendererInstance<Butter
     const slotId = event.scope.deliverySlotId;
     if (slotId === "left") {
       this.adapter.reset("left");
+      delete this.slotStates.left;
     } else if (slotId === "right") {
       this.adapter.reset("right");
+      delete this.slotStates.right;
     } else {
       this.adapter.reset();
+      this.slotStates = {};
     }
   }
 
   onBindingsChange(
     meta: Readonly<Record<string, ResolvedSlotMeta | null>>,
   ): void {
+    const nextStates: Record<string, string> = {};
+    for (const [slotId, nextInfo] of Object.entries(meta)) {
+      const prevInfo = this.bindings[slotId];
+      const prevState = this.slotStates[slotId];
+      if (
+        prevState &&
+        nextInfo &&
+        prevInfo?.streamOutputKey === nextInfo.streamOutputKey &&
+        prevInfo.outputId === nextInfo.outputId &&
+        prevInfo.streamEpoch === nextInfo.streamEpoch
+      ) {
+        nextStates[slotId] = prevState;
+      }
+    }
     this.bindings = meta;
+    this.slotStates = nextStates;
   }
 
   onConfigChange(nextConfig: ButterchurnConfig): void {

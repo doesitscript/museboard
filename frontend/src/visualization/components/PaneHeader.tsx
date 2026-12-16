@@ -64,6 +64,7 @@ export function PaneHeader({
       {isStaleInput && (
         <span
           className="viz-stale-pill"
+          data-testid={`pane-stale-pill-${paneId}`}
           role="status"
           title="No new samples received for over 5 seconds; this does not indicate headband power state."
         >

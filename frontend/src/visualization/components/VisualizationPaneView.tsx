@@ -13,10 +13,7 @@ import type {
   WorkspacePaneModel,
 } from "../experiment-serializer";
 import { snapshotLogicalTransformGraph } from "../experiment-serializer-helpers";
-import type {
-  PaneInstanceManager,
-  PaneStateSnapshot,
-} from "../instance-manager";
+import type { PaneInstanceManager } from "../instance-manager";
 import type { MarkerOverlayChannel } from "../marker-channel";
 import type { PlaybackManager } from "../playback-manager";
 import { InputControls } from "./InputControls";
@@ -28,7 +25,8 @@ import {
 } from "./pane-sync";
 import { PaneErrorBoundary } from "./PaneErrorBoundary";
 import { PaneHeader, type PluginChoice } from "./PaneHeader";
-import { PlaceholderPane } from "./PlaceholderPane";
+import { resolvePaneStatusLabel } from "../pane-inactivity-labels";
+import { PaneBelowStageNote, PaneStageBody } from "./PaneStageBody";
 import { PlaybackLoopBar } from "./PlaybackLoopBar";
 import { SettingsDrawer } from "./SettingsDrawer";
 import { useVisualizationPane } from "./useVisualizationPane";
@@ -50,93 +48,6 @@ export interface VisualizationPaneViewProps {
   readonly onDuplicate: (paneId: string) => void;
   readonly onClose: (paneId: string) => void;
   readonly onInventoryDirty: () => void;
-}
-
-function PaneStageBody({
-  pane,
-  snapshot,
-  hostRef,
-  onRebindLive,
-  onSwitchToRaw,
-  onActivate,
-  onReload,
-}: Readonly<{
-  pane: WorkspacePaneModel;
-  snapshot: PaneStateSnapshot | null;
-  hostRef: { current: HTMLDivElement | null };
-  onRebindLive: () => void;
-  onSwitchToRaw: () => void;
-  onActivate: () => void;
-  onReload: () => void;
-}>) {
-  if (pane.missingCaptureId) {
-    return (
-      <PlaceholderPane
-        paneId={pane.paneId}
-        reason="missing_capture"
-        missingId={pane.missingCaptureId}
-        onRebindLive={onRebindLive}
-        onSwitchToRaw={onSwitchToRaw}
-      />
-    );
-  }
-  if (pane.missingPluginId) {
-    return (
-      <PlaceholderPane
-        paneId={pane.paneId}
-        reason="missing_plugin"
-        missingId={pane.missingPluginId}
-        onRebindLive={onRebindLive}
-        onSwitchToRaw={onSwitchToRaw}
-      />
-    );
-  }
-  return (
-    <div className="viz-pane-stage">
-      {snapshot?.state === "evicted_budget" && (
-        <div
-          className="viz-pane-overlay"
-          data-testid={`pane-evicted-${pane.paneId}`}
-        >
-          <p className="viz-caveat">
-            Paused (GPU WebGL context budget reached).
-          </p>
-          <button
-            type="button"
-            data-testid={`pane-activate-${pane.paneId}`}
-            onClick={onActivate}
-          >
-            Activate Pane
-          </button>
-        </div>
-      )}
-      {snapshot?.state === "error_isolated" && (
-        <div
-          className="viz-pane-overlay"
-          role="alert"
-          data-testid={`pane-isolated-${pane.paneId}`}
-        >
-          <p className="viz-error-banner">
-            Renderer error isolated: {snapshot.errorMessage ?? "Unknown error"}
-          </p>
-          <div className="viz-inline-actions">
-            <button type="button" onClick={onReload}>
-              Reload Pane
-            </button>
-            <button type="button" onClick={onSwitchToRaw}>
-              Switch to None (Raw)
-            </button>
-          </div>
-        </div>
-      )}
-      {snapshot?.state === "context_lost" && (
-        <p role="status" className="viz-caveat">
-          WebGL context lost — awaiting browser restoration...
-        </p>
-      )}
-      <div ref={hostRef} className="viz-renderer-host" />
-    </div>
-  );
 }
 
 function buildPluginSwitchPatch(
@@ -237,14 +148,6 @@ function resolveCaptureDuration(
     inventory?.captures.find((c) => c.capture_id === capId)?.elapsed_seconds ??
     10
   );
-}
-
-function resolvePaneStatusLabel(
-  pane: WorkspacePaneModel,
-  snapshot: PaneStateSnapshot | null,
-): string {
-  if (pane.missingCaptureId || pane.missingPluginId) return "placeholder";
-  return snapshot?.state ?? "mounting";
 }
 
 function deriveTransportMeta(
@@ -469,6 +372,12 @@ export function VisualizationPaneView(
             void instanceManager.reactivateEvictedPane(pane.paneId);
           }}
           onReload={reloadPane}
+        />
+
+        <PaneBelowStageNote
+          pluginId={pane.pluginId}
+          paneId={pane.paneId}
+          snapshot={snapshot}
         />
       </div>
     </PaneErrorBoundary>

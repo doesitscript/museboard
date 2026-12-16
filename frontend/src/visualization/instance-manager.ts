@@ -12,7 +12,12 @@ import type {
 } from "./contracts";
 import type { GpuContextLeasePool } from "./gpu-budget";
 import {
+  applyBindingsToPane,
   applyCachedPaneState,
+  applyConfigToPane,
+  applyNonPausedIngestState,
+  applyPausedStateToPane,
+  applyResetToPane,
   createManagedPaneRecord,
   defaultScheduler,
   disposeManagedInstance,
@@ -125,29 +130,46 @@ export class PaneInstanceManager {
     }
     pane.paneBindingRevision = event.paneBindingRevision;
     pane.slotEpochs[event.deliverySlotId] = event.streamEpoch;
-    if (pane.paused) return;
-
-    if (event.frame !== null) {
-      this.recordFrameArrival(pane, event, arrivalMs);
+    const arrivalNowMs =
+      event.frame !== null ? (arrivalMs ?? this.scheduler.now()) : null;
+    if (
+      !pane.paused &&
+      event.frame &&
+      event.deliverySlotId === pane.clockOwnerSlotId
+    ) {
+      this.replaySpeedByPane.set(
+        pane.paneId,
+        extractFrameReplaySpeed(event.frame),
+      );
     }
+    const { notify, pausedState } = applyNonPausedIngestState(
+      pane,
+      event.deliverySlotId,
+      event.slotState,
+      arrivalNowMs,
+      event.frame,
+    );
+    if (notify) {
+      if (pausedState !== null) this.safeCallPauseState(pane, pausedState);
+      this.notify(pane);
+      this.syncClockState();
+    }
+    if (pane.paused) return;
     if (
       pane.instance &&
       (pane.state === "active" || pane.state === "suspended_hidden")
     ) {
-      try {
-        pane.instance.ingest(event);
-      } catch (err: unknown) {
-        this.isolateRecordError(pane, err);
-      }
+      this.runSafe(pane, () => {
+        pane.instance?.ingest(event);
+      });
     }
   }
 
   reset(paneId: string, event: ResetEvent): void {
     const pane = this.panes.get(paneId);
     if (!pane || pane.state === "disposed") return;
-    if (event.scope.kind === "stream") {
-      pane.slotEpochs[event.scope.deliverySlotId] = event.scope.streamEpoch;
-    }
+    applyResetToPane(pane, event);
+    this.notify(pane);
     const inst = pane.instance;
     if (inst && pane.state !== "error_isolated") {
       this.runSafe(pane, () => {
@@ -163,11 +185,8 @@ export class PaneInstanceManager {
   ): void {
     const pane = this.panes.get(paneId);
     if (!pane || pane.state === "disposed") return;
-    pane.lastBindingsMeta = meta;
-    pane.paneBindingRevision = paneBindingRevision;
-    for (const [slotId, info] of Object.entries(meta)) {
-      if (info) pane.slotEpochs[slotId] = info.streamEpoch;
-    }
+    applyBindingsToPane(pane, meta, paneBindingRevision);
+    this.notify(pane);
     const inst = pane.instance;
     if (inst && pane.state !== "error_isolated") {
       this.runSafe(pane, () => {
@@ -180,7 +199,10 @@ export class PaneInstanceManager {
     const pane = this.panes.get(paneId);
     if (!pane || pane.state === "disposed") return;
     const validated = pane.descriptor.validateConfig(nextConfig);
-    pane.config = validated;
+    if (applyConfigToPane(pane, validated)) {
+      this.notify(pane);
+      this.syncClockState();
+    }
     const inst = pane.instance;
     if (inst && pane.state !== "error_isolated") {
       this.runSafe(pane, () => {
@@ -204,14 +226,12 @@ export class PaneInstanceManager {
   setPaused(paneId: string, paused: boolean): void {
     const pane = this.panes.get(paneId);
     if (!pane || pane.state === "disposed") return;
-    pane.paused = paused;
-    pane.lastRenderMs = null;
-    if (!paused && pane.hasReceivedData) {
-      pane.lastDataArrivalMs = this.scheduler.now();
-      pane.isStaleInput = false;
-      pane.staleDurationSec = 0;
-    }
-    this.safeCallPauseState(pane, pane.paused || pane.isStaleInput);
+    const isPausedOrInactive = applyPausedStateToPane(
+      pane,
+      paused,
+      this.scheduler.now(),
+    );
+    this.safeCallPauseState(pane, isPausedOrInactive);
     this.notify(pane);
     this.syncClockState();
   }
@@ -351,30 +371,6 @@ export class PaneInstanceManager {
     }
     this.isolateRecordError(record, reason);
     return this.snapshotOf(record);
-  }
-
-  private recordFrameArrival(
-    pane: ManagedPaneRecord,
-    event: DataIngestEvent,
-    arrivalMs?: number,
-  ): void {
-    pane.hasNewDataSinceLastRender = true;
-    pane.hasReceivedData = true;
-    pane.lastDataArrivalMs = arrivalMs ?? this.scheduler.now();
-    if (event.frame && event.deliverySlotId === pane.clockOwnerSlotId) {
-      this.replaySpeedByPane.set(
-        pane.paneId,
-        extractFrameReplaySpeed(event.frame),
-      );
-    }
-    if (pane.isStaleInput) {
-      pane.isStaleInput = false;
-      pane.staleDurationSec = 0;
-      pane.lastRenderMs = null;
-      this.safeCallPauseState(pane, pane.paused);
-      this.notify(pane);
-      this.syncClockState();
-    }
   }
 
   private finalizeMount(

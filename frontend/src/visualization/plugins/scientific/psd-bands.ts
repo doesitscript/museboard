@@ -278,7 +278,7 @@ class PsdBandsRenderer implements VisualizationRendererInstance<PsdBandsConfig> 
         ? `${frame.channels.map((c) => c.channelId).join("/")} (first: ${ch.channelId})`
         : ch.channelId;
     if (this.metricsEl) {
-      this.metricsEl.textContent = `${chSummary} (${ch.status}) · Centroid: ${fmt(ch.centroidHz, "Hz")} · Peak: ${fmt(ch.dominantHz, "Hz")} · Entropy: ${fmt(ch.spectralEntropy, "")}`;
+      this.metricsEl.textContent = `${chSummary} (${ch.status}) · Centroid: ${fmt(ch.centroidHz, "Hz")} · Peak: ${fmt(ch.dominantHz, "Hz")} · Entropy: ${fmt(ch.spectralEntropy, "")} · State: ${this.slotState}`;
     }
 
     const curves = frame.channels
@@ -298,7 +298,7 @@ class PsdBandsRenderer implements VisualizationRendererInstance<PsdBandsConfig> 
       return `${prefix}${v.toFixed(2)} ${unit}`;
     };
     if (this.metricsEl) {
-      this.metricsEl.textContent = `Delta ${frame.labelB} − ${frame.labelA} (${frame.status}) · ΔCentroid: ${fmt(frame.deltaCentroidHz, "Hz")} · ΔEntropy: ${fmt(frame.deltaEntropy, "")}`;
+      this.metricsEl.textContent = `Delta ${frame.labelB} − ${frame.labelA} (${frame.status}) · ΔCentroid: ${fmt(frame.deltaCentroidHz, "Hz")} · ΔEntropy: ${fmt(frame.deltaEntropy, "")} · State: ${this.slotState}`;
     }
     this.drawCurves(
       frame.frequenciesHz,

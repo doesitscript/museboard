@@ -229,15 +229,23 @@ class WelchPsdProcessor:
         self._emitted_first = False
         self._sample_rate_hz = 256.0
         self._input_domain: Literal["raw_signal", "waveform_residual"] = "raw_signal"
+        self.terminal_status_reason: str | None = None
 
     def reset(self, reason: ResetReason) -> None:
         del reason
         self._buffer.clear()
         self._samples_since_emit = 0
         self._emitted_first = False
+        self.terminal_status_reason = None
 
     def close(self) -> None:
         self._buffer.clear()
+
+    def mark_slot_ended(self, slot_id: str) -> dict[str, TypedSignalFrame]:
+        """Propagate upstream signal EOF so downstream topics transition to ended."""
+        if slot_id == "signal":
+            self.terminal_status_reason = "capture_eof"
+        return {}
 
     def process(
         self,
@@ -245,6 +253,7 @@ class WelchPsdProcessor:
         *,
         stream_epoch: int,
     ) -> dict[str, TypedSignalFrame]:
+        self.terminal_status_reason = None
         frame = slot_inputs.get("signal")
         if not isinstance(frame, TimeSeriesFrame):
             return {}

@@ -4,14 +4,37 @@
 
 import type {
   MarkerOverlayItem,
+  PaneInactiveReason,
   RenderTickState,
   ResolvedSlotMeta,
+  SlotReadinessState,
   TypedSignalFrame,
   VisualizationPluginDescriptor,
   VisualizationRendererInstance,
 } from "./contracts";
+import {
+  computeStaleDurationSec,
+  computeStaleSlots,
+  recomputePaneActivity,
+  seedMissingSlotWaitStarts,
+  STALE_INPUT_THRESHOLD_SEC,
+} from "./instance-freshness";
 
-export const STALE_INPUT_THRESHOLD_SEC = 5.0;
+export {
+  applyBindingsToPane,
+  applyConfigToPane,
+  applyNonPausedIngestState,
+  applyPausedStateToPane,
+  applyResetToPane,
+  clearTerminalSlotStateForLoopWrap,
+  computeStaleDurationSec,
+  computeStaleSlots,
+  recomputePaneActivity,
+  refreshActiveSlotArrivals,
+  resetPaneFreshness,
+  resolveTrackedDeliverySlots,
+  STALE_INPUT_THRESHOLD_SEC,
+} from "./instance-freshness";
 
 export type PaneLifecycleState =
   | "unmounted"
@@ -30,6 +53,10 @@ export interface PaneStateSnapshot {
   readonly paused: boolean;
   readonly isStaleInput: boolean;
   readonly staleDurationSec: number;
+  readonly hasReceivedAnyData: boolean;
+  readonly isInactive: boolean;
+  readonly inactiveReason: PaneInactiveReason | null;
+  readonly staleSlots: readonly string[];
   readonly errorMessage: string | null;
 }
 
@@ -72,6 +99,14 @@ export interface ManagedPaneRecord {
   lastRenderMs: number | null;
   lastDataArrivalMs: number | null;
   hasReceivedData: boolean;
+  requiredDeliverySlotIds: string[];
+  slotLastDataArrivalMs: Map<string, number>;
+  slotWaitStartMs: Map<string, number>;
+  slotStates: Map<string, SlotReadinessState>;
+  fixedBaselineStatus: "pending" | "cached_valid" | "insufficient";
+  staleSlots: string[];
+  inactiveReason: PaneInactiveReason | null;
+  isInactive: boolean;
   isStaleInput: boolean;
   staleDurationSec: number;
   errorMessage: string | null;
@@ -133,6 +168,14 @@ export function createManagedPaneRecord(
     lastRenderMs: null,
     lastDataArrivalMs: null,
     hasReceivedData: false,
+    requiredDeliverySlotIds: [],
+    slotLastDataArrivalMs: new Map(),
+    slotWaitStartMs: new Map(),
+    slotStates: new Map(),
+    fixedBaselineStatus: "pending",
+    staleSlots: [],
+    inactiveReason: "waiting_for_data",
+    isInactive: true,
     isStaleInput: false,
     staleDurationSec: 0,
     errorMessage: null,
@@ -152,16 +195,12 @@ export function snapshotOfPane(pane: ManagedPaneRecord): PaneStateSnapshot {
     paused: pane.paused,
     isStaleInput: pane.isStaleInput,
     staleDurationSec: pane.staleDurationSec,
+    hasReceivedAnyData: pane.hasReceivedData,
+    isInactive: pane.isInactive,
+    inactiveReason: pane.inactiveReason,
+    staleSlots: [...pane.staleSlots],
     errorMessage: pane.errorMessage,
   };
-}
-
-export function computeStaleDurationSec(
-  pane: ManagedPaneRecord,
-  hostTimestampMs: number,
-): number {
-  if (!pane.hasReceivedData || pane.lastDataArrivalMs === null) return 0;
-  return Math.max(0, (hostTimestampMs - pane.lastDataArrivalMs) / 1000);
 }
 
 export function preparePaneTick(
@@ -171,11 +210,18 @@ export function preparePaneTick(
   onNotify: () => void,
 ): RenderTickState | null {
   if (pane.state !== "active" || !pane.instance || pane.paused) return null;
+  seedMissingSlotWaitStarts(pane, hostTimestampMs);
   const staleDurationSec = computeStaleDurationSec(pane, hostTimestampMs);
+  const nextStaleSlots = computeStaleSlots(pane, hostTimestampMs);
   const staleNow = staleDurationSec > STALE_INPUT_THRESHOLD_SEC;
-  if (staleNow !== pane.isStaleInput) {
+  const slotsChanged =
+    nextStaleSlots.length !== pane.staleSlots.length ||
+    nextStaleSlots.some((s, i) => s !== pane.staleSlots[i]);
+  if (staleNow !== pane.isStaleInput || slotsChanged) {
     pane.isStaleInput = staleNow;
     pane.staleDurationSec = staleDurationSec;
+    pane.staleSlots = nextStaleSlots;
+    recomputePaneActivity(pane);
     if (staleNow) pane.lastRenderMs = null;
     onNotify();
   } else if (staleNow) {
@@ -205,6 +251,8 @@ export function preparePaneTick(
     isStaleInput: false,
     staleDurationSec,
     paused: false,
+    hasReceivedAnyData: pane.hasReceivedData,
+    inactiveReason: pane.inactiveReason,
     slotEpochs: { ...pane.slotEpochs },
   };
   pane.hasNewDataSinceLastRender = false;
