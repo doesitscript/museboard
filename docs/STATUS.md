@@ -140,3 +140,10 @@ tab (`02 Butterchurn` isolated via `PaneErrorBoundary`), simultaneous live
 `1,005,400` packets (`2026-12-02T02:45:59.646902Z`, cause undetermined).
 Hardware validation gates (`N13`, `N14`, `N17`) remain open and disclosed in
 every pane's `ⓘ` popover.
+
+December 10 teaching branch: the learner's synthetic generator now powers an
+explicit **Generate synthetic demo** waveform/peak view, and a simple threshold
+detector completes the existing stopped-recording analysis/reopen path (v1.1.0).
+[Teaching slice, focused verification and limitations](plans/2026-12-08--mvp-stored-session-analysis_Teaching/RUNNING-DEMO.md).
+Synthetic software checks passed; real blink, units, contact and timing acceptance
+remain unverified. The original placeholder-only teaching notes are historical.

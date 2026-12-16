@@ -192,74 +192,45 @@ and CSV remain independent. Reports snapshot source hash and marker revisions;
 regeneration after edits creates a distinct content ID. Unknown contact/units/
 physical timing and nominal-clock assumptions remain explicit.
 
-## Stored-session algorithm scaffold
+## Stored-session spike analysis and teaching demo
 
-The [signal_generator.py TDD teaching packet](plans/2026-12-08--mvp-stored-session-analysis_Teaching/README.md)
-owns the walkthrough and future teaching notes beside the implementation plan.
-Its runnable starter tests in `backend/tests/analysis/test_signal_generator.py`
-call `backend/tests/support/signal_generator.py` (formerly root `Generator.py`), using an in-memory `fake_file` dictionary
-and controlled baseline/random choices. Tests use function/scenario/result names grouped in `TestEvalSpikeFn`,
-`TestEvalDataFn` and `TestAddSpikes`, with module-local expected-data,
-zero-baseline and random-setup fixtures. They cover triangle values, negative
-duration and entire-pulse padding. The teaching guide includes recovery steps
-for `create_file()`'s unfinished path without adding file I/O to these tests. The prior `synthetic.py` bridge is retained
-for later integration but is unused by the starter tests. No detector or
-generator fix is implemented.
-Run `uv run --no-sync pytest backend/tests/analysis/test_signal_generator.py --no-cov`:
-the current contract has one pass and two intended generator behavior failures.
-The generator and its tests now live under normal `backend/tests` discovery;
-the two intended failures are visible to default pytest runs. Gates/settings
-are unchanged. Remove the named test/support files, teaching packet, deferred
-experiment directory and catalog/map links to detach the exercise. Starter tests use no file, database, recording reader or
-hardware. Preserve canonical samples, markers and application result contracts.
-
-First-party, user-directed scaffold; no external detector or analysis algorithm
-was imported. [Plan and user-owned algorithm boundary](plans/2026-12-08--mvp-stored-session-analysis/PLAN.md).
-The [Windows PlotJuggler handoff](plans/2026-12-08--mvp-stored-session-analysis/tool_implementation/README.md)
-references pinned upstream PlotJuggler/CSV/MCP documentation. Its removable
-first-party offline adapter (`experiments/plotjuggler/export.py`) reads the
-canonical stopped-capture source through the bounded validator and emits
-channel-separated, discontinuity-aware CSV plus private provenance/marker
-sidecars. It adds no runtime dependency, loader, transport, MCP configuration or
-detector; Windows GUI loading and private-capture acceptance remain unverified.
-The selected session is the stopped blink-test recording carrying both
-`single-blink` and `triple-blink` marker labels; no capture ID is hard-coded.
+First-party work authorized December 10, 2026: the learner's generator now powers
+an explicitly synthetic in-memory dashboard preview. It adapts the learner's own
+code; no external detector or runtime library was imported.
 
 ```text
-backend/analysis/algorithms.py               typed registry and dispatch contract
-backend/analysis/source.py                   bounded validated source + marker snapshot
-backend/analysis/algorithm_reports.py        immutable private report store/list/reopen
-backend/analysis/spike_candidates.py         placeholder; user implements detector
-backend/analysis/api.py                      algorithm listing and run routes
-backend/acquisition/api.py                   mounts the analysis registry routes
-frontend/src/analysis/analysis-types.ts       shared frontend contract
-frontend/src/analysis/analysis-api.ts         centralized API adapter
-frontend/src/analysis/SpikeAnalysisPanel.tsx  front-page selection/result/reopen view
-backend/tests/analysis/test_algorithm_api.py  registry/pending/API tests
-frontend/src/analysis/SpikeAnalysisPanel.test.tsx selection/pending-state tests
-experiments/plotjuggler/export.py             optional private CSV/sidecar export
-backend/tests/analysis/test_plotjuggler_export.py synthetic adapter checks
+backend/analysis/signal_generator.py          promoted generator; local RNG/padding bounds
+backend/tests/support/signal_generator.py     compatibility imports, no runtime dependency
+backend/analysis/spike_candidates.py          shared absolute-threshold detector, version 1.1.0
+backend/analysis/spike_demo.py                fixed three-second synthetic generation
+backend/analysis/api.py                       /api/analysis/spike-demo + saved-source routes
+backend/analysis/source.py                    bounded read-only saved-source validation
+backend/analysis/algorithm_reports.py         immutable source/marker-identified reports
+frontend/src/analysis/SyntheticSpikeDemo.tsx   synthetic waveform/peak list, mounted by panel
+frontend/src/analysis/SpikeAnalysisPanel.tsx   labeled stopped-recording selection/reopen
+frontend/src/analysis/analysis-{api,decode,types}.ts  typed shared request boundary
+backend/tests/analysis/test_signal_generator.py      compact generator contracts
+backend/tests/analysis/test_spike_detection.py       detector/channel/gap contracts
+backend/tests/analysis/test_algorithm_api.py         demo + saved-source integration
+frontend/src/analysis/*.test.ts*                     targeted client/component contracts
+e2e/spike-demo.spec.ts                              one real API/browser demo scenario
 ```
 
-**Run/verify:** `uv run pytest backend/tests/analysis/test_algorithm_api.py`;
-`npx vitest run --root frontend src/analysis/SpikeAnalysisPanel.test.tsx`.
-For the optional PlotJuggler adapter run
-`uv run pytest backend/tests/analysis/test_plotjuggler_export.py --no-cov`;
-the CLI requires an explicit capture ID, source revision and destination and
-refuses to replace existing exports. The exporter is offline and separate from
-the detector.
-The placeholder explicitly says `implementation_pending` and returns no finding;
-this is not evidence that the recording has no spikes. `source.py` validates
-stopped metadata, sample rows/count and bounded file identity before providing
-the algorithm a fresh sample iterator and source/marker digests. No
-signal-processing or hardware-validation claim is made.
+**Run, verification and removal:** [running teaching slice](plans/2026-12-08--mvp-stored-session-analysis_Teaching/RUNNING-DEMO.md).
+Use `npm run dev` then **Generate synthetic demo**. The demo writes no recording,
+starts no acquisition and never substitutes itself for a missing saved source.
+The same detector runs against explicitly selected stopped blink-test recordings;
+threshold candidates are not verified blinks. Host time, raw units and contact
+limits remain explicit. Old pending version 1.0.0 reports remain readable.
+Disable generation by removing the demo component/route; detach the detector by
+restoring the placeholder. Preserve source recordings, marker revisions and
+immutable reports. The original teaching walkthrough is historical; this guide
+records the implemented behavior.
 
-**Removal boundary:** detach the algorithm router mount, its registry import,
-`frontend/src/App.tsx` panel mount and `frontend/src/analysis/`. Existing
-observation-review routes, stored captures, markers, canonical samples and CSV
-exports remain independent. The report store persists immutable pending or
-completed results beneath each private capture's `analysis/algorithms/` folder;
-list routes return metadata only, while reopen routes validate the content ID.
+The separate [Windows PlotJuggler adapter](plans/2026-12-08--mvp-stored-session-analysis/tool_implementation/README.md)
+remains offline under `experiments/plotjuggler/export.py`; it is not required by
+the demo or detector. Existing export, capture, review and acquisition contracts
+remain independent. No personal recording or hardware was used in this slice.
 
 
 ## Bookmark continuity and explicit recovery

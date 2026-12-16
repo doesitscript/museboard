@@ -8,6 +8,7 @@ import type {
   AnalysisRunResult,
   SpikeAnalysisPayload,
   SpikeCandidate,
+  SpikeDemo,
 } from "./analysis-types";
 
 function invalid(): never {
@@ -150,4 +151,35 @@ function decodePayload(
   value: unknown,
 ): AnalysisPayload {
   return payloadDecoders[schema](value);
+}
+
+/** Explicit, bounded synthetic contract; never decoded as a stored capture. */
+export function spikeDemo(value: unknown): SpikeDemo {
+  const item = record(value);
+  const samples = array(item.samples, numeric);
+  const candidates = array(item.candidates, candidate);
+  if (
+    item.source !== "synthetic" ||
+    item.sample_rate_hz !== 1000 ||
+    item.injected_spikes !== 3 ||
+    item.threshold !== 150 ||
+    samples.length !== 3000 ||
+    candidates.length > 1000 ||
+    candidates.some(
+      (peak) =>
+        peak.channel !== "synthetic" ||
+        peak.elapsed_seconds < 0 ||
+        peak.elapsed_seconds >= 3,
+    )
+  ) {
+    return invalid();
+  }
+  return {
+    source: "synthetic",
+    sample_rate_hz: 1000,
+    injected_spikes: 3,
+    threshold: 150,
+    samples,
+    candidates,
+  };
 }

@@ -115,3 +115,26 @@ describe("stored-session analysis API", () => {
     expect(report.id).toBe(reportId);
   });
 });
+
+it("decodes a bounded, explicitly synthetic demo through the central API", async () => {
+  const payload = {
+    source: "synthetic",
+    sample_rate_hz: 1000,
+    injected_spikes: 3,
+    threshold: 150,
+    samples: Array.from({ length: 3000 }, () => 0),
+    candidates: [
+      { channel: "synthetic", elapsed_seconds: 0.5, amplitude: 200 },
+    ],
+  };
+  const request = vi.fn().mockResolvedValue(payload);
+  const api = createAnalysisApi(request);
+  expect((await api.demo()).candidates).toHaveLength(1);
+  expect(request).toHaveBeenCalledWith("/analysis/spike-demo");
+  request.mockResolvedValue({ ...payload, source: "headband" });
+  await expect(api.demo()).rejects.toThrow(
+    "Invalid stored-session analysis response",
+  );
+  request.mockResolvedValue({ ...payload, samples: [NaN] });
+  await expect(api.demo()).rejects.toThrow();
+});

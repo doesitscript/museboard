@@ -1,7 +1,8 @@
 /**
- * Stored-session algorithm entry point; the detector is intentionally pending.
+ * Stored-session analysis plus an explicitly separate in-memory teaching demo.
  * Related backend/analysis modules and source boundaries: docs/CAPABILITY-MAP.md.
  */
+import SyntheticSpikeDemo from "./SyntheticSpikeDemo";
 import { useEffect, useState } from "react";
 import type { Capture, CaptureApi, Marker } from "../capture-types";
 import type {
@@ -141,6 +142,7 @@ export default function SpikeAnalysisPanel({ captureApi, analysisApi }: Props) {
   return (
     <section className="panel" aria-label="Stored-session spike analysis">
       <h2>Stored-session spike analysis</h2>
+      <SyntheticSpikeDemo api={analysisApi} />
       <p className="muted">
         Select the saved blink-test recording marked with both{" "}
         <code>single-blink</code> and <code>triple-blink</code>. This analysis

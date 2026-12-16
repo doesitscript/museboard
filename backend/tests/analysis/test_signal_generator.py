@@ -1,8 +1,6 @@
-"""Generator-first TDD, grouped by function with reusable data/setup fixtures.
+"""Compact contracts for the teaching generator and its dashboard demo.
 
-Naming: test_<function>_<scenario>_<expected_behavior>. Signal data stays in
-memory; file output and detector integration are deferred. Teaching guide:
-docs/plans/2026-12-08--mvp-stored-session-analysis_Teaching/WALKTHROUGH.md.
+Run: uv run --no-sync pytest backend/tests/analysis/test_signal_generator.py --no-cov
 """
 
 # TODO N18: Synthetic examples do not validate physical timing, units or contact.
@@ -11,77 +9,51 @@ import random
 
 import pytest
 
-from backend.tests.support import signal_generator
-
-
-@pytest.fixture
-def expected_triangle_samples() -> dict[int, float]:
-    """Independent expected output for a four-ms triangle with a 200 mV peak."""
-    return {0: 0.0, 1: 100.0, 2: 200.0, 3: 100.0}
-
-
-@pytest.fixture
-def zero_baseline_samples(monkeypatch: pytest.MonkeyPatch) -> dict[int, float]:
-    """Fresh in-memory signal; control the baseline, keep generation real."""
-    monkeypatch.setattr(signal_generator, "fn_data", lambda _time: 0.0)
-    return signal_generator.eval_data_fn(duration=1050)
-
-
-@pytest.fixture
-def latest_insertion_random(monkeypatch: pytest.MonkeyPatch) -> random.Random:
-    """Install a local random source that selects the latest permitted start."""
-    random_source = random.Random(83)  # noqa: S311 -- Repeatable synthetic input.
-    monkeypatch.setattr(
-        random_source, "sample", lambda population, _count: [population[-1]]
-    )
-    monkeypatch.setattr(signal_generator, "random", random_source)
-    return random_source
-
-
-class TestEvalSpikeFn:
-    """Behavior of signal_generator.eval_spike_fn()."""
-
-    def test_eval_spike_fn_four_ms_returns_expected_samples(
-        self, expected_triangle_samples: dict[int, float]
-    ) -> None:
-        # Arrange: the fixture supplies expected values independently of the code.
-        duration_ms = 4
-        peak_mv = 200.0
-
-        # Act: run the learner's real triangle generator.
-        actual_samples = signal_generator.eval_spike_fn(
-            duration=duration_ms, peak=peak_mv
-        )
-
-        # Assert: compare every timestamp and value with the known answer.
-        assert actual_samples == expected_triangle_samples
+from backend.analysis import signal_generator
 
 
 class TestEvalDataFn:
-    """Behavior of signal_generator.eval_data_fn()."""
-
-    def test_eval_data_fn_negative_duration_raises_value_error(self) -> None:
-        duration_ms = -1
-
+    @pytest.mark.parametrize("duration", [-1, 10_001])
+    def test_eval_data_fn_invalid_duration_raises_value_error(self, duration: int):
         with pytest.raises(ValueError, match="duration"):
-            signal_generator.eval_data_fn(duration=duration_ms)
+            signal_generator.eval_data_fn(duration)
+
+    def test_eval_data_fn_one_ms_returns_sample_at_zero(self):
+        assert signal_generator.eval_data_fn(duration=1) == {0: 3.0}
+
+    def test_eval_data_fn_zero_duration_returns_empty(self):
+        assert signal_generator.eval_data_fn(duration=0) == {}
+
+
+class TestEvalSpikeFn:
+    def test_eval_spike_fn_four_ms_returns_triangle(self):
+        assert signal_generator.eval_spike_fn(4, 200.0) == {
+            0: 0.0,
+            1: 100.0,
+            2: 200.0,
+            3: 100.0,
+        }
 
 
 class TestAddSpikes:
-    """Behavior of signal_generator.add_spikes()."""
+    def test_add_spikes_latest_start_preserves_full_padding(self, monkeypatch):
+        data = dict.fromkeys(range(1050), 0.0)
+        rng = random.Random(83)  # noqa: S311 -- Synthetic examples only.
+        monkeypatch.setattr(rng, "sample", lambda population, _count: [population[-1]])
+        signal_generator.add_spikes(1, data, random_source=rng)
+        assert list(data) == list(range(1050))
+        assert any(value > 0 for value in data.values())
+        assert all(data[t] == 0 for t in range(500))
+        assert all(data[t] == 0 for t in range(550, 1050))
 
-    @pytest.mark.usefixtures("latest_insertion_random")
-    def test_add_spikes_latest_start_preserves_end_padding(
-        self, zero_baseline_samples: dict[int, float]
-    ) -> None:
-        # Arrange: a new dictionary for this test, supplied by its data fixture.
-        fake_file = zero_baseline_samples
+    def test_add_spikes_zero_leaves_input_unchanged(self):
+        data = {0: 3.0}
+        signal_generator.add_spikes(0, data)
+        assert data == {0: 3.0}
 
-        # Act: keep placement, pulse generation and mutation real.
-        signal_generator.add_spikes(num_spikes=1, data=fake_file)
-
-        # Assert: preserve timestamps and padding, and actually insert a pulse.
-        assert list(fake_file) == list(range(1050))
-        assert any(value > 0.0 for value in fake_file.values())
-        assert all(fake_file[time] == 0.0 for time in range(500))
-        assert all(fake_file[time] == 0.0 for time in range(550, 1050))
+    def test_add_spikes_impossible_count_does_not_mutate(self):
+        data = dict.fromkeys(range(1050), 0.0)
+        original = data.copy()
+        with pytest.raises(ValueError, match="Not enough room"):
+            signal_generator.add_spikes(2, data)
+        assert data == original

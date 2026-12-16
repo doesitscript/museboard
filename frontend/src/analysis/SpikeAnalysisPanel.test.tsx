@@ -77,6 +77,7 @@ function setup(labels: string[], additionalLabels: string[][] = []) {
     exports: () => ({ samples: "", markers: "", manifest: "" }),
   };
   const analysisApi: AnalysisApi = {
+    demo: vi.fn(),
     algorithms: () =>
       Promise.resolve([
         {
@@ -163,5 +164,36 @@ describe("stored-session spike analysis", () => {
     expect(
       screen.getByRole("combobox", { name: "Blink-test recording" }),
     ).toHaveProperty("value", "");
+  });
+});
+
+it("renders completed candidates and reopens their saved report", async () => {
+  const { captureApi, analysisApi } = setup(["single-blink", "triple-blink"]);
+  const report = await analysisApi.run(
+    "blink-capture",
+    "blink_spike_candidates",
+  );
+  report.algorithm_version = "1.1.0";
+  report.result = {
+    status: "complete",
+    message: "Found 1 threshold spike candidate.",
+    candidates: [{ channel: "AF7", elapsed_seconds: 1.25, amplitude: 220 }],
+  };
+  analysisApi.run = vi.fn().mockResolvedValue(report);
+  analysisApi.get = vi.fn().mockResolvedValue(report);
+  render(
+    <SpikeAnalysisPanel captureApi={captureApi} analysisApi={analysisApi} />,
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Apply algorithm" }),
+  );
+  expect(await screen.findByText(/1.250 s · AF7 · amplitude 220/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Open saved result" }));
+  await waitFor(() => {
+    expect(analysisApi.get).toHaveBeenCalledWith(
+      "blink-capture",
+      "blink_spike_candidates",
+      report.id,
+    );
   });
 });

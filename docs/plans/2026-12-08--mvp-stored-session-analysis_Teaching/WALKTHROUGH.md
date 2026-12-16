@@ -1,5 +1,11 @@
 # signal_generator.py: mature the original code through tests
 
+> **December 10 update:** The user authorized completing a small teaching slice.
+> See [Running demo and current code path](RUNNING-DEMO.md). The sections below
+> preserve the earlier teaching starting point; pending-detector and red-test
+> counts describe that historical snapshot, not the current implementation.
+
+
 Work on the learner's [generator](../../../backend/tests/support/signal_generator.py)
 one red → green behavior at a time. Its implementation remains unchanged;
 this revision organizes its tests into classes and reusable fixtures.

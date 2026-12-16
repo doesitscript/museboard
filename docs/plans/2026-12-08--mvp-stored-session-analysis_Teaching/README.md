@@ -1,5 +1,11 @@
 # MVP Stored-Session Spike Analysis — Teaching
 
+> **December 10 update:** The user authorized completing a small teaching slice.
+> See [Running demo and current code path](RUNNING-DEMO.md). The sections below
+> preserve the earlier teaching starting point; pending-detector and red-test
+> counts describe that historical snapshot, not the current implementation.
+
+
 Created December 10, 2026 for branch `DOE-83Spike_Implement_1st_Algorithm`.
 This folder shares the [implementation plan's](../2026-12-08--mvp-stored-session-analysis/README.md)
 name and date prefix, with `_Teaching` appended so the two folders sort together.

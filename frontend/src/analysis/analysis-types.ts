@@ -54,7 +54,17 @@ export interface AnalysisReportIndex {
   sample_count: number;
 }
 
+export interface SpikeDemo {
+  source: "synthetic";
+  sample_rate_hz: number;
+  injected_spikes: number;
+  threshold: number;
+  samples: number[];
+  candidates: SpikeCandidate[];
+}
+
 export interface AnalysisApi {
+  demo: () => Promise<SpikeDemo>;
   algorithms: () => Promise<AnalysisAlgorithm[]>;
   list: (
     captureId: string,

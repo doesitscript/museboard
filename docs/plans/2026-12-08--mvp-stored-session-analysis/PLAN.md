@@ -1,5 +1,11 @@
 # MVP Stored-Session Spike Analysis — Implementation Plan
 
+> December 10, 2026: The user subsequently authorized an agent-designed, bounded
+> teaching implementation through the UI. The placeholder-only/user-owned TODO
+> instructions below are historical and superseded for this teaching slice.
+> [Current implementation and verification](../2026-12-08--mvp-stored-session-analysis_Teaching/RUNNING-DEMO.md).
+
+
 Status: **approved scaffold; spike-detection algorithm intentionally left for
 the user to implement**.
 

@@ -1,5 +1,5 @@
 import { array } from "../api-decode";
-import { algorithm, reportIndex, result } from "./analysis-decode";
+import { algorithm, reportIndex, result, spikeDemo } from "./analysis-decode";
 import type { AnalysisApi } from "./analysis-types";
 
 type RequestFn = (
@@ -12,6 +12,7 @@ export function createAnalysisApi(request: RequestFn): AnalysisApi {
   const algorithmPath = (captureId: string, algorithmId: string) =>
     `/analysis/captures/${encodeURIComponent(captureId)}/algorithms/${encodeURIComponent(algorithmId)}`;
   return {
+    demo: async () => spikeDemo(await request("/analysis/spike-demo")),
     algorithms: async () =>
       array(await request("/analysis/algorithms"), algorithm),
     list: async (captureId, algorithmId) => {

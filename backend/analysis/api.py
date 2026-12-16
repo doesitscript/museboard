@@ -22,12 +22,19 @@ from backend.analysis.review import (
     get_review,
     list_reviews,
 )
+from backend.analysis.spike_demo import SpikeDemo, generate_spike_demo
 from backend.capture.api import Manager
 
 router = APIRouter(prefix="/api/captures/{capture_id}/reviews")
 algorithms_router = APIRouter(prefix="/api/analysis")
 
 # Register first-party algorithm implementations without coupling them to routes.
+
+
+@algorithms_router.get("/spike-demo", operation_id="synthetic_spike_demo")
+def synthetic_spike_demo() -> SpikeDemo:
+    """Generate an explicit synthetic preview without reading or writing captures."""
+    return generate_spike_demo()
 
 
 @algorithms_router.get("/algorithms", operation_id="list_analysis_algorithms")
