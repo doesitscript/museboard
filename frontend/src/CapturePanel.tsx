@@ -34,6 +34,7 @@ export default function CapturePanel(props: Readonly<CaptureProps>) {
     state.markers,
     capture,
   ]);
+  const recordingNoun = state.history.length === 1 ? "recording" : "recordings";
   const urls = capture ? props.client.exports(capture.id) : null;
   return (
     <section className="panel" aria-label="Recording and markers">
@@ -51,6 +52,11 @@ export default function CapturePanel(props: Readonly<CaptureProps>) {
           {state.savedNotice}
         </p>
       )}
+      <p className="muted">
+        {state.history.length
+          ? `${String(state.history.length)} saved ${recordingNoun} available. Select it below to review without connecting a headband.`
+          : "No saved recordings are listed by this backend. If you expected history, check that you started MuseBoard from the correct checkout and database."}
+      </p>
       <RecordingControls
         state={state}
         connected={props.connected}

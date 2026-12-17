@@ -4,6 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   server: {
+    strictPort: true,
     proxy: {
       "/api": {
         target: process.env.MUSEBOARD_API ?? "http://127.0.0.1:8000",

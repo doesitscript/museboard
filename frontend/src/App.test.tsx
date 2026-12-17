@@ -212,6 +212,17 @@ describe("Acquisition workflow", () => {
     );
   });
 
+  it("keeps acquisition ready when run history fails to load", async () => {
+    const f = fixture();
+    f.client.runs = () => Promise.reject(new Error("Run history unavailable"));
+    render(<App client={f.client} />);
+    await waitReady();
+    expect(await screen.findByRole("alert")).toHaveProperty(
+      "textContent",
+      "Run history unavailable",
+    );
+  });
+
   it("shows an empty scan and keeps Connect unavailable", async () => {
     const f = fixture();
     f.client.scan = () => Promise.resolve([]);
@@ -220,7 +231,10 @@ describe("Acquisition workflow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Scan" }));
     expect(
       await screen.findByRole("status", { name: "Operation status" }),
-    ).toHaveProperty("textContent", "No headbands found");
+    ).toHaveProperty(
+      "textContent",
+      "No headbands found. Power on the unplugged headband, keep it nearby, and scan again. Check Bluetooth permission if it is still missing.",
+    );
     expect(screen.getByRole("button", { name: "Connect" })).toHaveProperty(
       "disabled",
       true,

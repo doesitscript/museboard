@@ -505,3 +505,16 @@ it("applies checked labels to an existing open range and clearly shows its saved
     screen.getByRole("status", { name: "Bookmark save status" }).textContent,
   ).toContain("Saved labels");
 });
+
+it("identifies saved history without needing a live headband", async () => {
+  render(
+    <CapturePanel client={fixture(true)} runId={null} connected={false} />,
+  );
+  expect(
+    await screen.findByText(
+      "1 saved recording available. Select it below to review without connecting a headband.",
+    ),
+  ).toBeTruthy();
+  await screen.findByText(/12 stored samples/);
+  expect(screen.getByRole("link", { name: "Download EEG CSV" })).toBeTruthy();
+});

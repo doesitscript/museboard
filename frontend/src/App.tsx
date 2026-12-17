@@ -53,17 +53,24 @@ export default function App({ client }: Readonly<{ client: AcquisitionApi }>) {
 
   useEffect(() => {
     let alive = true;
-    void Promise.all([
+    void Promise.allSettled([
       client.runtime(),
       client.runs(),
       client.currentSession?.() ?? Promise.resolve(null),
     ])
       .then(([status, history, current]) => {
         if (!alive) return;
-        setRuntime(status);
-        setRuns(history);
-        if (current) {
-          adoptRun(current);
+        // Independent startup reads: unavailable history must not disable Scan.
+        if (status.status === "fulfilled") setRuntime(status.value);
+        if (history.status === "fulfilled") setRuns(history.value);
+        if (current.status === "fulfilled" && current.value) {
+          adoptRun(current.value);
+        }
+        const failures = [status, history, current].filter(
+          (result) => result.status === "rejected",
+        );
+        if (failures.length) {
+          setError(failures.map((result) => message(result.reason)).join("; "));
         }
       })
       .catch((reason: unknown) => {
@@ -91,6 +98,7 @@ export default function App({ client }: Readonly<{ client: AcquisitionApi }>) {
     try {
       await work();
     } catch (reason: unknown) {
+      setNotice("");
       setError(message(reason));
     } finally {
       setBusy(false);
@@ -99,13 +107,14 @@ export default function App({ client }: Readonly<{ client: AcquisitionApi }>) {
 
   function scan() {
     void action(async () => {
+      setNotice("Scanning for nearby headbands…");
       const found = await client.scan();
       setDevices(found);
       setDevice(found[0]?.id ?? "");
       setNotice(
         found.length
           ? `Found ${String(found.length)} device(s)`
-          : "No headbands found",
+          : "No headbands found. Power on the unplugged headband, keep it nearby, and scan again. Check Bluetooth permission if it is still missing.",
       );
     });
   }

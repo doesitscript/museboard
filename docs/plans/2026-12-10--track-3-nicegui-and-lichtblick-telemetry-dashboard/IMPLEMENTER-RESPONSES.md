@@ -1610,3 +1610,24 @@ links/anchors,82 consistent tables,38 unique core ledger tasks and36 acceptance
 rows. Exactly9 declared existing author docs changed and3 new docs added;
 **691/691 other original files unchanged**. Reviewer file bytes, both author-history
 prefixes, HEAD/index preserved; git diff --check0. No runtime result is implied.
+
+
+## 2026-12-12T22:27:12-06:00 — User direction response — restartable Hermes and Mac two-agent workflow
+
+User requests a concise durable restart point, explicit work division, continued
+suitable Mac work, and reciprocal easy-copy worker/reviewer prompts. Added
+START-HERE.md and linked it at the top of README.md and CONTINUATION-HANDOFF.md.
+It records selected-but-unverified Hermes status, Windows/Mac ownership, TODOs,
+receipt-based resume and exact-task dispatch, and two separate role bootstraps
+requiring filled return prompts. No runtime, agent launch, remote access, model
+call, installation, application change, commit or push occurs in this pass.
+Existing approvals/accepted slices and open full gates persist; no new product
+implementation authority is inferred. Next actor: a new reviewer/coordinator
+conversation recovering current receipts and dispatching one authorized task,
+using manual relay until automatic Hermes routing is actually verified.
+Following AIs must maintain progress/next actor/authority and explain usable state
+before their final copyable prompt.
+
+Verification: scoped Markdown links/fences/whitespace and preservation checks,
+plus git diff --check, exit0. Reviewer history and all other pre-existing packet
+documents unchanged; existing author response prefix preserved.

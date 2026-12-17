@@ -1,5 +1,11 @@
 # Continuation instructions: recommend, implement reviewed work, show usable progress
 
+Start new conversations at [START-HERE](START-HERE.md). It records the two-agent
+restart procedure and copyable reciprocal prompts. User clarification2026-12-12:
+Hermes is the intended hands-off destination; suitable independently authorized
+Mac work can continue alongside Windows setup, with separate task/file ownership.
+This documentation does not launch agents or authorize additional execution.
+
 ## Current user direction
 
 **Immediate priority has changed:** the user now wants Hermes implemented on

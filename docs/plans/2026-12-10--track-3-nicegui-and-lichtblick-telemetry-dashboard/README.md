@@ -1,5 +1,10 @@
 # DOE-91 — NiceGUI and Lichtblick telemetry dashboard
 
+**New conversation / resume:** read [START-HERE](START-HERE.md) for current
+direction, Mac versus HVH-02 work division, immediate TODOs and copyable
+worker/reviewer restart prompts. Hermes is the selected automation destination;
+manual two-chat review remains the fallback until it is actually verified.
+
 **Immediate next priority (latest user direction):** deploy/verify the selected
 Hermes solution on native HVH-02 over SSH, with Cursor as access/editor where
 verified and models chosen later. Read [HARNESS-DECISION](HARNESS-DECISION.md),
