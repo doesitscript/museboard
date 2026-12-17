@@ -1,0 +1,34 @@
+[project]
+name = "museboard-eeg-lab"
+version = "0.1.0"
+description = "Isolated Marimo + MNE-Python EEG exploration lab for MuseBoard captures (read-only)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "marimo>=0.13.0",
+    "mne>=1.9.0",
+    "numpy>=2.2.0",
+    "pandas>=2.2.0",
+    "plotly>=6.0.0",
+    "scipy>=1.15.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.11.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "SIM", "UP"]
