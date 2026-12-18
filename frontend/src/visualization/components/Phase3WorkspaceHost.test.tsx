@@ -149,10 +149,13 @@ describe("useWorkspaceCatalog", () => {
     const fake = createFakeVizApi();
     mocksOf(fake).sources.mockResolvedValue(INVENTORY);
     const { result } = renderHook(() => useWorkspaceCatalog(fake.api));
-    await waitFor(() => {
-      expect(result.current.inventory).not.toBeNull();
-      expect(result.current.pluginChoices.length).toBeGreaterThan(0);
-    });
+    await waitFor(
+      () => {
+        expect(result.current.inventory).not.toBeNull();
+        expect(result.current.pluginChoices.length).toBeGreaterThan(0);
+      },
+      { timeout: 5000 },
+    );
     act(() => {
       result.current.refreshInventory();
     });

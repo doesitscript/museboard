@@ -14,7 +14,15 @@ vi.mock("./plugins/butterchurn/runtime", () => ({
         loadPreset: vi.fn(),
         render: vi.fn(),
       }),
-      getPresets: () => ({ "Preset One": { name: "Preset One" } }),
+      getPresets: () => ({
+        _Mig_085: {
+          name: "_Mig_085",
+          baseVals: { warp: 0, wave_a: 0 },
+          warp: "",
+          comp: "",
+          waves: [{}, {}],
+        },
+      }),
     }),
   ),
 }));

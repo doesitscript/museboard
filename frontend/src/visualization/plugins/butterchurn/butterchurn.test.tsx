@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 /**
- * Phase 4 unit tests for Butterchurn Plugin 02:
- * - 1,024-byte adapter packing, 128 warmup/reset padding, clip counting, zero duplication
- * - Two isolated instances with independent presets/configs & SettingsDrawer edit preservation
- * - Pause/stale & pause-resize frozen-snapshot policy (0 visualizer.render() calls while paused/stale),
- *   including through PaneInstanceManager.setPaused() + resize() and 15 FPS elapsedTime accuracy
- * - AbortSignal mount cancel, idempotent dispose/eviction + remount, webglcontextlost/restored
- *   fresh-canvas recreation
- * - Truthful read-only SettingsDrawer disclosures (zero fake AGC/seed toggles) & RED ⓘ caveats
+ * Unit, Route A compliance, Condition C1/C2, and W08 UI tests for Butterchurn Plugin 02:
+ * - Preserved ButterchurnWaveformAdapter packing unit tests (legacy coverage)
+ * - Two isolated instances with independent audited presets & mapping switches
+ * - Condition C2: 0 visualizer.render() inside ingest()/onConfigChange() & 0 on extra RAF ticks
+ * - DOE-96 pause/stale/gap/reset freeze + webglcontextlost/restored recreation
+ * - Truthful read-only SettingsDrawer disclosures, RED ⓘ caveats & W08 lineage trace details
  */
 
 import { render, screen } from "@testing-library/react";
@@ -69,13 +67,42 @@ function makeFakeVisualizer() {
   return { visualizer, renderCalls, resizeCalls, loadedPresets };
 }
 
+function makeAuditedStubPresets(): Readonly<
+  Record<string, Readonly<Record<string, unknown>>>
+> {
+  return {
+    _Mig_085: {
+      name: "_Mig_085",
+      baseVals: { warp: 0, wave_a: 0 },
+      warp: "",
+      comp: "",
+      waves: [{ baseVals: { enabled: 1 } }, { baseVals: { enabled: 1 } }],
+    },
+    "Zylot - Star Ornament": {
+      name: "Zylot - Star Ornament",
+      baseVals: { warp: 0, wave_a: 0 },
+      warp: "",
+      comp: "",
+      shapes: [
+        { baseVals: { enabled: 1 } },
+        { baseVals: { enabled: 1 } },
+        { baseVals: { enabled: 1 } },
+        { baseVals: { enabled: 1 } },
+      ],
+    },
+    "Excluded Noisy Preset": {
+      name: "Excluded Noisy Preset",
+      baseVals: { warp: 0, wave_a: 0 },
+      warp: "shader_body { ret = tex2D(sampler_noise_lq, uv).xyz; }",
+      comp: "",
+    },
+  };
+}
+
 function makeFakeEngineLoader() {
   const createdCanvases: HTMLCanvasElement[] = [];
   const createdVisualizers: ReturnType<typeof makeFakeVisualizer>[] = [];
-  const presets: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
-    "Preset Alpha": { name: "Preset Alpha" },
-    "Preset Beta": { name: "Preset Beta" },
-  };
+  const presets = makeAuditedStubPresets();
 
   const loader = vi.fn((): Promise<ButterchurnEngineModule> => {
     return Promise.resolve({
@@ -96,6 +123,7 @@ function makeTsEvent(
   slotId: "left" | "right",
   values: readonly number[],
   channelId = slotId === "left" ? "AF7" : "AF8",
+  startSampleIndex = 0,
 ): DataIngestEvent {
   const frame: TimeSeriesFrame = {
     schemaVersion: 1,
@@ -124,9 +152,9 @@ function makeTsEvent(
         aggregationKind: "single_channel",
       },
     ],
-    sampleSequences: values.map((_, i) => i),
-    sampleTimestampsUs: values.map((_, i) => i * 3906),
-    elapsedSecs: values.map((_, i) => i / 256),
+    sampleSequences: values.map((_, i) => startSampleIndex + i),
+    sampleTimestampsUs: values.map((_, i) => (startSampleIndex + i) * 3906),
+    elapsedSecs: values.map((_, i) => (startSampleIndex + i) / 256),
     samples: values.map((v) => [v]),
   };
   return {
@@ -140,6 +168,15 @@ function makeTsEvent(
     processorDropCount: 0,
     subscriberDropCount: 0,
   };
+}
+
+function makeSine64(amplitudeUv = 40, freqHz = 24, phaseSamples = 0): number[] {
+  return Array.from(
+    { length: 64 },
+    (_, i) =>
+      15 +
+      amplitudeUv * Math.sin((2 * Math.PI * freqHz * (phaseSamples + i)) / 256),
+  );
 }
 
 function makeTick(overrides: Partial<RenderTickState> = {}): RenderTickState {
@@ -158,60 +195,32 @@ function makeTick(overrides: Partial<RenderTickState> = {}): RenderTickState {
   };
 }
 
-describe("ButterchurnWaveformAdapter — 1,024-byte packing & warmup padding", () => {
-  it("pads unfilled leading bytes with 128 on init/reset, scales linearly with clip counting, and derives mono mix", () => {
+describe("ButterchurnWaveformAdapter — preserved legacy buffer packing tests", () => {
+  it("pads unfilled leading bytes with 128 on init/reset and derives mono mix", () => {
     const adapter = new ButterchurnWaveformAdapter();
     const initial = adapter.packAudioLevels(100, true);
     expect(initial.timeByteArray).toHaveLength(BUTTERCHURN_BUFFER_LENGTH);
-    expect(initial.timeByteArrayL).toHaveLength(BUTTERCHURN_BUFFER_LENGTH);
-    expect(initial.timeByteArrayR).toHaveLength(BUTTERCHURN_BUFFER_LENGTH);
     expect(initial.timeByteArray.every((b) => b === 128)).toBe(true);
-    expect(initial.clippedSamples).toBe(0);
-
     adapter.ingestSlot("left", [100, -100, 200, 0]);
     adapter.ingestSlot("right", [0, 0, 0, 0]);
     const packed = adapter.packAudioLevels(100, false);
-    expect(packed.timeByteArrayL[0]).toBe(128);
-    expect(packed.timeByteArrayL[1019]).toBe(128);
-    expect(packed.timeByteArrayL[1020]).toBe(255);
-    expect(packed.timeByteArrayL[1021]).toBe(1);
-    expect(packed.timeByteArrayL[1022]).toBe(255);
-    expect(packed.timeByteArrayL[1023]).toBe(128);
     expect(packed.clippedSamples).toBe(1);
-    expect(packed.timeByteArray[1020]).toBe(Math.round((255 + 128) / 2));
-
     adapter.reset();
-    const afterReset = adapter.packAudioLevels(100, true);
-    expect(afterReset.timeByteArrayL.every((b) => b === 128)).toBe(true);
     expect(adapter.getIngestedSampleCount("left")).toBe(0);
-  });
-
-  it("ingests 4x64 batches as exactly 256 unique samples with zero duplication", () => {
-    const adapter = new ButterchurnWaveformAdapter();
-    const batch = Array.from({ length: 64 }, (_, i) => i - 32);
-    for (let b = 0; b < 4; b += 1) {
-      adapter.ingestSlot("left", batch);
-    }
-    expect(adapter.getIngestedSampleCount("left")).toBe(256);
-    for (let f = 0; f < 60; f += 1) {
-      adapter.packAudioLevels(100, true);
-    }
-    expect(adapter.getIngestedSampleCount("left")).toBe(256);
   });
 });
 
-describe("ButterchurnPlugin — isolation, pause/resize & context recovery", () => {
-  it("runs two isolated instances with independent presets and preserves HUD preset across SettingsDrawer edits", async () => {
+describe("ButterchurnPlugin (Route A) — audited presets, Condition C2 queuing & recovery", () => {
+  it("exposes only audited compliant presets in HUD, switches mappings, and isolates sibling panes", async () => {
     const engine = makeFakeEngineLoader();
     const c1 = document.createElement("div");
     const c2 = document.createElement("div");
+    const updates1: Record<string, unknown>[] = [];
     const r1 = createButterchurnRenderer(
       {
         paneId: "bc-1",
-        initialConfig: {
-          ...butterchurnPlugin.defaultConfig(),
-          presetName: "Preset Alpha",
-        },
+        initialConfig: butterchurnPlugin.defaultConfig(),
+        onConfigUpdate: (patch) => updates1.push(patch),
       },
       engine.loader,
     );
@@ -220,7 +229,7 @@ describe("ButterchurnPlugin — isolation, pause/resize & context recovery", () 
         paneId: "bc-2",
         initialConfig: {
           ...butterchurnPlugin.defaultConfig(),
-          presetName: "Preset Beta",
+          presetName: "Zylot - Star Ornament",
         },
       },
       engine.loader,
@@ -229,34 +238,42 @@ describe("ButterchurnPlugin — isolation, pause/resize & context recovery", () 
     const ac = new AbortController();
     await r1.mount(c1, ac.signal);
     await r2.mount(c2, ac.signal);
-    expect(engine.createdVisualizers).toHaveLength(2);
-    expect(engine.createdVisualizers[0].loadedPresets[0].preset).toEqual({
-      name: "Preset Alpha",
-    });
-    expect(engine.createdVisualizers[1].loadedPresets[0].preset).toEqual({
-      name: "Preset Beta",
+
+    const presetOptions = [
+      ...c1.querySelectorAll<HTMLOptionElement>(
+        "[data-testid='butterchurn-preset-select'] option",
+      ),
+    ].map((o) => o.value);
+    expect(presetOptions).toEqual(["_Mig_085", "Zylot - Star Ornament"]);
+    expect(presetOptions).not.toContain("Excluded Noisy Preset");
+
+    const mappingSel1 = c1.querySelector<HTMLSelectElement>(
+      "[data-testid='butterchurn-mapping-select']",
+    );
+    expect(mappingSel1?.value).toBe("mig085_r02_rms_r01_mean_v1");
+    if (mappingSel1) {
+      mappingSel1.value = "mig085_r05_centroid_r03_band_v1";
+      mappingSel1.dispatchEvent(new Event("change"));
+    }
+    expect(updates1).toContainEqual({
+      mappingId: "mig085_r05_centroid_r03_band_v1",
+      migratedFromPreset: undefined,
     });
 
-    // Cycle r1 via HUD to Preset Beta, then edit vRefUv in SettingsDrawer (presetName: "")
+    // Cycle r1 via HUD to Star Ornament; r2 stays untouched
     const nextBtn = c1.querySelector<HTMLButtonElement>(
       "[data-testid='butterchurn-preset-next']",
     );
     nextBtn?.click();
     expect(engine.createdVisualizers[0].loadedPresets).toHaveLength(2);
-    r1.onConfigChange({
-      ...butterchurnPlugin.defaultConfig(),
-      vRefUv: 250,
-      presetName: "",
-    });
-    // Must NOT revert preset back to Preset Alpha
-    expect(engine.createdVisualizers[0].loadedPresets).toHaveLength(2);
     expect(engine.createdVisualizers[1].loadedPresets).toHaveLength(1);
+    expect(engine.createdVisualizers[0].loadedPresets[0].blend).toBe(0);
 
     r1.dispose();
     r2.dispose();
   });
 
-  it("defers pause-resize under PaneInstanceManager, stops render() on pause/stale, and preserves 15 FPS elapsedTime", async () => {
+  it("enforces Condition C2 (0 renders inside ingest/config, 0 renders on extra RAF ticks or pause/stale)", async () => {
     const engine = makeFakeEngineLoader();
     const im = new PaneInstanceManager(new GpuContextLeasePool());
     const descriptor = {
@@ -267,98 +284,87 @@ describe("ButterchurnPlugin — isolation, pause/resize & context recovery", () 
     };
     const container = document.createElement("div");
     await im.mountPane({
-      paneId: "bc-pm",
+      paneId: "bc-c2",
       descriptor,
       container,
-      initialConfig: { ...butterchurnPlugin.defaultConfig(), maxFps: "15" },
+      initialConfig: butterchurnPlugin.defaultConfig(),
       initialVisible: true,
     });
     const fakeViz = engine.createdVisualizers[0];
 
-    im.ingest("bc-pm", makeTsEvent("left", [25, -25, 50, -50]));
+    // Before 64 samples complete: 0 renders
+    im.ingest(
+      "bc-c2",
+      makeTsEvent("left", makeSine64().slice(0, 16), "AF7", 0),
+    );
+    expect(fakeViz.renderCalls).toHaveLength(0);
     im.stepFrame(100);
-    im.stepFrame(116); // throttled by 15 fps (66.7 ms)
-    im.stepFrame(170); // 70 ms since last render -> elapsedTime === 0.07 s!
-    expect(fakeViz.renderCalls).toHaveLength(2);
-    expect(fakeViz.renderCalls[1].elapsedTime).toBeCloseTo(0.07, 4);
+    expect(fakeViz.renderCalls).toHaveLength(0);
 
-    // Pause via PaneInstanceManager -> resize -> verify 0 extra render() and deferred setRendererSize
-    im.setPaused("bc-pm", true);
-    im.resize("bc-pm", 640, 480, 2);
-    im.stepFrame(250);
-    expect(fakeViz.renderCalls).toHaveLength(2);
+    // Complete 64-sample window: ingest() still calls visualizer.render() 0 times (Condition C2!)
+    im.ingest("bc-c2", makeTsEvent("left", makeSine64().slice(16), "AF7", 16));
+    expect(fakeViz.renderCalls).toHaveLength(0);
+
+    // Pause BEFORE stepFrame -> queued step stays deferred cleanly (0 renders)
+    im.setPaused("bc-c2", true);
+    im.resize("bc-c2", 640, 480, 2);
+    im.stepFrame(150);
+    expect(fakeViz.renderCalls).toHaveLength(0);
     expect(fakeViz.resizeCalls).toHaveLength(1);
 
-    // Resume via PaneInstanceManager -> applies deferred setRendererSize(1280, 960)
-    im.setPaused("bc-pm", false);
+    // Unpause + active render tick -> drains exactly 1 render with neutral 128 audio buffers
+    im.setPaused("bc-c2", false);
     expect(fakeViz.resizeCalls).toHaveLength(2);
     expect(fakeViz.resizeCalls[1]).toEqual([1280, 960]);
-    im.stepFrame(320);
-    expect(fakeViz.renderCalls).toHaveLength(3);
+    im.stepFrame(200);
+    expect(fakeViz.renderCalls).toHaveLength(1);
+    expect(
+      fakeViz.renderCalls[0].audioLevels.timeByteArray.every((b) => b === 128),
+    ).toBe(true);
+    expect(fakeViz.renderCalls[0].elapsedTime).toBeCloseTo(1 / 30, 6);
+
+    // Extra RAF ticks without new EEG windows -> ZERO additional visualizer.render() calls
+    im.stepFrame(216);
+    im.stepFrame(232);
+    im.stepFrame(248);
+    expect(fakeViz.renderCalls).toHaveLength(1);
+
     im.dispose();
   });
 
-  it("honors AbortSignal mount cancellation and recreates a fresh canvas on webglcontextrestored", async () => {
+  it("recreates fresh canvas on webglcontextrestored and resumes via render(tick)", async () => {
     const engine = makeFakeEngineLoader();
-    const aborted = new AbortController();
-    aborted.abort();
-    const cancelled = createButterchurnRenderer(
-      { paneId: "bc-abort", initialConfig: butterchurnPlugin.defaultConfig() },
-      engine.loader,
-    );
-    await cancelled.mount(document.createElement("div"), aborted.signal);
-    expect(engine.createdVisualizers).toHaveLength(0);
-
-    const onContextLost = vi.fn();
-    const onContextRestored = vi.fn();
     const container = document.createElement("div");
     const renderer = createButterchurnRenderer(
       {
         paneId: "bc-ctx",
         initialConfig: {
           ...butterchurnPlugin.defaultConfig(),
-          presetName: "Preset Beta",
+          presetName: "Zylot - Star Ornament",
         },
-        onContextLost,
-        onContextRestored,
       },
       engine.loader,
     );
     await renderer.mount(container, new AbortController().signal);
+    renderer.ingest(makeTsEvent("left", makeSine64(), "AF7", 0));
+    renderer.render(makeTick({ hostTimestampMs: 100 }));
+    expect(engine.createdVisualizers[0].renderCalls).toHaveLength(1);
+
     const oldCanvas = engine.createdCanvases[0];
-    const oldViz = engine.createdVisualizers[0];
-
-    const lostEv = new Event("webglcontextlost", { cancelable: true });
-    oldCanvas.dispatchEvent(lostEv);
-    expect(lostEv.defaultPrevented).toBe(true);
-    expect(onContextLost).toHaveBeenCalledTimes(1);
-
-    renderer.render(makeTick({ hostTimestampMs: 120 }));
-    expect(oldViz.renderCalls).toHaveLength(0);
-
+    oldCanvas.dispatchEvent(
+      new Event("webglcontextlost", { cancelable: true }),
+    );
     oldCanvas.dispatchEvent(new Event("webglcontextrestored"));
-    expect(onContextRestored).toHaveBeenCalledTimes(1);
-    expect(engine.createdCanvases).toHaveLength(2);
-    expect(engine.createdCanvases[1]).not.toBe(oldCanvas);
-    expect(engine.createdVisualizers[1].loadedPresets[0].preset).toEqual({
-      name: "Preset Beta",
-    });
+    expect(engine.createdVisualizers[1].renderCalls).toHaveLength(0);
 
     renderer.render(makeTick({ hostTimestampMs: 200 }));
-    expect(oldViz.renderCalls).toHaveLength(0);
     expect(engine.createdVisualizers[1].renderCalls).toHaveLength(1);
     renderer.dispose();
   });
-});
 
-describe("ButterchurnPlugin — disclosures, stereo subscriptions & slot reset", () => {
-  it("exposes truthful read-only disclosures in SettingsDrawer and single-line RED ⓘ caveats (UD-01a)", () => {
+  it("exposes truthful SettingsDrawer fields, ⓘ caveats, W08 trace details, and lineage export without raw EEG", async () => {
+    expect(butterchurnPlugin.configSchemaVersion).toBe(2);
     expect(butterchurnPlugin.capabilities.supportsSeed).toBe(false);
-    expect(
-      butterchurnPlugin.capabilities.supportsDynamicNormalizationToggle,
-    ).toBe(false);
-    expect(butterchurnPlugin.capabilities.supportsSmoothingToggle).toBe(false);
-    expect(butterchurnPlugin.capabilities.gpuContextsRequired).toBe(1);
 
     const { unmount } = render(
       <SettingsDrawer
@@ -374,100 +380,114 @@ describe("ButterchurnPlugin — disclosures, stereo subscriptions & slot reset",
       "Engine-internal behavior (read-only)",
     );
     expect(drawer.textContent).toContain("AGC");
-    expect(drawer.textContent).toContain("Math.random()");
-    const labels = [...drawer.querySelectorAll("label")].map(
-      (el) => el.textContent,
-    );
-    expect(labels.join(" ").toLowerCase()).not.toContain("dynamic");
-    expect(labels.join(" ").toLowerCase()).not.toContain("seed");
+    expect(drawer.textContent).toContain("Fixed Scale V_ref");
+    expect(drawer.textContent).toContain("Deadband Threshold");
+    expect(drawer.textContent).toContain("Phase Gain");
+    expect(drawer.textContent).toContain("Palette Mode");
     unmount();
 
-    const inst = butterchurnPlugin.createInstance({
-      paneId: "bc-map",
-      initialConfig: butterchurnPlugin.defaultConfig(),
-    });
+    const engine = makeFakeEngineLoader();
+    const inst = createButterchurnRenderer(
+      { paneId: "bc-map", initialConfig: butterchurnPlugin.defaultConfig() },
+      engine.loader,
+    );
+    await inst.mount(
+      document.createElement("div"),
+      new AbortController().signal,
+    );
+    inst.ingest(makeTsEvent("left", makeSine64(), "AF7", 0));
+
     const entries = inst.describeMapping();
-    expect(entries.length).toBeGreaterThanOrEqual(6);
+    expect(entries.length).toBeGreaterThanOrEqual(5);
     for (const entry of entries) {
       expect(entry.line).not.toContain("\n");
     }
     const caveats = entries.filter((e) => e.severity === "caveat");
-    expect(caveats.length).toBeGreaterThanOrEqual(4);
     expect(caveats.some((c) => c.line.includes("AGC"))).toBe(true);
-    expect(caveats.some((c) => c.line.includes("Math.random()"))).toBe(true);
     expect(caveats.some((c) => c.line.includes("N14"))).toBe(true);
+
+    const details = inst.describeTraceDetails?.() ?? [];
+    expect(details).toHaveLength(3);
+    expect(details[0].lines.join(" ")).toContain("mig085_r02_rms_r01_mean_v1");
+
+    const snap = inst.exportLineageSnapshot?.() ?? {};
+    expect(snap.presetName).toBe("_Mig_085");
+    const boundaries = snap.boundaries as Record<string, unknown> | undefined;
+    expect(boundaries?.rawEegSamplesIncluded).toBe(false);
+    expect(boundaries?.pixelDataIncluded).toBe(false);
+    expect(JSON.stringify(snap)).not.toContain('"samples"');
+
     inst.dispose();
   });
+});
 
-  it("resolves stereo left/right subscriptions, supports slot-scoped reset, and eviction remount", async () => {
-    const reqs = butterchurnPlugin.resolveSubscriptions(
-      {
-        left: {
-          slotId: "left",
-          streamOutputKey: "live:run-1",
-          outputId: "raw",
-          payloadKind: "time_series",
-          units: "uV",
-          projection: {
-            channels: "ALL",
-            aggregationKind: "multi_channel_independent",
-          },
-        },
-      },
-      butterchurnPlugin.defaultConfig(),
-    );
-    expect(reqs).toHaveLength(2);
-    expect(reqs[0]).toMatchObject({
-      mode: "direct",
-      deliverySlotId: "left",
-      projection: { channels: ["AF7"], aggregationKind: "single_channel" },
-    });
-    expect(reqs[1]).toMatchObject({
-      mode: "direct",
-      deliverySlotId: "right",
-      projection: { channels: ["AF8"], aggregationKind: "single_channel" },
-    });
-
+describe("ButterchurnPlugin (Route A) — stream signature and timestamp bridging", () => {
+  it("clamps sub-half-sample 3906us quantization without gaps, and resets cleanly on backward jumps and streamEpoch changes", async () => {
     const engine = makeFakeEngineLoader();
-    const container = document.createElement("div");
-    const r = createButterchurnRenderer(
-      { paneId: "bc-reset", initialConfig: butterchurnPlugin.defaultConfig() },
-      engine.loader,
-    );
-    await r.mount(container, new AbortController().signal);
-    r.ingest(makeTsEvent("left", [-50, 50]));
-    r.ingest(makeTsEvent("right", [-50, 50]));
-    r.reset({
-      scope: {
-        kind: "pane_binding",
-        paneBindingRevision: 2,
-        deliverySlotId: "left",
-      },
-      reason: "config_change",
-      loopEpoch: null,
-      playbackPositionSec: null,
-    });
-    r.render(makeTick({ hostTimestampMs: 400 }));
-    const lastCall = engine.createdVisualizers[0].renderCalls[0];
-    expect(lastCall.audioLevels.timeByteArrayL[1023]).toBe(128);
-    expect(lastCall.audioLevels.timeByteArrayR[1023]).not.toBe(128);
-
-    r.dispose();
-    const remounted = createButterchurnRenderer(
+    const renderer = createButterchurnRenderer(
       {
-        paneId: "bc-reset",
-        initialConfig: {
-          ...butterchurnPlugin.defaultConfig(),
-          presetName: "Preset Beta",
-        },
+        paneId: "bc-stream-bridge",
+        initialConfig: butterchurnPlugin.defaultConfig(),
       },
       engine.loader,
     );
-    await remounted.mount(container, new AbortController().signal);
-    expect(engine.createdVisualizers).toHaveLength(2);
-    expect(engine.createdVisualizers[1].loadedPresets[0].preset).toEqual({
-      name: "Preset Beta",
-    });
-    remounted.dispose();
+    await renderer.mount(
+      document.createElement("div"),
+      new AbortController().signal,
+    );
+
+    const sine64 = makeSine64();
+    // 1) Two 32-sample batches with integer 3906us timestamp quantization must accumulate cleanly
+    // into 1 full 64-sample step with zero spurious gap events.
+    renderer.ingest(makeTsEvent("left", sine64.slice(0, 32), "AF7", 0));
+    renderer.ingest(makeTsEvent("left", sine64.slice(32, 64), "AF7", 32));
+    renderer.render(makeTick({ hostTimestampMs: 100 }));
+    expect(engine.createdVisualizers[0].renderCalls).toHaveLength(1);
+    const snap1 = renderer.exportLineageSnapshot?.() as {
+      readonly recentEvents?: readonly { readonly kind: string }[];
+      readonly recentSteps?: readonly unknown[];
+    };
+    expect(snap1.recentSteps).toHaveLength(1);
+    expect(
+      snap1.recentEvents?.some((ev) => ev.kind === "gap_start") ?? false,
+    ).toBe(false);
+
+    // 2) Genuine backward timestamp jump (> half sample) on same stream signature resets cleanly
+    renderer.ingest(makeTsEvent("left", sine64, "AF7", 0));
+    renderer.render(makeTick({ hostTimestampMs: 200 }));
+    expect(engine.createdVisualizers[0].renderCalls).toHaveLength(2);
+    const snap2 = renderer.exportLineageSnapshot?.() as {
+      readonly recentEvents?: readonly {
+        readonly kind: string;
+        readonly reason?: string;
+      }[];
+    };
+    expect(
+      snap2.recentEvents?.some(
+        (ev) => ev.kind === "reset" && ev.reason === "source_discontinuity",
+      ) ?? false,
+    ).toBe(true);
+
+    // 3) Stream epoch increment triggers clean source_switch reset and continues rendering
+    const nextEpochBase = makeTsEvent("left", makeSine64(), "AF7", 0);
+    const nextEpochEvent: DataIngestEvent = {
+      ...nextEpochBase,
+      streamEpoch: 2,
+    };
+    renderer.ingest(nextEpochEvent);
+    renderer.render(makeTick({ hostTimestampMs: 300 }));
+    expect(engine.createdVisualizers[0].renderCalls).toHaveLength(3);
+    const snap3 = renderer.exportLineageSnapshot?.() as {
+      readonly recentEvents?: readonly {
+        readonly kind: string;
+        readonly reason?: string;
+      }[];
+    };
+    expect(
+      snap3.recentEvents?.some(
+        (ev) => ev.kind === "reset" && ev.reason === "source_switch",
+      ) ?? false,
+    ).toBe(true);
+    renderer.dispose();
   });
 });

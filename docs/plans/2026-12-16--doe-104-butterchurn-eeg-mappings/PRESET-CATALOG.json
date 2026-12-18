@@ -1,0 +1,1975 @@
+{
+  "engine": "2.6.7",
+  "catalog": "2.4.7",
+  "count": 100,
+  "customWaveModes": {
+    "waveform": 22,
+    "FFT": 7,
+    "none": 68,
+    "FFT+waveform": 3
+  },
+  "rows": [
+    {
+      "name": "$$$ Royal - Mashup (197)",
+      "refs": [
+        "bass",
+        "bass_att",
+        "mid",
+        "time",
+        "treb",
+        "value2"
+      ],
+      "modes": "waveform",
+      "shapes": 1,
+      "customWaves": 3,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.75,
+      "warp": true,
+      "comp": true,
+      "sha256": "41582918fa3ff5b82c9c61442b19c7c88fd3fe3cb74bcbfa5df3c10b7ca76580"
+    },
+    {
+      "name": "$$$ Royal - Mashup (220)",
+      "refs": [
+        "bass",
+        "bass_att",
+        "mid_att",
+        "rand_frame",
+        "time",
+        "treb",
+        "treb_att",
+        "value1",
+        "value2"
+      ],
+      "modes": "FFT",
+      "shapes": 0,
+      "customWaves": 3,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 4.1,
+      "smoothing": 0.63,
+      "warp": true,
+      "comp": false,
+      "sha256": "37bef1d27b78af2ad3083e45091900e4b3014de7335ae5ae367e0058a6098ae3"
+    },
+    {
+      "name": "$$$ Royal - Mashup (431)",
+      "refs": [
+        "bass_att",
+        "frame",
+        "mid_att",
+        "rand_frame",
+        "rand_preset",
+        "time",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "276a2c7e3b1071cc953f57b962647a1d67c76dbb5f9ae2f19e2610091f8b0112"
+    },
+    {
+      "name": "_Aderrasi - Wanderer in Curved Space - mash0000 - faclempt kibitzing meshuggana schmaltz (Geiss color mix)",
+      "refs": [
+        "bass",
+        "bass_att",
+        "time"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 5,
+      "basicWaveAlpha": 100,
+      "smoothing": 0.5,
+      "warp": true,
+      "comp": true,
+      "sha256": "22286d4ee9f72e28eb76c0d2423757d37a0c0aa291615751ae82bef8ad8b9d72"
+    },
+    {
+      "name": "_Geiss - Artifact 01",
+      "refs": [
+        "frame",
+        "time"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 1.193,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "5d2a99c09b71a39ef16e308a51eae5f44a022e0593dee725bc3d74c1e5b7fb50"
+    },
+    {
+      "name": "_Geiss - Desert Rose 2",
+      "refs": [
+        "bass_att",
+        "frame",
+        "time"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 2,
+      "basicWaveAlpha": 0.274,
+      "smoothing": 0.09,
+      "warp": true,
+      "comp": true,
+      "sha256": "5ba11cc61e4111f86407ef69a1ff6934577f05cac5a33667f73662d9abd36132"
+    },
+    {
+      "name": "_Geiss - untitled",
+      "refs": [
+        "bass_att",
+        "frame",
+        "mid_att",
+        "rand_frame",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.63,
+      "warp": true,
+      "comp": true,
+      "sha256": "ce682d64b292f4b26f90a5178c05ef25e97c2fdd74d446b2a8f51d07e7eb2dec"
+    },
+    {
+      "name": "_Mig_049",
+      "refs": [
+        "bass_att",
+        "frame",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 3,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "51422cd2073d7bbb5c3c4fd1ccfc9c4120f1ba59f351eeab121087879feea52c"
+    },
+    {
+      "name": "_Mig_085",
+      "refs": [
+        "bass",
+        "bass_att",
+        "time"
+      ],
+      "modes": "waveform",
+      "shapes": 0,
+      "customWaves": 2,
+      "basicWaveMode": 2,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.9,
+      "warp": true,
+      "comp": true,
+      "sha256": "0bb39ab8629d414c149e7cf40f3940b20929d9e8820a7142e04a6c32d133a09e"
+    },
+    {
+      "name": "_Rovastar + Geiss - Hurricane Nightmare (Posterize Mix)",
+      "refs": [
+        "bass",
+        "bass_att",
+        "time"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 1,
+      "basicWaveAlpha": 0.3,
+      "smoothing": 0.5,
+      "warp": false,
+      "comp": true,
+      "sha256": "9b52471fb4815475e2892f0d43c11365205e2f77e6df3efae391210c1c8d8752"
+    },
+    {
+      "name": "Aderrasi + Geiss - Airhandler (Kali Mix) - Canvas Mix",
+      "refs": [
+        "rand_frame",
+        "time"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 1,
+      "basicWaveAlpha": 3.072644,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "a0fc04ed28923b31fc70c32cab8f8fb056a8c074dd485829dad87eb6b3bd0b57"
+    },
+    {
+      "name": "Aderrasi - Potion of Spirits",
+      "refs": [
+        "bass_att",
+        "time"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 5,
+      "basicWaveAlpha": 0.001185,
+      "smoothing": 0.9,
+      "warp": false,
+      "comp": false,
+      "sha256": "f899c64df71ca948c02a5a3523649fad61dff6879ba15f338efcda7c53b21b88"
+    },
+    {
+      "name": "Aderrasi - Songflower (Moss Posy)",
+      "refs": [
+        "bass_att",
+        "time"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 5,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.5,
+      "warp": false,
+      "comp": false,
+      "sha256": "1942f60e9d9da744cadcc481508c04048018ea3a16c12d51cae52356fe7a8e5c"
+    },
+    {
+      "name": "Aderrasi - Storm of the Eye (Thunder) - mash0000 - quasi pseudo meta concentrics",
+      "refs": [
+        "bass_att",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 2,
+      "basicWaveAlpha": 100,
+      "smoothing": 0.5,
+      "warp": true,
+      "comp": false,
+      "sha256": "2f5bf5a868da820a94bcc0226b8aa227d04b6c006e7f8e36c5b179a7bff8e4d4"
+    },
+    {
+      "name": "An AdamFX n Martin Infusion 2 flexi - Why The Sky Looks Diffrent Today - AdamFx n Martin Infusion - Tack Tile Disfunction B",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "rand_frame",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.009,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "701856137558a0d7e0646a92ab7203386d261b61b526f866fafaa4e43ae36356"
+    },
+    {
+      "name": "cope + martin - mother-of-pearl",
+      "refs": [
+        "bass",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 6,
+      "basicWaveAlpha": 1.17,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "fcb96759edeb42bbba1f6a5462865098784a0c5e6e9c9efcf71bb2c79cc2fc37"
+    },
+    {
+      "name": "Cope - The Neverending Explosion of Red Liquid Fire",
+      "refs": [
+        "bass",
+        "bass_att",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 1,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "ab0a593a5912246207bdd6573f207de42f12866750b85d0f6a40508c1a602514"
+    },
+    {
+      "name": "Eo.S. + Phat - cubetrace - v2",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "treb"
+      ],
+      "modes": "waveform",
+      "shapes": 4,
+      "customWaves": 2,
+      "basicWaveMode": 2,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.9,
+      "warp": false,
+      "comp": false,
+      "sha256": "222525af7bc9841fdf4d108630d2f824d0546cf18633d2551679a3cea49a5fa9"
+    },
+    {
+      "name": "Eo.S. + Zylot - skylight (Stained Glass Majesty mix)",
+      "refs": [
+        "bass",
+        "mid",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 3,
+      "customWaves": 0,
+      "basicWaveMode": 2,
+      "basicWaveAlpha": 0.019788,
+      "smoothing": 0.9,
+      "warp": false,
+      "comp": false,
+      "sha256": "3ac5201edc52b73c453fb75021decb481636b563ad7f2a6c3892aa0e5e185651"
+    },
+    {
+      "name": "Eo.S. - glowsticks v2 05 and proton lights (+Krash′s beat code) _Phat_remix02b",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "waveform",
+      "shapes": 0,
+      "customWaves": 4,
+      "basicWaveMode": 2,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.9,
+      "warp": false,
+      "comp": false,
+      "sha256": "fa5788dce6e60cfcb1b17b665b3a313b2ca03b5fae9769372bac564329f8d1d7"
+    },
+    {
+      "name": "fiShbRaiN + Flexi - witchcraft 2.0",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb"
+      ],
+      "modes": "waveform",
+      "shapes": 0,
+      "customWaves": 4,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.63,
+      "warp": true,
+      "comp": true,
+      "sha256": "36b400197b11b0283ad9c0dd533a0bc7c2fa2af53e1d527c081ec65c8d589c22"
+    },
+    {
+      "name": "flexi + amandio c - organic [random mashup]",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "time",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 4,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.75,
+      "warp": true,
+      "comp": true,
+      "sha256": "839016900d65142c171fd53d8b5c3f0aa510e940368bc1a44931508784accc54"
+    },
+    {
+      "name": "flexi + amandio c - organic12-3d-2.milk",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "c3ed7dbf4148b57279b345d583fea8f4d5f1fe53e9cc185cf2fbe2514bf71586"
+    },
+    {
+      "name": "Flexi + amandio c - piercing 05 - Kopie (2) - Kopie",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 5,
+      "basicWaveAlpha": 0,
+      "smoothing": 0.63,
+      "warp": true,
+      "comp": true,
+      "sha256": "c6457746cc184c4bd355799618e27fb7fbfa12e0e606b23ad3dae9b5b139053a"
+    },
+    {
+      "name": "flexi + fishbrain - neon mindblob grafitti",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "rand_frame",
+        "treb",
+        "value1"
+      ],
+      "modes": "waveform",
+      "shapes": 4,
+      "customWaves": 1,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "adee776e16239188af33e1f32c0bd00602fdcbbf836c42a370c3d0e4e485c228"
+    },
+    {
+      "name": "flexi + geiss - pogo cubes vs. tokamak vs. game of life [stahls jelly 4.5 finish]",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "treb",
+        "treb_att",
+        "value1"
+      ],
+      "modes": "waveform",
+      "shapes": 3,
+      "customWaves": 1,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 1.413,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "1c1d6870b3d4f769c9efa8c87263065f17a1b80fafa1b3a1fdd8c7a8396835ff"
+    },
+    {
+      "name": "Flexi + Martin - astral projection",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "waveform",
+      "shapes": 4,
+      "customWaves": 4,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.9,
+      "warp": true,
+      "comp": true,
+      "sha256": "9d621d9a7d2494577fa26d3f9241bfcccf45a83fe796acf5a768993f181c1bcc"
+    },
+    {
+      "name": "Flexi + Martin - cascading decay swing",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "85f5081174391af525f9eff0b75ab26b626b0fc7a29057ed4a7c23482916363a"
+    },
+    {
+      "name": "Flexi + stahlregen - jelly showoff parade",
+      "refs": [
+        "bass",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.207,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "3eb114880f7cb0e48a543abacdf3a7cf960084a8f12060731dd12c0a166edea5"
+    },
+    {
+      "name": "Flexi - alien fish pond",
+      "refs": [
+        "fps",
+        "random",
+        "value1",
+        "value2"
+      ],
+      "modes": "FFT",
+      "shapes": 1,
+      "customWaves": 1,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.004,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "5b0bfba228563ce2890d4a53fae699a93bda94d0d4ca8f46f2396a54ab6c9b9d"
+    },
+    {
+      "name": "Flexi - area 51",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.9,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "fdc8fa6afd656d1b92e8d2263f5e7d7933bb061c21494aad960a588c8804afe2"
+    },
+    {
+      "name": "flexi - bouncing balls [double mindblob neon mix]",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "rand_frame",
+        "treb",
+        "treb_att",
+        "value1"
+      ],
+      "modes": "waveform",
+      "shapes": 2,
+      "customWaves": 1,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 1.413,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "fad971f0472b2025da200a377e807fb6f1cda79e0a823147b770e39840f2e412"
+    },
+    {
+      "name": "Flexi - infused with the spiral",
+      "refs": [
+        "bass",
+        "mid",
+        "mid_att",
+        "treb"
+      ],
+      "modes": "FFT",
+      "shapes": 1,
+      "customWaves": 1,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "fee506c9bf0cfafc281272a2c23bd4bb51924c42e093fe9d24e72a6095d425f1"
+    },
+    {
+      "name": "Flexi - mindblob [shiny mix]",
+      "refs": [
+        "bass",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 2.789,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "01e6849416f2b0d8093043cfb875b09e7239a0d7b3030a115aee9a29bca0ec41"
+    },
+    {
+      "name": "Flexi - mindblob mix",
+      "refs": [
+        "bass",
+        "fps",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.004,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "9e8c435b11017d7109fdcc3297b0fa76342988df2bf3306b3a5134e168869d0a"
+    },
+    {
+      "name": "flexi - mom, why the sky looks different today",
+      "refs": [
+        "bass",
+        "bass_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.004,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "245694029e073c1708cac1732c6005d66dbe4372fb002b877b475fc17ba09cfb"
+    },
+    {
+      "name": "flexi - patternton, district of media, capitol of the united abstractions of fractopia",
+      "refs": [
+        "time",
+        "value1"
+      ],
+      "modes": "waveform",
+      "shapes": 1,
+      "customWaves": 1,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.004,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "b87f1bf30e357b139e6b5313c7e408d725bfa4306bb33f928a492f5a9b699c62"
+    },
+    {
+      "name": "Flexi - predator-prey-spirals",
+      "refs": [
+        "bass",
+        "fps",
+        "rand_frame",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.63,
+      "warp": true,
+      "comp": true,
+      "sha256": "916a6895324f7c5310c61af087476cc7d762ea64408dd2f560f7b610823608bc"
+    },
+    {
+      "name": "Flexi - smashing fractals [acid etching mix]",
+      "refs": [
+        "bass",
+        "fps",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 3,
+      "customWaves": 0,
+      "basicWaveMode": 1,
+      "basicWaveAlpha": 0.004,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "99dbd8983b03ea2182bf936e77b571b6b0ef38c21d09a739b8dc80219e9f5e46"
+    },
+    {
+      "name": "flexi - swing out on the spiral",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "a7344d4bb45acab140201a6458a8109b1fbddf604ba77c8e487cef0bff703983"
+    },
+    {
+      "name": "Flexi - truly soft piece of software - this is generic texturing (Jelly) ",
+      "refs": [],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.004,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "791316b0e0d98609cb123208fae7a2ea7e21980aa1123a3725b412cbf3586279"
+    },
+    {
+      "name": "flexi - what is the matrix",
+      "refs": [
+        "time",
+        "value1"
+      ],
+      "modes": "waveform",
+      "shapes": 1,
+      "customWaves": 1,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.004,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "b8fe236f535cf8c81c9bb84aace49e4a6f2876d01d0eb3edecc9d1f0cbdf2254"
+    },
+    {
+      "name": "Flexi, fishbrain, Geiss + Martin - tokamak witchery",
+      "refs": [
+        "bass",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb"
+      ],
+      "modes": "waveform",
+      "shapes": 0,
+      "customWaves": 4,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.63,
+      "warp": true,
+      "comp": true,
+      "sha256": "663be0e73dab72742c317ef00c7578eeedc96a50743dc099c58347c8bbcbfe58"
+    },
+    {
+      "name": "Flexi, martin + geiss - dedicated to the sherwin maxawow",
+      "refs": [
+        "bass",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "8a1bede49e522123d591028868b817aaa65508a270cd4b98ef6d0c67adb87b13"
+    },
+    {
+      "name": "Fumbling_Foo & Flexi, Martin, Orb, Unchained - Star Nova v7b",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "FFT",
+      "shapes": 1,
+      "customWaves": 1,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.75,
+      "warp": true,
+      "comp": true,
+      "sha256": "356a1a7a775c894c22a7be647fe65faeb52bb39a70fb575770a09dd11b3a5050"
+    },
+    {
+      "name": "Geiss + Flexi + Martin - disconnected",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "rand_frame",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "FFT",
+      "shapes": 1,
+      "customWaves": 1,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "5c5aedef5a8455a6432d0e494830775e1eea36365787ab253a7730b5aa7c4b1b"
+    },
+    {
+      "name": "Geiss - Cauldron - painterly 2 (saturation remix)",
+      "refs": [
+        "frame",
+        "time"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 1,
+      "basicWaveAlpha": 2.707,
+      "smoothing": 0.1,
+      "warp": true,
+      "comp": true,
+      "sha256": "c982bce64bc0f9b88e60b52390c1dc91e2bbd85adf333232248a033b40fe9270"
+    },
+    {
+      "name": "Geiss - Reaction Diffusion 2",
+      "refs": [
+        "bass_att",
+        "frame",
+        "rand_frame",
+        "time",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0,
+      "smoothing": 0.522,
+      "warp": true,
+      "comp": true,
+      "sha256": "dd7b841aa94371e522b01210da4eca4a47aba993e0d7a67060d78cbdce75fa4a"
+    },
+    {
+      "name": "Geiss - Spiral Artifact",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 6,
+      "basicWaveAlpha": 100,
+      "smoothing": 0.9,
+      "warp": true,
+      "comp": true,
+      "sha256": "e10ecadd01a272bfda186b4229a4fee7ab8b8900415b43a4837c5d665e610104"
+    },
+    {
+      "name": "Geiss - Thumb Drum",
+      "refs": [
+        "frame",
+        "mid_att",
+        "rand_frame",
+        "time",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 5,
+      "basicWaveAlpha": 0,
+      "smoothing": 0.63,
+      "warp": true,
+      "comp": true,
+      "sha256": "81f9a4b2113a374a7bc9e1095f0daf15c1e60eb593367d58c5f7864071236ca4"
+    },
+    {
+      "name": "Geiss, Flexi + Stahlregen - Thumbdrum Tokamak [crossfiring aftermath jelly mashup]",
+      "refs": [
+        "rand_frame",
+        "time",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 5,
+      "basicWaveAlpha": 0,
+      "smoothing": 0.63,
+      "warp": true,
+      "comp": true,
+      "sha256": "6dcd5bd14ccbeae7cb426c444ba16016de8219f88e4e2652209724ad6c28ebf1"
+    },
+    {
+      "name": "Goody - The Wild Vort",
+      "refs": [
+        "bass",
+        "mid",
+        "mid_att",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 2,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.9,
+      "warp": true,
+      "comp": true,
+      "sha256": "ad7eb4b16760c8544c10a130f2fce4ce1305dda37aaa2ff63dec88f1222565a3"
+    },
+    {
+      "name": "high-altitude basket unraveling - singh grooves nitrogen argon nz+",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 6,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.54,
+      "warp": true,
+      "comp": true,
+      "sha256": "c3590cb8b26e42eee9a5e77d7ed29fcdf49186cad355c63d6be05b46350465de"
+    },
+    {
+      "name": "Idiot - Star Of Annon",
+      "refs": [
+        "bass",
+        "bass_att",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 2,
+      "basicWaveAlpha": 4.099998,
+      "smoothing": 0.63,
+      "warp": false,
+      "comp": false,
+      "sha256": "256712614267b264f8e9110a6e26c3573075c78fd89485c8df6be8d7d658c9e2"
+    },
+    {
+      "name": "Krash + Illusion - Spiral Movement",
+      "refs": [
+        "bass",
+        "bass_att",
+        "frame",
+        "mid",
+        "time",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 1,
+      "basicWaveAlpha": 1,
+      "smoothing": 0.75,
+      "warp": false,
+      "comp": false,
+      "sha256": "ddd833e7a7a5ba8676af2d055768e4091aeb320708a2bd95d37728e534290e0c"
+    },
+    {
+      "name": "martin + flexi - diamond cutter [prismaticvortex.com] - camille - i wish i wish i wish i was constrained",
+      "refs": [
+        "bass",
+        "bass_att",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 2,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.63,
+      "warp": true,
+      "comp": true,
+      "sha256": "e93cc02d97427c2cf1c513fb76a5cab8a7899ed6f0e2acdd84207f1db7813023"
+    },
+    {
+      "name": "Martin - acid wiring",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 4,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "9a3ac573a5a882314ac7492a49d6a98c60f81a12ab9310324ba3a6c7d449a12c"
+    },
+    {
+      "name": "martin - angel flight",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "time",
+        "treb"
+      ],
+      "modes": "FFT+waveform",
+      "shapes": 1,
+      "customWaves": 2,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.39158,
+      "smoothing": 0.504,
+      "warp": true,
+      "comp": true,
+      "sha256": "1e58ddc7e75e5a27be3dcd7521faab08494fd700d369b076fb316db0a624222c"
+    },
+    {
+      "name": "martin - another kind of groove",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 2,
+      "customWaves": 0,
+      "basicWaveMode": 4,
+      "basicWaveAlpha": 0.391579,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "e650a487bb7709f60e5836036957818f3702722431c73997de0ce4dd6aa70438"
+    },
+    {
+      "name": "martin - bombyx mori",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "frame",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "waveform",
+      "shapes": 1,
+      "customWaves": 1,
+      "basicWaveMode": 6,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "2f1e4c6550768a8ae75fdc69f5c56f49b16ee08e244a8ee9c10412114d6cd2d9"
+    },
+    {
+      "name": "martin - castle in the air",
+      "refs": [
+        "bass_att",
+        "fps",
+        "mid_att",
+        "rand_frame",
+        "time",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "ca5061a538e2ee488094028936be6f2e7e09d086dfb47ef7f5452f0a449f3791"
+    },
+    {
+      "name": "martin - chain breaker",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "frame",
+        "mid",
+        "mid_att",
+        "treb",
+        "treb_att",
+        "value1",
+        "value2"
+      ],
+      "modes": "FFT",
+      "shapes": 1,
+      "customWaves": 1,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "787220d33456b47f807d3482f0d3bd25994a4c657bdb626340963809171a4771"
+    },
+    {
+      "name": "Martin - charisma",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "frame",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb"
+      ],
+      "modes": "waveform",
+      "shapes": 0,
+      "customWaves": 1,
+      "basicWaveMode": 4,
+      "basicWaveAlpha": 0.33064,
+      "smoothing": 0.108,
+      "warp": true,
+      "comp": true,
+      "sha256": "ea128bf5535a91902379033279328345bdafee9ac45a5dc49eda8c4ce09c9766"
+    },
+    {
+      "name": "martin - disco mix 4",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "rand_frame",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "waveform",
+      "shapes": 2,
+      "customWaves": 1,
+      "basicWaveMode": 2,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "2ca2b290b904cd41f4f5a5ee7c61a97c047fe168cd6ef68373c4d2238a837de7"
+    },
+    {
+      "name": "martin - extreme heat",
+      "refs": [
+        "bass",
+        "fps",
+        "rand_frame",
+        "rand_preset",
+        "time",
+        "treb"
+      ],
+      "modes": "waveform",
+      "shapes": 1,
+      "customWaves": 1,
+      "basicWaveMode": 5,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "7aebadbe8490c877ba7441aacb17769808db1e314e5d71c172400ed906edb4fa"
+    },
+    {
+      "name": "martin - frosty caves 2",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "rand_frame",
+        "rand_preset",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "557331503c725a1cdf4b427683f3952f0cf64211ac684b96c84249610f9d9726"
+    },
+    {
+      "name": "martin - fruit machine",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "rand_frame",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 3,
+      "customWaves": 0,
+      "basicWaveMode": 5,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "9c379dbff567dda42ed192fb8b773c0ed19c1061279a96ecb9b801da72ade572"
+    },
+    {
+      "name": "martin - ghost city",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 6,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "e7515e87c8b297bdec59f26f49dbc000af1cb8b52b94bdfcbc8776e9ecd803e3"
+    },
+    {
+      "name": "martin - glass corridor",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 6,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "dbf58d72a88ec2c9f0630c7d2105830d025b666f0d7f0d43cab96647f68254ea"
+    },
+    {
+      "name": "martin - infinity (2010 update)",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 2,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.002,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "ad431a4681d7f5e87c307552162baac955b7c1f9195809e374097a7859eed7aa"
+    },
+    {
+      "name": "Martin - liquid arrows",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 5,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.504,
+      "warp": true,
+      "comp": true,
+      "sha256": "ba2d97c9e3843ef2530ccf4b1b2f21f9993897f428f3662ce87955986ae8337e"
+    },
+    {
+      "name": "martin - mandelbox explorer - high speed demo version",
+      "refs": [
+        "fps",
+        "rand_frame",
+        "time"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "d67b0407abd20dad1ff256e7c5c8c22491bdfd9a5fbe6a116edd3f20e8f8ddbe"
+    },
+    {
+      "name": "martin - mucus cervix",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "fb0f9c85870d7631637620d4bd3b54e10881f9055480caad48d2456224c54c74"
+    },
+    {
+      "name": "Martin - QBikal - Surface Turbulence IIb",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "time",
+        "treb",
+        "value1",
+        "value2"
+      ],
+      "modes": "FFT+waveform",
+      "shapes": 0,
+      "customWaves": 4,
+      "basicWaveMode": 4,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "b0a0057845542a945889ad9de22a2a7b4a030648a82149ad75c575fd5072196d"
+    },
+    {
+      "name": "martin - reflections on black tiles",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb",
+        "value1",
+        "value2"
+      ],
+      "modes": "waveform",
+      "shapes": 2,
+      "customWaves": 1,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "e11302ff4b8644b4f33c86c45eb6139bb9e7c76a814c13be84e6d695e7d63e87"
+    },
+    {
+      "name": "martin - stormy sea (2010 update)",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "rand_preset",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 2,
+      "customWaves": 0,
+      "basicWaveMode": 6,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.54,
+      "warp": true,
+      "comp": true,
+      "sha256": "5e5ed12ad67f22fdbafdb6b07a9d86629ef8f10b6a9c2dd86ebe4c47b1cce7c9"
+    },
+    {
+      "name": "martin - The Bridge of Khazad-Dum",
+      "refs": [
+        "bass",
+        "fps",
+        "rand_preset",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 2,
+      "customWaves": 0,
+      "basicWaveMode": 4,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "fb589b01dfaa6682ebce81b4e88f6c0ffab189bf23f0b6c1eb510cf7c3cec390"
+    },
+    {
+      "name": "martin - witchcraft reloaded",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "frame",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att",
+        "value1",
+        "value2"
+      ],
+      "modes": "waveform",
+      "shapes": 1,
+      "customWaves": 2,
+      "basicWaveMode": 6,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.09,
+      "warp": true,
+      "comp": true,
+      "sha256": "f8814fbdedbce26df8a36d15071aa19e87bcabace10ee4ea176349ff2b04bff0"
+    },
+    {
+      "name": "martin [shadow harlequins shape code] - fata morgana",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "frame",
+        "mid",
+        "mid_att",
+        "rand_preset",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 4,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "53538e61318478c186bf508de827ca677b0f7d9d81967290b838ed5c3195a3a4"
+    },
+    {
+      "name": "martin, flexi, fishbrain + sto - enterstate [random mashup]",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "time",
+        "treb",
+        "value1"
+      ],
+      "modes": "FFT+waveform",
+      "shapes": 0,
+      "customWaves": 3,
+      "basicWaveMode": 3,
+      "basicWaveAlpha": 100,
+      "smoothing": 0.9,
+      "warp": true,
+      "comp": true,
+      "sha256": "6d03c88123c0530b01060f5743ee967bbe1db7fb564796f3a928b21c01d02513"
+    },
+    {
+      "name": "Milk Artist At our Best - FED - SlowFast Ft AdamFX n Martin - HD CosmoFX",
+      "refs": [
+        "bass_att",
+        "frame",
+        "treb_att"
+      ],
+      "modes": "waveform",
+      "shapes": 0,
+      "customWaves": 1,
+      "basicWaveMode": 4,
+      "basicWaveAlpha": 0.331,
+      "smoothing": 0.108,
+      "warp": true,
+      "comp": true,
+      "sha256": "2d08fbea9339e61d547f23d6f179af66ef26aba39f5be7fa9eeb81a5bb3996ae"
+    },
+    {
+      "name": "ORB - Waaa",
+      "refs": [
+        "bass",
+        "bass_att",
+        "mid",
+        "time",
+        "treb"
+      ],
+      "modes": "FFT",
+      "shapes": 3,
+      "customWaves": 3,
+      "basicWaveMode": 1,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.75,
+      "warp": true,
+      "comp": true,
+      "sha256": "5935704b99a850c69e90aeefead6ec8f0b04b4b895f5cf1c94390ef2a5bbdb1b"
+    },
+    {
+      "name": "Phat+fiShbRaiN+Eo.S_Mandala_Chasers_remix",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "waveform",
+      "shapes": 3,
+      "customWaves": 3,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.63,
+      "warp": false,
+      "comp": false,
+      "sha256": "8244a450052e2193515504ce16de1a1cab2bff1d08a484ebf5454faa75cb3d99"
+    },
+    {
+      "name": "Rovastar + Loadus + Geiss - FractalDrop (Triple Mix)",
+      "refs": [
+        "bass",
+        "bass_att",
+        "rand_frame",
+        "time",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 4,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.1,
+      "smoothing": 0.9,
+      "warp": true,
+      "comp": true,
+      "sha256": "f7b621783d01ce09ccde915ce4f004b77805a6634a65e599b762f92efa21f127"
+    },
+    {
+      "name": "Rovastar - Oozing Resistance",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 4.099998,
+      "smoothing": 0.63,
+      "warp": false,
+      "comp": false,
+      "sha256": "26f25c63dc93d8d335febc4c5dd006eb0816314f3a8124b0c48c2141d9b68303"
+    },
+    {
+      "name": "sawtooth grin roam",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 2,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.63,
+      "warp": true,
+      "comp": true,
+      "sha256": "84e143022c391d5fafe29c857bd525da82d709f74b99c3698906ee00644102a8"
+    },
+    {
+      "name": "shifter - dark tides bdrv mix 2",
+      "refs": [
+        "bass",
+        "fps",
+        "mid",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 4.1,
+      "smoothing": 0.504,
+      "warp": true,
+      "comp": true,
+      "sha256": "e7353d8388aac5c976adc3800a2cbc8ac017a5502c25b1821743e5418c1d814c"
+    },
+    {
+      "name": "suksma - heretical crosscut playpen",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "rand_frame",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 4,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.625,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "5de7ff21761876d9fdf4bb3a5e56ed023d68fb1afe8b8bf119f7fd3166905202"
+    },
+    {
+      "name": "suksma - Rovastar - Sunflower Passion (Enlightment Mix)_Phat_edit + flexi und martin shaders - circumflex in character classes in regular expression",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 4,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 3.645,
+      "smoothing": 0.5,
+      "warp": true,
+      "comp": true,
+      "sha256": "c4860b900f8526408b06869ad147ea7e65d27433eee6d3ffbef808251ce79aae"
+    },
+    {
+      "name": "suksma - uninitialized variabowl (hydroponic chronic)",
+      "refs": [
+        "bass",
+        "mid",
+        "time",
+        "treb"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.401,
+      "smoothing": 0,
+      "warp": true,
+      "comp": true,
+      "sha256": "2f47d2c5995102aeeebc84b5529ec15a242458c4bedc966956a874d1f28a0b3d"
+    },
+    {
+      "name": "suksma - vector exp 1 - couldn′t not",
+      "refs": [
+        "bass",
+        "bass_att",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 1,
+      "smoothing": 0.75,
+      "warp": true,
+      "comp": true,
+      "sha256": "9189515479cab38be76d3e5f68a2bd71f79feae7189f14d9cd725904a9bbdac2"
+    },
+    {
+      "name": "TonyMilkdrop - Leonardo Da Vinci's Balloon [Flexi - merry-go-round + techstyle]",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "rand_frame",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 1,
+      "basicWaveAlpha": 0.8,
+      "smoothing": 0.45,
+      "warp": true,
+      "comp": true,
+      "sha256": "7722cbefc0b358995ff414e4502eb661a5cbd0c9081411c5a7d84cb82b6af614"
+    },
+    {
+      "name": "TonyMilkdrop - Magellan's Nebula [Flexi - you enter first + multiverse]",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "mid",
+        "mid_att",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 1,
+      "customWaves": 0,
+      "basicWaveMode": 1,
+      "basicWaveAlpha": 0.8,
+      "smoothing": 0.9,
+      "warp": true,
+      "comp": true,
+      "sha256": "5ca10bab28008483fe5eb57ae014b30ef8a63ab40f932408a9b587a2285be2a3"
+    },
+    {
+      "name": "Unchained & Rovastar - Wormhole Pillars (Hall of Shadows mix)",
+      "refs": [
+        "bass",
+        "bass_att",
+        "time"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 100,
+      "smoothing": 0.5,
+      "warp": false,
+      "comp": false,
+      "sha256": "06a73db633263e58027d6e75f7a2a807226f785110140fb4628696010afa5786"
+    },
+    {
+      "name": "Unchained - Rewop",
+      "refs": [
+        "bass_att",
+        "mid_att",
+        "time",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 1,
+      "basicWaveAlpha": 1.254574,
+      "smoothing": 0,
+      "warp": false,
+      "comp": false,
+      "sha256": "31b163462a14264d2a643c0271b747add651bd97433b037fc04d0b816ab8855a"
+    },
+    {
+      "name": "Unchained - Unified Drag 2",
+      "refs": [
+        "bass_att",
+        "mid_att",
+        "time",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 5,
+      "basicWaveAlpha": 1.254574,
+      "smoothing": 0,
+      "warp": false,
+      "comp": false,
+      "sha256": "85dc8a3e5b87890f15b129e68f9a4e5c00903d6a5bbe0a26d7c2a76b443822b7"
+    },
+    {
+      "name": "yin - 191 - Temporal singularities",
+      "refs": [
+        "bass",
+        "bass_att",
+        "fps",
+        "frame",
+        "mid_att",
+        "time",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 0,
+      "customWaves": 0,
+      "basicWaveMode": 7,
+      "basicWaveAlpha": 0.997938,
+      "smoothing": 0,
+      "warp": false,
+      "comp": false,
+      "sha256": "07d1ac7f74d6bf75f582cf712de5d60d621b513b73dc3997a3631f923da1c27e"
+    },
+    {
+      "name": "Zylot - Paint Spill (Music Reactive Paint Mix)",
+      "refs": [
+        "bass",
+        "bass_att",
+        "mid",
+        "mid_att",
+        "time",
+        "treb_att",
+        "value1",
+        "value2"
+      ],
+      "modes": "waveform",
+      "shapes": 0,
+      "customWaves": 1,
+      "basicWaveMode": 2,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.75,
+      "warp": true,
+      "comp": true,
+      "sha256": "c47a8bf4580c1ba43fca63581fdd7f52a8dc388d91c96afbb5e9dbacbc7492a7"
+    },
+    {
+      "name": "Zylot - Star Ornament",
+      "refs": [
+        "bass",
+        "bass_att",
+        "frame",
+        "mid",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "none",
+      "shapes": 4,
+      "customWaves": 0,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001185,
+      "smoothing": 0.27,
+      "warp": false,
+      "comp": false,
+      "sha256": "a684b6072133ede6a4f2afe08e56cac7bf6c79ac412a60a7186c997d0e6f7d94"
+    },
+    {
+      "name": "Zylot - True Visionary (Final Mix)",
+      "refs": [
+        "bass",
+        "bass_att",
+        "mid",
+        "time",
+        "treb",
+        "treb_att"
+      ],
+      "modes": "waveform",
+      "shapes": 0,
+      "customWaves": 1,
+      "basicWaveMode": 0,
+      "basicWaveAlpha": 0.001,
+      "smoothing": 0.27,
+      "warp": true,
+      "comp": true,
+      "sha256": "6e0dcc01dcecac595051d756d53ecfd1f11e73d2edbbb01dd684a665f5320a8d"
+    }
+  ]
+}

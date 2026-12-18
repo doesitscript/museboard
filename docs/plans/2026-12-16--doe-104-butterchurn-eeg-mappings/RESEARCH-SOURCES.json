@@ -1,0 +1,122 @@
+{
+  "researchDate": "2026-12-16",
+  "timezone": "America/Chicago",
+  "status": "research_only_no_runtime_or_private_eeg",
+  "context7Libraries": [
+    "/scipy/scipy/v1.18.1",
+    "/mne-tools/mne-python",
+    "/jberg/butterchurn"
+  ],
+  "versionCaution": "Context7/upstream examples may differ from installed versions. MNE is a reference, not a new dependency. Consult installed source and pinned revisions before implementation.",
+  "sources": [
+    {
+      "id": "scipy-welch",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.welch.html",
+      "purpose": "method and density scaling",
+      "retrieval": "Firecrawl scrape"
+    },
+    {
+      "id": "scipy-spectral-1.18.1",
+      "url": "https://github.com/scipy/scipy/blob/v1.18.1/doc/source/tutorial/signal.rst",
+      "purpose": "spectral estimation tradeoffs",
+      "retrieval": "Context7"
+    },
+    {
+      "id": "scipy-coherence",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.coherence.html",
+      "purpose": "relation definition and averaging",
+      "retrieval": "Firecrawl scrape"
+    },
+    {
+      "id": "mne-bad-spans",
+      "url": "https://mne.tools/stable/auto_tutorials/preprocessing/20_rejecting_bad_data.html",
+      "purpose": "explicit bad-span annotation",
+      "retrieval": "Firecrawl scrape"
+    },
+    {
+      "id": "mne-baseline",
+      "url": "https://mne.tools/stable/generated/mne.baseline.rescale.html",
+      "purpose": "baseline methods",
+      "retrieval": "Firecrawl scrape"
+    },
+    {
+      "id": "mne-erds",
+      "url": "https://mne.tools/stable/auto_examples/time_frequency/time_frequency_erds.html",
+      "purpose": "event-related power methodology",
+      "retrieval": "Firecrawl search and scrape"
+    },
+    {
+      "id": "donoghue-spectra-2020",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33230329/",
+      "purpose": "periodic/aperiodic interpretation",
+      "retrieval": "Firecrawl search and scrape"
+    },
+    {
+      "id": "donoghue-ratios-2020",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32978216/",
+      "purpose": "band ratio ambiguity",
+      "retrieval": "Firecrawl search and scrape"
+    },
+    {
+      "id": "muscle-artifact-2013",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/23596409/",
+      "purpose": "high-frequency artifact limits",
+      "retrieval": "Firecrawl search and scrape"
+    },
+    {
+      "id": "connectivity-pitfalls-2016",
+      "url": "https://www.frontiersin.org/journals/systems-neuroscience/articles/10.3389/fnsys.2015.00175/full",
+      "purpose": "reference/volume-conduction/SNR confounds",
+      "retrieval": "Firecrawl search and scrape"
+    },
+    {
+      "id": "graphical-perception-2010",
+      "url": "https://vis.stanford.edu/files/2010-MTurk-CHI.pdf",
+      "purpose": "encoding perception",
+      "retrieval": "Firecrawl search and scrape"
+    },
+    {
+      "id": "colormap-guidance",
+      "url": "https://matplotlib.org/stable/users/explain/colors/colormaps.html",
+      "purpose": "visual semantics",
+      "retrieval": "Firecrawl scrape"
+    },
+    {
+      "id": "eeg-bids",
+      "url": "https://bids-specification.readthedocs.io/en/stable/modality-specific-files/electroencephalography.html",
+      "purpose": "metadata discipline",
+      "retrieval": "Firecrawl scrape"
+    },
+    {
+      "id": "cred-nf-2020",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32176800/",
+      "purpose": "reporting and controls background",
+      "retrieval": "Firecrawl search and scrape"
+    },
+    {
+      "id": "butterchurn-current-context",
+      "url": "https://github.com/jberg/butterchurn",
+      "purpose": "preset structures and input API; version-sensitive",
+      "retrieval": "Context7"
+    },
+    {
+      "id": "butterchurn-pinned-prior-inspection",
+      "url": "https://github.com/jberg/butterchurn/tree/fbac2f6bab62fd9c6a50ebbeb29359c5eb05903e",
+      "purpose": "pinned feasibility lead recorded earlier in this packet",
+      "retrieval": "prior-turn direct source inspection"
+    }
+  ],
+  "localCodeInspected": [
+    "backend/visualization/transforms/welch_psd.py",
+    "backend/visualization/transforms/delta.py",
+    "backend/analysis/models.py",
+    "backend/analysis/spectral.py",
+    "frontend/src/visualization/plugins/butterchurn/runtime.ts"
+  ],
+  "exclusions": [
+    "No personal recordings or EEG values",
+    "No full article copies",
+    "No new trained models or inference",
+    "No feature binding or dependency upgrade implemented"
+  ]
+}

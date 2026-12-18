@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "1.0.0",
+  "presetName": "_Mig_085",
+  "presetSource": "butterchurn-presets@2.4.7",
+  "engineSource": "butterchurn@2.6.7 (gitHead d90f271be02969d8f16a3ed6b6960c971da6eff9)",
+  "exploratoryInterpretation": {
+    "question": "How large are local AC voltage fluctuations (R02 AC RMS) and DC offset/signed polarity (R01 signed mean) in a contiguous 0.25 s window of a selected channel?",
+    "biologicalClaim": "NONE. Exploratory synthetic/structural mapping only; does not infer brain state, frequency bands, or electrode contact quality."
+  },
+  "retainedMachinery": [
+    {
+      "path": "waves[0].point_eqs_str & waves[1].point_eqs_str",
+      "classification": "data_derived",
+      "role": "Two mirrored 512-point 3D perspective-projected ribbon curves; vertex coordinates driven verbatim by q1 (accumulated rotation/phase) and colors driven by t1..t6."
+    },
+    {
+      "path": "warp shader",
+      "classification": "necessary_deterministic_presentation",
+      "role": "5-tap directional max trail decay (* 0.92) along normalize(uv - uv_orig) * texsize.zw. Zero sampler_noise_*, zero rand_frame, zero rand_preset, zero time. Requires zoom != 1.0 (e.g. 0.972..0.992) to avoid normalize(0) singularity."
+    },
+    {
+      "path": "comp shader",
+      "classification": "necessary_deterministic_presentation",
+      "role": "Deterministic edge-glow composition: abs(((blur1 * scale1) + bias1) - main) * 6.0 * 1.333. Zero sampler_noise_*, zero rand_*, zero time."
+    },
+    {
+      "path": "baseVals (gammaadj, echo_zoom, decay, ob_size, ib_size)",
+      "classification": "necessary_deterministic_presentation",
+      "role": "Retained stock visual envelope (gammaadj=1.7, echo_zoom=1.16936, decay=0.98, ob_size=0.0065, ib_size=0.26)."
+    }
+  ],
+  "mutedOrReplacedInfluences": [
+    {
+      "path": "frame_eqs_str (stock movement accumulator)",
+      "classification": "uncontrolled_or_audio_bucket_coupled",
+      "reason": "Stock formula (movement += 0.01*(bass+bass_att) + 0.001*pow(bass+1,3)) triggers AudioLevels.longAvg < 0.001 -> 1.0 fallback on quiet/constant input and evolves per render call (FPS-dependent).",
+      "action": "Replaced via JS closure frame_eqs reading source-time-stepped q1 and zoom."
+    },
+    {
+      "path": "waves[0..1].frame_eqs_str (t1..t6 = 0.5*sin(time+offset)+0.5)",
+      "classification": "uncontrolled_decorative_time",
+      "reason": "Autonomous RGB color cycling driven by Renderer.time even on constant/zero input.",
+      "action": "Replaced via JS closure wave frame_eqs reading data-derived t1..t6 from R02/R01 and palette config."
+    },
+    {
+      "path": "baseVals.warp (0.01)",
+      "classification": "uncontrolled_decorative_time",
+      "reason": "Drives sinusoidal per-vertex UV warp in Renderer.runPixelEquations using this.time.",
+      "action": "Set to 0 in adapted preset clone."
+    },
+    {
+      "path": "baseVals.wave_a (0.001)",
+      "classification": "uncontrolled_or_audio_bucket_coupled",
+      "reason": "Reads stock timeByteArray basic waveform.",
+      "action": "Set to 0 in adapted preset clone."
+    },
+    {
+      "path": "loadPreset(..., blendTime)",
+      "classification": "uncontrolled_randomness",
+      "reason": "BlendPattern uses Math.random() during preset transitions.",
+      "action": "Fixed at blendTime = 0."
+    },
+    {
+      "path": "Renderer.render() cadence & AudioLevels",
+      "classification": "cadence_coupled",
+      "reason": "Stock render() advances AudioLevels and this.time on every repaint.",
+      "action": "Gated strictly to discrete source-time/event steps with neutral Uint8Array(1024).fill(128) and fixed elapsedTime=1/30; extra host repaints do not invoke visualizer.render()."
+    }
+  ],
+  "controlAccessRoute": "public_api_loadPreset_js_closures",
+  "engineRouteComparison": {
+    "adaptInstalled267": {
+      "status": "tested_selected_for_w01_w04",
+      "mechanism": "Butterchurn 2.6.7 public loadPreset(presetMap, 0) executes user-provided JS init_eqs/frame_eqs/waves[i].frame_eqs/point_eqs functions per Visualizer instance without touching node_modules.",
+      "limitations": "Presets whose warp/comp GLSL shaders sample sampler_noise_* or rand_frame/rand_preset require shader adaptation or engine changes (not present in _Mig_085)."
+    },
+    "upgradeButterchurn": {
+      "status": "source_inspected_not_installed",
+      "revision": "fbac2f6bab62fd9c6a50ebbeb29359c5eb05903e (upstream WASM v3)",
+      "notes": "Provides deterministic RNG seed support and WASM equation compiler (milkdrop-eel-to-wasm), but a seed alone does not satisfy VC-01 causality and WASM equations alter the JS closure injection seam."
+    },
+    "replaceEngine": {
+      "status": "deferred_unnecessary_for_mig085",
+      "notes": "Evaluated as fallback only if Butterchurn cannot satisfy independent per-preset sandboxes in W05."
+    }
+  }
+}

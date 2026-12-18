@@ -1,0 +1,22 @@
+{
+  "inspected_at": "2026-12-16T23:11:45.705691+00:00",
+  "base_main": "03eba5243d661715e8720ad43be97d5d7066f39f",
+  "source_hashes": {
+    "frontend/src/visualization/plugins/butterchurn/index.ts": "ad655f323a56faab6188b2c3ec2074439bf9ebb45ed0a21358e91f6a1bbc30bf",
+    "frontend/src/visualization/plugins/butterchurn/adapter.ts": "b4d43a1f31fb192cf75d2e735ea9c4e8c822a90b0ed609a10d08d0f5352becdb",
+    "frontend/src/visualization/plugins/butterchurn/renderer.ts": "d6884c03d9e30cf739b623db2670505be8eaa0c108fee5d4f9a99eaa4b71fb44",
+    "frontend/src/visualization/plugins/butterchurn/runtime.ts": "7452bdebb54326978aa6062687f69b249d2853734fb78b10969085f42566a6f0",
+    "frontend/src/visualization/plugins/butterchurn/config.ts": "9984136ddf2fc57b53f1ba0bcdece80b639bfb19ce954d9b803062ced7bb519a",
+    "frontend/src/visualization/math/scaling.ts": "f9e9c7edcbb80aea9c14af5d4c25a9d6f1656e262fac63e298018e45ad3cca38",
+    "node_modules/butterchurn/lib/butterchurn.js": "76813ba2b6486baac7c0e80c192c08ad060086e66f88a1043c06eab6a5d4bb65",
+    "node_modules/butterchurn-presets/lib/butterchurnPresets.min.js": "136c746836aef6dff8a1f6a93ede48c7bbe4da27d2f44de6b59ebc56ffefca10"
+  },
+  "evidence": "read-only local source and default catalog metadata; no hardware or EEG reads",
+  "static_custom_wave_counts": {
+    "waveform": 22,
+    "FFT": 7,
+    "none": 68,
+    "FFT+waveform": 3
+  },
+  "diagrams": 20
+}

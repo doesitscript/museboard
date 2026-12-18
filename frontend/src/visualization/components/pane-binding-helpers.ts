@@ -15,7 +15,7 @@ import type {
 import type { WorkspacePaneModel } from "../experiment-serializer";
 import type { PaneInstanceManager } from "../instance-manager";
 import type { MarkerOverlayChannel } from "../marker-channel";
-import type { SlotLiveTelemetry } from "../pane-traceability";
+import type { InputTraceDetail, SlotLiveTelemetry } from "../pane-traceability";
 import type { ManagedReplay, PlaybackManager } from "../playback-manager";
 import { StreamManager } from "../stream-manager";
 import { TransformBinder } from "../transform-binder";
@@ -309,6 +309,9 @@ export function createPaneStreamBridge(opts: {
   readonly setPositionSec: (sec: number) => void;
   readonly onSlotTelemetry?: (slotId: string, tel: SlotLiveTelemetry) => void;
   readonly setMappingEntries: (entries: readonly DriverMappingEntry[]) => void;
+  readonly setInstanceTraceDetails?: (
+    details: readonly InputTraceDetail[],
+  ) => void;
 }) {
   const {
     paneId,
@@ -321,7 +324,16 @@ export function createPaneStreamBridge(opts: {
     setPositionSec,
     onSlotTelemetry,
     setMappingEntries,
+    setInstanceTraceDetails,
   } = opts;
+  const syncInstanceMeta = () => {
+    const inst = instanceManager.getInstance(paneId);
+    if (!inst) return;
+    if (inst.describeTraceDetails) {
+      setInstanceTraceDetails?.(inst.describeTraceDetails());
+      setMappingEntries(inst.describeMapping());
+    }
+  };
   const streams = new StreamManager(api, {
     onIngest: (event) => {
       if (event.slotState === "incompatible" || event.slotState === "error") {
@@ -350,9 +362,11 @@ export function createPaneStreamBridge(opts: {
         setPositionSec(ts);
       }
       instanceManager.ingest(paneId, event);
+      syncInstanceMeta();
     },
     onReset: (resetEv) => {
       instanceManager.reset(paneId, resetEv);
+      syncInstanceMeta();
     },
     onError: (_slot, msg) => {
       setIncompatibleError(msg);
@@ -388,7 +402,10 @@ export function createPaneStreamBridge(opts: {
     onBindingsChange: (meta, rev) => {
       instanceManager.setBindings(paneId, meta, rev);
       const inst = instanceManager.getInstance(paneId);
-      if (inst) setMappingEntries(inst.describeMapping());
+      if (inst) {
+        setMappingEntries(inst.describeMapping());
+        setInstanceTraceDetails?.(inst.describeTraceDetails?.() ?? []);
+      }
     },
     onBindingError: (_slot, msg) => {
       setIncompatibleError(msg);

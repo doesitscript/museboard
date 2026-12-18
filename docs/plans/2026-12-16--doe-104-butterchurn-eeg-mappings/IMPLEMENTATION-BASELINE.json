@@ -1,0 +1,22 @@
+{
+  "recorded_at": "2026-12-16T19:52:15-06:00",
+  "head": "03eba5243d661715e8720ad43be97d5d7066f39f",
+  "branch": "doe_104/document_eeg_to_butterchurn_mappings_and_preset_interpretation_pipelines",
+  "scope": "pre-implementation packet snapshot, before human-relayed kickoff documents",
+  "files": {
+    "docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/SOURCE-AUDIT.json": "3f18f539ec39a41ec42b31c7686aa96e3c3446b77eb147f4d65efbe420f3f941",
+    "docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/PRESET-CATALOG.md": "b3dc02fa2d9ee4af703da28c691e7b1048b52d9c3170688116b5ed030c3bfe93",
+    "docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/RESEARCH-SOURCES.json": "9d9b3e421d62421a55b0cff42114f6950cc7d8b2cb30e2457c8ba38200882b06",
+    "docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/MAPPINGS.md": "31e70c9759849bb26c096c02e08a72bf15e716362fd2b3e7e477f9d30d1d916e",
+    "docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/DISCUSSION.md": "dbe1f544c12a373f617676e7753d247d18ab7506796b1c58ee225eccb6c2ed4b",
+    "docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/README.md": "44659e3be7bd85338cf729cc49088f865611d680072531198006b340dd50c556",
+    "docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/PRESET-CATALOG.json": "4597e62746e7aa340c12e2ec40a7e7557eb5e8f396cce255b712cbc404b1554b",
+    "docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/plan.md": "aece38f07cf3b447a5351896e84f753f6a5c1c49e1e570b2196df9310f09ec50",
+    "docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/PROOF-OF-CONCEPT.md": "c147b6bdea88daa12e3718ddc2493bcbd3f8e930e52b807dabdd9e4d62658f24",
+    "docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/VISUALIZATION-CONTRACT.md": "a4dcf8b343c04ec9a05fa22d46c1d891fe66ab4ea5ef6700b6ce73b9cca1b1fb",
+    "docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/CLARIFICATIONS.md": "a519c29e7d654da8b3a96ac1d29c5fe2d9f8a7e3575c66565ab86d3f612586a5",
+    "docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/MAPPING-METHODOLOGY-RESEARCH.md": "41ffabec33830109f26a8b713646b08ab818bdb93c85ce51b1b847e946076048"
+  },
+  "git_status": "?? docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/",
+  "note": "Untracked plan packet is pre-existing user work; do not remove or overwrite it. No private data included."
+}

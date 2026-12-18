@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>DOE-104 Butterchurn EEG Sandbox Proof</title>
+    <style>
+      body {
+        margin: 12px;
+        background: #020617;
+        color: #e2e8f0;
+        font-family: monospace;
+      }
+      #stage {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <h3>DOE-104 / DOE-102 Isolated Butterchurn EEG Sandbox (_Mig_085)</h3>
+    <div id="stage"></div>
+    <script src="/vendor/butterchurn.min.js"></script>
+    <script src="/vendor/butterchurnPresets.min.js"></script>
+    <script type="module">
+      import {
+        MAPPING_CONTRACT,
+        MIG085_CENTROID_CONTRACT,
+        STAR_ORNAMENT_CONTRACT,
+        MAPPING_REGISTRY,
+        getMappingContract,
+        DEFAULT_CONFIG,
+        createSandboxEngine,
+      } from "./mapping_core.mjs";
+      import { createBrowserSandboxPane } from "./mig085_adapter.mjs";
+      import { createStarOrnamentSandboxPane } from "./star_ornament_adapter.mjs";
+      import {
+        generateSineFixture,
+        generateNoisyFixture,
+        reconstructSamplesFromFixtureMeta,
+      } from "./synthetic_fixtures.mjs";
+
+      function createSandboxPaneForMapping(options = {}) {
+        const contract = getMappingContract(
+          options.mappingId ?? MAPPING_CONTRACT.mappingId,
+        );
+        if (contract.presetName === "Zylot - Star Ornament") {
+          return createStarOrnamentSandboxPane(options);
+        }
+        return createBrowserSandboxPane(options);
+      }
+
+      window.__SANDBOX_HARNESS__ = {
+        MAPPING_CONTRACT,
+        MIG085_CENTROID_CONTRACT,
+        STAR_ORNAMENT_CONTRACT,
+        MAPPING_REGISTRY,
+        getMappingContract,
+        DEFAULT_CONFIG,
+        createSandboxEngine,
+        createBrowserSandboxPane,
+        createStarOrnamentSandboxPane,
+        createSandboxPaneForMapping,
+        generateSineFixture,
+        generateNoisyFixture,
+        reconstructSamplesFromFixtureMeta,
+        getStage: () => document.getElementById("stage"),
+        getWebglInfo: () => {
+          const c = document.createElement("canvas");
+          const gl = c.getContext("webgl2");
+          return {
+            userAgent: navigator.userAgent,
+            webgl2: Boolean(gl),
+            renderer: gl ? gl.getParameter(gl.RENDERER) : null,
+            vendor: gl ? gl.getParameter(gl.VENDOR) : null,
+          };
+        },
+      };
+      window.__SANDBOX_READY__ = true;
+    </script>
+  </body>
+</html>

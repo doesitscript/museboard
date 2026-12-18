@@ -116,6 +116,7 @@ function makeDualDeltaStub(): VisualizationRendererInstance {
 }
 
 function makeBcDesc(onRender: () => void) {
+  const p = { baseVals: { warp: 0, wave_a: 0 }, waves: [{}, {}] };
   return {
     ...butterchurnPlugin,
     createInstance: (
@@ -128,7 +129,7 @@ function makeBcDesc(onRender: () => void) {
             loadPreset: vi.fn(),
             render: onRender,
           }),
-          getPresets: () => ({ P1: { name: "P1" } }),
+          getPresets: () => ({ _Mig_085: p }),
         }),
       ),
   };
@@ -356,7 +357,8 @@ describe("F05: per-required-slot first-frame availability", () => {
       { left: makeSlotMeta("left", "replay:a", "AF7"), right: null },
       1,
     );
-    mgr.ingest("bc-opt-right", makeTsEvent("left", "replay:a", [4, -4]), 100);
+    const s = new Array<number>(64).fill(10);
+    mgr.ingest("bc-opt-right", makeTsEvent("left", "replay:a", s), 100);
     mgr.stepFrame(100);
     expect(mgr.getSnapshot("bc-opt-right")?.isInactive).toBe(false);
     expect(leftOnlyRenders).toBe(1);
@@ -412,7 +414,8 @@ describe("F06: Butterchurn terminal freeze survives idempotent metadata refresh"
       left: makeSlotMeta("left", "replay:a", "AF7"),
     };
     mgr.setBindings("f06-bc", meta, 1);
-    mgr.ingest("f06-bc", makeTsEvent("left", "replay:a", [10, -10]), 100);
+    const s = new Array<number>(64).fill(10);
+    mgr.ingest("f06-bc", makeTsEvent("left", "replay:a", s), 100);
     mgr.stepFrame(100);
     expect(calls).toBe(1);
 
@@ -430,11 +433,7 @@ describe("F06: Butterchurn terminal freeze survives idempotent metadata refresh"
 
     // Genuine recovery: seek reset + fresh EEG resumes rendering cleanly
     mgr.reset("f06-bc", makeSeekReset("left", "replay:a"));
-    mgr.ingest(
-      "f06-bc",
-      makeTsEvent("left", "replay:a", [20, -20], "AF7", 2),
-      250,
-    );
+    mgr.ingest("f06-bc", makeTsEvent("left", "replay:a", s, "AF7", 2), 250);
     nowMs.value = 250;
     mgr.stepFrame(250);
     expect(mgr.getSnapshot("f06-bc")?.isInactive).toBe(false);

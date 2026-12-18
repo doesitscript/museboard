@@ -5,6 +5,7 @@
 
 import { useEffect, type RefObject } from "react";
 import type {
+  DriverMappingEntry,
   IncompatibleInputError,
   UserSlotBinding,
   VisualizationPluginDescriptor,
@@ -15,7 +16,13 @@ import type {
   WorkspacePaneModel,
 } from "../experiment-serializer";
 import { snapshotLogicalTransformGraph } from "../experiment-serializer-helpers";
-import type { PaneInstanceManager } from "../instance-manager";
+import type {
+  PaneInstanceManager,
+  PaneStateSnapshot,
+} from "../instance-manager";
+import type { InputTraceDetail } from "../pane-traceability";
+import { getPlugin } from "../registry";
+import type { TransformBinder } from "../transform-binder";
 import type { SecondarySlotControl } from "./InputControls";
 
 /** Observe the pane host and forward size changes to the instance manager. */
@@ -236,4 +243,104 @@ export function patchUniformPlayback(
     ]),
   );
   return { ...patch, secondarySlots };
+}
+
+function syncMountedPaneBindings(
+  paneId: string,
+  binder: TransformBinder | null,
+  instanceManager: PaneInstanceManager,
+  setMappingEntries: (entries: readonly DriverMappingEntry[]) => void,
+  setInstanceTraceDetails: (details: readonly InputTraceDetail[]) => void,
+): void {
+  if (binder) {
+    instanceManager.setBindings(
+      paneId,
+      binder.getResolvedMeta(),
+      binder.getRevision(),
+    );
+  }
+  const inst = instanceManager.getInstance(paneId);
+  if (inst) {
+    setMappingEntries(inst.describeMapping());
+    setInstanceTraceDetails(inst.describeTraceDetails?.() ?? []);
+  }
+}
+
+export async function mountLoadedDescriptor(opts: {
+  readonly pane: WorkspacePaneModel;
+  readonly paneRef: { current: WorkspacePaneModel };
+  readonly visibleRef: { current: boolean };
+  readonly hostRef: { current: HTMLDivElement | null };
+  readonly binderRef: { current: TransformBinder | null };
+  readonly instanceManager: PaneInstanceManager;
+  readonly onUpdatePane: (
+    paneId: string,
+    patch: Partial<WorkspacePaneModel>,
+  ) => void;
+  readonly setLoadedDesc: (d: VisualizationPluginDescriptor | null) => void;
+  readonly setSnapshot: (s: PaneStateSnapshot | null) => void;
+  readonly setMappingEntries: (entries: readonly DriverMappingEntry[]) => void;
+  readonly setInstanceTraceDetails: (
+    details: readonly InputTraceDetail[],
+  ) => void;
+  readonly isAlive: () => boolean;
+}): Promise<void> {
+  const loaded = await getPlugin(opts.pane.pluginId);
+  if (!opts.isAlive()) return;
+  if (!loaded) {
+    opts.onUpdatePane(opts.pane.paneId, {
+      missingPluginId: opts.pane.pluginId,
+    });
+    return;
+  }
+  opts.setLoadedDesc(loaded);
+  const container = opts.hostRef.current;
+  if (!container) return;
+  const loadedSchemaVer = opts.paneRef.current.loadedConfigSchemaVersion;
+  const rawConfig =
+    loadedSchemaVer !== undefined &&
+    loadedSchemaVer < loaded.configSchemaVersion &&
+    loaded.migrateConfig
+      ? loaded.migrateConfig(loadedSchemaVer, opts.paneRef.current.pluginConfig)
+      : opts.paneRef.current.pluginConfig;
+  const initialCfg = loaded.validateConfig({
+    ...loaded.defaultConfig(),
+    ...rawConfig,
+  });
+  if (
+    loadedSchemaVer !== undefined &&
+    loadedSchemaVer < loaded.configSchemaVersion
+  ) {
+    opts.onUpdatePane(opts.pane.paneId, {
+      pluginConfig: initialCfg,
+      loadedConfigSchemaVersion: loaded.configSchemaVersion,
+    });
+  }
+  const snap = await opts.instanceManager.mountPane({
+    paneId: opts.pane.paneId,
+    descriptor: loaded,
+    container,
+    initialConfig: initialCfg,
+    initialVisible: opts.visibleRef.current,
+    onStateChange: (next) => {
+      if (opts.isAlive()) opts.setSnapshot(next);
+    },
+    onConfigUpdate: (patch) => {
+      if (opts.isAlive()) {
+        opts.onUpdatePane(opts.pane.paneId, {
+          pluginConfig: { ...opts.paneRef.current.pluginConfig, ...patch },
+          loadedConfigSchemaVersion: loaded.configSchemaVersion,
+        });
+      }
+    },
+  });
+  if (!opts.isAlive()) return;
+  opts.setSnapshot(snap);
+  syncMountedPaneBindings(
+    opts.pane.paneId,
+    opts.binderRef.current,
+    opts.instanceManager,
+    opts.setMappingEntries,
+    opts.setInstanceTraceDetails,
+  );
 }

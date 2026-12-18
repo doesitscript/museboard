@@ -1,0 +1,28 @@
+Continue DOE-104 / DOE-102 in /Users/joshc/develop/museboard-doe-83.
+Branch: doe_104/document_eeg_to_butterchurn_mappings_and_preset_interpretation_pipelines
+Packet: /Users/joshc/develop/museboard-doe-83/docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/
+You are Antigravity, the implementer; the reviewer independently checks your work and Josh relays prompts between us. Do not spawn or message another agent automatically.
+
+Read before editing:
+- /Users/joshc/develop/museboard-doe-83/docs/plans/2026-12-08--human-relayed-feature-review-skill/draft-skill/human-relayed-feature-review-alpha/SKILL.md and its references/handoffs.md.
+- Repo AGENTS.md and required project docs.
+- Packet FULL-IMPLEMENTATION-ROADMAP.md (UD-03, W06–W11), EXECUTION-WORK-ORDER.md, VISUALIZATION-CONTRACT.md (VC-01–VC-04), PRESET-CATALOG.md / SOURCE-AUDIT.json, and experiments/butterchurn-eeg-sandbox/ENGINE-RECOMMENDATION.md.
+- REVIEW-FEEDBACK.md section “2026-12-17T00:16:33-06:00 — Cycle 005 — independent W05 multi-mapping, second-preset, and engine-recommendation review” and your prior response “2026-12-17T00:08:00-06:00 — Response to Cycle 004 — W05 multi-mapping and second-preset sandbox proof” in IMPLEMENTER-RESPONSES.md.
+- Inspect the actual current production visualization architecture (`frontend/src/visualization/`, especially `frontend/src/visualization/plugins/butterchurn/`, `TransformBinder`, replay/session hooks, and relevant `backend/visualization/` contracts) before designing W06.
+
+AUTHORITY & DISPOSITION: Cycle 005 accepted W05 (multi-mapping, second preset, simultaneous WebGL2 isolation, generalized fail-closed verification, and Route A engine recommendation). Under existing UD-03 authority, proceed directly to **W06 — Concrete integration design and evidence-backed engine decision** so W07–W11 implementation can proceed cleanly once W06 design passes technical review. No new user implementation permission is needed.
+
+NEXT SLICE — complete W06 (concrete integration design; design artifact slice before W07 production edits):
+Write a concrete, inspectable integration design document in the packet (e.g., `docs/plans/2026-12-16--doe-104-butterchurn-eeg-mappings/W06-INTEGRATION-DESIGN.md`) grounded in the actual current MuseBoard `frontend/src/visualization/` and `backend/visualization/` code, covering:
+1. **Engine decision & removal path (Route A):** Pin `butterchurn@2.6.7` / `butterchurn-presets@2.4.7` closure-injection architecture, exact feature flag / opt-out / rollback path, and why Route B/C are deferred (with explicit trigger conditions if W09 catalog audit hits an unacceptable shader-noise wall).
+2. **Exact module & contract boundaries:** Specify exact frontend (and any minimal additive backend, if genuinely needed) modules, TypeScript interfaces, and data flow connecting existing MuseBoard live-shaped and recorded-shaped EEG streams (and existing replay/session controls) to the host-side Float64 feature/state engine and per-preset closure adapters. Preserve DOE-96 inactivity guards, existing scientific panes, capture/marker contracts, and raw recordings.
+3. **Preset compliance & shader-noise gate (for W07 & W09):** Define the exact static + runtime audit rules (`sampler_noise_*`, `rand_frame`, `rand_preset`, `time`, `baseVals.warp`, `baseVals.wave_a`, `blendTime > 0`) and explicit disposition taxonomy (`compliant_closure_adapted`, `shader_adapted_with_provenance`, `unsupported_excluded`) so un-audited or decorative-noise presets can never silently run as EEG-driven sandboxes.
+4. **Authorable mapping configuration, events & lineage/replay (W07 & W08 readiness):** Specify the versioned mapping/config/event schema (`mapping_change`, `config_change`, `gap_start`, `gap_end`, `reset`, `marker`), initial/reset semantics, source-time clock integration with MuseBoard's existing replay/live sources, bounded storage/privacy rules (no per-pixel logging by default; private EEG stays local/ignored), and the user-facing controls & lineage-inspection UI needed in W07/W08 without inventing unrequested features (no node-graph editor, trained model, or clinical claims).
+5. **Compatibility & acceptance test plan (for W07–W10):** Specify exact unit, negative-verifier, Vitest, Playwright/WebGL2, and existing DOE-96 preservation checks that W07–W10 must pass, keeping synthetic/browser acceptance strictly separate from physical DOE-103 headband validation.
+
+PRESERVE & BOUNDARIES:
+- W06 is a **design-and-specification slice**: do **not** modify production `backend/`, `frontend/`, `package.json`, `package-lock.json`, `node_modules/`, or `experiments/butterchurn-eeg-sandbox/` code yet (unless a tiny read-only inventory script is needed; if so, keep it isolated and documented).
+- Preserve `REVIEW-FEEDBACK.md`, all W01–W05 accepted code/receipts, DOE-96 fixes, unrelated packet files, and private recordings. No hardware, private EEG, SDK/system installs, model inference, deployment, commits, pushes, or tags.
+- Synchronize implementer-owned packet status lines (`EXECUTION-WORK-ORDER.md`, `FULL-IMPLEMENTATION-ROADMAP.md`) honestly (marking W05 accepted in Cycle 005 and W06 design submitted for Cycle 006 review; W07–W11 open).
+
+Append a timestamped “Response to Cycle 005 — W06 local application integration design” to IMPLEMENTER-RESPONSES.md with per-ID author dispositions, actual added/updated files, exact production files inspected, any genuine unresolved product decisions (or explicitly state none), and remaining W07–W11 scope. Do not edit REVIEW-FEEDBACK.md or declare reviewer acceptance. End with a filled, fenced prompt for independent Cycle 006 review of W06, after which W07 production implementation begins under UD-03.

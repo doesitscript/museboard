@@ -35,8 +35,25 @@ function makeTrackedContextHarness() {
   const renderCounts: number[] = [];
 
   const presets: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
-    "Preset Alpha": { name: "Preset Alpha" },
-    "Preset Beta": { name: "Preset Beta" },
+    _Mig_085: {
+      name: "_Mig_085",
+      baseVals: { warp: 0, wave_a: 0 },
+      warp: "",
+      comp: "",
+      waves: [{}, {}],
+    },
+    "Zylot - Star Ornament": {
+      name: "Zylot - Star Ornament",
+      baseVals: { warp: 0, wave_a: 0 },
+      warp: "",
+      comp: "",
+      shapes: [
+        { baseVals: { enabled: 1 } },
+        { baseVals: { enabled: 1 } },
+        { baseVals: { enabled: 1 } },
+        { baseVals: { enabled: 1 } },
+      ],
+    },
   };
 
   function instrumentCanvas(canvas: HTMLCanvasElement): void {
@@ -151,15 +168,19 @@ describe("F23 — HUD preset persists through host config across save, reopen, d
       },
     });
 
-    // Select Preset Beta via real HUD button
+    // Select Zylot - Star Ornament via real HUD button
     const nextBtn = container.querySelector<HTMLButtonElement>(
       "[data-testid='butterchurn-preset-next']",
     );
     expect(nextBtn).not.toBeNull();
     nextBtn?.click();
 
-    expect(hostUpdates).toContainEqual({ presetName: "Preset Beta" });
-    expect(hostPane.pluginConfig.presetName).toBe("Preset Beta");
+    expect(hostUpdates).toContainEqual({
+      presetName: "Zylot - Star Ornament",
+      mappingId: "star_ornament_r02_orbit_r01_shift_v1",
+      migratedFromPreset: undefined,
+    });
+    expect(hostPane.pluginConfig.presetName).toBe("Zylot - Star Ornament");
 
     // Save via buildExperimentSpec & reopen via reconstructPanesFromExperiment
     const spec = buildExperimentSpec(
@@ -169,8 +190,9 @@ describe("F23 — HUD preset persists through host config across save, reopen, d
       {},
       null,
     );
-    expect(spec.panes[0].pluginConfig.presetName).toBe("Preset Beta");
-    expect(spec.panes[0].presetId).toBe("Preset Beta");
+    expect(spec.panes[0].pluginConfig.presetName).toBe("Zylot - Star Ornament");
+    expect(spec.panes[0].presetId).toBe("Zylot - Star Ornament");
+    expect(spec.panes[0].configSchemaVersion).toBe(2);
 
     const reopened = reconstructPanesFromExperiment(
       {
@@ -184,9 +206,9 @@ describe("F23 — HUD preset persists through host config across save, reopen, d
       },
       null,
     );
-    expect(reopened[0].pluginConfig.presetName).toBe("Preset Beta");
+    expect(reopened[0].pluginConfig.presetName).toBe("Zylot - Star Ornament");
 
-    // Evict & reactivate -> must remount with Preset Beta, not Alpha!
+    // Evict & reactivate -> must remount with Zylot - Star Ornament, not _Mig_085!
     im.setVisibility("bc-f23", false);
     const evictedPool = new GpuContextLeasePool(1);
     const imEvict = new PaneInstanceManager(evictedPool);
@@ -202,7 +224,7 @@ describe("F23 — HUD preset persists through host config across save, reopen, d
       cEvict.querySelector<HTMLSelectElement>(
         "[data-testid='butterchurn-preset-select']",
       )?.value,
-    ).toBe("Preset Beta");
+    ).toBe("Zylot - Star Ornament");
 
     im.dispose();
     imEvict.dispose();

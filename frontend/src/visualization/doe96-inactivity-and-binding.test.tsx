@@ -192,7 +192,15 @@ describe("DOE-96 synthetic regressions: per-slot freshness and EOF", () => {
             renderCalls.push(1);
           }),
         }),
-        getPresets: () => ({ "Preset One": { name: "Preset One" } }),
+        getPresets: () => ({
+          _Mig_085: {
+            name: "_Mig_085",
+            baseVals: { warp: 0, wave_a: 0 },
+            warp: "",
+            comp: "",
+            waves: [{}, {}],
+          },
+        }),
       }),
     );
 
@@ -223,7 +231,10 @@ describe("DOE-96 synthetic regressions: per-slot freshness and EOF", () => {
     mgr.stepFrame(200);
     expect(renderCalls).toHaveLength(0);
 
-    mgr.ingest("bc-pre", makeTsIngest("left", [12, -12, 24, -24]), 200);
+    const sixtyFour = Array.from({ length: 64 }, (_, i) =>
+      i % 2 === 0 ? 12 : -12,
+    );
+    mgr.ingest("bc-pre", makeTsIngest("left", sixtyFour), 200);
     mgr.stepFrame(250);
     expect(mgr.getSnapshot("bc-pre")?.hasReceivedAnyData).toBe(true);
     expect(mgr.getSnapshot("bc-pre")?.isInactive).toBe(false);

@@ -17,9 +17,8 @@ import type {
   PaneStateSnapshot,
 } from "../instance-manager";
 import type { MarkerOverlayChannel } from "../marker-channel";
-import type { SlotLiveTelemetry } from "../pane-traceability";
+import type { InputTraceDetail, SlotLiveTelemetry } from "../pane-traceability";
 import type { PlaybackManager } from "../playback-manager";
-import { getPlugin } from "../registry";
 import type { TransformBinder } from "../transform-binder";
 import {
   createPaneStreamBridge,
@@ -27,6 +26,7 @@ import {
 } from "./pane-binding-helpers";
 import { hasOwnedDerivedForSource } from "./pane-derived-sync";
 import { clearReplayLedger } from "./pane-replay-ownership";
+import { mountLoadedDescriptor } from "./pane-slot-patches";
 import {
   isDerivedSourceActive,
   syncPaneBindings,
@@ -74,81 +74,6 @@ function releaseDerivedOwnedLeases(
   ref.current = {};
 }
 
-function syncMountedPaneBindings(
-  paneId: string,
-  binder: TransformBinder | null,
-  instanceManager: PaneInstanceManager,
-  setMappingEntries: (entries: readonly DriverMappingEntry[]) => void,
-): void {
-  if (binder) {
-    instanceManager.setBindings(
-      paneId,
-      binder.getResolvedMeta(),
-      binder.getRevision(),
-    );
-  }
-  const inst = instanceManager.getInstance(paneId);
-  if (inst) setMappingEntries(inst.describeMapping());
-}
-
-async function mountLoadedDescriptor(opts: {
-  readonly pane: WorkspacePaneModel;
-  readonly paneRef: { current: WorkspacePaneModel };
-  readonly visibleRef: { current: boolean };
-  readonly hostRef: { current: HTMLDivElement | null };
-  readonly binderRef: { current: TransformBinder | null };
-  readonly instanceManager: PaneInstanceManager;
-  readonly onUpdatePane: (
-    paneId: string,
-    patch: Partial<WorkspacePaneModel>,
-  ) => void;
-  readonly setLoadedDesc: (d: VisualizationPluginDescriptor | null) => void;
-  readonly setSnapshot: (s: PaneStateSnapshot | null) => void;
-  readonly setMappingEntries: (entries: readonly DriverMappingEntry[]) => void;
-  readonly isAlive: () => boolean;
-}): Promise<void> {
-  const loaded = await getPlugin(opts.pane.pluginId);
-  if (!opts.isAlive()) return;
-  if (!loaded) {
-    opts.onUpdatePane(opts.pane.paneId, {
-      missingPluginId: opts.pane.pluginId,
-    });
-    return;
-  }
-  opts.setLoadedDesc(loaded);
-  const container = opts.hostRef.current;
-  if (!container) return;
-  const initialCfg = loaded.validateConfig({
-    ...loaded.defaultConfig(),
-    ...opts.paneRef.current.pluginConfig,
-  });
-  const snap = await opts.instanceManager.mountPane({
-    paneId: opts.pane.paneId,
-    descriptor: loaded,
-    container,
-    initialConfig: initialCfg,
-    initialVisible: opts.visibleRef.current,
-    onStateChange: (next) => {
-      if (opts.isAlive()) opts.setSnapshot(next);
-    },
-    onConfigUpdate: (patch) => {
-      if (opts.isAlive()) {
-        opts.onUpdatePane(opts.pane.paneId, {
-          pluginConfig: { ...opts.paneRef.current.pluginConfig, ...patch },
-        });
-      }
-    },
-  });
-  if (!opts.isAlive()) return;
-  opts.setSnapshot(snap);
-  syncMountedPaneBindings(
-    opts.pane.paneId,
-    opts.binderRef.current,
-    opts.instanceManager,
-    opts.setMappingEntries,
-  );
-}
-
 function mergeSlotTelemetry(
   prev: Readonly<Record<string, SlotLiveTelemetry | undefined>>,
   slotId: string,
@@ -194,6 +119,9 @@ function usePaneStreamBridge(opts: {
     >
   >;
   readonly setMappingEntries: (entries: readonly DriverMappingEntry[]) => void;
+  readonly setInstanceTraceDetails: (
+    details: readonly InputTraceDetail[],
+  ) => void;
 }): void {
   const {
     paneId,
@@ -211,6 +139,7 @@ function usePaneStreamBridge(opts: {
     setPositionSec,
     setSlotTelemetry,
     setMappingEntries,
+    setInstanceTraceDetails,
   } = opts;
   useEffect(() => {
     const { streams, binder } = createPaneStreamBridge({
@@ -226,6 +155,7 @@ function usePaneStreamBridge(opts: {
         setSlotTelemetry((prev) => mergeSlotTelemetry(prev, slotId, tel));
       },
       setMappingEntries,
+      setInstanceTraceDetails,
     });
     binderRef.current = binder;
     return () => {
@@ -250,6 +180,7 @@ function usePaneStreamBridge(opts: {
     replayIdRef,
     secondaryReplayIdsRef,
     setIncompatibleError,
+    setInstanceTraceDetails,
     setMappingEntries,
     setPositionSec,
     setSlotTelemetry,
@@ -353,6 +284,9 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
   const [mappingEntries, setMappingEntries] = useState<
     readonly DriverMappingEntry[]
   >([]);
+  const [instanceTraceDetails, setInstanceTraceDetails] = useState<
+    readonly InputTraceDetail[]
+  >([]);
   const [slotTelemetry, setSlotTelemetry] = useState<
     Readonly<Record<string, SlotLiveTelemetry | undefined>>
   >({});
@@ -394,6 +328,7 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
       setLoadedDesc,
       setSnapshot,
       setMappingEntries,
+      setInstanceTraceDetails,
       isAlive: () => guard.alive,
     });
     return () => {
@@ -428,6 +363,7 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
     setPositionSec,
     setSlotTelemetry,
     setMappingEntries,
+    setInstanceTraceDetails,
   });
 
   const { telemetryResetKey, bindingSyncKey } = buildBindingKeys(
@@ -460,6 +396,7 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
       isAlive,
       setIncompatibleError,
       setMappingEntries,
+      setInstanceTraceDetails,
     }).catch((reason: unknown) => {
       if (isAlive()) {
         setIncompatibleError(
@@ -488,6 +425,7 @@ export function useVisualizationPane(args: UseVisualizationPaneArgs) {
       ownedDerivedLeases: derivedOwnedLeasesRef.current,
       markerChannel,
       mappingEntries,
+      instanceTraceDetails,
       slotTelemetry,
     });
 

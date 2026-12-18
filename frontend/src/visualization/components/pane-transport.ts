@@ -224,6 +224,7 @@ export function usePaneTraceabilityState(opts: {
   >;
   readonly markerChannel: MarkerOverlayChannel | null;
   readonly mappingEntries: readonly DriverMappingEntry[];
+  readonly instanceTraceDetails?: readonly InputTraceDetail[];
   readonly slotTelemetry: Readonly<
     Record<string, SlotLiveTelemetry | undefined>
   >;
@@ -239,6 +240,7 @@ export function usePaneTraceabilityState(opts: {
     ownedDerivedLeases,
     markerChannel,
     mappingEntries,
+    instanceTraceDetails,
     slotTelemetry,
   } = opts;
   const [markerStatesByCapture, setMarkerStatesByCapture] = useState<
@@ -311,8 +313,9 @@ export function usePaneTraceabilityState(opts: {
   ]);
 
   const traceDetails = useMemo(
-    () =>
-      buildPaneTraceabilityDetails({
+    () => [
+      ...(instanceTraceDetails ?? []),
+      ...buildPaneTraceabilityDetails({
         pane,
         slots,
         plan: clockPlan,
@@ -320,7 +323,16 @@ export function usePaneTraceabilityState(opts: {
         markerStatesByCapture,
         slotTelemetry,
       }),
-    [clockPlan, inventory, markerStatesByCapture, pane, slotTelemetry, slots],
+    ],
+    [
+      clockPlan,
+      instanceTraceDetails,
+      inventory,
+      markerStatesByCapture,
+      pane,
+      slotTelemetry,
+      slots,
+    ],
   );
 
   return { clockPlan, combinedMappingEntries, traceDetails };

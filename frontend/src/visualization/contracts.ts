@@ -477,6 +477,12 @@ export interface VisualizationRendererInstance<
   onVisibilityChange(visible: boolean): void;
   resize(width: number, height: number, dpr: number): void;
   describeMapping(): readonly DriverMappingEntry[];
+  describeTraceDetails?(): readonly {
+    readonly id: string;
+    readonly heading: string;
+    readonly lines: readonly string[];
+  }[];
+  exportLineageSnapshot?(): Readonly<Record<string, unknown>>;
   dispose(): void;
 }
 
@@ -486,7 +492,7 @@ export interface VisualizationPluginDescriptor<
   readonly pluginId: string;
   readonly pluginVersion: string;
   readonly contractVersion: 1;
-  readonly configSchemaVersion: 1;
+  readonly configSchemaVersion: number;
   readonly displayName: string;
   readonly mode: "raw" | "exploratory" | "scientific";
   readonly userInputSlots: readonly UserInputSlotSpec[];

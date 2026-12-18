@@ -1,24 +1,59 @@
 /**
- * Per-pane ButterchurnRenderer implementation for Plugin 02
- * (Phase 4, F01, F06, F11, F13, C2-F, C3-D).
+ * Per-pane Route A ButterchurnRenderer implementation (W07 / W08).
+ *
+ * Enforces W06 Condition C2: ingest(), onConfigChange(), and mapping_change ONLY
+ * enqueue emitted SandboxProperties snapshots; visualizer.render() runs strictly
+ * inside render(tick) with neutral 128 audio buffers, blendTime=0, and full
+ * DOE-96/F11/F13/F25 pause/stale/gap/context-loss safeguards.
  */
 
 import type {
   DataIngestEvent,
   DriverMappingEntry,
+  MarkerOverlayItem,
   RenderTickState,
   ResetEvent,
   ResolvedSlotMeta,
   VisualizationRendererInstance,
 } from "../../contracts";
-import { ButterchurnWaveformAdapter } from "./adapter";
-import { describeButterchurnMapping, type ButterchurnConfig } from "./config";
+import type { InputTraceDetail } from "../../pane-traceability";
+import {
+  buildButterchurnTraceDetails,
+  describeButterchurnMapping,
+  validateButterchurnConfig,
+  type ButterchurnConfig,
+} from "./config";
+import {
+  capture2dSnapshot,
+  clear2dCanvas,
+  createButterchurnHudDom,
+  createButterchurnStageDom,
+  mountFreshButterchurnCanvas,
+  releaseCanvasWebglContext,
+  syncButterchurnHudSelectors,
+  triggerJsonDownload,
+} from "./renderer-dom";
+import {
+  applyMappingSwitch,
+  applyPresetSwitch,
+  applySettingsConfigDiff,
+  hasTerminalBoundSlot,
+  processLeftTimeSeriesIngest,
+  recordUnseenMarkers,
+  retainSlotStatesForBindings,
+} from "./renderer-events";
 import {
   loadButterchurnEngine,
   type ButterchurnEngineLoader,
   type ButterchurnEngineModule,
   type ButterchurnVisualizer,
 } from "./runtime";
+import { ButterchurnSandboxEngine } from "./sandbox/engine";
+import {
+  AUDITED_PRESET_NAMES,
+  getAuditedPresetRecord,
+} from "./sandbox/registry";
+import type { SandboxProperties, StockPresetRecord } from "./sandbox/types";
 
 interface PendingSize {
   readonly width: number;
@@ -26,43 +61,44 @@ interface PendingSize {
   readonly dpr: number;
 }
 
-function releaseCanvasWebglContext(canvas: HTMLCanvasElement | null): void {
-  if (!canvas) return;
-  try {
-    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
-    const ext = gl?.getExtension("WEBGL_lose_context");
-    ext?.loseContext();
-  } catch {
-    // jsdom or already-lost context; safe to ignore.
-  }
-}
+const NEUTRAL_BYTE_ARRAY = new Uint8Array(1024).fill(128);
+const NEUTRAL_AUDIO_LEVELS = {
+  timeByteArray: NEUTRAL_BYTE_ARRAY,
+  timeByteArrayL: NEUTRAL_BYTE_ARRAY,
+  timeByteArrayR: NEUTRAL_BYTE_ARRAY,
+};
 
 export class ButterchurnRenderer implements VisualizationRendererInstance<ButterchurnConfig> {
   private config: ButterchurnConfig;
+  private readonly paneId: string;
   private readonly loadEngine: ButterchurnEngineLoader;
   private readonly onContextLost?: () => void;
   private readonly onContextRestored?: () => void;
   private readonly onFatalError?: (err: Error) => void;
   private readonly onConfigUpdate?: (patch: Record<string, unknown>) => void;
-  private readonly adapter = new ButterchurnWaveformAdapter();
+
+  private readonly sandbox: ButterchurnSandboxEngine;
+  private activeRenderProps: SandboxProperties;
+  private pendingRenderSteps: SandboxProperties[] = [];
 
   private engine: ButterchurnEngineModule | null = null;
-  private presets: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
-    {};
+  private stockPresets: Readonly<Record<string, StockPresetRecord>> = {};
   private presetNames: readonly string[] = [];
-  private activePresetName = "";
 
   private container: HTMLElement | null = null;
   private stageEl: HTMLDivElement | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private snapshotCanvas: HTMLCanvasElement | null = null;
   private presetSelectEl: HTMLSelectElement | null = null;
+  private mappingSelectEl: HTMLSelectElement | null = null;
   private visualizer: ButterchurnVisualizer | null = null;
-  private lostHandler: ((ev: Event) => void) | null = null;
-  private restoredHandler: (() => void) | null = null;
+  private detachCanvas: (() => void) | null = null;
 
   private bindings: Readonly<Record<string, ResolvedSlotMeta | null>> = {};
   private slotStates: Record<string, string> = {};
+  private readonly seenMarkerIds = new Set<string>();
+  private lastSourceTimeSec = 0;
+  private leftStreamSig: string | null = null;
   private visible = true;
   private disposed = false;
   private contextLost = false;
@@ -71,24 +107,35 @@ export class ButterchurnRenderer implements VisualizationRendererInstance<Butter
   private cssWidth = 320;
   private cssHeight = 200;
   private dpr = 1;
-  private lastRenderMs = -Infinity;
 
-  constructor(
-    initialConfig: ButterchurnConfig,
-    loadEngine: ButterchurnEngineLoader,
-    callbacks: {
-      readonly onContextLost?: () => void;
-      readonly onContextRestored?: () => void;
-      readonly onFatalError?: (err: Error) => void;
-      readonly onConfigUpdate?: (patch: Record<string, unknown>) => void;
-    } = {},
-  ) {
-    this.config = initialConfig;
-    this.loadEngine = loadEngine;
-    this.onContextLost = callbacks.onContextLost;
-    this.onContextRestored = callbacks.onContextRestored;
-    this.onFatalError = callbacks.onFatalError;
-    this.onConfigUpdate = callbacks.onConfigUpdate;
+  constructor(opts: {
+    readonly paneId: string;
+    readonly initialConfig: ButterchurnConfig;
+    readonly loadEngine: ButterchurnEngineLoader;
+    readonly onContextLost?: () => void;
+    readonly onContextRestored?: () => void;
+    readonly onFatalError?: (err: Error) => void;
+    readonly onConfigUpdate?: (patch: Record<string, unknown>) => void;
+  }) {
+    this.paneId = opts.paneId;
+    this.config = validateButterchurnConfig(opts.initialConfig);
+    this.loadEngine = opts.loadEngine;
+    this.onContextLost = opts.onContextLost;
+    this.onContextRestored = opts.onContextRestored;
+    this.onFatalError = opts.onFatalError;
+    this.onConfigUpdate = opts.onConfigUpdate;
+
+    this.sandbox = new ButterchurnSandboxEngine({
+      instanceId: this.paneId,
+      mappingId: this.config.mappingId,
+      config: {
+        vRefUv: this.config.vRefUv,
+        deadbandUv: this.config.deadbandUv,
+        phaseGain: this.config.phaseGain,
+        colorPaletteMode: this.config.colorPaletteMode,
+      },
+    });
+    this.activeRenderProps = this.sandbox.getState().properties;
   }
 
   private isAlive(signal?: AbortSignal): boolean {
@@ -107,72 +154,65 @@ export class ButterchurnRenderer implements VisualizationRendererInstance<Butter
     if (!this.isAlive(signal)) return;
 
     this.engine = engine;
-    this.presets = engine.getPresets();
-    this.presetNames = Object.keys(this.presets);
-    this.activePresetName = this.resolvePresetName(this.config.presetName);
+    this.stockPresets = engine.getPresets();
+    this.presetNames = AUDITED_PRESET_NAMES.filter(
+      (name) => name in this.stockPresets,
+    );
+    if (this.presetNames.length === 0) {
+      throw new Error(
+        "No audited compliant Butterchurn presets found in loaded preset bundle.",
+      );
+    }
 
-    const wrapper = document.createElement("div");
-    wrapper.className = "viz-canvas-wrap viz-butterchurn-wrap";
-    wrapper.dataset.testid = "plugin-butterchurn";
+    const { hud, presetSelectEl, mappingSelectEl } = createButterchurnHudDom({
+      presetNames: this.presetNames,
+      onPresetChange: (presetName) => {
+        this.switchPreset(presetName, undefined, true);
+      },
+      onMappingChange: (mappingId) => {
+        this.switchMapping(mappingId, true);
+      },
+      onNextPreset: () => {
+        this.cyclePreset(1);
+      },
+      onExportLineage: () => {
+        const snap = this.sandbox.getLineageSnapshot();
+        triggerJsonDownload(
+          `butterchurn-lineage-${this.paneId}-${snap.mappingId}.json`,
+          snap,
+        );
+      },
+    });
+    this.presetSelectEl = presetSelectEl;
+    this.mappingSelectEl = mappingSelectEl;
+    this.syncHudSelectors();
 
-    const hud = this.buildHud();
-    const stage = document.createElement("div");
-    stage.className = "viz-butterchurn-stage";
-    stage.style.position = "relative";
-    stage.style.width = "100%";
-    stage.style.height = "100%";
-
-    const snapshot = document.createElement("canvas");
-    snapshot.className = "viz-butterchurn-snapshot";
-    snapshot.dataset.testid = "butterchurn-frozen-snapshot";
-    snapshot.style.display = "none";
-    snapshot.style.position = "absolute";
-    snapshot.style.inset = "0";
-    snapshot.style.width = "100%";
-    snapshot.style.height = "100%";
-    snapshot.style.pointerEvents = "none";
-
+    const { wrapper, stage, snapshot } = createButterchurnStageDom();
     this.stageEl = stage;
     this.snapshotCanvas = snapshot;
-    stage.append(snapshot);
     wrapper.append(hud, stage);
     container.replaceChildren(wrapper);
 
-    this.createFreshCanvasAndVisualizer(0);
+    this.createFreshCanvasAndVisualizer();
   }
 
   ingest(event: DataIngestEvent): void {
     if (this.disposed) return;
     const slot = event.deliverySlotId === "right" ? "right" : "left";
     this.slotStates[slot] = event.frame !== null ? "ready" : event.slotState;
-    if (
-      (event.slotState === "ended" ||
-        event.slotState === "gapped" ||
-        event.slotState === "error") &&
-      event.frame === null
-    ) {
-      // C16-B / DOE-96: Clear ended/gapped/error slot buffer to neutral 128
-      // and freeze immediately so no autonomous motion masquerades as live EEG.
-      if (event.deliverySlotId === "left" || event.deliverySlotId === "right") {
-        this.adapter.reset(event.deliverySlotId);
-      }
-      this.onPauseStateChange(true);
-      return;
-    }
-    if (event.frame?.kind !== "time_series") return;
-    const values = event.frame.samples.map((row) => row[0] ?? 0);
-    this.adapter.ingestSlot(slot, values);
-  }
-
-  private hasTerminalBoundSlot(): boolean {
-    const keys = Object.keys(this.bindings).filter(
-      (k) => this.bindings[k] !== null,
-    );
-    const activeKeys = keys.length > 0 ? keys : Object.keys(this.slotStates);
-    return activeKeys.some((k) => {
-      const s = this.slotStates[k];
-      return s === "ended" || s === "gapped" || s === "error" || s === "paused";
+    if (slot !== "left") return;
+    const res = processLeftTimeSeriesIngest({
+      event,
+      sandbox: this.sandbox,
+      activeStreamSig: this.leftStreamSig,
+      lastSourceTimeSec: this.lastSourceTimeSec,
+      pendingRenderSteps: this.pendingRenderSteps,
+      onTerminalPause: () => {
+        this.onPauseStateChange(true);
+      },
     });
+    this.lastSourceTimeSec = res.lastSourceTimeSec;
+    this.leftStreamSig = res.nextStreamSig;
   }
 
   render(tick: RenderTickState): void {
@@ -189,103 +229,105 @@ export class ButterchurnRenderer implements VisualizationRendererInstance<Butter
       tick.isStaleInput ||
       tick.hasReceivedAnyData === false ||
       Boolean(tick.inactiveReason) ||
-      this.hasTerminalBoundSlot()
+      hasTerminalBoundSlot(this.bindings, this.slotStates)
     ) {
+      this.sandbox.onRenderTick(tick.hostTimestampMs);
       this.onPauseStateChange(true);
-      // F11/F13/C2-F/DOE-96: ZERO visualizer.render() calls while paused, stale,
-      // awaiting first EEG, or in terminal slot state.
       return;
     }
     if (this.pausedOrStale) {
       this.onPauseStateChange(false);
     }
+    this.sandbox.onRenderTick(tick.hostTimestampMs);
 
-    const minFrameGapMs = 1000 / Number(this.config.maxFps);
-    if (
-      Number.isFinite(this.lastRenderMs) &&
-      tick.hostTimestampMs - this.lastRenderMs < minFrameGapMs - 0.5
-    ) {
-      return;
+    if (this.pendingRenderSteps.length === 0) return;
+
+    const queue = this.pendingRenderSteps;
+    this.pendingRenderSteps = [];
+    for (const props of queue) {
+      this.activeRenderProps = props;
+      this.visualizer.render({
+        audioLevels: NEUTRAL_AUDIO_LEVELS,
+        elapsedTime: 1 / 30,
+      });
     }
-    const deltaSec = Number.isFinite(this.lastRenderMs)
-      ? (tick.hostTimestampMs - this.lastRenderMs) / 1000
-      : tick.hostDeltaSec;
-    this.lastRenderMs = tick.hostTimestampMs;
-
-    const audioLevels = this.adapter.packAudioLevels(
-      this.config.vRefUv,
-      this.config.detrendConstant,
-    );
-    // C2-F: elapsedTime must stay strictly > 0 so stock Butterchurn never hits
-    // its wall-clock fallback; speed is applied once at the backend emitter.
-    this.visualizer.render({
-      audioLevels,
-      elapsedTime: Math.max(1e-4, deltaSec),
-    });
-    // F13: Capture 2D backing snapshot synchronously while the non-preserved
-    // WebGL2 drawing buffer still holds the freshly rendered frame.
-    this.captureFrozenSnapshot();
+    capture2dSnapshot(this.canvas, this.snapshotCanvas);
   }
 
   onPauseStateChange(pausedOrStale: boolean): void {
     if (this.disposed || pausedOrStale === this.pausedOrStale) return;
     this.pausedOrStale = pausedOrStale;
     if (pausedOrStale) {
-      this.lastRenderMs = -Infinity;
-      this.showFrozenSnapshot();
-    } else {
-      this.hideFrozenSnapshot();
-      if (this.pendingResize) {
-        const next = this.pendingResize;
-        this.pendingResize = null;
-        this.applyActiveResize(next);
-      }
+      if (this.snapshotCanvas) this.snapshotCanvas.style.display = "block";
+      return;
+    }
+    if (this.snapshotCanvas) this.snapshotCanvas.style.display = "none";
+    if (this.pendingResize) {
+      const next = this.pendingResize;
+      this.pendingResize = null;
+      this.applyActiveResize(next);
     }
   }
 
   reset(event: ResetEvent): void {
+    if (this.disposed) return;
     const slotId = event.scope.deliverySlotId;
-    if (slotId === "left") {
-      this.adapter.reset("left");
-      delete this.slotStates.left;
-    } else if (slotId === "right") {
-      this.adapter.reset("right");
-      delete this.slotStates.right;
-    } else {
-      this.adapter.reset();
-      this.slotStates = {};
+    if (slotId && slotId !== "left") {
+      const nextStates: Record<string, string> = {};
+      for (const [k, v] of Object.entries(this.slotStates)) {
+        if (k !== slotId) nextStates[k] = v;
+      }
+      this.slotStates = nextStates;
+      return;
     }
+    this.slotStates = {};
+    this.pendingRenderSteps = [];
+    this.seenMarkerIds.clear();
+    this.leftStreamSig = null;
+    this.lastSourceTimeSec = event.playbackPositionSec ?? 0;
+    this.sandbox.applyEvent({
+      kind: "reset",
+      reason: event.reason,
+      sourceTimeSec: this.lastSourceTimeSec,
+    });
+    this.activeRenderProps = this.sandbox.getState().properties;
+    clear2dCanvas(this.snapshotCanvas);
+    this.createFreshCanvasAndVisualizer();
   }
 
   onBindingsChange(
     meta: Readonly<Record<string, ResolvedSlotMeta | null>>,
   ): void {
-    const nextStates: Record<string, string> = {};
-    for (const [slotId, nextInfo] of Object.entries(meta)) {
-      const prevInfo = this.bindings[slotId];
-      const prevState = this.slotStates[slotId];
-      if (
-        prevState &&
-        nextInfo &&
-        prevInfo?.streamOutputKey === nextInfo.streamOutputKey &&
-        prevInfo.outputId === nextInfo.outputId &&
-        prevInfo.streamEpoch === nextInfo.streamEpoch
-      ) {
-        nextStates[slotId] = prevState;
-      }
-    }
+    this.slotStates = retainSlotStatesForBindings(
+      this.bindings,
+      this.slotStates,
+      meta,
+    );
     this.bindings = meta;
-    this.slotStates = nextStates;
   }
 
-  onConfigChange(nextConfig: ButterchurnConfig): void {
+  onConfigChange(rawNext: ButterchurnConfig): void {
+    const nextConfig = validateButterchurnConfig(rawNext);
+    const curState = this.sandbox.getState();
     this.config = nextConfig;
-    if (nextConfig.presetName.length > 0) {
-      const nextPreset = this.resolvePresetName(nextConfig.presetName);
-      if (nextPreset && nextPreset !== this.activePresetName) {
-        this.selectPreset(nextPreset, nextConfig.blendSeconds);
-      }
+
+    if (nextConfig.presetName !== curState.presetName) {
+      this.switchPreset(nextConfig.presetName, nextConfig.mappingId, false);
+      return;
     }
+    if (nextConfig.mappingId !== curState.mappingId) {
+      this.switchMapping(nextConfig.mappingId, false);
+    }
+    applySettingsConfigDiff({
+      nextConfig,
+      sandbox: this.sandbox,
+      lastSourceTimeSec: this.lastSourceTimeSec,
+      pendingRenderSteps: this.pendingRenderSteps,
+    });
+  }
+
+  onMarkersChange(markers: readonly MarkerOverlayItem[]): void {
+    recordUnseenMarkers(markers, this.seenMarkerIds, this.sandbox);
   }
 
   onVisibilityChange(visible: boolean): void {
@@ -300,8 +342,6 @@ export class ButterchurnRenderer implements VisualizationRendererInstance<Butter
       dpr: Math.max(1, dpr),
     };
     if (this.pausedOrStale) {
-      // F13: Defer WebGL resize while paused so the frozen 2D snapshot scales
-      // cleanly with 0 visualizer.render() calls.
       this.pendingResize = next;
       return;
     }
@@ -309,177 +349,162 @@ export class ButterchurnRenderer implements VisualizationRendererInstance<Butter
   }
 
   describeMapping(): readonly DriverMappingEntry[] {
-    return describeButterchurnMapping(
-      this.config,
-      this.bindings,
-      this.adapter.getLastClippedSamples(),
-    );
+    const state = this.sandbox.getState();
+    const rec = getAuditedPresetRecord(state.presetName);
+    const snap = this.sandbox.getLineageSnapshot();
+    return describeButterchurnMapping({
+      config: this.config,
+      bindings: this.bindings,
+      state,
+      disposition: rec?.disposition ?? "unsupported_excluded",
+      recentEventCount: snap.recentEvents.length,
+    });
+  }
+
+  describeTraceDetails(): readonly InputTraceDetail[] {
+    const state = this.sandbox.getState();
+    const snap = this.sandbox.getLineageSnapshot();
+    return buildButterchurnTraceDetails({
+      state,
+      disposition: snap.complianceDisposition,
+      recentEvents: snap.recentEvents,
+      migratedFromPreset: this.config.migratedFromPreset,
+    });
+  }
+
+  exportLineageSnapshot(): Readonly<Record<string, unknown>> {
+    return this.sandbox.getLineageSnapshot() as unknown as Readonly<
+      Record<string, unknown>
+    >;
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.detachCanvasListeners();
+    this.detachCanvas?.();
+    this.detachCanvas = null;
     releaseCanvasWebglContext(this.canvas);
     this.visualizer = null;
     this.canvas = null;
     this.snapshotCanvas = null;
     this.stageEl = null;
     this.presetSelectEl = null;
+    this.mappingSelectEl = null;
+    this.pendingRenderSteps = [];
     this.container?.replaceChildren();
     this.container = null;
   }
 
-  private resolvePresetName(requested: string): string {
-    if (requested && requested in this.presets) return requested;
-    return this.presetNames[0] ?? "";
+  private switchPreset(
+    presetName: string,
+    requestedMappingId: string | undefined,
+    notifyHost: boolean,
+  ): void {
+    if (!(presetName in this.stockPresets)) return;
+    this.pendingRenderSteps = [];
+    this.leftStreamSig = null;
+    this.config = applyPresetSwitch({
+      presetName,
+      requestedMappingId,
+      config: this.config,
+      sandbox: this.sandbox,
+      lastSourceTimeSec: this.lastSourceTimeSec,
+      visualizer: this.visualizer,
+      contextLost: this.contextLost,
+      stockPresets: this.stockPresets,
+      getProps: () => this.activeRenderProps,
+    });
+    this.activeRenderProps = this.sandbox.getState().properties;
+    this.syncHudSelectors();
+    clear2dCanvas(this.snapshotCanvas);
+    if (notifyHost) {
+      this.onConfigUpdate?.({
+        presetName: this.config.presetName,
+        mappingId: this.config.mappingId,
+        migratedFromPreset: undefined,
+      });
+    }
   }
 
-  private selectPreset(
-    name: string,
-    blendSeconds: number,
-    notifyHost = false,
-  ): void {
-    const preset = this.presets[name] as
-      Readonly<Record<string, unknown>> | undefined;
-    if (!preset) return;
-    this.activePresetName = name;
-    this.config = { ...this.config, presetName: name };
-    if (this.presetSelectEl && this.presetSelectEl.value !== name) {
-      this.presetSelectEl.value = name;
-    }
-    if (this.visualizer && !this.contextLost) {
-      this.visualizer.loadPreset(preset, blendSeconds);
-    }
+  private switchMapping(mappingId: string, notifyHost: boolean): void {
+    this.config = applyMappingSwitch({
+      mappingId,
+      config: this.config,
+      sandbox: this.sandbox,
+      lastSourceTimeSec: this.lastSourceTimeSec,
+      pendingRenderSteps: this.pendingRenderSteps,
+    });
+    this.syncHudSelectors();
     if (notifyHost) {
-      this.onConfigUpdate?.({ presetName: name });
+      this.onConfigUpdate?.({
+        mappingId: this.config.mappingId,
+        migratedFromPreset: undefined,
+      });
     }
   }
 
   private cyclePreset(delta: 1 | -1): void {
     if (this.presetNames.length === 0) return;
-    const idx = Math.max(0, this.presetNames.indexOf(this.activePresetName));
+    const cur = this.sandbox.getState().presetName;
+    const idx = Math.max(0, this.presetNames.indexOf(cur));
     const nextIdx =
       (idx + delta + this.presetNames.length) % this.presetNames.length;
-    this.selectPreset(
-      this.presetNames[nextIdx],
-      this.config.blendSeconds,
-      true,
-    );
+    this.switchPreset(this.presetNames[nextIdx], undefined, true);
   }
 
-  private buildHud(): HTMLDivElement {
-    const hud = document.createElement("div");
-    hud.className = "viz-canvas-hud viz-butterchurn-hud";
-
-    const select = document.createElement("select");
-    select.setAttribute("aria-label", "Butterchurn preset");
-    select.dataset.testid = "butterchurn-preset-select";
-    for (const name of this.presetNames) {
-      const opt = document.createElement("option");
-      opt.value = name;
-      opt.textContent = name;
-      select.append(opt);
-    }
-    select.value = this.activePresetName;
-    select.addEventListener("change", () => {
-      this.selectPreset(select.value, this.config.blendSeconds, true);
+  private syncHudSelectors(): void {
+    const state = this.sandbox.getState();
+    syncButterchurnHudSelectors({
+      presetSelectEl: this.presetSelectEl,
+      mappingSelectEl: this.mappingSelectEl,
+      curPreset: state.presetName,
+      curMapping: state.mappingId,
     });
-
-    const nextBtn = document.createElement("button");
-    nextBtn.type = "button";
-    nextBtn.textContent = "Next Preset";
-    nextBtn.dataset.testid = "butterchurn-preset-next";
-    nextBtn.addEventListener("click", () => {
-      this.cyclePreset(1);
-    });
-
-    this.presetSelectEl = select;
-    hud.append(select, nextBtn);
-    return hud;
   }
 
-  private detachCanvasListeners(): void {
-    if (this.canvas && this.lostHandler) {
-      this.canvas.removeEventListener("webglcontextlost", this.lostHandler);
-    }
-    if (this.canvas && this.restoredHandler) {
-      this.canvas.removeEventListener(
-        "webglcontextrestored",
-        this.restoredHandler,
-      );
-    }
-    this.lostHandler = null;
-    this.restoredHandler = null;
-  }
-
-  private createFreshCanvasAndVisualizer(blendSeconds: number): void {
+  private createFreshCanvasAndVisualizer(): void {
     if (!this.engine || !this.stageEl || this.disposed) return;
-    const oldCanvas = this.canvas;
-    this.detachCanvasListeners();
-    this.visualizer = null;
-    if (oldCanvas) {
-      // F25: Explicitly release the restored/old WebGL context BEFORE
-      // allocating its replacement so gpuContextsRequired: 1 is never exceeded.
-      releaseCanvasWebglContext(oldCanvas);
-      oldCanvas.remove();
-      this.canvas = null;
-    }
-
-    const canvas = document.createElement("canvas");
-    canvas.className = "viz-canvas";
-    canvas.dataset.testid = "butterchurn-canvas";
     const pixelW = Math.max(1, Math.round(this.cssWidth * this.dpr));
     const pixelH = Math.max(1, Math.round(this.cssHeight * this.dpr));
-    canvas.width = pixelW;
-    canvas.height = pixelH;
-    canvas.style.width = "100%";
-    canvas.style.height = "100%";
-
-    this.lostHandler = (ev: Event) => {
-      ev.preventDefault();
-      this.contextLost = true;
-      this.visualizer = null;
-      this.onContextLost?.();
-    };
-    this.restoredHandler = () => {
-      if (this.disposed) return;
-      // F11: Direct render() on an invalidated Butterchurn instance draws 0
-      // pixels after webglcontextrestored — recreate a fresh canvas & visualizer.
-      try {
-        this.contextLost = false;
-        this.adapter.reset();
-        this.createFreshCanvasAndVisualizer(0);
-        this.onContextRestored?.();
-      } catch (err: unknown) {
-        this.onFatalError?.(
-          err instanceof Error
-            ? err
-            : new Error("Butterchurn context restoration failed"),
-        );
-      }
-    };
-    canvas.addEventListener("webglcontextlost", this.lostHandler);
-    canvas.addEventListener("webglcontextrestored", this.restoredHandler);
-
-    if (this.snapshotCanvas) {
-      this.stageEl.insertBefore(canvas, this.snapshotCanvas);
-    } else {
-      this.stageEl.append(canvas);
-    }
-    this.canvas = canvas;
-
-    const viz = this.engine.createVisualizer(null, canvas, {
-      width: pixelW,
-      height: pixelH,
-      pixelRatio: 1,
-      textureRatio: 1,
+    const handles = mountFreshButterchurnCanvas({
+      engine: this.engine,
+      stageEl: this.stageEl,
+      snapshotCanvas: this.snapshotCanvas,
+      oldCanvas: this.canvas,
+      oldDetach: this.detachCanvas,
+      pixelW,
+      pixelH,
+      activePreset: this.sandbox.getState().presetName,
+      stockPresets: this.stockPresets,
+      getProps: () => this.activeRenderProps,
+      onLost: () => {
+        this.contextLost = true;
+        this.visualizer = null;
+        this.onContextLost?.();
+      },
+      onRestored: () => {
+        if (this.disposed) return;
+        try {
+          this.contextLost = false;
+          this.createFreshCanvasAndVisualizer();
+          if (this.sandbox.getState().stepIndex > 0) {
+            this.pendingRenderSteps.push({
+              ...this.sandbox.getState().properties,
+            });
+          }
+          this.onContextRestored?.();
+        } catch (err: unknown) {
+          this.onFatalError?.(
+            err instanceof Error
+              ? err
+              : new Error("Butterchurn context restoration failed"),
+          );
+        }
+      },
     });
-    viz.setRendererSize(pixelW, pixelH);
-    this.visualizer = viz;
-    if (this.activePresetName && this.activePresetName in this.presets) {
-      viz.loadPreset(this.presets[this.activePresetName], blendSeconds);
-    }
+    this.canvas = handles.canvas;
+    this.visualizer = handles.visualizer;
+    this.detachCanvas = handles.detach;
   }
 
   private applyActiveResize(next: PendingSize): void {
@@ -496,35 +521,6 @@ export class ButterchurnRenderer implements VisualizationRendererInstance<Butter
       this.visualizer.setRendererSize(pixelW, pixelH);
     }
   }
-
-  private captureFrozenSnapshot(): void {
-    if (!this.canvas || !this.snapshotCanvas) return;
-    if (
-      this.snapshotCanvas.width !== this.canvas.width ||
-      this.snapshotCanvas.height !== this.canvas.height
-    ) {
-      this.snapshotCanvas.width = this.canvas.width;
-      this.snapshotCanvas.height = this.canvas.height;
-    }
-    try {
-      const ctx2d = this.snapshotCanvas.getContext("2d");
-      ctx2d?.drawImage(this.canvas, 0, 0);
-    } catch {
-      // jsdom does not implement 2D canvas drawing.
-    }
-  }
-
-  private showFrozenSnapshot(): void {
-    if (this.snapshotCanvas) {
-      this.snapshotCanvas.style.display = "block";
-    }
-  }
-
-  private hideFrozenSnapshot(): void {
-    if (this.snapshotCanvas) {
-      this.snapshotCanvas.style.display = "none";
-    }
-  }
 }
 
 export function createButterchurnRenderer(
@@ -538,7 +534,10 @@ export function createButterchurnRenderer(
   },
   loader: ButterchurnEngineLoader = loadButterchurnEngine,
 ): VisualizationRendererInstance<ButterchurnConfig> {
-  return new ButterchurnRenderer(init.initialConfig, loader, {
+  return new ButterchurnRenderer({
+    paneId: init.paneId,
+    initialConfig: init.initialConfig,
+    loadEngine: loader,
     onContextLost: init.onContextLost,
     onContextRestored: init.onContextRestored,
     onFatalError: init.onFatalError,

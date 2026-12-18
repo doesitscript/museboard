@@ -1,10 +1,9 @@
 /**
- * Plugin 02: Butterchurn Preset Engine — Exploratory WebGL2 descriptor
- * (Phase 4, F01, F06, F11, F13, C2-F, C3-D, UD-01a).
+ * Plugin 02: Butterchurn Preset Engine — Route A EEG-Driven Sandbox (W07 / W08).
  *
  * Origin: adapts stock butterchurn@2.6.7 (gitHead d90f271be02969d8f16a3ed6b6960c971da6eff9,
- * MIT) and butterchurn-presets@2.4.7 (MIT) via Option A 1,024-byte waveform
- * feeding inside plugin-local adapter.ts.
+ * MIT) and butterchurn-presets@2.4.7 (MIT) via host-side Float64 feature/state engine
+ * and audited JS closure injection (no node_modules patches).
  *
  * Deprecation/removal: delete frontend/src/visualization/plugins/butterchurn/
  * and its single entry in plugins/builtin.ts; all core contracts, captures,
@@ -21,6 +20,7 @@ import {
   BUTTERCHURN_CAPABILITIES,
   BUTTERCHURN_CONFIG_FIELDS,
   DEFAULT_BUTTERCHURN_CONFIG,
+  migrateButterchurnConfig,
   validateButterchurnConfig,
   type ButterchurnConfig,
 } from "./config";
@@ -46,9 +46,9 @@ function buildSlotProjection(
 export const butterchurnPlugin: VisualizationPluginDescriptor<ButterchurnConfig> =
   {
     pluginId: "butterchurn",
-    pluginVersion: "1.0.0",
+    pluginVersion: "2.0.0",
     contractVersion: 1,
-    configSchemaVersion: 1,
+    configSchemaVersion: 2,
     displayName: "Butterchurn Presets",
     mode: "exploratory",
     userInputSlots: [
@@ -85,6 +85,7 @@ export const butterchurnPlugin: VisualizationPluginDescriptor<ButterchurnConfig>
     capabilities: BUTTERCHURN_CAPABILITIES,
     defaultConfig: () => ({ ...DEFAULT_BUTTERCHURN_CONFIG }),
     validateConfig: validateButterchurnConfig,
+    migrateConfig: migrateButterchurnConfig,
     resolveSubscriptions(userBindings): readonly StreamSubscriptionRequest[] {
       const leftBinding = userBindings.left ?? userBindings.signal ?? null;
       const rightBinding = userBindings.right ?? leftBinding;

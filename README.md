@@ -12,6 +12,18 @@ Start with `nvm use`, `uv sync --locked`, `npm ci`, and `npm run dev`; open <htt
 - **Optional native LibMuse bridge:** set `MUSEBOARD_TRANSPORT=libmuse` and `MUSEBOARD_SDK_ROOT` pointing to the homelab share's `downloads/` folder (supports `8.0.5` on macOS 12.3+ and `8.0.9` on macOS 13.5+ via `MUSEBOARD_SDK_VERSION`). See [native/macos/README.md](native/macos/README.md) and [docs/LABS.md](docs/LABS.md).
 - **Local storage:** SQLite metadata lives in ignored `data/museboard.sqlite`; raw recordings and offline review reports live in ignored `recordings/`.
 
+### Explore DOE-104 in the application
+
+On the DOE-104 branch, `npm run dev` serves the integrated Butterchurn EEG mappings.
+Open **Visualization**, choose **Butterchurn Presets**, click **+ Add Pane**, and
+select a saved capture or an active live source. The app does not generate demo
+EEG just by starting. Six audited presets and seven mappings are available.
+
+Follow the [DOE-104 application walkthrough](experiments/butterchurn-eeg-sandbox/README.md#run-the-application-and-evaluate-doe-104)
+for preset/mapping comparisons, settings, mapping details, pause/replay, independent
+panes and save/load. It also explains the standalone proof versus application
+integration and provides browser tests using synthetic EEG without hardware.
+
 ### Verification commands
 
 ```bash

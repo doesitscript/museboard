@@ -47,6 +47,7 @@ export interface WorkspacePaneModel {
   readonly title: string;
   readonly pluginId: string;
   readonly pluginConfig: Record<string, unknown>;
+  readonly loadedConfigSchemaVersion?: number;
   readonly sourceValue: string;
   readonly channelModeId: string;
   readonly primaryLogicalSourceId?: string | null;
@@ -212,6 +213,20 @@ function buildLocalPlayback(pane: WorkspacePaneModel) {
   };
 }
 
+function resolvePaneConfigVersion(
+  pane: WorkspacePaneModel,
+  loadedSchemaVersion: number | undefined,
+): number {
+  if (loadedSchemaVersion !== undefined) return loadedSchemaVersion;
+  if (pane.loadedConfigSchemaVersion !== undefined) {
+    return pane.loadedConfigSchemaVersion;
+  }
+  return pane.pluginId === "butterchurn" &&
+    typeof pane.pluginConfig.mappingId === "string"
+    ? 2
+    : 1;
+}
+
 function serializeOnePane(
   pane: WorkspacePaneModel,
   acc: BuildAccum,
@@ -230,7 +245,10 @@ function serializeOnePane(
     title: pane.title,
     pluginId: pane.pluginId,
     pluginVersion: loaded?.pluginVersion ?? "1.0.0",
-    configSchemaVersion: loaded?.configSchemaVersion ?? 1,
+    configSchemaVersion: resolvePaneConfigVersion(
+      pane,
+      loaded?.configSchemaVersion,
+    ),
     pluginConfig: { ...pane.pluginConfig },
     presetId,
     userSlotRefs: buildPaneSlotRefs(pane, primarySlotId, acc),
@@ -369,13 +387,27 @@ function reconstructOnePane(
 
   const resolved = resolveReconstructedSlot(pane, ref, ctx, true);
   const secondarySlots = reconstructSecondarySlots(pane, primarySlotKey, ctx);
-  const pluginConfig: Record<string, unknown> = { ...pane.pluginConfig };
+  const rawPluginConfig: Record<string, unknown> = { ...pane.pluginConfig };
   if (
     pane.presetId &&
-    (typeof pluginConfig.presetName !== "string" ||
-      pluginConfig.presetName.length === 0)
+    (typeof rawPluginConfig.presetName !== "string" ||
+      rawPluginConfig.presetName.length === 0)
   ) {
-    pluginConfig.presetName = pane.presetId;
+    rawPluginConfig.presetName = pane.presetId;
+  }
+  const loaded = getLoadedPlugin(pane.pluginId);
+  let pluginConfig: Record<string, unknown> = rawPluginConfig;
+  let loadedConfigSchemaVersion = pane.configSchemaVersion;
+  if (
+    loaded &&
+    pane.configSchemaVersion < loaded.configSchemaVersion &&
+    loaded.migrateConfig
+  ) {
+    pluginConfig = loaded.migrateConfig(
+      pane.configSchemaVersion,
+      rawPluginConfig,
+    );
+    loadedConfigSchemaVersion = loaded.configSchemaVersion;
   }
 
   return {
@@ -383,6 +415,7 @@ function reconstructOnePane(
     title: pane.title,
     pluginId: pane.pluginId,
     pluginConfig,
+    loadedConfigSchemaVersion,
     sourceValue: resolved.sourceValue,
     channelModeId: ref
       ? modeIdFromProjection(

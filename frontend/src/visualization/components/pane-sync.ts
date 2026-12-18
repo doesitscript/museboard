@@ -19,6 +19,7 @@ import type {
 } from "../experiment-serializer";
 import type { PaneInstanceManager } from "../instance-manager";
 import type { MarkerOverlayChannel } from "../marker-channel";
+import type { InputTraceDetail } from "../pane-traceability";
 import {
   evaluatePaneClockPlan,
   type EffectiveSlotWindow,
@@ -81,6 +82,7 @@ export interface SyncPaneBindingsArgs {
     e: IncompatibleInputError | string | null,
   ) => void;
   readonly setMappingEntries: (m: readonly DriverMappingEntry[]) => void;
+  readonly setInstanceTraceDetails?: (d: readonly InputTraceDetail[]) => void;
 }
 
 function defaultSecondarySelection(
@@ -433,7 +435,10 @@ async function finalizePaneReconcile(
   );
   await binder.reconcile(reqs, labelMap);
   const inst = instanceManager.getInstance(pane.paneId);
-  if (isAlive() && inst) a.setMappingEntries(inst.describeMapping());
+  if (isAlive() && inst) {
+    a.setMappingEntries(inst.describeMapping());
+    a.setInstanceTraceDetails?.(inst.describeTraceDetails?.() ?? []);
+  }
 }
 
 /** Resolve all declared pane user slots, validate UD-02 clock rules, and reconcile subscriptions. */

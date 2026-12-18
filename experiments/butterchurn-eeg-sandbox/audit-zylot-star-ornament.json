@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "1.0.0",
+  "presetName": "Zylot - Star Ornament",
+  "presetSource": "butterchurn-presets@2.4.7",
+  "engineSource": "butterchurn@2.6.7 (gitHead d90f271be02969d8f16a3ed6b6960c971da6eff9)",
+  "structuralContrastToMig085": {
+    "enabledWaves": 0,
+    "enabledShapes": 4,
+    "hasPixelEqs": true,
+    "customWarpShader": false,
+    "customCompShader": false,
+    "notes": "Whereas _Mig_085 uses 2 custom waves + custom warp/comp shaders + no pixel_eqs, Zylot - Star Ornament uses 4 custom shapes + per-vertex pixel_eqs + default warp/comp shaders."
+  },
+  "exploratoryInterpretation": {
+    "mappingId": "star_ornament_r02_orbit_r01_shift_v1",
+    "question": "How large are local AC voltage fluctuations (R02 AC RMS) alongside window DC mean polarity (R01) and spectral centroid (R05) in a 0.25 s window?",
+    "biologicalClaim": "NONE. Exploratory synthetic/structural mapping only; does not infer brain state, frequency bands, or electrode contact quality."
+  },
+  "retainedMachinery": [
+    {
+      "path": "shapes[0] (3-sided central ornament polygon)",
+      "classification": "data_derived",
+      "role": "Renders central triangle with controllable position (x, y), radius (rad), rotation (ang), inner/outer colors (r/g/b/r2/g2/b2), and border opacity (border_a)."
+    },
+    {
+      "path": "shapes[1..3] (three textured orbiting circular/29-gon satellites, additive=1, textured=1)",
+      "classification": "data_derived",
+      "role": "Orbit around (0.5 + centerShiftX, 0.5 + centerShiftY) at 120-degree phase offsets driven by orbitAngle, orbitRadius, and satRad."
+    },
+    {
+      "path": "pixel_eqs (per-vertex zoom & rot)",
+      "classification": "data_derived",
+      "role": "Replaces stock random/treb pixel_eqs with bounded data-driven radial zoom/rotation."
+    },
+    {
+      "path": "baseVals (decay=0.97, echo_zoom=0.996629, echo_orient=1, gammaadj=1, darken=1) & default warp/comp shaders",
+      "classification": "necessary_deterministic_presentation",
+      "role": "Retains the echo-zoom decay trail (decay tightened cleanly from 0.997 to 0.97; shapes[0] a/a2 fixed to 1.0) without custom shader noise or time."
+    }
+  ],
+  "mutedOrReplacedInfluences": [
+    {
+      "path": "frame_eqs_str (stock mod(frame,15) + bass/mid/treb_att spring oscillator)",
+      "classification": "uncontrolled_or_audio_bucket_coupled",
+      "reason": "Driven by AudioLevels buckets (with longAvg < 0.001 -> 1.0 fallback) and Butterchurn frame counter mod(frame, 15).",
+      "action": "Replaced via JS closure frame_eqs reading source-stepped centerShiftX, centerShiftY, vertexRot, vertexZoomDelta."
+    },
+    {
+      "path": "pixel_eqs_str (a.zoom += q1*q2*2; a.rot = 10 + a.rad*a.treb*0.1)",
+      "classification": "uncontrolled_or_audio_bucket_coupled",
+      "reason": "Uses stock treb bucket and huge fixed rot=10 offset.",
+      "action": "Replaced via JS closure pixel_eqs applying bounded vertexZoomDelta and vertexRot."
+    },
+    {
+      "path": "shapes[0..3].frame_eqs_str (bassspin + Math.sin(time))",
+      "classification": "uncontrolled_decorative_time_and_audio",
+      "reason": "Couples satellite orbits to bass threshold and cycles r2/g2/b2 with Math.sin(time).",
+      "action": "Replaced via JS closures computing exact deterministic shape geometry/colors from R02/R01/R05."
+    },
+    {
+      "path": "baseVals.wave_a (0.001185) and baseVals.warp (0.01)",
+      "classification": "uncontrolled_decorative_time_and_audio",
+      "reason": "wave_a reads stock timeByteArray; warp=0.01 runs Renderer.runPixelEquations sinusoidal time warp.",
+      "action": "Both set to 0 in adapted preset clone."
+    },
+    {
+      "path": "loadPreset(..., blendTime) and un-gated render()",
+      "classification": "uncontrolled_randomness_and_cadence",
+      "reason": "BlendPattern uses Math.random(); un-gated render() advances time/feedback.",
+      "action": "blendTime fixed at 0; render() invoked strictly on source/config steps with neutral 128 audio arrays."
+    }
+  ],
+  "shaderAudit": {
+    "warp": "empty (default Butterchurn warp shader, zero sampler_noise_*, zero rand_*, zero time)",
+    "comp": "empty (default Butterchurn comp shader, zero sampler_noise_*, zero rand_*, zero time)"
+  },
+  "controlAccessRoute": "public_api_loadPreset_js_closures"
+}

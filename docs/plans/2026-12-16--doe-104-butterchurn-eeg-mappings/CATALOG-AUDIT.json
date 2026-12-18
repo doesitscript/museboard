@@ -1,0 +1,3347 @@
+{
+  "schemaVersion": "1.0.0",
+  "presetPackage": "butterchurn-presets@2.4.7",
+  "engineVersion": "butterchurn@2.6.7",
+  "auditRules": [
+    "sampler_noise_*",
+    "rand_frame",
+    "rand_preset",
+    "time"
+  ],
+  "summary": {
+    "totalPresets": 100,
+    "cleanShaderPresets": 47,
+    "shaderBlockedPresets": 53,
+    "byDisposition": {
+      "compliant_closure_adapted": 6,
+      "shader_adapted_with_provenance": 0,
+      "unsupported_excluded": 94
+    },
+    "excludedBreakdown": {
+      "shader_noise_rand_or_time": 53,
+      "clean_shader_unadapted_equations": 41
+    }
+  },
+  "presets": [
+    {
+      "presetName": "$$$ Royal - Mashup (197)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 3,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.00052,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.97,
+        "rot": -6.27999
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "$$$ Royal - Mashup (220)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 3,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 4.1,
+        "decay": 0.95,
+        "zoom": 0.99951,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "$$$ Royal - Mashup (431)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "rand_preset",
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [
+        "rand_preset",
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.00054,
+        "wave_a": 0.001,
+        "decay": null,
+        "zoom": 1.00901,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, rand_preset, sampler_noise_*, time."
+    },
+    {
+      "presetName": "Aderrasi + Geiss - Airhandler (Kali Mix) - Canvas Mix",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": false,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.0101,
+        "wave_a": 3.072644,
+        "decay": 0.95,
+        "zoom": 0.999513,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "Aderrasi - Potion of Spirits",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001185,
+        "decay": 1,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Aderrasi - Songflower (Moss Posy)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 1,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Aderrasi - Storm of the Eye (Thunder) - mash0000 - quasi pseudo meta concentrics",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 100,
+        "decay": 0.97,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): sampler_noise_*."
+    },
+    {
+      "presetName": "An AdamFX n Martin Infusion 2 flexi - Why The Sky Looks Diffrent Today - AdamFx n Martin Infusion - Tack Tile Disfunction B",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.009,
+        "decay": 1,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "Cope - The Neverending Explosion of Red Liquid Fire",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 1,
+        "zoom": 1.0697,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "Eo.S. + Phat - cubetrace - v2",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 2,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 4,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.96,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Eo.S. + Zylot - skylight (Stained Glass Majesty mix)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 3,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.019788,
+        "decay": 0.95,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Eo.S. - glowsticks v2 05 and proton lights (+Krash′s beat code) _Phat_remix02b",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 4,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.033004,
+        "wave_a": 0.001,
+        "decay": 0.96,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Flexi + Martin - astral projection",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [
+        "sampler_noise_*",
+        "time"
+      ],
+      "enabledWaveCount": 4,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 4,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.11563,
+        "wave_a": 0.001,
+        "decay": 0.9,
+        "zoom": 0.9901,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): sampler_noise_*, time."
+    },
+    {
+      "presetName": "Flexi + Martin - cascading decay swing",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 1,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "Flexi + amandio c - piercing 05 - Kopie (2) - Kopie",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0,
+        "wave_a": 0,
+        "decay": null,
+        "zoom": null,
+        "rot": 0.006
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "Flexi + stahlregen - jelly showoff parade",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.13126,
+        "wave_a": 0.207,
+        "decay": 1,
+        "zoom": 1.05971,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Flexi - alien fish pond",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.08563,
+        "wave_a": 0.004,
+        "decay": null,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): sampler_noise_*."
+    },
+    {
+      "presetName": "Flexi - area 51",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.20929,
+        "wave_a": 0.9,
+        "decay": 0.995,
+        "zoom": 0.99951,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Flexi - infused with the spiral",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01743,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Flexi - mindblob [shiny mix]",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 2.789,
+        "decay": 1,
+        "zoom": 0.9901,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Flexi - mindblob mix",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.99213,
+        "wave_a": 0.004,
+        "decay": 1,
+        "zoom": 0.99951,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Flexi - predator-prey-spirals",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.8,
+        "zoom": 0.9901,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "Flexi - smashing fractals [acid etching mix]",
+      "disposition": "compliant_closure_adapted",
+      "exclusionCategory": null,
+      "archetype": "acid_etching_shaders_plus_concentric_shapes",
+      "mappingIds": [
+        "smashing_fractals_r02_rings_r01_tint_v1"
+      ],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 3,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.13291,
+        "wave_a": 0.004,
+        "decay": 1,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [
+        "shapes[0..2] concentric 100-sided additive rings rad/ang/x/y/RGB",
+        "zoom & custom blur-gradient acid-etching warp/comp shaders"
+      ],
+      "mutedInfluences": [
+        "baseVals.warp=0",
+        "baseVals.wave_a=0",
+        "blendTime=0",
+        "neutral 128 audioLevels",
+        "stock bass/treb/fps closures replaced"
+      ],
+      "reason": "Zero forbidden GLSL tokens in warp/comp; authored Route A closure adapter passes audit-gate.ts."
+    },
+    {
+      "presetName": "Flexi - truly soft piece of software - this is generic texturing (Jelly) ",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.004,
+        "decay": 1,
+        "zoom": 0.9901,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Flexi, fishbrain, Geiss + Martin - tokamak witchery",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 4,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.19788,
+        "wave_a": 0.001,
+        "decay": 1,
+        "zoom": 1.004,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "Flexi, martin + geiss - dedicated to the sherwin maxawow",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 1,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "Fumbling_Foo & Flexi, Martin, Orb, Unchained - Star Nova v7b",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0,
+        "wave_a": 0.001,
+        "decay": 1,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Geiss + Flexi + Martin - disconnected",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame"
+      ],
+      "warpForbiddenTokens": [
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.925,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame."
+    },
+    {
+      "presetName": "Geiss - Cauldron - painterly 2 (saturation remix)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": false,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.21786,
+        "wave_a": 2.707,
+        "decay": null,
+        "zoom": 1.014,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Geiss - Reaction Diffusion 2",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.000536,
+        "wave_a": 0,
+        "decay": null,
+        "zoom": 1.009006,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "Geiss - Spiral Artifact",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0,
+        "wave_a": 100,
+        "decay": 1,
+        "zoom": 0.96971,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Geiss - Thumb Drum",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.278033,
+        "wave_a": 0,
+        "decay": null,
+        "zoom": 1.00496,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "Geiss, Flexi + Stahlregen - Thumbdrum Tokamak [crossfiring aftermath jelly mashup]",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.19788,
+        "wave_a": 0,
+        "decay": null,
+        "zoom": 1.004,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "Goody - The Wild Vort",
+      "disposition": "compliant_closure_adapted",
+      "exclusionCategory": null,
+      "archetype": "mirrored_vortex_shaders_plus_shape_and_angular_pixel_eqs",
+      "mappingIds": [
+        "wild_vort_r02_twist_r05_centroid_v1"
+      ],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 1,
+        "zoom": 0.86978,
+        "rot": null
+      },
+      "retainedControls": [
+        "shapes[0] 20-sided textured additive core x/y/rad/ang/RGB",
+        "pixel_eqs angular vortex rot(ang, q1)",
+        "zoom & mirrored warp/comp feedback shaders"
+      ],
+      "mutedInfluences": [
+        "baseVals.warp=0",
+        "baseVals.wave_a=0",
+        "blendTime=0",
+        "neutral 128 audioLevels",
+        "stock pixel_eqs time/mid_att replaced with host phase"
+      ],
+      "reason": "Zero forbidden GLSL tokens in warp/comp; authored Route A closure adapter passes audit-gate.ts."
+    },
+    {
+      "presetName": "Idiot - Star Of Annon",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 4.099998,
+        "decay": 0.999,
+        "zoom": 0.999514,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Krash + Illusion - Spiral Movement",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.819544,
+        "wave_a": 1,
+        "decay": 1,
+        "zoom": 1.0201,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Martin - QBikal - Surface Turbulence IIb",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [
+        "sampler_noise_*",
+        "time"
+      ],
+      "enabledWaveCount": 4,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): sampler_noise_*, time."
+    },
+    {
+      "presetName": "Martin - acid wiring",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, time."
+    },
+    {
+      "presetName": "Martin - charisma",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [
+        "sampler_noise_*",
+        "time"
+      ],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.33064,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*, time."
+    },
+    {
+      "presetName": "Martin - liquid arrows",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Milk Artist At our Best - FED - SlowFast Ft AdamFX n Martin - HD CosmoFX",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": null,
+        "wave_a": 0.331,
+        "decay": null,
+        "zoom": 1.3345,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "ORB - Waaa",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 3,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 3,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.00052,
+        "wave_a": 0.001,
+        "decay": 1,
+        "zoom": 0.97,
+        "rot": -6.27999
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Phat+fiShbRaiN+Eo.S_Mandala_Chasers_remix",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 3,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 3,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.965,
+        "zoom": 0.998162,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Rovastar + Loadus + Geiss - FractalDrop (Triple Mix)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 4,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.04177,
+        "wave_a": 0.1,
+        "decay": 1,
+        "zoom": 1.0099,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "Rovastar - Oozing Resistance",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 4.099998,
+        "decay": 1,
+        "zoom": 0.999513,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "TonyMilkdrop - Leonardo Da Vinci's Balloon [Flexi - merry-go-round + techstyle]",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 1.25946,
+        "wave_a": null,
+        "decay": null,
+        "zoom": 1.01,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "TonyMilkdrop - Magellan's Nebula [Flexi - you enter first + multiverse]",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": null,
+        "decay": 1,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Unchained & Rovastar - Wormhole Pillars (Hall of Shadows mix)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 100,
+        "decay": 1,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Unchained - Rewop",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 1.254574,
+        "decay": 0.94,
+        "zoom": 0.659411,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Unchained - Unified Drag 2",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 1.254574,
+        "decay": 0.96,
+        "zoom": 0.820774,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "Zylot - Paint Spill (Music Reactive Paint Mix)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "time"
+      ],
+      "compForbiddenTokens": [
+        "time"
+      ],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 0,
+      "hasInitEqs": false,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": null,
+        "wave_a": 0.001,
+        "decay": null,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): time."
+    },
+    {
+      "presetName": "Zylot - Star Ornament",
+      "disposition": "compliant_closure_adapted",
+      "exclusionCategory": null,
+      "archetype": "custom_shapes_plus_pixel_eqs_default_shaders",
+      "mappingIds": [
+        "star_ornament_r02_orbit_r01_shift_v1"
+      ],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 4,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001185,
+        "decay": 0.997,
+        "zoom": 0.999514,
+        "rot": null
+      },
+      "retainedControls": [
+        "shapes[0] x/y/rad/ang/a/a2/border_a/RGB",
+        "shapes[1..3] orbit/rad/RGB",
+        "pixel_eqs zoom & rot"
+      ],
+      "mutedInfluences": [
+        "baseVals.warp=0",
+        "baseVals.wave_a=0",
+        "blendTime=0",
+        "neutral 128 audioLevels",
+        "stock bass/treb/Math.sin(time) closures replaced"
+      ],
+      "reason": "Zero forbidden GLSL tokens in warp/comp; authored Route A closure adapter passes audit-gate.ts."
+    },
+    {
+      "presetName": "Zylot - True Visionary (Final Mix)",
+      "disposition": "compliant_closure_adapted",
+      "exclusionCategory": null,
+      "archetype": "custom_wave_plus_radial_pixel_eqs_and_custom_shaders",
+      "mappingIds": [
+        "true_visionary_r02_spiral_r05_winding_v1"
+      ],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 0,
+      "hasInitEqs": false,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.997,
+        "zoom": 0.99951,
+        "rot": null
+      },
+      "retainedControls": [
+        "waves[0] parametric spiral point_eqs x/y/RGB/a",
+        "pixel_eqs radial zoom & rot",
+        "custom warp/comp feedback shaders"
+      ],
+      "mutedInfluences": [
+        "baseVals.warp=0",
+        "baseVals.wave_a=0",
+        "blendTime=0",
+        "neutral 128 audioLevels",
+        "stock bass/treb/time wave & pixel_eqs replaced"
+      ],
+      "reason": "Zero forbidden GLSL tokens in warp/comp; authored Route A closure adapter passes audit-gate.ts."
+    },
+    {
+      "presetName": "_Aderrasi - Wanderer in Curved Space - mash0000 - faclempt kibitzing meshuggana schmaltz (Geiss color mix)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 100,
+        "decay": 0.995,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "_Geiss - Artifact 01",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "time"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.09218,
+        "wave_a": 1.193,
+        "decay": null,
+        "zoom": 1.003,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): time."
+    },
+    {
+      "presetName": "_Geiss - Desert Rose 2",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.00054,
+        "wave_a": 0.274,
+        "decay": null,
+        "zoom": 0.993,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "_Geiss - untitled",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.00054,
+        "wave_a": 0.001,
+        "decay": 1,
+        "zoom": 1.00901,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "_Mig_049",
+      "disposition": "compliant_closure_adapted",
+      "exclusionCategory": null,
+      "archetype": "painterly_blur_shaders_plus_three_shapes",
+      "mappingIds": [
+        "mig049_r02_rms_r03_alpha_bloom_v1"
+      ],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 3,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.122616,
+        "wave_a": 0.001,
+        "decay": 1,
+        "zoom": 1.023,
+        "rot": null
+      },
+      "retainedControls": [
+        "shapes[0..1] textured feedback polygons rad/ang/x/y/RGB",
+        "shapes[2] central core polygon rad/ang/RGB",
+        "zoom/rot & custom warp/comp blur-edge shaders"
+      ],
+      "mutedInfluences": [
+        "baseVals.warp=0",
+        "baseVals.wave_a=0",
+        "blendTime=0",
+        "neutral 128 audioLevels",
+        "stock bass_att/treb/time closures replaced"
+      ],
+      "reason": "Zero forbidden GLSL tokens in warp/comp; authored Route A closure adapter passes audit-gate.ts."
+    },
+    {
+      "presetName": "_Mig_085",
+      "disposition": "compliant_closure_adapted",
+      "exclusionCategory": null,
+      "archetype": "custom_waves_plus_custom_shaders",
+      "mappingIds": [
+        "mig085_r02_rms_r01_mean_v1",
+        "mig085_r05_centroid_r03_band_v1"
+      ],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 2,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": null,
+        "zoom": 0.999902,
+        "rot": null
+      },
+      "retainedControls": [
+        "q1",
+        "q8",
+        "zoom",
+        "waves[0..1] point_eqs 3D ribbon geometry, colors & alpha mode",
+        "warp/comp feedback shaders"
+      ],
+      "mutedInfluences": [
+        "baseVals.warp=0",
+        "baseVals.wave_a=0",
+        "blendTime=0",
+        "neutral 128 audioLevels"
+      ],
+      "reason": "Zero forbidden GLSL tokens in warp/comp; authored Route A closure adapter passes audit-gate.ts."
+    },
+    {
+      "presetName": "_Rovastar + Geiss - Hurricane Nightmare (Posterize Mix)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.309,
+        "wave_a": 0.3,
+        "decay": 1,
+        "zoom": 1.02109,
+        "rot": -0.16
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "cope + martin - mother-of-pearl",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 1.17,
+        "decay": 1,
+        "zoom": 0.9998,
+        "rot": 0.02
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "fiShbRaiN + Flexi - witchcraft 2.0",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 4,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01605,
+        "wave_a": 0.001,
+        "decay": 0.8,
+        "zoom": 1.0173,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "flexi + amandio c - organic [random mashup]",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 4,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.75055,
+        "wave_a": 0.001,
+        "decay": 1,
+        "zoom": 0.99951,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): sampler_noise_*."
+    },
+    {
+      "presetName": "flexi + amandio c - organic12-3d-2.milk",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.995,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "flexi + fishbrain - neon mindblob grafitti",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 4,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.13126,
+        "wave_a": 0.001,
+        "decay": 0.955,
+        "zoom": 1.05971,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "flexi + geiss - pogo cubes vs. tokamak vs. game of life [stahls jelly 4.5 finish]",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 3,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.08925,
+        "wave_a": 1.413,
+        "decay": null,
+        "zoom": 0.99951,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "flexi - bouncing balls [double mindblob neon mix]",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 2,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.09014,
+        "wave_a": 1.413,
+        "decay": 0.995,
+        "zoom": 0.99951,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "flexi - mom, why the sky looks different today",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.13126,
+        "wave_a": 0.004,
+        "decay": 1,
+        "zoom": 1.05971,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "flexi - patternton, district of media, capitol of the united abstractions of fractopia",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.04914,
+        "wave_a": 0.004,
+        "decay": 1,
+        "zoom": 0.87866,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "flexi - swing out on the spiral",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 1,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "flexi - what is the matrix",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.04027,
+        "wave_a": 0.004,
+        "decay": 1,
+        "zoom": 0.87866,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "high-altitude basket unraveling - singh grooves nitrogen argon nz+",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "time"
+      ],
+      "compForbiddenTokens": [
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.995,
+        "zoom": null,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): time."
+    },
+    {
+      "presetName": "martin + flexi - diamond cutter [prismaticvortex.com] - camille - i wish i wish i wish i was constrained",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 2,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.009,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9995,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*, time."
+    },
+    {
+      "presetName": "martin - The Bridge of Khazad-Dum",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_preset",
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "rand_preset",
+        "time"
+      ],
+      "compForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_preset",
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 2,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_preset, sampler_noise_*, time."
+    },
+    {
+      "presetName": "martin - angel flight",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 2,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.39158,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "martin - another kind of groove",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "time"
+      ],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 2,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.391579,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): time."
+    },
+    {
+      "presetName": "martin - bombyx mori",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "martin - castle in the air",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [
+        "sampler_noise_*",
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*, time."
+    },
+    {
+      "presetName": "martin - chain breaker",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "martin - disco mix 4",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame"
+      ],
+      "warpForbiddenTokens": [
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 2,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame."
+    },
+    {
+      "presetName": "martin - extreme heat",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "rand_preset",
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "time"
+      ],
+      "compForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame",
+        "rand_preset",
+        "time"
+      ],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, rand_preset, sampler_noise_*, time."
+    },
+    {
+      "presetName": "martin - frosty caves 2",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "rand_preset",
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame",
+        "rand_preset"
+      ],
+      "compForbiddenTokens": [
+        "sampler_noise_*",
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, rand_preset, sampler_noise_*, time."
+    },
+    {
+      "presetName": "martin - fruit machine",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame",
+        "time"
+      ],
+      "compForbiddenTokens": [
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 3,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*, time."
+    },
+    {
+      "presetName": "martin - ghost city",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "time"
+      ],
+      "compForbiddenTokens": [
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): time."
+    },
+    {
+      "presetName": "martin - glass corridor",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*"
+      ],
+      "compForbiddenTokens": [
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): sampler_noise_*, time."
+    },
+    {
+      "presetName": "martin - infinity (2010 update)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 2,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.002,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "martin - mandelbox explorer - high speed demo version",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "martin - mucus cervix",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "time"
+      ],
+      "compForbiddenTokens": [
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): sampler_noise_*, time."
+    },
+    {
+      "presetName": "martin - reflections on black tiles",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 1,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 2,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "martin - stormy sea (2010 update)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_preset",
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "rand_preset",
+        "time"
+      ],
+      "compForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_preset",
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 2,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_preset, sampler_noise_*, time."
+    },
+    {
+      "presetName": "martin - witchcraft reloaded",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "time"
+      ],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [
+        "time"
+      ],
+      "enabledWaveCount": 2,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): time."
+    },
+    {
+      "presetName": "martin [shadow harlequins shape code] - fata morgana",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_preset",
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_preset",
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 4,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_preset, sampler_noise_*, time."
+    },
+    {
+      "presetName": "martin, flexi, fishbrain + sto - enterstate [random mashup]",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "sampler_noise_*",
+        "time"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*"
+      ],
+      "compForbiddenTokens": [
+        "time"
+      ],
+      "enabledWaveCount": 3,
+      "hasCustomWavePointEqs": true,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 100,
+        "decay": 0.5,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): sampler_noise_*, time."
+    },
+    {
+      "presetName": "sawtooth grin roam",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 2,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.13126,
+        "wave_a": 0.001,
+        "decay": 0.5,
+        "zoom": 1.05971,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "shifter - dark tides bdrv mix 2",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.72142,
+        "wave_a": 4.1,
+        "decay": 1,
+        "zoom": 0.999514,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "suksma - Rovastar - Sunflower Passion (Enlightment Mix)_Phat_edit + flexi und martin shaders - circumflex in character classes in regular expression",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "time"
+      ],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 4,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 1.29077,
+        "wave_a": 3.645,
+        "decay": null,
+        "zoom": 1.025,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): time."
+    },
+    {
+      "presetName": "suksma - heretical crosscut playpen",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "rand_frame",
+        "sampler_noise_*"
+      ],
+      "warpForbiddenTokens": [
+        "sampler_noise_*",
+        "rand_frame"
+      ],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 4,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.625,
+        "decay": 0.99,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): rand_frame, sampler_noise_*."
+    },
+    {
+      "presetName": "suksma - uninitialized variabowl (hydroponic chronic)",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 1,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": false,
+      "baseValsSummary": {
+        "warp": 1.8566,
+        "wave_a": 0.401,
+        "decay": 1,
+        "zoom": 0.9901,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    },
+    {
+      "presetName": "suksma - vector exp 1 - couldn′t not",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "shader_noise_rand_or_time",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": false,
+      "hasCustomWarp": true,
+      "hasCustomComp": true,
+      "forbiddenShaderTokens": [
+        "time"
+      ],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [
+        "time"
+      ],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.11284,
+        "wave_a": 1,
+        "decay": 0.99,
+        "zoom": 1.025,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Unadapted GLSL warp/comp shader contains forbidden token(s): time."
+    },
+    {
+      "presetName": "yin - 191 - Temporal singularities",
+      "disposition": "unsupported_excluded",
+      "exclusionCategory": "clean_shader_unadapted_equations",
+      "archetype": null,
+      "mappingIds": [],
+      "shaderClean": true,
+      "hasCustomWarp": false,
+      "hasCustomComp": false,
+      "forbiddenShaderTokens": [],
+      "warpForbiddenTokens": [],
+      "compForbiddenTokens": [],
+      "enabledWaveCount": 0,
+      "hasCustomWavePointEqs": false,
+      "enabledShapeCount": 0,
+      "hasInitEqs": true,
+      "hasFrameEqs": true,
+      "hasPixelEqs": true,
+      "baseValsSummary": {
+        "warp": 0.01,
+        "wave_a": 0.997938,
+        "decay": 1,
+        "zoom": 0.9999,
+        "rot": null
+      },
+      "retainedControls": [],
+      "mutedInfluences": [],
+      "reason": "Shaders pass static token scan (0 forbidden tokens), but preset equations/waves/shapes have no authored Route A closure adapter yet; fail-closed excluded."
+    }
+  ]
+}
