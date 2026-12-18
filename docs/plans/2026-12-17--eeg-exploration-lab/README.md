@@ -1,7 +1,8 @@
 # EEG Exploration Lab (Marimo + MNE-Python)
 
 **Date:** 2026-12-17  
-**Branch / Worktree:** `exp/eeg-exploration-lab` (`/Users/joshc/develop/museboard-eeg-lab`, branched from `03eba52`)  
+**Linear Issue:** [DOE-119](https://linear.app/doesitscript/issue/DOE-119/implement-isolated-eeg-exploration-lab-experimentseeg-lab-read-only)  
+**Branch / Worktree:** `DOE-119/implement_isolated_eeg_exploration_lab` (`/Users/joshc/develop/museboard-eeg-lab`, branched from `03eba52`)  
 **Status:** Implemented isolated offline lab (`experiments/eeg-lab/`); zero production app edits.
 
 ## Goal
