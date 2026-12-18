@@ -32,15 +32,22 @@ On 2026-12-18, pointing a `main`-based worktree (`museboard-doe-83`, branch `doe
      npm run dev
      ```
 2. **External backup folder & naming convention (outside all Git worktrees):**
-   - Store backups in a user-owned local folder outside the repos (e.g., `~/museboard-backups/`):
+   - Store backups in a user-owned local folder outside the repos (`~/museboard-backups/`):
      - `museboard-YYYY-MM-DD--main-v1.sqlite`
-     - `museboard-YYYY-MM-DD--doe-89-exp.sqlite`
+     - `museboard-YYYY-MM-DD--doe-89.sqlite` (initial snapshot taken 2026-12-18: `~/museboard-backups/museboard-2026-12-18--doe-89.sqlite`, tracked in `~/museboard-backups/COMPATIBILITY.md`)
    - Maintain a short plain-text `COMPATIBILITY.md` alongside the backups recording:
      - Filename & backup date
      - Source branch & commit hash
      - Schema compatibility (`main` v1 vs branch-specific `DOE-89` experimental)
      - Matching `recordings/` path (if applicable)
    - Always take SQLite backups using `sqlite3 <src> ".backup '<dst>'"` (safe even if a process has the DB open in WAL mode) rather than raw `cp` while running.
+   - Example `DOE-89` launch command specifying its branch-specific database and recordings root:
+     ```bash
+     cd /Users/joshc/develop/museboard
+     MUSEBOARD_DB="$HOME/museboard-backups/museboard-2026-12-18--doe-89.sqlite" \
+     MUSEBOARD_RECORDINGS_ROOT="/Users/joshc/develop/museboard/recordings" \
+     npm run dev
+     ```
 
 ### Phase 2 — Optional Safe Snapshot/Backup Helper (Future Small Slice)
 
@@ -57,11 +64,11 @@ On 2026-12-18, pointing a `main`-based worktree (`museboard-doe-83`, branch `doe
 
 1. **Explicit SQLite schema version (`PRAGMA user_version`):**
    - Record an integer schema version in `backend/acquisition/store.py` / `backend/capture/store.py` (`v1` for current `main`).
-2. **Separate API validation from on-disk storage reads:**
-   - Keep `ConfigDict(extra="forbid")` on **HTTP API request models** (strict input boundary).
-   - On **stored SQLite reads** (`CaptureStore.list()` / `get()`):
-     - Check `PRAGMA user_version` at startup. If the DB version is newer than the running branch supports, fail fast with an actionable message naming the DB path, DB schema version, supported version, and how to select a compatible dataset via `MUSEBOARD_DB` — instead of crashing with an opaque Pydantic traceback.
-     - Optionally tolerate unknown additive JSON keys in read-only mode (preserving raw JSON without overwriting unknown keys) when explicitly opening an experimental dataset for inspection.
+2. **Fail-fast startup guard on `main` (do not silently drop unknown fields on write):**
+   - Keep `ConfigDict(extra="forbid")` on **HTTP API request models** (strict input boundary) and on writable `main` storage models.
+   - **Why silent read-ignore is unsafe for read/write paths:** if `main` silently ignored unknown fields on read (e.g., `DOE-89`'s `telemetry_stream_counts`, `raw_debug_enabled`, `streams_incomplete`) and later called `store.save(capture)`, re-serializing the model would silently wipe those fields from `captures.payload_json`.
+   - Instead, check `PRAGMA user_version` (and schema compatibility) at startup in `CaptureStore`. If the DB was written by a newer/experimental schema that the running branch does not support, **fail fast** with an actionable error naming the DB path, detected schema/extra fields, supported version, and how to select a compatible dataset via `MUSEBOARD_DB` — instead of crashing with an opaque Pydantic traceback.
+   - Read-only offline consumers (`DOE-119` / `experiments/eeg-lab/`) remain free to open any snapshot with `?mode=ro` and project only the fields they need.
 
 ---
 

@@ -12,6 +12,18 @@ Start with `nvm use`, `uv sync --locked`, `npm ci`, and `npm run dev`; open <htt
 - **Optional native LibMuse bridge:** set `MUSEBOARD_TRANSPORT=libmuse` and `MUSEBOARD_SDK_ROOT` pointing to the homelab share's `downloads/` folder (supports `8.0.5` on macOS 12.3+ and `8.0.9` on macOS 13.5+ via `MUSEBOARD_SDK_VERSION`). See [native/macos/README.md](native/macos/README.md) and [docs/LABS.md](docs/LABS.md).
 - **Local storage:** SQLite metadata lives in ignored `data/museboard.sqlite`; raw recordings and offline review reports live in ignored `recordings/`.
 
+### Database & branch-dataset strategy
+
+- **`main` owns the canonical SQLite schema.** Plain `npm run dev` on `main`-compatible branches uses that worktree's local `data/museboard.sqlite` and `recordings/`. Never run in-place downgrade scripts against real recording databases.
+- **Experimental schema-changing branches use branch-specific datasets.** Unmerged branches that alter persisted tables or JSON models are not canonical DB owners. Point them at an isolated database and matching recordings folder using `MUSEBOARD_DB` and `MUSEBOARD_RECORDINGS_ROOT`, and keep timestamped atomic backups (`sqlite3 <src> ".backup '<dst>'"`) outside all worktrees (e.g., `~/museboard-backups/`) with a plain-text `COMPATIBILITY.md` manifest.
+- **Example (`DOE-89`):** `DOE-89/implement_full_telemetry_capture_and_open_derived_analytics` adds `telemetry_stream_counts`, `raw_debug_enabled`, and `streams_incomplete` to persisted `Capture` records, which `main` rejects via Pydantic `extra="forbid"`. Launch `DOE-89` against its own dataset or external backup rather than sharing a DB with `main`:
+  ```bash
+  MUSEBOARD_DB="$HOME/museboard-backups/museboard-2026-12-18--doe-89.sqlite" \
+  MUSEBOARD_RECORDINGS_ROOT="/Users/joshc/develop/museboard/recordings" \
+  npm run dev
+  ```
+- Full policy and phased plan: [SQLite Schema Compatibility & Branch-Specific Datasets](docs/plans/2026-12-18--sqlite-schema-compatibility-and-branch-datasets/PLAN.md).
+
 ### Explore DOE-104 in the application
 
 On the DOE-104 branch, `npm run dev` serves the integrated Butterchurn EEG mappings.
