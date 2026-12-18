@@ -1,5 +1,12 @@
 # MuseBoard macOS lab implementation plan
 
+**2026-12-18 — current branch planning priority:** document a smaller MuseBoard
+closeout and separate Lichtblick visualization/replay delivery. Resume with
+[preservation and scope review](plans/2026-12-10--track-3-nicegui-and-lichtblick-telemetry-dashboard/SCOPE-SPLIT-AND-BRANCH-CLOSEOUT.md)
+before older Hermes-first/application milestones. Documentation only;
+implementation and any merge to `main` are future work. Accepted branch work and
+open validation obligations remain preserved.
+
 **Product-direction correction, 2026-11-24:** the user now explicitly prioritizes
 product workflows over a historical-SDK build dashboard. The five-release matrix
 below records earlier developer-validation scope; it does not justify five

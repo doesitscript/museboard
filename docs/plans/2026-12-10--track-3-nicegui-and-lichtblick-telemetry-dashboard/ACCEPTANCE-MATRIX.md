@@ -1,5 +1,10 @@
 # DOE-91 obligation-to-evidence matrix
 
+**Scope planning update (UD-12, 2026-12-18):** read the
+[scope split](SCOPE-SPLIT-AND-BRANCH-CLOSEOUT.md) before implementation.
+Original obligations and open gates remain intact; proposed allocation is not
+a pass, waiver or implementation instruction.
+
 Latest user priority is native Windows Hermes deployment/readiness before new
 MuseBoard runtime. Its designed handoff capability is verified and selected;
 operational proof is tracked separately in [WINDOWS-READINESS-CHECKLIST](WINDOWS-READINESS-CHECKLIST.md).

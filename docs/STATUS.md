@@ -1,5 +1,12 @@
 # Project status
 
+**2026-12-18 — current branch planning priority:** document a smaller MuseBoard
+closeout and separate Lichtblick visualization/replay delivery. Resume with
+[preservation and scope review](plans/2026-12-10--track-3-nicegui-and-lichtblick-telemetry-dashboard/SCOPE-SPLIT-AND-BRANCH-CLOSEOUT.md)
+before older Hermes-first/application milestones. Documentation only;
+implementation and any merge to `main` are future work. Accepted branch work and
+open validation obligations remain preserved.
+
 **2026-12-10 — telemetry foundation:** DOE-90 functional software passed
 independent Cycle 006 verification, including the complete derived source
 projection. The user explicitly accepted moving unfinished qualification to
@@ -72,7 +79,7 @@ unvalidated. Activity-labeled capture is now implemented under the clarified app
 point/range markers, timestamp corrections, local files and indexed CSV extraction.
 [Capture usage](ACTIVITY-CAPTURE.md) documents storage, backups and remaining validation.
 
-[Capability run index](../lab/experiments/README.md) now groups each addition by
+[Capability run index](../experiments/README.md) now groups each addition by
 source, related files, individual commands and remaining checks. The baseline/
 reconnect experiment selector verifies pinned source hashes and shares the device
 lease; it does not switch the dashboard transport. Live reconnect remains deferred.

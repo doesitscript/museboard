@@ -337,3 +337,15 @@ Static/preservation checks exit0:19 docs/102 local links/82 tables/38 core tasks
 36 acceptance rows;9 expected existing docs changed,3 new;691 other originals
 unchanged. Reviewer bytes/author prefixes and HEAD/index preserved. Final hashes
 and validation.json remain in the outside-repo receipt folder above.
+
+
+## UD-12 scope split planning — 2026-12-18
+
+User requested documentation only: separate external-tool implementation from
+MuseBoard scope, preserve branch work and prioritize a smaller potential closeout
+for later `main` integration. See [decision/baseline](SCOPE-SPLIT-AND-BRANCH-CLOSEOUT.md).
+Current HEAD is `f720d2a1974a89c4d13e1d9f4312614659d66af3`;
+working tree was clean before this pass. Earlier uncommitted-source receipts
+are historical. No runtime/hardware/client, remote branch, deployment or Linear
+verification occurred here. Review history, source and acceptance values remain
+preserved. Local documentation checks are reported with this update.

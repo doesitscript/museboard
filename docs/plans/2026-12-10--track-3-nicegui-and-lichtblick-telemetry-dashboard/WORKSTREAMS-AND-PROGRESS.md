@@ -1,5 +1,16 @@
 # Work toward usable MuseBoard pages
 
+## Current priority — UD-12, 2026-12-18
+
+Start with [scope split and branch closeout](SCOPE-SPLIT-AND-BRANCH-CLOSEOUT.md).
+The user decided to separate Lichtblick visualization/replay delivery from
+MuseBoard responsibilities and assess a smaller branch closeout for a possible
+later merge to `main`. **Documentation only now; no implementation or merge.**
+S01–S03 preservation, allocation and scope review come first when resuming.
+This supersedes older Hermes-first/C01–C06 execution ordering and prompts below.
+Hermes remains a separate selected harness; the hybrid and accepted work are
+preserved. Full gates stay open; exact scope/acceptance allocation needs review.
+
 This is the working task ledger requested by the user on 2026-12-10. Read it
 with [PLAN](PLAN.md), [acceptance criteria](ACCEPTANCE-MATRIX.md) and the
 [continuation handoff](CONTINUATION-HANDOFF.md). It organizes work; it does not

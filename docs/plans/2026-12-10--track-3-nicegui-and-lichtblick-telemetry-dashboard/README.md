@@ -1,5 +1,16 @@
 # DOE-91 — NiceGUI and Lichtblick telemetry dashboard
 
+## Current priority — UD-12, 2026-12-18
+
+Start with [scope split and branch closeout](SCOPE-SPLIT-AND-BRANCH-CLOSEOUT.md).
+The user decided to separate Lichtblick visualization/replay delivery from
+MuseBoard responsibilities and assess a smaller branch closeout for a possible
+later merge to `main`. **Documentation only now; no implementation or merge.**
+S01–S03 preservation, allocation and scope review come first when resuming.
+This supersedes older Hermes-first/C01–C06 execution ordering and prompts below.
+Hermes remains a separate selected harness; the hybrid and accepted work are
+preserved. Full gates stay open; exact scope/acceptance allocation needs review.
+
 **New conversation / resume:** read [START-HERE](START-HERE.md) for current
 direction, Mac versus HVH-02 work division, immediate TODOs and copyable
 worker/reviewer restart prompts. Hermes is the selected automation destination;
@@ -88,7 +99,8 @@ original concise explanation; the new ledger expands it without overwriting it.
 | UD-09 | Database/RAG/vector capabilities are exploratory when they add value. Do not make a new database/service mandatory for the current pages; preserve stable source/person identities for future extension. |
 | UD-10 | User specifies SSH access, Windows-hosted Hermes on HVH-02, Cursor as access/editor where supported, and model choices later. Native Windows is the initial attempt; macOS-specific supervision/identified portability issues are required readiness work, not optional caveats. |
 | UD-11 | User pre-approves locking the harness if agent handoff is a designed feature. Primary docs/pinned native handler source establish Hermes qualifies; **Hermes selected**, Kanban review flow recommended, delegation retained as option. “Aer” is provisionally Aider, second candidate. Immediate next task is the documented Windows Hermes implementation; no intermediate human copy/paste loop. |
-| Current instruction | Provide/maintain the verified choice and complete next-AI implementation brief. The next implementer handles native HVH-02 setup/readiness first, deferring model-backed dispatch until model/budget choice. C01–C06 remains directed but follows this infrastructure priority; all original app acceptance gates and fixed limits stay open/unchanged. |
+| UD-12 | 2026-12-18: prioritize separate external Lichtblick delivery and a smaller potential branch closeout. Document now; preserve prior work; no implementation or merge. S01–S03 precede older execution prompts. Retain the hybrid; exact NiceGUI scope/acceptance allocation needs review. |
+| Current instruction | Documentation only. Resume at S01–S03 in SCOPE-SPLIT-AND-BRANCH-CLOSEOUT.md; older Hermes-first/C01–C06 ordering below is historical. |
 
 [DOE-90 closeout](../2026-12-09--shared-bounded-telemetry-hub/CLOSEOUT.md) is the
 predecessor receipt. DOE-89/90 are Done; DOE-88/91/92/93/87 remain Backlog in the

@@ -1,5 +1,10 @@
 # Proposed consumer, bridge and export contract 1.0.0
 
+**Scope planning update (UD-12, 2026-12-18):** read the
+[scope split](SCOPE-SPLIT-AND-BRANCH-CLOSEOUT.md) before implementation.
+Original obligations and open gates remain intact; proposed allocation is not
+a pass, waiver or implementation instruction.
+
 **Design only.** Review alongside [PLAN](PLAN.md), [research](RESEARCH.md) and
 [acceptance gates](ACCEPTANCE-MATRIX.md). Producer/hub contracts stay 1.0.0;
 this version identifies the new translation, not a replacement producer schema.
