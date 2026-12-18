@@ -30,8 +30,8 @@ export interface PsdBandsConfig extends Record<string, unknown> {
 }
 
 const DEFAULT_PSD_CONFIG: PsdBandsConfig = {
-  windowSamples: "256",
-  hopSamples: "32",
+  windowSamples: "512",
+  hopSamples: "64",
   detrend: "constant",
   psdScale: "log",
   bandMode: "relative",
@@ -46,11 +46,11 @@ const BAND_KEYS: readonly (keyof CanonicalBands)[] = [
   "gamma",
 ];
 const BAND_LABELS: Readonly<Record<keyof CanonicalBands, string>> = {
-  delta: "Delta (0.5–4 Hz)",
+  delta: "Delta (1–4 Hz)",
   theta: "Theta (4–8 Hz)",
   alpha: "Alpha (8–13 Hz)",
   beta: "Beta (13–30 Hz)",
-  gamma: "Gamma (30–100 Hz)",
+  gamma: "Gamma (30–45 Hz)",
 };
 
 const CURVE_COLORS = ["#16695e", "#2e7db8", "#c76e29", "#854fad"];
@@ -64,12 +64,12 @@ function validatePsdConfig(raw: unknown): PsdBandsConfig {
     typeof o.windowSamples === "string" &&
     ["256", "512", "1024"].includes(o.windowSamples)
       ? o.windowSamples
-      : "256";
+      : DEFAULT_PSD_CONFIG.windowSamples;
   const hop =
     typeof o.hopSamples === "string" &&
     ["16", "32", "64"].includes(o.hopSamples)
       ? o.hopSamples
-      : "32";
+      : DEFAULT_PSD_CONFIG.hopSamples;
   const detrend =
     o.detrend === "none" || o.detrend === "constant" ? o.detrend : "constant";
   const psdScale =

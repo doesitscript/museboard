@@ -223,9 +223,9 @@ describe("Phase 3 spectral plugins (04 Spectrogram and 05 PSD 5-Band)", () => {
       paused: false,
       slotEpochs: { spectrum: 0 },
     });
-    expect(container.textContent).toContain("Delta (0.5–4 Hz)");
+    expect(container.textContent).toContain("Delta (1–4 Hz)");
     expect(container.textContent).toContain("Alpha (8–13 Hz)");
-    expect(container.textContent).toContain("Gamma (30–100 Hz)");
+    expect(container.textContent).toContain("Gamma (30–45 Hz)");
     psdInst.ingest({
       paneBindingRevision: 1,
       deliverySlotId: "spectrum",

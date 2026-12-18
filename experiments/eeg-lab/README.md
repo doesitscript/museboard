@@ -25,8 +25,9 @@ From the worktree root (`/Users/joshc/develop/museboard-eeg-lab`):
 # 1. Sync isolated lab environment (first time only)
 uv sync --directory experiments/eeg-lab
 
-# 2. Launch the interactive Marimo notebook in your browser
+# 2. Launch the interactive Marimo notebooks in your browser
 uv run --directory experiments/eeg-lab marimo edit notebooks/01_eeg_explorer.py
+uv run --directory experiments/eeg-lab marimo edit notebooks/02_channel_comparison.py
 
 # Optional: point explicitly at a sibling worktree's recordings (read-only)
 MUSEBOARD_DATA_ROOT=/Users/joshc/develop/museboard \
@@ -38,7 +39,7 @@ MUSEBOARD_DATA_ROOT=/Users/joshc/develop/museboard \
 ```bash
 uv run --directory experiments/eeg-lab pytest
 uv run --directory experiments/eeg-lab ruff check .
-uv run --directory experiments/eeg-lab marimo check notebooks/01_eeg_explorer.py
+uv run --directory experiments/eeg-lab marimo check notebooks/01_eeg_explorer.py notebooks/02_channel_comparison.py
 ```
 
 ## Rollback / Removal

@@ -20,10 +20,12 @@ import numpy as np
 import pandas as pd
 from scipy.signal import butter, filtfilt, welch
 
+# Canonical 5-band EEG edges reconciled with backend/analysis/models.py and
+# backend/visualization/transforms/welch_psd.py (DOE-116).
 EEG_BANDS_HZ: dict[str, tuple[float, float]] = {
     "delta": (1.0, 4.0),
     "theta": (4.0, 8.0),
-    "alpha": (8.0, 12.0),
+    "alpha": (8.0, 13.0),
     "beta": (13.0, 30.0),
     "gamma": (30.0, 45.0),
 }
@@ -128,14 +130,19 @@ def detect_gaps(
     *,
     nominal_rate_hz: float = DEFAULT_SAMPLE_RATE_HZ,
     gap_factor: float = 4.0,
+    min_gap_sec: float = 0.0,
 ) -> pd.DataFrame:
-    """Identify explicit time gaps where consecutive sample spacing exceeds threshold."""
+    """Identify explicit time gaps where consecutive sample spacing exceeds threshold.
+
+    For BLE packetized recordings, pass ``min_gap_sec`` (e.g. 0.25 s) so normal
+    inter-packet arrival bursts (~14–150 ms) are not misclassified as data gaps.
+    """
     columns = ["start_sec", "end_sec", "duration_sec", "after_index"]
     if len(elapsed_seconds) < 2:
         return pd.DataFrame(columns=columns)
 
     dt = np.diff(elapsed_seconds)
-    threshold = gap_factor / nominal_rate_hz
+    threshold = max(gap_factor / nominal_rate_hz, min_gap_sec)
     gap_indices = np.where(dt > threshold)[0]
     if len(gap_indices) == 0:
         return pd.DataFrame(columns=columns)
@@ -236,8 +243,18 @@ def load_capture(
         )
 
     elapsed_arr = samples_df["elapsed_seconds"].to_numpy(dtype=np.float64)
-    rate_hz = estimate_sample_rate(elapsed_arr)
-    gaps_df = detect_gaps(elapsed_arr, nominal_rate_hz=rate_hz)
+    # Prefer device/SDK timestamp_us for sample-rate estimation because host
+    # elapsed_seconds arrives in BLE packet bursts (~0.5-15 ms jitter).
+    ts_us = samples_df["timestamp_us"].to_numpy(dtype=np.float64)
+    ts_sec = (ts_us - ts_us[0]) / 1_000_000.0 if len(ts_us) >= 2 else elapsed_arr
+    rate_hz = (
+        estimate_sample_rate(ts_sec)
+        if np.any(np.diff(ts_sec) > 0)
+        else estimate_sample_rate(elapsed_arr)
+    )
+    # 0.25 s minimum gap floor avoids flagging normal BLE packet boundaries (~14-150 ms)
+    # while still catching true dropout stalls (>= 0.25 s).
+    gaps_df = detect_gaps(elapsed_arr, nominal_rate_hz=rate_hz, min_gap_sec=0.25)
 
     return LoadedCapture(
         capture_id=capture_id,
@@ -370,14 +387,15 @@ def compute_welch_psd(
     sample_rate_hz: float,
     window_sec: float = 2.0,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Compute Welch PSD (µV²/Hz) using a Hann taper with explicit window length."""
+    """Compute Welch PSD (µV²/Hz) using a periodic Hann taper (matches backend/analysis)."""
     nperseg = max(16, min(len(values_uv), int(round(window_sec * sample_rate_hz))))
     freqs, psd = welch(
         values_uv,
         fs=sample_rate_hz,
-        window="hann",
+        window="hann_periodic",
         nperseg=nperseg,
         detrend="constant",
+        scaling="density",
     )
     return freqs, psd
 
@@ -388,8 +406,8 @@ def compute_window_features(
     *,
     window_sec: float = 2.0,
     hop_sec: float = 0.25,
-    v_ref_uv: float = 50.0,
-    deadband_uv: float = 0.5,
+    v_ref_uv: float = 40.0,
+    deadband_uv: float = 1.0,
 ) -> pd.DataFrame:
     """Compute deterministic sliding-window EEG features & bounded [0, 1] drivers.
 
@@ -431,28 +449,37 @@ def compute_window_features(
             continue
 
         seg = x[start:end]
+        if not np.all(np.isfinite(seg)):
+            continue
         centered = seg - float(np.mean(seg))
         rms_uv = float(np.sqrt(np.mean(centered**2)))
         effective_rms = max(0.0, rms_uv - deadband_uv)
         rms_driver = float(np.clip(effective_rms / max(v_ref_uv, 1e-6), 0.0, 1.0))
 
-        freqs, psd = welch(
-            centered,
-            fs=fs,
-            window="hann",
-            nperseg=len(centered),
-            detrend=False,
-        )
+        # Constant valid input stays bounded at zero power without NaN or division errors.
+        if np.all(seg == seg[0]):
+            band_powers = dict.fromkeys(EEG_BANDS_HZ, 0.0)
+            alpha_rel = 0.0
+            beta_rel = 0.0
+        else:
+            freqs, psd = welch(
+                centered,
+                fs=fs,
+                window="hann_periodic",
+                nperseg=len(centered),
+                detrend=False,
+                scaling="density",
+            )
 
-        band_powers: dict[str, float] = {}
-        for name, (f_lo, f_hi) in EEG_BANDS_HZ.items():
-            mask = (freqs >= f_lo) & (freqs <= f_hi)
-            power = float(np.trapezoid(psd[mask], freqs[mask])) if np.any(mask) else 0.0
-            band_powers[name] = max(0.0, power)
+            band_powers = {}
+            for name, (f_lo, f_hi) in EEG_BANDS_HZ.items():
+                mask = (freqs >= f_lo) & (freqs <= f_hi)
+                power = float(np.trapezoid(psd[mask], freqs[mask])) if np.any(mask) else 0.0
+                band_powers[name] = max(0.0, power)
 
-        total_power = sum(band_powers.values())
-        alpha_rel = band_powers["alpha"] / total_power if total_power > 1e-9 else 0.0
-        beta_rel = band_powers["beta"] / total_power if total_power > 1e-9 else 0.0
+            total_power = sum(band_powers.values())
+            alpha_rel = band_powers["alpha"] / total_power if total_power > 1e-9 else 0.0
+            beta_rel = band_powers["beta"] / total_power if total_power > 1e-9 else 0.0
 
         rows.append(
             {
@@ -514,3 +541,315 @@ def to_mne_raw(capture: LoadedCapture) -> mne.io.RawArray:
                 mne.Annotations(onset=onsets, duration=durations, description=descriptions)
             )
     return raw
+
+
+BASELINE_LABEL = "baseline (unmarked)"
+
+
+def _contiguous_slices(n_samples: int, gaps: pd.DataFrame) -> list[tuple[int, int]]:
+    """Split [0, n_samples) into contiguous gap-free index slices."""
+    if n_samples <= 0:
+        return []
+    if gaps.empty or "after_index" not in gaps.columns:
+        return [(0, n_samples)]
+
+    splits = sorted(
+        {int(idx) + 1 for idx in gaps["after_index"].to_numpy() if 0 <= int(idx) < n_samples - 1}
+    )
+    bounds = [0, *splits, n_samples]
+    return [(a, b) for a, b in zip(bounds[:-1], bounds[1:], strict=True) if b > a]
+
+
+def _prepare_channel_signal(
+    values_uv: np.ndarray,
+    *,
+    sample_rate_hz: float,
+    gaps: pd.DataFrame,
+    apply_bandpass: bool,
+) -> np.ndarray:
+    """Optionally bandpass per contiguous gap-free segment so filter never rings across gaps."""
+    out = values_uv.astype(np.float64, copy=True)
+    for start, end in _contiguous_slices(len(out), gaps):
+        seg = out[start:end]
+        if apply_bandpass and len(seg) >= 16:
+            out[start:end] = bandpass_signal(seg, sample_rate_hz=sample_rate_hz)
+        else:
+            out[start:end] = seg - float(np.mean(seg))
+    return out
+
+
+def compute_lr_asymmetry(
+    capture: LoadedCapture,
+    *,
+    left_channel: str = "AF7",
+    right_channel: str = "AF8",
+    window_sec: float = 2.0,
+    hop_sec: float = 0.25,
+    apply_bandpass: bool = True,
+    eps: float = 1e-9,
+) -> pd.DataFrame:
+    """Compute sliding-window L/R frontal alpha & beta asymmetry with strict gap omission.
+
+    Convention: positive values mean ``right_channel`` > ``left_channel``:
+    - ``*_log_asym`` = ``ln(right + eps) - ln(left + eps)``
+    - ``*_norm_diff`` = ``(right - left) / (right + left + eps)`` in ``[-1, 1]``
+
+    Windows that span any detected gap are omitted rather than bridged.
+    """
+    columns = [
+        "window_center_sec",
+        "left_alpha_uv2",
+        "right_alpha_uv2",
+        "alpha_log_asym",
+        "alpha_norm_diff",
+        "left_beta_uv2",
+        "right_beta_uv2",
+        "beta_log_asym",
+        "beta_norm_diff",
+    ]
+    if (
+        capture.samples.empty
+        or left_channel not in capture.samples.columns
+        or right_channel not in capture.samples.columns
+    ):
+        return pd.DataFrame(columns=columns)
+
+    t = capture.samples["elapsed_seconds"].to_numpy(dtype=np.float64)
+    fs = capture.sample_rate_hz
+    left_sig = _prepare_channel_signal(
+        capture.samples[left_channel].to_numpy(dtype=np.float64),
+        sample_rate_hz=fs,
+        gaps=capture.gaps,
+        apply_bandpass=apply_bandpass,
+    )
+    right_sig = _prepare_channel_signal(
+        capture.samples[right_channel].to_numpy(dtype=np.float64),
+        sample_rate_hz=fs,
+        gaps=capture.gaps,
+        apply_bandpass=apply_bandpass,
+    )
+
+    win_samples = max(16, int(round(window_sec * fs)))
+    hop_samples = max(1, int(round(hop_sec * fs)))
+    gap_intervals = [
+        (float(row["start_sec"]), float(row["end_sec"])) for _, row in capture.gaps.iterrows()
+    ]
+
+    a_lo, a_hi = EEG_BANDS_HZ["alpha"]
+    b_lo, b_hi = EEG_BANDS_HZ["beta"]
+
+    rows: list[dict[str, float]] = []
+    for start in range(0, len(t) - win_samples + 1, hop_samples):
+        end = start + win_samples
+        t_start = float(t[start])
+        t_end = float(t[end - 1])
+        if any(g_start >= t_start and g_end <= t_end for g_start, g_end in gap_intervals):
+            continue
+
+        seg_l = left_sig[start:end] - float(np.mean(left_sig[start:end]))
+        seg_r = right_sig[start:end] - float(np.mean(right_sig[start:end]))
+
+        freqs, psd_l = welch(
+            seg_l,
+            fs=fs,
+            window="hann_periodic",
+            nperseg=len(seg_l),
+            detrend=False,
+            scaling="density",
+        )
+        _, psd_r = welch(
+            seg_r,
+            fs=fs,
+            window="hann_periodic",
+            nperseg=len(seg_r),
+            detrend=False,
+            scaling="density",
+        )
+
+        a_mask = (freqs >= a_lo) & (freqs <= a_hi)
+        b_mask = (freqs >= b_lo) & (freqs <= b_hi)
+
+        l_alpha = (
+            max(0.0, float(np.trapezoid(psd_l[a_mask], freqs[a_mask]))) if np.any(a_mask) else 0.0
+        )
+        r_alpha = (
+            max(0.0, float(np.trapezoid(psd_r[a_mask], freqs[a_mask]))) if np.any(a_mask) else 0.0
+        )
+        l_beta = (
+            max(0.0, float(np.trapezoid(psd_l[b_mask], freqs[b_mask]))) if np.any(b_mask) else 0.0
+        )
+        r_beta = (
+            max(0.0, float(np.trapezoid(psd_r[b_mask], freqs[b_mask]))) if np.any(b_mask) else 0.0
+        )
+
+        rows.append(
+            {
+                "window_center_sec": 0.5 * (t_start + t_end),
+                "left_alpha_uv2": l_alpha,
+                "right_alpha_uv2": r_alpha,
+                "alpha_log_asym": float(np.log(r_alpha + eps) - np.log(l_alpha + eps)),
+                "alpha_norm_diff": float((r_alpha - l_alpha) / (r_alpha + l_alpha + eps)),
+                "left_beta_uv2": l_beta,
+                "right_beta_uv2": r_beta,
+                "beta_log_asym": float(np.log(r_beta + eps) - np.log(l_beta + eps)),
+                "beta_norm_diff": float((r_beta - l_beta) / (r_beta + l_beta + eps)),
+            }
+        )
+
+    return pd.DataFrame(rows, columns=columns)
+
+
+def extract_marker_intervals(
+    capture: LoadedCapture,
+    *,
+    point_window_sec: float = 4.0,
+) -> pd.DataFrame:
+    """Resolve paired range markers and point markers into labeled time intervals.
+
+    Returns a DataFrame with columns ``[label, kind, start_sec, end_sec]``.
+    Paired ``range_start``/``range_end`` markers become exact intervals; point markers
+    become symmetric windows of width ``point_window_sec`` clamped to capture bounds.
+    """
+    columns = ["label", "kind", "start_sec", "end_sec"]
+    if capture.samples.empty or capture.markers.empty:
+        return pd.DataFrame(columns=columns)
+
+    t = capture.samples["elapsed_seconds"].to_numpy(dtype=np.float64)
+    t_min, t_max = float(t[0]), float(t[-1])
+    half_win = 0.5 * max(0.5, point_window_sec)
+
+    ends = capture.markers[capture.markers["kind"] == "range_end"].set_index("range_id")
+    records: list[dict[str, object]] = []
+
+    for _, row in capture.markers.iterrows():
+        kind = str(row["kind"])
+        label = str(row["label"]).strip()
+        if not label:
+            continue
+        if kind == "range_start":
+            rid = row["range_id"]
+            if rid is not None and rid in ends.index:
+                start_t = float(row["at_seconds"])
+                end_val = ends.loc[rid, "at_seconds"]
+                end_t = float(end_val.iloc[0] if isinstance(end_val, pd.Series) else end_val)
+                if end_t > start_t:
+                    clamped_start = max(t_min, start_t)
+                    clamped_end = min(t_max, end_t)
+                    if clamped_end > clamped_start:
+                        records.append(
+                            {
+                                "label": label,
+                                "kind": "range",
+                                "start_sec": clamped_start,
+                                "end_sec": clamped_end,
+                            }
+                        )
+        elif kind == "point":
+            at_t = float(row["at_seconds"])
+            clamped_start = max(t_min, at_t - half_win)
+            clamped_end = min(t_max, at_t + half_win)
+            if clamped_end > clamped_start:
+                records.append(
+                    {
+                        "label": label,
+                        "kind": "point",
+                        "start_sec": clamped_start,
+                        "end_sec": clamped_end,
+                    }
+                )
+
+    return pd.DataFrame(records, columns=columns)
+
+
+def list_marker_group_labels(capture: LoadedCapture) -> list[str]:
+    """Return available marker group labels plus ``baseline (unmarked)`` for PSD comparison."""
+    intervals = extract_marker_intervals(capture)
+    labels: list[str] = []
+    if not intervals.empty:
+        for lbl in intervals["label"].tolist():
+            if lbl not in labels:
+                labels.append(str(lbl))
+    labels.append(BASELINE_LABEL)
+    return labels
+
+
+def compute_marker_grouped_psd(
+    capture: LoadedCapture,
+    channel: str,
+    label: str,
+    *,
+    window_sec: float = 2.0,
+    apply_bandpass: bool = True,
+    point_window_sec: float = 4.0,
+) -> tuple[np.ndarray, np.ndarray, int]:
+    """Compute segment-weighted mean Welch PSD (µV²/Hz) for a marker label or baseline.
+
+    Never computes Welch across a detected gap: intervals are intersected with
+    contiguous gap-free slices before computing PSD. Returns ``(freqs, mean_psd, n_segments)``.
+    """
+    if capture.samples.empty or channel not in capture.samples.columns:
+        return np.array([], dtype=np.float64), np.array([], dtype=np.float64), 0
+
+    t = capture.samples["elapsed_seconds"].to_numpy(dtype=np.float64)
+    fs = capture.sample_rate_hz
+    nperseg = max(16, int(round(window_sec * fs)))
+    sig = _prepare_channel_signal(
+        capture.samples[channel].to_numpy(dtype=np.float64),
+        sample_rate_hz=fs,
+        gaps=capture.gaps,
+        apply_bandpass=apply_bandpass,
+    )
+
+    intervals = extract_marker_intervals(capture, point_window_sec=point_window_sec)
+    if label == BASELINE_LABEL:
+        # Unmarked baseline = samples outside all paired range intervals.
+        mask = np.ones(len(t), dtype=bool)
+        if not intervals.empty:
+            range_rows = intervals[intervals["kind"] == "range"]
+            for _, iv in range_rows.iterrows():
+                mask &= ~((t >= float(iv["start_sec"])) & (t <= float(iv["end_sec"])))
+    else:
+        mask = np.zeros(len(t), dtype=bool)
+        matching = intervals[intervals["label"] == label] if not intervals.empty else pd.DataFrame()
+        for _, iv in matching.iterrows():
+            mask |= (t >= float(iv["start_sec"])) & (t <= float(iv["end_sec"]))
+
+    freqs_ref: np.ndarray | None = None
+    weighted_psd: np.ndarray | None = None
+    total_weight = 0
+    n_segments = 0
+
+    # Walk each contiguous gap-free slice, then extract contiguous runs where mask is True.
+    for g_start, g_end in _contiguous_slices(len(t), capture.gaps):
+        sub_mask = mask[g_start:g_end]
+        if not np.any(sub_mask):
+            continue
+        padded = np.concatenate(([False], sub_mask, [False]))
+        edges = np.diff(padded.astype(np.int8))
+        run_starts = np.where(edges == 1)[0]
+        run_ends = np.where(edges == -1)[0]
+        for rs, re in zip(run_starts, run_ends, strict=True):
+            seg = sig[g_start + rs : g_start + re]
+            if len(seg) < nperseg:
+                continue
+            freqs, psd = welch(
+                seg,
+                fs=fs,
+                window="hann_periodic",
+                nperseg=nperseg,
+                detrend="constant",
+                scaling="density",
+            )
+            weight = len(seg)
+            if freqs_ref is None:
+                freqs_ref = freqs
+                weighted_psd = psd * weight
+            else:
+                weighted_psd = weighted_psd + psd * weight
+            total_weight += weight
+            n_segments += 1
+
+    if freqs_ref is None or weighted_psd is None or total_weight == 0:
+        return np.array([], dtype=np.float64), np.array([], dtype=np.float64), 0
+
+    return freqs_ref, weighted_psd / float(total_weight), n_segments

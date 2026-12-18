@@ -25,7 +25,7 @@ describe("spectrogram config", () => {
       maxDb: Number.NaN,
       pMax: 9999,
     });
-    expect(cfg.windowSamples).toBe("256");
+    expect(cfg.windowSamples).toBe("512");
     expect(cfg.hopSamples).toBe("64");
     expect(cfg.detrend).toBe("none");
     expect(cfg.minDb).toBe(-80);

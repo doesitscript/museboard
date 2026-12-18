@@ -113,7 +113,7 @@ def test_c24a_unspecified_end_derived_baseline_completes_at_eof(
         # Verify numerical baseline reflects the full 1,024-sample amplitude mix
         # (significantly larger than the first 256-sample 10 uV window alone).
         first_win_acc = StreamingWelchMeanAccumulator(
-            fs=256.0, welch_params=WelchParams()
+            fs=256.0, welch_params=WelchParams(window_samples=256, hop_samples=32)
         )
         for i in range(256):
             v = 10.0 * math.sin(math.tau * 10.0 * i / 256.0)

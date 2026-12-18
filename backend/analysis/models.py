@@ -7,8 +7,18 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, FiniteFloat
 from backend.capture.models import Marker
 
 SAMPLE_RATE_HZ = 256
+# activity_summary_v1 offline review: 4.0 s (0.25 Hz bins) / 2.0 s hop Hann Welch.
 WINDOW_SAMPLES = 1024
 STEP_SAMPLES = 512
+# Canonical 5-band EEG edges shared across backend/analysis, backend/visualization,
+# and experiments/eeg-lab (1–45 Hz avoids sub-1 Hz DC drift and 50/60 Hz mains hum).
+CANONICAL_EEG_BANDS_HZ: dict[str, tuple[float, float]] = {
+    "delta": (1.0, 4.0),
+    "theta": (4.0, 8.0),
+    "alpha": (8.0, 13.0),
+    "beta": (13.0, 30.0),
+    "gamma": (30.0, 45.0),
+}
 ALPHA_BAND_HZ = (8, 13)
 NORMALIZATION_BAND_HZ = (1, 40)
 SPECTRUM_BINS = NORMALIZATION_BAND_HZ[1] * WINDOW_SAMPLES // SAMPLE_RATE_HZ + 1

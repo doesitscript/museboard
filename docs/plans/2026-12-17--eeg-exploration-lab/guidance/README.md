@@ -1,6 +1,6 @@
 # Junior Developer Guidance — MuseBoard EEG Exploration Lab & Feature Stabilization
 
-**Worktree:** `/Users/joshc/develop/museboard-eeg-lab` (branch `exp/eeg-exploration-lab`)  
+**Worktree:** `/Users/joshc/develop/museboard-eeg-lab` (branch `DOE-119/implement_isolated_eeg_exploration_lab`)  
 **Master Key (Notion + Linear + Obsidian):** See [../key.md](../key.md)  
 **Review Workflow Skill:** [human-relayed-feature-review-alpha](../../2026-12-08--human-relayed-feature-review-skill/draft-skill/human-relayed-feature-review-alpha/SKILL.md)
 
@@ -39,7 +39,7 @@
 1. **Never mutate canonical recordings or SQLite:** Always keep `?mode=ro` URI mode in `loader.py`. Never write to `data/museboard.sqlite` or `recordings/`.
 2. **Never commit personal EEG data:** Default notebook view and all `pytest` fixtures must stay 100% synthetic. Only non-personal aggregate stats (e.g., percentile ranges) may go into docs/Notion.
 3. **Keep lab dependencies isolated:** Add experimental packages only to `experiments/eeg-lab/pyproject.toml` — never modify root `pyproject.toml` or `uv.lock` for lab work.
-4. **Stay in this worktree:** Do all work in `/Users/joshc/develop/museboard-eeg-lab` (`exp/eeg-exploration-lab`) so you never clash with `/Users/joshc/develop/museboard` (`DOE-89`) or `/Users/joshc/develop/museboard-doe-83` (`DOE-104`).
+4. **Stay in this worktree:** Do all work in `/Users/joshc/develop/museboard-eeg-lab` (`DOE-119/implement_isolated_eeg_exploration_lab`) so you never clash with `/Users/joshc/develop/museboard` (`DOE-89`) or `/Users/joshc/develop/museboard-doe-83` (`DOE-104`).
 5. **Follow the paired review loop:** Log every completed slice in [IMPLEMENTER-RESPONSES.md](IMPLEMENTER-RESPONSES.md) and pass the copyable prompt to the reviewer, who updates [REVIEW-FEEDBACK.md](REVIEW-FEEDBACK.md).
 
 ---

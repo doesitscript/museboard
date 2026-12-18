@@ -16,8 +16,8 @@ export interface SpectrogramConfig extends Record<string, unknown> {
 }
 
 export const DEFAULT_SPEC_CONFIG: SpectrogramConfig = {
-  windowSamples: "256",
-  hopSamples: "32",
+  windowSamples: "512",
+  hopSamples: "64",
   detrend: "constant",
   scaleMode: "db",
   signedScaleMode: "symlog",
@@ -52,8 +52,16 @@ export function validateSpecConfig(raw: unknown): SpectrogramConfig {
   const minDb = clampFinite(o.minDb, -80, 0, -30);
   const rawMax = clampFinite(o.maxDb, -20, 80, 30);
   return {
-    windowSamples: pickEnum(o.windowSamples, ["256", "512", "1024"], "256"),
-    hopSamples: pickEnum(o.hopSamples, ["16", "32", "64"], "32"),
+    windowSamples: pickEnum(
+      o.windowSamples,
+      ["256", "512", "1024"],
+      DEFAULT_SPEC_CONFIG.windowSamples,
+    ),
+    hopSamples: pickEnum(
+      o.hopSamples,
+      ["16", "32", "64"],
+      DEFAULT_SPEC_CONFIG.hopSamples,
+    ),
     detrend: pickEnum(o.detrend, ["constant", "none"], "constant"),
     scaleMode: pickEnum(o.scaleMode, ["db", "linear"], "db"),
     signedScaleMode: pickEnum(

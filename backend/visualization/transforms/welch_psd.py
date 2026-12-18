@@ -21,6 +21,7 @@ from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
 from scipy.signal import welch
 
+from backend.analysis.models import CANONICAL_EEG_BANDS_HZ
 from backend.visualization.contracts import (
     CanonicalBands,
     ChannelAggregationKind,
@@ -48,23 +49,22 @@ MAX_WINDOW_SAMPLES = 2048
 MIN_POWER_FLOOR = 1e-12
 MIN_ENTROPY_BINS = 2
 
-BAND_EDGES_HZ: dict[str, tuple[float, float]] = {
-    "delta": (0.5, 4.0),
-    "theta": (4.0, 8.0),
-    "alpha": (8.0, 13.0),
-    "beta": (13.0, 30.0),
-    "gamma": (30.0, 100.0),
-}
+# Shared canonical 5-band EEG edges (1–45 Hz) reconciled with backend/analysis/models.py
+# and experiments/eeg-lab/loader.py (DOE-116).
+BAND_EDGES_HZ: dict[str, tuple[float, float]] = CANONICAL_EEG_BANDS_HZ
 
 
 class WelchParams(BaseModel):
     """Strict DSP parameters hashed into SharingKey (zero presentation keys)."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
+    # Empirically validated Slice 1 baseline (DOE-108/DOE-113): 2.0 s
+    # (512 @ 256 Hz -> 0.5 Hz bins) with 0.25 s hop (64 samples) gives
+    # >92% theta / >95% alpha separation.
     window_samples: int = Field(
-        default=256, ge=MIN_WINDOW_SAMPLES, le=MAX_WINDOW_SAMPLES
+        default=512, ge=MIN_WINDOW_SAMPLES, le=MAX_WINDOW_SAMPLES
     )
-    hop_samples: int = Field(default=32, ge=1, le=MAX_WINDOW_SAMPLES)
+    hop_samples: int = Field(default=64, ge=1, le=MAX_WINDOW_SAMPLES)
     detrend: Literal["constant", "none"] = "constant"
     freq_min_hz: FiniteFloat = Field(default=0.5, ge=0.0, lt=100.0)
     freq_max_hz: FiniteFloat = Field(default=100.0, gt=0.5, le=128.0)
