@@ -1,0 +1,105 @@
+{
+  "version": "1",
+  "metadata": {
+    "marimo_version": "0.26.1",
+    "script_metadata_hash": null
+  },
+  "cells": [
+    {
+      "id": "Hbol",
+      "code_hash": "b2528b7b57696844019b8e8eb60e2882",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "MJUe",
+      "code_hash": "defac3c870d40fd802ccd906176bdd9d",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"museboard-eeg-exploration-lab-marimo\">MuseBoard EEG Exploration Lab (Marimo)</h1></span><span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">Reactive, deterministic offline workbench for inspecting EEG waveforms, markers, gaps, Welch PSDs, and candidate visual-mapping drivers <strong>before</strong> committing formulas to the frontend or WebGL.</span></span><marimo-callout-output data-html='&quot;&#92;u003cspan class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&#92;u003e&#92;u003cspan class=&#92;&quot;paragraph&#92;&quot;&#92;u003eRead-only data root detected: &#92;u003ccode&#92;u003e/Users/joshc/develop/museboard-doe-83&#92;u003c/code&#92;u003e (2 capture(s) found).&#92;u003c/span&#92;u003e&#92;u003c/span&#92;u003e&quot;' data-kind='&quot;info&quot;'></marimo-callout-output><div style='display: flex;flex: 1;flex-direction: row;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='MJUe-0' random-id='09359b2a-e68a-8438-e6bf-57c637bf2e2a'><marimo-dropdown data-initial-value='&#91;&quot;Synthetic Ground-Truth (20 s, safe default)&quot;&#93;' data-label='&quot;&#92;u003cspan class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&#92;u003e&#92;u003cspan class=&#92;&quot;paragraph&#92;&quot;&#92;u003eEEG Capture Source (read-only)&#92;u003c/span&#92;u003e&#92;u003c/span&#92;u003e&quot;' data-options='&#91;&quot;Synthetic Ground-Truth (20 s, safe default)&quot;,&quot;de1181fd | 2026-12-18T13:04:34 | 15.0s (3,456 samples, stopped)&quot;,&quot;dffc8d39 | 2026-12-18T13:04:34 | 20.0s (5,120 samples, stopped)&quot;&#93;' data-allow-select-none='false' data-searchable='false' data-full-width='false' data-disabled='false'></marimo-dropdown></marimo-ui-element><marimo-ui-element object-id='MJUe-1' random-id='55bb1dfe-fa17-c6a4-dc9a-8d4694b5e2c9'><marimo-slider data-initial-value='30720' data-label='&quot;&#92;u003cspan class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&#92;u003e&#92;u003cspan class=&#92;&quot;paragraph&#92;&quot;&#92;u003eMax samples to load (256 Hz: 30,720 = 2 min)&#92;u003c/span&#92;u003e&#92;u003c/span&#92;u003e&quot;' data-start='2560' data-stop='153600' data-step='2560' data-steps='&#91;&#93;' data-debounce='false' data-disabled='false' data-orientation='&quot;horizontal&quot;' data-show-value='false' data-include-input='false' data-full-width='false'></marimo-slider></marimo-ui-element></div></div>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "tMpZ",
+      "code_hash": null,
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "vblA",
+      "code_hash": "31d6b78d6c4f9c261fc38f55e8296b6b",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "FileNotFoundError",
+          "evalue": "Sample file not found: /Users/joshc/develop/museboard-doe-83/recordings/__synthetic__/samples.ndjson",
+          "traceback": [
+            "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/marimo_8396/__marimo__cell_vblA_.py\"</span>, line <span class=\"m\">4</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"n\">capture</span> <span class=\"o\">=</span> <span class=\"n\">loader</span><span class=\"o\">.</span><span class=\"n\">load_capture</span><span class=\"p\">(</span>\n<span class=\"w\">              </span><span class=\"pm\">^^^^^^^^^^^^^^^^^^^^</span>\n  File <span class=\"nb\">\"/Users/joshc/develop/museboard-doe-83/experiments/eeg-lab/loader.py\"</span>, line <span class=\"m\">186</span>, in <span class=\"n\">load_capture</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">FileNotFoundError</span><span class=\"p\">(</span><span class=\"sa\">f</span><span class=\"s2\">\"Sample file not found: </span><span class=\"si\">{</span><span class=\"n\">samples_path</span><span class=\"si\">}</span><span class=\"s2\">\"</span><span class=\"p\">)</span>\n<span class=\"gr\">FileNotFoundError</span>: <span class=\"n\">Sample file not found: /Users/joshc/develop/museboard-doe-83/recordings/__synthetic__/samples.ndjson</span>\n</pre></div>\n</span>"
+          ],
+          "code": "if source_selector.value == \"Synthetic Ground-Truth (20 s, safe default)\" or data_root is None:\n    capture = loader.make_synthetic_capture()\nelse:\n    capture = loader.load_capture(\n        data_root,\n        source_selector.value,\n        max_samples=int(max_samples_slider.value),\n    )"
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stderr",
+          "text": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/var/folders/0v/b4p82pks5mjcgxsqq8rqw7f80000gn/T/marimo_8396/__marimo__cell_vblA_.py\"</span>, line <span class=\"m\">4</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"n\">capture</span> <span class=\"o\">=</span> <span class=\"n\">loader</span><span class=\"o\">.</span><span class=\"n\">load_capture</span><span class=\"p\">(</span>\n<span class=\"w\">              </span><span class=\"pm\">^^^^^^^^^^^^^^^^^^^^</span>\n  File <span class=\"nb\">\"/Users/joshc/develop/museboard-doe-83/experiments/eeg-lab/loader.py\"</span>, line <span class=\"m\">186</span>, in <span class=\"n\">load_capture</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">FileNotFoundError</span><span class=\"p\">(</span><span class=\"sa\">f</span><span class=\"s2\">\"Sample file not found: </span><span class=\"si\">{</span><span class=\"n\">samples_path</span><span class=\"si\">}</span><span class=\"s2\">\"</span><span class=\"p\">)</span>\n<span class=\"gr\">FileNotFoundError</span>: <span class=\"n\">Sample file not found: /Users/joshc/develop/museboard-doe-83/recordings/__synthetic__/samples.ndjson</span>\n</pre></div>\n</span>",
+          "mimetype": "application/vnd.marimo+traceback",
+          "code": "if source_selector.value == \"Synthetic Ground-Truth (20 s, safe default)\" or data_root is None:\n    capture = loader.make_synthetic_capture()\nelse:\n    capture = loader.load_capture(\n        data_root,\n        source_selector.value,\n        max_samples=int(max_samples_slider.value),\n    )"
+        }
+      ]
+    },
+    {
+      "id": "bkHC",
+      "code_hash": "7aa8ce1a934454c84431f107d7d067f5",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "Ancestor raised",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": [],
+          "code": "channel_picker = mo.ui.dropdown(\n    options=list(capture.channels),\n    value=\"AF7\" if \"AF7\" in capture.channels else capture.channels[0],\n    label=\"Channel\",\n)\nbandpass_toggle = mo.ui.checkbox(value=True, label=\"Bandpass filter (1\u201345 Hz)\")\nwindow_slider = mo.ui.slider(\n    start=0.25,\n    stop=4.0,\n    step=0.25,\n    value=2.0,\n    label=\"Welch window (sec)\",\n)\nhop_slider = mo.ui.slider(\n    start=0.1,\n    stop=1.0,\n    step=0.05,\n    value=0.25,\n    label=\"Window hop (sec)\",\n)\nvref_slider = mo.ui.slider(\n    start=10.0,\n    stop=250.0,\n    step=5.0,\n    value=50.0,\n    label=\"Visual scale V_ref (\u00b5V)\",\n)\ndeadband_slider = mo.ui.slider(\n    start=0.0,\n    stop=10.0,\n    step=0.25,\n    value=0.5,\n    label=\"Deadband (\u00b5V)\",\n)\n\nmo.vstack(\n    [\n        mo.md(\n            f\"### Loaded: {capture.label}\\n\"\n            f\"- Samples: `{len(capture.samples):,}` \"\n            f\"| Est. rate: `{capture.sample_rate_hz:.1f} Hz` \"\n            f\"| Markers: `{len(capture.markers)}` | Detected gaps: `{len(capture.gaps)}`\"\n        ),\n        mo.hstack([channel_picker, bandpass_toggle], justify=\"start\"),\n        mo.hstack([window_slider, hop_slider, vref_slider, deadband_slider], justify=\"start\"),\n    ]\n)"
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "lEQa",
+      "code_hash": "8f011e86fffb57acbe177dadc969869a",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "Ancestor raised",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": [],
+          "code": "ch = channel_picker.value\nt = capture.samples[\"elapsed_seconds\"].to_numpy(dtype=np.float64)\nraw_uv = capture.samples[ch].to_numpy(dtype=np.float64)\ndisplay_uv = (\n    loader.bandpass_signal(raw_uv, sample_rate_hz=capture.sample_rate_hz)\n    if bandpass_toggle.value\n    else raw_uv - float(np.mean(raw_uv))\n)\n\n# 1. Waveform figure with explicit gaps and markers\nwave_fig = go.Figure()\nwave_fig.add_trace(\n    go.Scatter(\n        x=t,\n        y=display_uv,\n        mode=\"lines\",\n        name=f\"{ch} ({'1\u201345 Hz' if bandpass_toggle.value else 'mean-centered'})\",\n        line={\"width\": 1.2},\n    )\n)\nfor _, gap in capture.gaps.iterrows():\n    wave_fig.add_vrect(\n        x0=gap[\"start_sec\"],\n        x1=gap[\"end_sec\"],\n        fillcolor=\"rgba(220, 38, 38, 0.18)\",\n        line_width=0,\n        annotation_text=f\"GAP ({gap['duration_sec']:.2f}s)\",\n        annotation_position=\"top left\",\n    )\nfor _, m in capture.markers.iterrows():\n    wave_fig.add_vline(\n        x=m[\"at_seconds\"],\n        line_dash=\"dot\",\n        line_color=\"#2563eb\",\n        annotation_text=f\"{m['kind']}: {m['label']}\",\n        annotation_position=\"top right\",\n    )\nwave_fig.update_layout(\n    title=f\"Waveform \u2014 {ch} (\u00b5V)\",\n    xaxis_title=\"Elapsed seconds\",\n    yaxis_title=\"Amplitude (\u00b5V)\",\n    height=320,\n    margin={\"l\": 50, \"r\": 20, \"t\": 45, \"b\": 40},\n)\n\n# 2. Welch PSD figure showing actual bin spacing\nbin_hz = 1.0 / float(window_slider.value)\nfreqs, psd = loader.compute_welch_psd(\n    display_uv,\n    sample_rate_hz=capture.sample_rate_hz,\n    window_sec=float(window_slider.value),\n)\nmask_50 = freqs <= 50.0\npsd_fig = go.Figure()\npsd_fig.add_trace(\n    go.Scatter(\n        x=freqs[mask_50],\n        y=psd[mask_50],\n        mode=\"lines\",\n        name=\"Welch PSD\",\n        line={\"width\": 1.8},\n    )\n)\nband_colors = {\n    \"delta\": \"rgba(99, 102, 241, 0.10)\",\n    \"theta\": \"rgba(16, 185, 129, 0.10)\",\n    \"alpha\": \"rgba(245, 158, 11, 0.16)\",\n    \"beta\": \"rgba(239, 68, 68, 0.10)\",\n    \"gamma\": \"rgba(168, 85, 247, 0.10)\",\n}\nfor band_name, (lo, hi) in loader.EEG_BANDS_HZ.items():\n    psd_fig.add_vrect(\n        x0=lo,\n        x1=hi,\n        fillcolor=band_colors[band_name],\n        line_width=0,\n        annotation_text=band_name,\n        annotation_position=\"top\",\n    )\npsd_fig.update_layout(\n    title=f\"Welch PSD \u2014 {ch} (window={window_slider.value:.2f}s -> \u0394f = {bin_hz:.2f} Hz/bin)\",\n    xaxis_title=\"Frequency (Hz)\",\n    yaxis_title=\"Power (\u00b5V\u00b2/Hz)\",\n    height=300,\n    margin={\"l\": 50, \"r\": 20, \"t\": 45, \"b\": 40},\n)\n\n# 3. Sliding-window candidate visual drivers (gap-honest)\nfeatures = loader.compute_window_features(\n    capture,\n    ch,\n    window_sec=float(window_slider.value),\n    hop_sec=float(hop_slider.value),\n    v_ref_uv=float(vref_slider.value),\n    deadband_uv=float(deadband_slider.value),\n)\ndrivers_fig = go.Figure()\nif not features.empty:\n    drivers_fig.add_trace(\n        go.Scatter(\n            x=features[\"window_center_sec\"],\n            y=features[\"rms_driver\"],\n            mode=\"lines+markers\",\n            name=\"RMS driver [0..1]\",\n            marker={\"size\": 4},\n        )\n    )\n    drivers_fig.add_trace(\n        go.Scatter(\n            x=features[\"window_center_sec\"],\n            y=features[\"alpha_rel\"],\n            mode=\"lines\",\n            name=\"Relative Alpha [0..1]\",\n        )\n    )\n    drivers_fig.add_trace(\n        go.Scatter(\n            x=features[\"window_center_sec\"],\n            y=features[\"beta_rel\"],\n            mode=\"lines\",\n            name=\"Relative Beta [0..1]\",\n        )\n    )\nfor _, gap in capture.gaps.iterrows():\n    drivers_fig.add_vrect(\n        x0=gap[\"start_sec\"],\n        x1=gap[\"end_sec\"],\n        fillcolor=\"rgba(220, 38, 38, 0.18)\",\n        line_width=0,\n    )\ndrivers_fig.update_layout(\n    title=f\"Candidate Bounded Visual Drivers \u2014 {ch} (windows spanning gaps omitted)\",\n    xaxis_title=\"Window center (sec)\",\n    yaxis_title=\"Normalized value [0..1]\",\n    yaxis={\"range\": [-0.05, 1.05]},\n    height=300,\n    margin={\"l\": 50, \"r\": 20, \"t\": 45, \"b\": 40},\n)\n\nmo.vstack(\n    [\n        mo.ui.plotly(wave_fig),\n        mo.ui.plotly(psd_fig),\n        mo.ui.plotly(drivers_fig),\n    ]\n)"
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "PKri",
+      "code_hash": "597f1fdce917339b47e8847b66c1d7eb",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "YybL",
+      "code_hash": null,
+      "outputs": [],
+      "console": []
+    }
+  ]
+}

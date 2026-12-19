@@ -38,7 +38,7 @@ def _(loader, mo):
 
     source_selector = mo.ui.dropdown(
         options=source_options,
-        value="__synthetic__",
+        value="Synthetic Ground-Truth (20 s, safe default)",
         label="EEG Capture Source (read-only)",
     )
     max_samples_slider = mo.ui.slider(
@@ -72,8 +72,13 @@ def _(loader, mo):
 
 
 @app.cell
+def _():
+    return
+
+
+@app.cell
 def _(data_root, loader, max_samples_slider, source_selector):
-    if source_selector.value == "__synthetic__" or data_root is None:
+    if source_selector.value == "Synthetic Ground-Truth (20 s, safe default)" or data_root is None:
         capture = loader.make_synthetic_capture()
     else:
         capture = loader.load_capture(
@@ -333,6 +338,10 @@ def _(capture, features, loader, mo):
             ),
         ]
     )
+
+
+@app.cell
+def _():
     return
 
 
